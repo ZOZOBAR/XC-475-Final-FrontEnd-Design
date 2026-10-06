@@ -107,6 +107,16 @@ Start with a reviewed sample of 10 BU-area addresses. A permitted listing source
 - If AI fails, show the dated records. If an import fails validation, retain the last valid dataset and show its freshness.
 - Keep raw survey text and private roommate details out of analytics and logs. Session replay starts disabled under the proposal.
 
+## Technical Risks
+
+1. Incomplete or stale housing data
+   - Risk: Public or third-party rental information may be incomplete, outdated, or unavailable for some properties.
+   - Mitigation: Show source dates and explicit unknown/unverified states instead of presenting missing information as confirmed facts.
+
+2. AI explanation reliability
+   - Risk: AI-generated explanations may overstate or misinterpret property evidence.
+   - Mitigation: Ground explanations in retrieved evidence, show the underlying source, preserve uncertainty, and avoid treating AI output as verified fact.
+
 ## Alternatives to discuss before adding complexity
 
 | Alternative | What changes | Why consider it / tradeoff |
@@ -177,4 +187,3 @@ Vite, React, TypeScript, ESLint, and npm. GitHub Actions CI runs linting and a
 production build for changes targeting `main`. Backend services, databases,
 authentication, external APIs, deployment, and production rental data are not
 implemented as part of this Sprint Zero setup.
-
