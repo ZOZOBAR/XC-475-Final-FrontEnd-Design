@@ -137,3 +137,44 @@ Proposed delivery flow: feature branch -> pull request -> relevant checks -> tea
 For each PR, explain the user-visible change, relevant screenshots or examples, checks actually run, and known limitations. For data changes, include source/date and matching checks. For AI changes, include supported and missing-evidence examples. Update this README whenever the real setup differs from the proposal.
 
 **Documentation basis:** the supplied single-sheet technical poster dated September 29, 2026. README prepared October 5, 2026. Architecture approval, implementation, new pricing verification and deployment are outside this documentation change.
+
+
+## Local Development
+
+```bash
+git clone <repository-url>
+cd xc475Codebase
+npm install
+npm run dev
+```
+
+Run the local checks with:
+
+```bash
+npm run lint
+npm run build
+```
+
+## Environment Variables
+
+Use `.env.example` as the documented template for any future frontend environment
+variables. Never commit secrets or local `.env` files. The current starter frontend
+does not require production secrets or a backend.
+
+## Git Workflow
+
+- Keep `main` stable.
+- Create a branch for changes.
+- Use descriptive branch names, such as `feature/...` or `chore/...`.
+- Open a pull request before merging.
+- Ensure CI passes before merge.
+- Request team review before merging when practical.
+
+## Sprint Zero Technical Readiness
+
+This repository provides a frontend starter environment for Project ABUJA using
+Vite, React, TypeScript, ESLint, and npm. GitHub Actions CI runs linting and a
+production build for changes targeting `main`. Backend services, databases,
+authentication, external APIs, deployment, and production rental data are not
+implemented as part of this Sprint Zero setup.
+
