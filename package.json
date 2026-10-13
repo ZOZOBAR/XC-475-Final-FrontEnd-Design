@@ -9,11 +9,13 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "format": "prettier --write src tests playwright.config.ts READMEmvp1Demo.md Memorymvp1Demo.md documentationmvp1Demo.md index.html",
-    "test:demo": "playwright test"
+    "test:demo": "playwright test",
+    "refresh:data": "node scripts/refresh-evidence.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "recharts": "^3.10.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -22,6 +24,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "csv-parse": "^7.0.3",
     "eslint": "^10.10.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.6",

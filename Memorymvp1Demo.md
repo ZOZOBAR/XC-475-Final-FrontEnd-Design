@@ -38,3 +38,6 @@ GitHub push and pull-request checks passed for application commit c046a885b2565b
 
 ## October 13 — evidence extension started
 Read all four supplied emails, all four repository trees/relevant files and live Boston dataset schemas. Repo/page browser failures were resolved through public APIs. Recorded source and ownership limits in docs/data-review.md before changing app behavior. No raw email or contact data shared. Implementation/checks are next.
+
+### Data stage
+Extracted pinned Spark snapshots and live Boston API data. Historical CSV: 8,636 rows → 7,048 records after 1,588 identical case/code/date/SAM signatures removed. Current BPV: 17,470 rows → 17,451 signatures. Added 12 recent RentSmart examples and 10 unique FY2026 assessment parcel rows; matching names do not establish responsibility. Source JSON is separate from fictional homes. Recharts renders graphs; csv-parse supports a manual repeatable importer. Raw emails, phone/email contacts, mailing addresses and voter data stay out of the app.
