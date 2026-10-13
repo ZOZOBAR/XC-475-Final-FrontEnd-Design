@@ -1,3 +1,5 @@
+import { useRef, useState, type CSSProperties } from "react";
+import { AreaContext } from "./components/AreaContext";
 import type { Home, Preferences } from "./data/demo";
 import {
   landlordQuestions,
@@ -19,7 +21,14 @@ import { HousingMap } from "./components/HousingMap";
  * Logic: screens display data and report actions; they never fetch their own copy.
  * Connection: adding a backend changes the adapter/App, not every screen. */
 export type Screen =
-  "landing" | "explore" | "property" | "compare" | "decision" | "shortlist";
+  | "landing"
+  | "explore"
+  | "property"
+  | "compare"
+  | "decision"
+  | "shortlist"
+  | "landlords"
+  | "neighborhoods";
 export type DemoContext = {
   home: Home;
   homes: Home[];
@@ -36,6 +45,7 @@ export type DemoContext = {
   setCompare: (ids: string[]) => void;
   editPreferences: () => void;
   resetPreferences: () => void;
+  setAreaFilter: (area: string) => void;
   setOptedIn: (value: boolean) => void;
   introduce: (name: string) => void;
   notify: (message: string) => void;
@@ -134,6 +144,10 @@ export function Landing({ navigate, editPreferences }: DemoContext) {
  * Logic: panel and map represent the same filtered home.
  * Connection: commit the visible ID before opening detail. */
 export function Explore(context: DemoContext) {
+  const [mapPercent, setMapPercent] = useState(38);
+  const layout = useRef<HTMLDivElement>(null);
+  const changeWidth = (value: number) =>
+    setMapPercent(Math.max(25, Math.min(70, value)));
   const {
     home,
     visible,
@@ -174,9 +188,68 @@ export function Explore(context: DemoContext) {
           </Button>
         </div>
       </section>
+      <section className="layout-controls" aria-label="Map and evidence layout">
+        <span className="mono">GIVE THE EVIDENCE MORE ROOM</span>
+        <label>
+          Map space{" "}
+          <input
+            aria-label="Map space percentage"
+            type="range"
+            min="25"
+            max="70"
+            value={mapPercent}
+            onChange={(e) => changeWidth(Number(e.target.value))}
+          />
+          <output>{mapPercent}%</output>
+        </label>
+        <Button
+          kind="text"
+          onClick={() => changeWidth(mapPercent < 55 ? 65 : 30)}
+        >
+          {mapPercent < 55 ? "EXPAND MAP" : "FOCUS ON EVIDENCE"}
+        </Button>
+      </section>
       {visible.length ? (
-        <div className="explore-layout">
+        <div
+          ref={layout}
+          className="explore-layout resizable"
+          style={
+            {
+              "--map-width": mapPercent + "%",
+              "--mobile-map-height": 210 + mapPercent * 3 + "px",
+            } as CSSProperties
+          }
+        >
           <HousingMap homes={visible} selected={home} onSelect={select} />
+          <div
+            className="resize-handle"
+            role="separator"
+            aria-label="Resize map and evidence panels"
+            aria-orientation="vertical"
+            aria-valuemin={25}
+            aria-valuemax={70}
+            aria-valuenow={mapPercent}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+                e.preventDefault();
+                changeWidth(mapPercent + (e.key === "ArrowRight" ? 5 : -5));
+              }
+            }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              e.preventDefault();
+            }}
+            onPointerMove={(e) => {
+              const bounds = layout.current?.getBoundingClientRect();
+              if (e.buttons === 1 && bounds)
+                changeWidth(
+                  Math.round(((e.clientX - bounds.left) / bounds.width) * 100),
+                );
+            }}
+          >
+            <span aria-hidden="true">⋮</span>
+          </div>
           <aside className="property-panel">
             <p className="mono muted property-id">PROPERTY / {home.id}</p>
             <h1>
@@ -195,6 +268,11 @@ export function Explore(context: DemoContext) {
             <HomeFacts home={home} />
             <hr />
             <EvidenceGroups home={home} compact />
+            <AreaContext
+              area={home.area}
+              onExplore={() => navigate("neighborhoods")}
+              onEvidence={() => navigate("landlords")}
+            />
             <div className="panel-actions">
               <Button
                 onClick={() => {

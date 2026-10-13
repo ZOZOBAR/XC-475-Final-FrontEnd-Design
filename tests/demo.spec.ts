@@ -144,10 +144,12 @@ test("all source screens, assets and responsive widths", async ({
     "compare",
     "decision",
     "shortlist",
+    "landlords",
+    "neighborhoods",
   ]) {
     await page.goto(`/#${screen}`);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator("main")).toBeVisible();
+    await expect(page.locator("main h1").first()).toBeVisible();
     const assets = await page.locator("main img").evaluateAll((images) =>
       images.map((node) => {
         const img = node as HTMLImageElement;
@@ -180,4 +182,91 @@ test("all source screens, assets and responsive widths", async ({
       fullPage: true,
     });
   }
+});
+
+test("map resizes while evidence and selection remain usable", async ({
+  page,
+}, info) => {
+  await page.goto("/#explore");
+  const map = page.getByRole("region", {
+    name: "Schematic Boston housing map",
+  });
+  const before = await map.boundingBox();
+  await page.getByRole("button", { name: "EXPAND MAP", exact: true }).click();
+  await expect(page.getByLabel("Map space percentage")).toHaveValue("65");
+  const after = await map.boundingBox();
+  expect(
+    info.project.name === "mobile" ? after!.height : after!.width,
+  ).toBeGreaterThan(
+    info.project.name === "mobile" ? before!.height : before!.width,
+  );
+  await page.getByRole("button", { name: /Select Beacon St/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "BEACON ST", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "FOCUS ON EVIDENCE", exact: true })
+    .click();
+  await expect(page.getByLabel("Map space percentage")).toHaveValue("30");
+  if (info.project.name !== "mobile") {
+    await page.getByRole("separator", { name: "Resize map and evidence panels" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByLabel("Map space percentage")).toHaveValue("35");
+  }
+});
+
+test("public evidence keeps source dates, unknowns and bounded filters", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/#landlords");
+  await expect(
+    page.getByRole("heading", { name: "LANDLORD & PROPERTY EVIDENCE" }),
+  ).toBeVisible();
+  await expect(page.getByText("6 OF 6 EXAMPLES SHOWN")).toBeVisible();
+  await expect(page.locator(".public-report")).toHaveCount(6);
+  await expect(
+    page.getByText("Not provided in this feed", { exact: true }),
+  ).toHaveCount(6);
+  await page
+    .getByLabel("Search address or recorded owner")
+    .fill("no-such-address-test");
+  await expect(page.locator(".public-report")).toHaveCount(0);
+  await expect(
+    page.getByText(/this is not proof there are no records/),
+  ).toBeVisible();
+  await page.getByLabel("Search address or recorded owner").fill("");
+  await page.getByRole("combobox", { name: "Area of public records" }).selectOption("Brighton");
+  await expect(page.locator(".public-report")).toHaveCount(6);
+  await page
+    .locator(".public-report details")
+    .first()
+    .getByText("What should I check?")
+    .click();
+  await expect(
+    page.getByRole("link", { name: "READ SOURCE RECORD ↗" }).first(),
+  ).toHaveAttribute("href", /data\.boston\.gov\/api/);
+  await page
+    .locator(".evidence-chart details")
+    .first()
+    .locator("summary")
+    .click();
+  await expect(page.locator(".evidence-chart table").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("neighborhood choice shows coverage and refines the demo homes", async ({
+  page,
+}) => {
+  await page.goto("/#neighborhoods");
+  await page.getByRole("button", { name: "Brookline", exact: true }).click();
+  await expect(page.locator(".neighborhood-page")).toHaveClass(/theme-brookline/);
+  await expect(page.getByText(/unknown, not problem-free/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "EXPLORE SAMPLE HOMES HERE →" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "BEACON ST", exact: true }),
+  ).toBeVisible();
 });

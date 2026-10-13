@@ -1,4 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { defaultPreferences, filterHomes, getDemoHomes } from "./data/demo";
 import {
   Compare,
@@ -13,6 +19,15 @@ import {
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import "./App.css";
 
+const Landlords = lazy(() =>
+  import("./evidenceScreens").then((module) => ({ default: module.Landlords })),
+);
+const Neighborhoods = lazy(() =>
+  import("./evidenceScreens").then((module) => ({
+    default: module.Neighborhoods,
+  })),
+);
+
 const screens: Screen[] = [
   "landing",
   "explore",
@@ -20,6 +35,8 @@ const screens: Screen[] = [
   "compare",
   "decision",
   "shortlist",
+  "landlords",
+  "neighborhoods",
 ];
 const subscribe = (callback: () => void) => {
   window.addEventListener("hashchange", callback);
@@ -126,6 +143,7 @@ function App() {
     setCompare,
     editPreferences: () => setEditing(true),
     resetPreferences: () => setPreferences(defaultPreferences),
+    setAreaFilter: (area) => setPreferences((old) => ({ ...old, area })),
     setOptedIn: (value) => {
       setOptedInState(value);
       if (!value) setIntroduction("");
@@ -143,6 +161,8 @@ function App() {
     compare: Compare,
     decision: Decision,
     shortlist: Shortlist,
+    landlords: Landlords,
+    neighborhoods: Neighborhoods,
   }[screen];
   return (
     <div className="app-shell">
@@ -157,7 +177,7 @@ function App() {
         Skip to content
       </a>
       <div className="demo-banner mono">
-        MENTOR DEMO / FICTIONAL HOMES & RECORDS / NO LIVE AI ·{" "}
+        MENTOR DEMO / MOCK HOMES + DATED PUBLIC RECORDS / NO LIVE AI ·{" "}
         <span>RIAI IS A WORKING DESIGN NAME</span>
       </div>
       {screen !== "landing" && (
@@ -166,7 +186,15 @@ function App() {
             RIAI
           </button>
           <div className="nav-links">
-            {(["explore", "shortlist", "compare"] as const).map((item) => (
+            {(
+              [
+                "explore",
+                "shortlist",
+                "compare",
+                "neighborhoods",
+                "landlords",
+              ] as const
+            ).map((item) => (
               <button
                 key={item}
                 aria-current={
@@ -178,7 +206,7 @@ function App() {
                 }
                 onClick={() => navigate(item)}
               >
-                {item.toUpperCase()}
+                {item === "neighborhoods" ? "AREAS" : item.toUpperCase()}
                 {item === "shortlist" && saved.length > 0 && (
                   <span className="saved-count">{saved.length}</span>
                 )}
@@ -189,7 +217,13 @@ function App() {
         </nav>
       )}
       <div id="main-view" tabIndex={-1}>
-        <View {...context} />
+        <Suspense
+          fallback={
+            <p className="screen-loading mono">OPENING THE EVIDENCE…</p>
+          }
+        >
+          <View {...context} />
+        </Suspense>
       </div>
       <div
         className={`toast ${notice ? "visible" : ""}`}

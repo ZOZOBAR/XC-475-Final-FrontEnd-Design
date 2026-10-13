@@ -41,3 +41,12 @@ Read all four supplied emails, all four repository trees/relevant files and live
 
 ### Data stage
 Extracted pinned Spark snapshots and live Boston API data. Historical CSV: 8,636 rows → 7,048 records after 1,588 identical case/code/date/SAM signatures removed. Current BPV: 17,470 rows → 17,451 signatures. Added 12 recent RentSmart examples and 10 unique FY2026 assessment parcel rows; matching names do not establish responsibility. Source JSON is separate from fictional homes. Recharts renders graphs; csv-parse supports a manual repeatable importer. Raw emails, phone/email contacts, mailing addresses and voter data stay out of the app.
+
+### UI and verification stage
+- Added LANDLORDS and AREAS views, reusable Recharts graphs with readable tables, public-source links and searchable report examples.
+- Map was dominating the page. It now starts at 38% width and stays 520px tall; slider, toggle, draggable divider and keyboard arrows resize it. Phone controls change height.
+- Added four neighborhood palettes/routines as illustrative hypotheses; Brookline is explicitly outside Boston data coverage.
+- Reports show owner-name agreement, unknown unit responsibility and unknown repairs. No official blacklist or owner ranking; real records stay separate from mock homes.
+- Fixed checks: the separator locator originally also selected horizontal rules; narrowed it to the named divider. The area's implicit label was ambiguous to the test; added an explicit accessible name.
+- Verified build and all 18 desktop/mobile Playwright checks. Reviewed all new desktop/phone screens and original Explore; no horizontal overflow at tested sizes.
+- Chart pages load lazily to keep the opening bundle smaller. No backend, live AI, directions or cloud deployment added.
