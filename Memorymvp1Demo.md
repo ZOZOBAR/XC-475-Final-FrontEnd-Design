@@ -32,3 +32,6 @@ For each request record: what changed → why → check result → remaining lim
 - Branch mvp1Demo pushed to GitHub; main unchanged. Local preview runs at http://127.0.0.1:4175/.
 - Font license text retained; trailing spaces normalized so the committed diff check is clean.
 - Remote CI result remains pending.
+
+## CI verified — October 13
+GitHub push and pull-request checks passed for application commit c046a885b2565b0dd28cee4dd89de33966b21e35. [Run](https://github.com/VedantKejariwal/xc475Codebase/actions/runs/38439840509). This supersedes the pending-CI notes above. Only documentation changes follow this check; no app behavior changed. Human mentor/team review remains.
