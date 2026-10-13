@@ -56,3 +56,6 @@ Open the URL printed by Vite. `npm run lint`, `npm run build`, then `npm run pre
 Lint, build and all 12 desktop/mobile browser checks passed October 13. The original Figma SVGs/fonts are local. Screenshots were reviewed; responsive behavior adds a stacked phone layout and the feedback-driven review/roommate flows.
 
 Optional repeatable checks: `npx playwright install chromium`, then `npm run test:demo`. `npm run format` keeps code readable. See the progress log for fixes/reasons. Real data, live AI, true directions, SSO, referrals and cloud deployment remain later work.
+
+## October 13 data/evidence extension
+User request: use the four Spark repos and Boston data to add sourced charts and a landlord/area page; make map/sidebar adjustable; add illustrative neighborhood personalization. Read docs/data-review.md first. Keep real snapshots separate from fictional homes; never infer unit responsibility or an official scofflaw label. Make staged commits/pushes to mvp1Demo only.

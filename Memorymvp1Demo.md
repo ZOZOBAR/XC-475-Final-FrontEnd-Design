@@ -35,3 +35,6 @@ For each request record: what changed → why → check result → remaining lim
 
 ## CI verified — October 13
 GitHub push and pull-request checks passed for application commit c046a885b2565b0dd28cee4dd89de33966b21e35. [Run](https://github.com/VedantKejariwal/xc475Codebase/actions/runs/38439840509). This supersedes the pending-CI notes above. Only documentation changes follow this check; no app behavior changed. Human mentor/team review remains.
+
+## October 13 — evidence extension started
+Read all four supplied emails, all four repository trees/relevant files and live Boston dataset schemas. Repo/page browser failures were resolved through public APIs. Recorded source and ownership limits in docs/data-review.md before changing app behavior. No raw email or contact data shared. Implementation/checks are next.
