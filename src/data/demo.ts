@@ -1,0 +1,185 @@
+/** Syntax: `type` describes object shapes; `export` shares them with other files.
+ * Logic: one contract keeps screens independent of where records come from.
+ * Connection: replace getDemoHomes with a validated API adapter later. */
+export type Home = {
+  id: string;
+  title: string;
+  area: string;
+  rent: number;
+  beds: number;
+  baths: number;
+  commute: number;
+  x: number;
+  y: number;
+  transit: string;
+  heating: boolean;
+};
+export type Preferences = {
+  budget: number;
+  commute: number;
+  area: string;
+  quiet: boolean;
+};
+export type Roommate = {
+  id: string;
+  name: string;
+  initials: string;
+  routine: string;
+  tags: string[];
+};
+
+export const defaultPreferences: Preferences = {
+  budget: 3000,
+  commute: 25,
+  area: "All areas",
+  quiet: true,
+};
+
+// Syntax: an array contains typed objects. Logic: all values are fictional.
+// Connection: no screen owns a second copy of these facts.
+const homes: Home[] = [
+  {
+    id: "024",
+    title: "Commonwealth Ave",
+    area: "Allston",
+    rent: 2850,
+    beds: 2,
+    baths: 1,
+    commute: 12,
+    x: 54.3,
+    y: 38.3,
+    transit: "Green Line",
+    heating: true,
+  },
+  {
+    id: "018",
+    title: "Beacon St",
+    area: "Brookline",
+    rent: 2650,
+    beds: 2,
+    baths: 1,
+    commute: 21,
+    x: 38.7,
+    y: 50,
+    transit: "Green Line",
+    heating: false,
+  },
+  {
+    id: "021",
+    title: "Brighton Ave",
+    area: "Allston",
+    rent: 2400,
+    beds: 1,
+    baths: 1,
+    commute: 24,
+    x: 20.5,
+    y: 31.7,
+    transit: "Green Line",
+    heating: false,
+  },
+  {
+    id: "031",
+    title: "Park Dr",
+    area: "Fenway",
+    rent: 2950,
+    beds: 1,
+    baths: 1,
+    commute: 15,
+    x: 65.7,
+    y: 24.2,
+    transit: "Green Line",
+    heating: true,
+  },
+  {
+    id: "026",
+    title: "St Paul St",
+    area: "Brookline",
+    rent: 2750,
+    beds: 2,
+    baths: 1,
+    commute: 19,
+    x: 85.5,
+    y: 52.5,
+    transit: "Green Line",
+    heating: false,
+  },
+];
+export const roommates: Roommate[] = [
+  {
+    id: "maya",
+    name: "Maya",
+    initials: "MY",
+    routine: "BU graduate student · quieter evenings",
+    tags: ["Non-smoker", "Early classes", "Shared cleaning"],
+  },
+  {
+    id: "leo",
+    name: "Leo",
+    initials: "LE",
+    routine: "BU student · social evenings",
+    tags: ["Non-smoker", "Late study", "Shared cooking"],
+  },
+];
+export const getDemoHomes = (): Home[] => homes;
+export const money = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+/** Syntax: `filter` retains items for which the expression is true.
+ * Logic: only numeric/area preferences filter. Quietness is unknown, not guessed.
+ * Connection: the same result drives map markers and the result count. */
+export function filterHomes(all: Home[], preferences: Preferences) {
+  return all.filter(
+    (home) =>
+      home.rent <= preferences.budget &&
+      home.commute <= preferences.commute &&
+      (preferences.area === "All areas" || home.area === preferences.area),
+  );
+}
+
+/** Syntax: regex `match` returns captured text; `??` supplies a fallback.
+ * Logic: this small demo understands explicit dollars/minutes and named areas.
+ * Connection: editable fields remain the truth; this is NOT a live AI call. */
+export function parsePreferences(
+  sentence: string,
+  current: Preferences,
+): Preferences {
+  const budget = sentence.match(/\$\s*([\d,]+)/)?.[1];
+  const commute = sentence.match(/(\d+)\s*(?:min|minute)/i)?.[1];
+  const area = ["Allston", "Brookline", "Fenway"].find((name) =>
+    sentence.toLowerCase().includes(name.toLowerCase()),
+  );
+  return {
+    ...current,
+    budget: budget ? Number(budget.replaceAll(",", "")) : current.budget,
+    commute: commute ? Number(commute) : current.commute,
+    area: area ?? current.area,
+    quiet: /quiet|calm/i.test(sentence)
+      ? true
+      : /social|lively/i.test(sentence)
+        ? false
+        : current.quiet,
+  };
+}
+
+/** Syntax: Blob turns text into a downloadable file; URL supplies a temporary link.
+ * Logic: export only this fictional home's facts/questions, then release the URL.
+ * Connection: Decision Check works without a backend or real booking. */
+export function downloadSummary(home: Home, questions: string[]) {
+  const text = `RIAI — Mentor demo / fictional data\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${home.commute} min to BU (sample estimate).\nCondition and management: unverified.\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\nNo real listing, landlord assessment or payment.\n`;
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `RIAI-demo-${home.id}.txt`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export const landlordQuestions = [
+  "How quickly are maintenance requests usually handled?",
+  "Which utilities are included in the monthly rent?",
+  "Can I review the lease and building information before paying?",
+];

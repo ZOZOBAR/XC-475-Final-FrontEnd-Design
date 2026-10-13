@@ -1,0 +1,29 @@
+# MVP1 Demo — progress and reasons
+
+## October 13, 2026 — request and plan
+
+- Requested: working Figma frontend in the existing repo, branch `mvp1Demo`; dummy backend now, real sources later.
+- Read five Figma screens, live feedback and latest main starter before coding.
+- The supplied node was only a map background. Inspected its full parent and related screens instead of building an empty rectangle.
+- Main now contains Vite/React/TypeScript. Kept that tested direction; older Next.js proposal is not today's actual starter.
+- Created the technical plan first. Use short Syntax / Logic / Connection notes and reusable components.
+- Worktree isolates this branch; the original checkout's two untracked PDFs are untouched.
+- Pending: implementation, checks, branch push and shared handoff.
+
+## Future changes
+
+For each request record: what changed → why → check result → remaining limit. Preserve prior reasons; never log a test or deployment that did not happen.
+
+## October 13 — implementation and checks
+- Built five Figma screens plus a shared-style shortlist/opt-in roommate view.
+- Kept Figma's working RIAI label, paper/dark-map/lime palette and local typefaces. No mascot or separate AI panel.
+- Added sentence-to-editable-label demo, filtered schematic markers, no-match recovery, save/remove, distinct-home comparison, human heating example, questions and text download.
+- Five homes, all evidence/commutes and two profiles are fictional. No live data import, login, AI API, payment or messages.
+- Shared components/data contracts avoid repeated facts and controls. Added short Syntax / Logic / Connection comments and the combined code guide.
+- Fixed: a filtered fallback home initially could open the old detail ID; committing the visible ID before navigation keeps them aligned.
+- Fixed: implicit textarea labeling made the field's name unclear; explicit label resolves keyboard/browser access. The test's shortlist locator also needed the real accessible spacing.
+- Fixed: the property subtitle overlapped a border; moved it into the shared heading. Matched the source's landing/title line breaks.
+- Tooling: initial npm cache access failed; installed with a project cache. Cached test browser was absent; checks used isolated headless Chrome, not the user's browsing session.
+- Verified: npm run lint; npm run build; git diff --check; 12 Playwright checks passed at 1440×960 and 390×844. Visually reviewed source-screen captures. Original SVG files are nonempty and render at 30/46/34/44px in their design slots.
+- Dependencies added: Prettier for readability, Playwright for repeatable behavior checks. No runtime dependency added. CI now checks this demo; remote CI result pending.
+- Remaining: teammate review, mentor feedback, final branding and later permitted data/backend integration. This is a local frontend demo, not a hosted production release.
