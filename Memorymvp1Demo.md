@@ -27,3 +27,8 @@ For each request record: what changed → why → check result → remaining lim
 - Verified: npm run lint; npm run build; git diff --check; 12 Playwright checks passed at 1440×960 and 390×844. Visually reviewed source-screen captures. Original SVG files are nonempty and render at 30/46/34/44px in their design slots.
 - Dependencies added: Prettier for readability, Playwright for repeatable behavior checks. No runtime dependency added. CI now checks this demo; remote CI result pending.
 - Remaining: teammate review, mentor feedback, final branding and later permitted data/backend integration. This is a local frontend demo, not a hosted production release.
+
+## Publication
+- Branch mvp1Demo pushed to GitHub; main unchanged. Local preview runs at http://127.0.0.1:4175/.
+- Font license text retained; trailing spaces normalized so the committed diff check is clean.
+- Remote CI result remains pending.
