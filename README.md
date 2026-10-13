@@ -191,7 +191,7 @@ implemented as part of this Sprint Zero setup.
 
 ## mvp1Demo branch — October 13, 2026
 
-This branch adds a frontend mentor demo to the current React/TypeScript/Vite starter. It uses fictional data; it does not provision the production architecture above.
+This branch adds a frontend mentor demo to the current React/TypeScript/Vite starter. It uses fictional homes plus separate dated public-record snapshots; it does not provision the production architecture above.
 
 - [Demo plan and run steps](READMEmvp1Demo.md)
 - [Short code guide](documentationmvp1Demo.md)

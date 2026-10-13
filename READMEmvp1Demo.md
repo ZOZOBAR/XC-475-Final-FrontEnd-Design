@@ -29,7 +29,7 @@ Give mentors a working student housing journey today. Match Siyu's Figma, use sa
 - Save and compare work across screens; comparison shows two different chosen homes.
 - Explanations separate the sample fact, everyday scenario and landlord question. No safety guarantee or invented landlord verdict.
 - Roommates appear only after opt-in; a sample introduction never contacts a real person.
-- Every sample record is marked. No live login, payments, AI service, data feed or analytics is claimed.
+- Every mock record is marked; real public snapshots carry sources and dates. No live login, payments, AI service, continuous data feed or analytics is claimed.
 - Core sections have short **Syntax / Logic / Connection** comments; combined notes live in `documentationmvp1Demo.md`.
 - `Memorymvp1Demo.md` records changes, checks, mistakes and why they were corrected.
 
@@ -53,9 +53,23 @@ npm run dev
 Open the URL printed by Vite. `npm run lint`, `npm run build`, then `npm run preview` check the release build. Exact verified results are kept in Memorymvp1Demo.md.
 
 ## Checks and limits
+
 Lint, build and all 12 desktop/mobile browser checks passed October 13. The original Figma SVGs/fonts are local. Screenshots were reviewed; responsive behavior adds a stacked phone layout and the feedback-driven review/roommate flows.
 
-Optional repeatable checks: `npx playwright install chromium`, then `npm run test:demo`. `npm run format` keeps code readable. See the progress log for fixes/reasons. Real data, live AI, true directions, SSO, referrals and cloud deployment remain later work.
+Optional repeatable checks: `npx playwright install chromium`, then `npm run test:demo`. `npm run format` keeps code readable. See the progress log for fixes/reasons. Live feeds, AI, true directions, SSO, referrals and cloud deployment remain later work. The extension below adds bounded public snapshots.
 
 ## October 13 data/evidence extension
+
 User request: use the four Spark repos and Boston data to add sourced charts and a landlord/area page; make map/sidebar adjustable; add illustrative neighborhood personalization. Read docs/data-review.md first. Keep real snapshots separate from fictional homes; never infer unit responsibility or an official scofflaw label. Make staged commits/pushes to mvp1Demo only.
+
+### Current extension and walkthrough
+
+- EXPLORE: map defaults to 38% of desktop width. Drag the divider, use keyboard arrows, slider or expand/focus toggle. On phones the controls adjust map height.
+- AREAS: Allston, Brookline, Fenway and Brighton palettes and everyday routines are demo hypotheses; select an area to refine sample homes.
+- LANDLORDS: dated City records, source-status and area charts; search by address/recorded owner and record type. No score or official blacklist.
+- Real examples: six recent RentSmart rows each from Allston/Brighton, checked against FY2026 parcel-owner names. A name match is not proof of unit responsibility or ownership at the event date.
+- Historical charts: deduplicated Spring 2023 Spark violations and 2023 HUD ZIP rent benchmarks. Boston 311 charts use the new system only.
+
+Read [data/email review](docs/data-review.md) for coverage, source links and limitations. Mock prices, homes, commutes and roommate profiles remain fictional. Real area records are not silently attached to those homes.
+
+Use npm run refresh:data only when updating the public snapshot. Then inspect the diff, run checks and rebuild. The normal demo opens without live API requests or keys.

@@ -41,7 +41,7 @@ The browser holds UI state. There is no server, live AI, Supabase, student login
 
 ## Tools added
 
-Prettier formats readable code. Playwright verifies browser behavior. Both are development tools; they do not add runtime UI or cloud costs. No extra UI framework was installed.
+Prettier formats readable code. Playwright verifies browser behavior. Both are development tools; they do not add runtime UI or cloud costs. Recharts renders reusable graphs in the browser. csv-parse reads source CSVs in the manual Node importer; it is not bundled into the UI.
 
 ## Commands
 
@@ -51,6 +51,8 @@ npm run dev
 npm run lint
 npm run build
 npm run preview
+# Optional: refresh public snapshots, inspect the diff, then rebuild:
+npm run refresh:data
 # Once, for automated browser checks:
 npx playwright install chromium
 npm run test:demo
@@ -61,6 +63,21 @@ Use Node 22.12+ or compatible newer LTS. GitHub CI checks lint/build and browser
 
 ## Data/asset boundaries
 
-Five homes, commute values, sample record date and two profiles are fictional. RIAI is Siyu's current design label, not an adopted brand. No source import has happened. Saved state stores only fictional home IDs locally; survey/roommate preferences stay in memory. Reset/reload clears profile edits/opt-in.
+Five homes, commute values, sample record date and two profiles are fictional. RIAI is Siyu's current design label, not an adopted brand. A separate public snapshot now powers landlord and area pages; those records are not matched to the five mock homes. Saved state stores only fictional home IDs locally; survey/roommate preferences stay in memory. Reset/reload clears profile edits/opt-in.
 
 Four exported Figma SVGs retain their intrinsic 30/46/34/44 pixel geometry. Fonts are local Google Fonts distributions; licenses are in public/fonts. Source frames: 24:267, 28:215, 28:279, 28:357 and 28:410.
+
+## October 13 — public evidence extension
+
+Flow: public CSV/API → manual Node importer → cleaned JSON snapshot → typed adapter → reusable Recharts graph/report card.
+
+| Section                      | Syntax                                         | Logic                                                                      | Connection                                                           |
+| ---------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| scripts/refresh-evidence.mjs | async/await; Promise.all; Map; CSV parse       | Pin historic files; deduplicate signatures; request bounded public records | npm run refresh:data replaces the snapshot only after sources finish |
+| data/evidence.ts             | inferred JSON types; filter/map                | Keep real reports separate from mock homes; choose area context            | Shared adapter supplies both new pages                               |
+| EvidenceChart.tsx            | typed props; composed Recharts elements        | Display computed numbers plus table/source note                            | One graph works for violations, 311 and HUD references               |
+| evidenceScreens.tsx          | local state; exact parcel comparison           | Search 12 public examples; expose owner/unit/date unknowns                 | LANDLORDS and AREAS share the adapter and chart                      |
+| screens.tsx — resize         | CSS variable; pointer capture; keyboard arrows | Map starts smaller; drag or use slider/toggle                              | Desktop changes width; phone changes height                          |
+| App.tsx — lazy views         | lazy; Suspense                                 | Load chart-heavy views when needed                                         | Keeps the opening screen bundle smaller                              |
+
+Change area palettes in data/evidence.ts and theme tokens in App.css. Vibes/routes are illustrative, not verified recommendations. Historical HUD rents are voucher references, not listing prices. Refresh requires network access; review schema/count changes before committing. No automatic scheduler, backend, AI call or cloud deployment was added.

@@ -209,7 +209,9 @@ test("map resizes while evidence and selection remain usable", async ({
     .click();
   await expect(page.getByLabel("Map space percentage")).toHaveValue("30");
   if (info.project.name !== "mobile") {
-    await page.getByRole("separator", { name: "Resize map and evidence panels" }).focus();
+    await page
+      .getByRole("separator", { name: "Resize map and evidence panels" })
+      .focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByLabel("Map space percentage")).toHaveValue("35");
   }
@@ -237,7 +239,9 @@ test("public evidence keeps source dates, unknowns and bounded filters", async (
     page.getByText(/this is not proof there are no records/),
   ).toBeVisible();
   await page.getByLabel("Search address or recorded owner").fill("");
-  await page.getByRole("combobox", { name: "Area of public records" }).selectOption("Brighton");
+  await page
+    .getByRole("combobox", { name: "Area of public records" })
+    .selectOption("Brighton");
   await expect(page.locator(".public-report")).toHaveCount(6);
   await page
     .locator(".public-report details")
@@ -261,7 +265,9 @@ test("neighborhood choice shows coverage and refines the demo homes", async ({
 }) => {
   await page.goto("/#neighborhoods");
   await page.getByRole("button", { name: "Brookline", exact: true }).click();
-  await expect(page.locator(".neighborhood-page")).toHaveClass(/theme-brookline/);
+  await expect(page.locator(".neighborhood-page")).toHaveClass(
+    /theme-brookline/,
+  );
   await expect(page.getByText(/unknown, not problem-free/)).toBeVisible();
   await page
     .getByRole("button", { name: "EXPLORE SAMPLE HOMES HERE →" })

@@ -50,3 +50,10 @@ Extracted pinned Spark snapshots and live Boston API data. Historical CSV: 8,636
 - Fixed checks: the separator locator originally also selected horizontal rules; narrowed it to the named divider. The area's implicit label was ambiguous to the test; added an explicit accessible name.
 - Verified build and all 18 desktop/mobile Playwright checks. Reviewed all new desktop/phone screens and original Explore; no horizontal overflow at tested sizes.
 - Chart pages load lazily to keep the opening bundle smaller. No backend, live AI, directions or cloud deployment added.
+
+### Handoff stage
+- Source/email review and branch learning guide now describe the real snapshot extension and remaining limits. Shared start guide will be updated in place; code remains canonical on GitHub.
+- Lint/build and diff checks passed. Eighteen browser checks passed; source data is not a current blacklist and mock homes retain fictional evidence.
+- Staged pushes: be42310 source review; fc81647 snapshot/importer; 237e37b new views and resizing. No merge to main.
+- GitHub CI for snapshot commit fc81647 passed. New-view commit 237e37b is running; remote status must be checked before claiming success.
+- Next: team reviews questions and source coverage, then chooses a permitted listing feed and validates address/unit matches. No extra data/backend task is started automatically.
