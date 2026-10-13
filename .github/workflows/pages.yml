@@ -1,0 +1,44 @@
+name: Verify Pages build
+
+# Syntax: push selects this demo branch; main remains unchanged.
+# Logic: verify a repository-path build before manual publication.
+# Connection: this private repo cannot host Pages on the current plan.
+on:
+  push:
+    branches: [mvp1Demo]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package*.json"
+      - "vite.config.ts"
+      - "tsconfig*.json"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mvp1-demo-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:demo
+      # Vite rewrites styles/fonts/chunks for the project URL. publicAsset
+      # applies the same base to JSX images; local npm run dev keeps '/'.
+      - run: npm run build -- --base=/xc475-mvp1-demo/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-demo
+          path: dist

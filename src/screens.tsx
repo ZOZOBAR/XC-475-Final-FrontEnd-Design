@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { AreaContext } from "./components/AreaContext";
+import { publicAsset } from "./data/assets";
 import type { Home, Preferences } from "./data/demo";
 import {
   landlordQuestions,
@@ -102,7 +103,7 @@ export function Landing({ navigate, editPreferences }: DemoContext) {
             <span className="cambridge">CAMBRIDGE</span>
             <i className="brand-route" />
             <div className="brand-anchor">
-              <img src="/design/brand-marker.svg" alt="" />
+              <img src={publicAsset("design/brand-marker.svg")} alt="" />
               <span className="mono">BOS</span>
             </div>
             <p className="mono">GREEN LINE / URBAN EVIDENCE SYSTEM</p>

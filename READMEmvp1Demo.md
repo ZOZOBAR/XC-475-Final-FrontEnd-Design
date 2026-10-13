@@ -73,3 +73,11 @@ User request: use the four Spark repos and Boston data to add sourced charts and
 Read [data/email review](docs/data-review.md) for coverage, source links and limitations. Mock prices, homes, commutes and roommate profiles remain fictional. Real area records are not silently attached to those homes.
 
 Use npm run refresh:data only when updating the public snapshot. Then inspect the diff, run checks and rebuild. The normal demo opens without live API requests or keys.
+
+## GitHub Pages publication — October 13
+
+Ved requested a public demo. GitHub rejected Pages on the private source repo under the current account plan. Keep source/history on mvp1Demo; publish only the built frontend in the separate public xc475-mvp1-demo hosting repo, gh-pages branch. Do not change source visibility or merge main.
+
+Refresh: commit the reviewed demo changes, then npm run deploy:pages. This builds with the repository URL prefix and pushes generated assets to the hosting repo. It requires existing GitHub push access; no new token is stored. npm run check:pages -- URL checks all eight screens at desktop/phone widths. Wait for the Pages build before claiming the URL is live.
+
+The Pages-build workflow checks and stores an artifact; it does not automatically publish across repositories. Hosting updates are explicit. Source imports and backend/AI remain separate tasks.

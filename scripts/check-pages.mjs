@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { chromium } from "@playwright/test";
+
+// Syntax: argv supplies a URL; await waits for the real rendered page.
+// Logic: check built assets, lazy pages and phone width at the published path.
+// Connection: run locally before publishing, then repeat against the public URL.
+const url = process.argv[2];
+assert(url, "Pass the local preview or published GitHub Pages URL.");
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+});
+try {
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 960 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("requestfailed", (request) => errors.push(request.url()));
+    page.on("response", (response) => {
+      if (response.status() >= 400) errors.push(response.url());
+    });
+    for (const screen of [
+      "landing",
+      "explore",
+      "property",
+      "compare",
+      "decision",
+      "shortlist",
+      "landlords",
+      "neighborhoods",
+    ]) {
+      await page.goto(url.replace(/#.*$/, "") + "#" + screen);
+      await page.locator("main h1").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      assert(
+        await page
+          .locator("main img")
+          .evaluateAll((images) =>
+            images.every((img) => img.complete && img.naturalWidth > 0),
+          ),
+        "Broken marker asset on " + screen,
+      );
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        "Horizontal overflow on " + screen,
+      );
+    }
+    assert.deepEqual(errors, [], "Page or network errors");
+    await page.close();
+    console.log(`Passed: eight published-path screens at ${width}px.`);
+  }
+} finally {
+  await browser.close();
+}

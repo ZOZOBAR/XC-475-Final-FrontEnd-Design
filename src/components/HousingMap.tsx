@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Home } from "../data/demo";
+import { publicAsset } from "../data/assets";
 
 // Syntax: tuples store x/y coordinates. Logic: these are Figma diagram strokes.
 // Connection: no geography, street routing or housing availability is implied.
@@ -79,7 +80,7 @@ export function HousingMap({
         <span className="mono street-label pike">MASS PIKE</span>
         <span className="mono green-label">GREEN LINE</span>
         <div className="bu-anchor">
-          <img src="/design/bu-marker.svg" alt="" />
+          <img src={publicAsset("design/bu-marker.svg")} alt="" />
           <span className="mono bu-initials">BU</span>
           <span>BOSTON UNIVERSITY</span>
         </div>
@@ -95,8 +96,8 @@ export function HousingMap({
             <img
               src={
                 selected.id === home.id
-                  ? "/design/selected-marker.svg"
-                  : "/design/marker.svg"
+                  ? publicAsset("design/selected-marker.svg")
+                  : publicAsset("design/marker.svg")
               }
               alt=""
             />

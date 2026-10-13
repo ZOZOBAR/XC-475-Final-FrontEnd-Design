@@ -12,6 +12,7 @@ dist
 dist-ssr
 test-results
 playwright-report
+.pages-publish-*
 *.local
 .env
 .env.*

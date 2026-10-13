@@ -60,3 +60,10 @@ Extracted pinned Spark snapshots and live Boston API data. Historical CSV: 8,636
 
 ### Remote checks and shared handoff confirmed
 GitHub push/PR CI passed for 237e37b and 98a5aac. Latest verified run: https://github.com/VedantKejariwal/xc475Codebase/actions/runs/38449462405 . Supersedes the running/pending note above. The shared Ved start guide, chat README/memory, Ved/Universal links, team memory and AI log were updated in place and readback verified. This final log change does not alter the checked app. PR #3 is open; no merge or deployment.
+
+## October 13 — GitHub Pages requested
+- Request: publish the existing demo for others; keep source work on mvp1Demo.
+- GitHub API returned 422: current plan does not support Pages on the private source repo. Use a separate public hosting repo containing only compiled frontend assets; source privacy/main stay unchanged.
+- Fixed JSX asset URLs through Vite BASE_URL so marker images work below a repo path. Added a published-path browser check and explicit refresh script.
+- Initial build failed because a native optional dependency was absent; npm ci restored dependencies without deleting/changing the lockfile.
+- Local prefixed build passed all eight screens at both 1440px and 390px. Public publication/readback is next; do not claim live yet.

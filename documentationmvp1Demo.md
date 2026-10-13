@@ -81,3 +81,12 @@ Flow: public CSV/API → manual Node importer → cleaned JSON snapshot → type
 | App.tsx — lazy views         | lazy; Suspense                                 | Load chart-heavy views when needed                                         | Keeps the opening screen bundle smaller                              |
 
 Change area palettes in data/evidence.ts and theme tokens in App.css. Vibes/routes are illustrative, not verified recommendations. Historical HUD rents are voucher references, not listing prices. Refresh requires network access; review schema/count changes before committing. No automatic scheduler, backend, AI call or cloud deployment was added.
+
+## Pages refresh
+
+- assets.ts: Vite BASE_URL prefixes public images; local and hosted URLs share one helper.
+- deploy-pages.mjs: builds dist, copies it into an isolated hosting clone, pushes gh-pages. Only compiled files become public; GitHub access is reused without saving a key.
+- check-pages.mjs: opens the actual URL at two widths; checks eight screens, images, lazy chunks, network errors and overflow.
+- pages.yml: verifies a prefixed build and saves an artifact. Public hosting refresh is manual because the source repository is private.
+
+Syntax/Logic/Connection comments in these sections explain each step. npm run deploy:pages publishes files; npm run check:pages -- URL confirms the site after GitHub finishes building.

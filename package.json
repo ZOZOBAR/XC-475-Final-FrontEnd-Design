@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "format": "prettier --write src tests playwright.config.ts READMEmvp1Demo.md Memorymvp1Demo.md documentationmvp1Demo.md index.html",
     "test:demo": "playwright test",
-    "refresh:data": "node scripts/refresh-evidence.mjs"
+    "refresh:data": "node scripts/refresh-evidence.mjs",
+    "deploy:pages": "node scripts/deploy-pages.mjs",
+    "check:pages": "node scripts/check-pages.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",
