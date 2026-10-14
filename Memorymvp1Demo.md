@@ -74,3 +74,10 @@ GitHub push/PR CI passed for 237e37b and 98a5aac. Latest verified run: https://g
 - Fixed publishing script for the older Git available inside npm: rev-parse and checkout --orphan replace newer Git commands. Hosting commits use GitHub noreply identity.
 - Fixed browser check timing: await image decode before testing loaded images; the first phone check had inspected a still-loading marker.
 - Refresh is explicit via npm run deploy:pages; source pushes do not automatically refresh the separate public repo. Data remains a dated snapshot; no backend/live AI added.
+
+
+## October 14 — Pitchfest request started
+User requested a richer Landlords page only, with graphs above blue demo reviews and nested detail. Read latest Ziba forwards (Oct13: university accountability/student housing), Sept29 email data notes/ownership gaps, project Slack and original summer2023 brief. Supplied Pitch List identifies ISD 52/53 as strongest adjacent match. Raw email contacts/student-address files must not enter published assets. Implementation and checks next.
+
+### October 14 — data and interaction stage
+Fresh separate snapshot: 688 monthly category rows, 72 public examples, 65 parcel rows, 17,454 deduplicated BPV signatures. Manually reviewed 2023 report tables and 14 official designation rows. Four Spark heads unchanged. Native nested disclosure keeps detail off the initial screen. Fixed source date text handling in SQL; fixed chart-point clicks with direct point handlers rather than tooltip-state timing. Full existing-flow checks passed; focused desktop/phone graph tests passed. Final suite, visual review and live update next.

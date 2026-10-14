@@ -1,0 +1,5390 @@
+{
+  "capturedAt": "2026-10-14T17:26:58.957Z",
+  "areas": [
+    "Allston",
+    "Brighton",
+    "Mission Hill",
+    "Dorchester"
+  ],
+  "years": [
+    2024,
+    2025,
+    2026
+  ],
+  "rentSmart": {
+    "source": "https://data.boston.gov/dataset/rentsmart",
+    "resourceId": "dc615ff7-2ff3-416a-922b-f0f334f085d0",
+    "earliest": "2021-11-09 00:00:00+00",
+    "latest": "2026-10-14 02:22:07.337+00",
+    "monthly": [
+      {
+        "area": "Allston",
+        "month": "2024-01",
+        "type": "Sanitation Requests",
+        "count": 16
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-01",
+        "type": "Sanitation Requests",
+        "count": 135
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-01",
+        "type": "Housing Violations",
+        "count": 91
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-01",
+        "type": "Sanitation Requests",
+        "count": 4
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-01",
+        "type": "Housing Complaints",
+        "count": 70
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-01",
+        "type": "Enforcement Violations",
+        "count": 804
+      },
+      {
+        "area": "Allston",
+        "month": "2024-01",
+        "type": "Housing Complaints",
+        "count": 32
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-01",
+        "type": "Housing Complaints",
+        "count": 18
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-01",
+        "type": "Housing Complaints",
+        "count": 249
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-01",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-01",
+        "type": "Building Violations",
+        "count": 10
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-01",
+        "type": "Enforcement Violations",
+        "count": 156
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-01",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-01",
+        "type": "Housing Violations",
+        "count": 28
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-01",
+        "type": "Sanitation Requests",
+        "count": 48
+      },
+      {
+        "area": "Allston",
+        "month": "2024-01",
+        "type": "Enforcement Violations",
+        "count": 291
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-01",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-01",
+        "type": "Enforcement Violations",
+        "count": 398
+      },
+      {
+        "area": "Allston",
+        "month": "2024-01",
+        "type": "Housing Violations",
+        "count": 7
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-01",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-02",
+        "type": "Sanitation Requests",
+        "count": 13
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-02",
+        "type": "Enforcement Violations",
+        "count": 386
+      },
+      {
+        "area": "Allston",
+        "month": "2024-02",
+        "type": "Sanitation Requests",
+        "count": 23
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-02",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-02",
+        "type": "Housing Complaints",
+        "count": 201
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-02",
+        "type": "Housing Violations",
+        "count": 81
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-02",
+        "type": "Sanitation Requests",
+        "count": 164
+      },
+      {
+        "area": "Allston",
+        "month": "2024-02",
+        "type": "Housing Violations",
+        "count": 12
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-02",
+        "type": "Housing Complaints",
+        "count": 17
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-02",
+        "type": "Enforcement Violations",
+        "count": 244
+      },
+      {
+        "area": "Allston",
+        "month": "2024-02",
+        "type": "Housing Complaints",
+        "count": 32
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-02",
+        "type": "Enforcement Violations",
+        "count": 774
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-02",
+        "type": "Housing Complaints",
+        "count": 37
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-02",
+        "type": "Housing Violations",
+        "count": 13
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-02",
+        "type": "Sanitation Requests",
+        "count": 54
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-02",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2024-02",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2024-02",
+        "type": "Enforcement Violations",
+        "count": 270
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-02",
+        "type": "Building Violations",
+        "count": 23
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-03",
+        "type": "Building Violations",
+        "count": 13
+      },
+      {
+        "area": "Allston",
+        "month": "2024-03",
+        "type": "Housing Violations",
+        "count": 10
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-03",
+        "type": "Housing Violations",
+        "count": 86
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-03",
+        "type": "Sanitation Requests",
+        "count": 176
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-03",
+        "type": "Enforcement Violations",
+        "count": 153
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-03",
+        "type": "Sanitation Requests",
+        "count": 56
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-03",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Allston",
+        "month": "2024-03",
+        "type": "Enforcement Violations",
+        "count": 150
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-03",
+        "type": "Housing Complaints",
+        "count": 7
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-03",
+        "type": "Housing Complaints",
+        "count": 36
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-03",
+        "type": "Housing Violations",
+        "count": 13
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-03",
+        "type": "Building Violations",
+        "count": 10
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-03",
+        "type": "Sanitation Requests",
+        "count": 4
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-03",
+        "type": "Enforcement Violations",
+        "count": 1158
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-03",
+        "type": "Enforcement Violations",
+        "count": 380
+      },
+      {
+        "area": "Allston",
+        "month": "2024-03",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-03",
+        "type": "Housing Complaints",
+        "count": 200
+      },
+      {
+        "area": "Allston",
+        "month": "2024-03",
+        "type": "Sanitation Requests",
+        "count": 27
+      },
+      {
+        "area": "Allston",
+        "month": "2024-03",
+        "type": "Housing Complaints",
+        "count": 30
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-04",
+        "type": "Housing Complaints",
+        "count": 38
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-04",
+        "type": "Housing Violations",
+        "count": 78
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-04",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-04",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-04",
+        "type": "Building Violations",
+        "count": 26
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-04",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Allston",
+        "month": "2024-04",
+        "type": "Housing Complaints",
+        "count": 33
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-04",
+        "type": "Sanitation Requests",
+        "count": 154
+      },
+      {
+        "area": "Allston",
+        "month": "2024-04",
+        "type": "Housing Violations",
+        "count": 25
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-04",
+        "type": "Housing Complaints",
+        "count": 14
+      },
+      {
+        "area": "Allston",
+        "month": "2024-04",
+        "type": "Enforcement Violations",
+        "count": 288
+      },
+      {
+        "area": "Allston",
+        "month": "2024-04",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-04",
+        "type": "Enforcement Violations",
+        "count": 1003
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-04",
+        "type": "Housing Violations",
+        "count": 14
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-04",
+        "type": "Housing Violations",
+        "count": 7
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-04",
+        "type": "Enforcement Violations",
+        "count": 203
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-04",
+        "type": "Housing Complaints",
+        "count": 175
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-04",
+        "type": "Enforcement Violations",
+        "count": 390
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-04",
+        "type": "Sanitation Requests",
+        "count": 4
+      },
+      {
+        "area": "Allston",
+        "month": "2024-04",
+        "type": "Sanitation Requests",
+        "count": 26
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-04",
+        "type": "Sanitation Requests",
+        "count": 43
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-05",
+        "type": "Housing Complaints",
+        "count": 25
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-05",
+        "type": "Housing Complaints",
+        "count": 194
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-05",
+        "type": "Housing Violations",
+        "count": 104
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-05",
+        "type": "Building Violations",
+        "count": 6
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-05",
+        "type": "Building Violations",
+        "count": 24
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-05",
+        "type": "Enforcement Violations",
+        "count": 1111
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-05",
+        "type": "Housing Violations",
+        "count": 31
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-05",
+        "type": "Sanitation Requests",
+        "count": 16
+      },
+      {
+        "area": "Allston",
+        "month": "2024-05",
+        "type": "Building Violations",
+        "count": 7
+      },
+      {
+        "area": "Allston",
+        "month": "2024-05",
+        "type": "Enforcement Violations",
+        "count": 304
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-05",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-05",
+        "type": "Enforcement Violations",
+        "count": 407
+      },
+      {
+        "area": "Allston",
+        "month": "2024-05",
+        "type": "Housing Violations",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-05",
+        "type": "Housing Complaints",
+        "count": 63
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-05",
+        "type": "Enforcement Violations",
+        "count": 203
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-05",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Allston",
+        "month": "2024-05",
+        "type": "Housing Complaints",
+        "count": 28
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-05",
+        "type": "Housing Violations",
+        "count": 7
+      },
+      {
+        "area": "Allston",
+        "month": "2024-05",
+        "type": "Sanitation Requests",
+        "count": 27
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-05",
+        "type": "Sanitation Requests",
+        "count": 47
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-05",
+        "type": "Sanitation Requests",
+        "count": 159
+      },
+      {
+        "area": "Allston",
+        "month": "2024-06",
+        "type": "Enforcement Violations",
+        "count": 240
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-06",
+        "type": "Sanitation Requests",
+        "count": 52
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-06",
+        "type": "Sanitation Requests",
+        "count": 163
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-06",
+        "type": "Building Violations",
+        "count": 10
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-06",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-06",
+        "type": "Enforcement Violations",
+        "count": 301
+      },
+      {
+        "area": "Allston",
+        "month": "2024-06",
+        "type": "Sanitation Requests",
+        "count": 24
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-06",
+        "type": "Enforcement Violations",
+        "count": 257
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-06",
+        "type": "Enforcement Violations",
+        "count": 999
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-06",
+        "type": "Housing Violations",
+        "count": 121
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-06",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-06",
+        "type": "Sanitation Requests",
+        "count": 8
+      },
+      {
+        "area": "Allston",
+        "month": "2024-06",
+        "type": "Housing Complaints",
+        "count": 39
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-06",
+        "type": "Housing Complaints",
+        "count": 235
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-06",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-06",
+        "type": "Housing Complaints",
+        "count": 53
+      },
+      {
+        "area": "Allston",
+        "month": "2024-06",
+        "type": "Housing Violations",
+        "count": 7
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-06",
+        "type": "Housing Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-06",
+        "type": "Housing Violations",
+        "count": 14
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-06",
+        "type": "Housing Complaints",
+        "count": 21
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-07",
+        "type": "Enforcement Violations",
+        "count": 1028
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-07",
+        "type": "Sanitation Requests",
+        "count": 218
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-07",
+        "type": "Housing Violations",
+        "count": 13
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-07",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-07",
+        "type": "Housing Violations",
+        "count": 5
+      },
+      {
+        "area": "Allston",
+        "month": "2024-07",
+        "type": "Sanitation Requests",
+        "count": 37
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-07",
+        "type": "Housing Violations",
+        "count": 105
+      },
+      {
+        "area": "Allston",
+        "month": "2024-07",
+        "type": "Housing Complaints",
+        "count": 39
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-07",
+        "type": "Sanitation Requests",
+        "count": 57
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-07",
+        "type": "Housing Complaints",
+        "count": 240
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-07",
+        "type": "Enforcement Violations",
+        "count": 184
+      },
+      {
+        "area": "Allston",
+        "month": "2024-07",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-07",
+        "type": "Sanitation Requests",
+        "count": 16
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-07",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-07",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-07",
+        "type": "Housing Complaints",
+        "count": 16
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-07",
+        "type": "Building Violations",
+        "count": 14
+      },
+      {
+        "area": "Allston",
+        "month": "2024-07",
+        "type": "Housing Violations",
+        "count": 12
+      },
+      {
+        "area": "Allston",
+        "month": "2024-07",
+        "type": "Enforcement Violations",
+        "count": 241
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-07",
+        "type": "Housing Complaints",
+        "count": 70
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-07",
+        "type": "Enforcement Violations",
+        "count": 254
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-07",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-08",
+        "type": "Sanitation Requests",
+        "count": 75
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-08",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2024-08",
+        "type": "Housing Complaints",
+        "count": 35
+      },
+      {
+        "area": "Allston",
+        "month": "2024-08",
+        "type": "Enforcement Violations",
+        "count": 528
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-08",
+        "type": "Housing Complaints",
+        "count": 18
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-08",
+        "type": "Sanitation Requests",
+        "count": 247
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-08",
+        "type": "Enforcement Violations",
+        "count": 1150
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-08",
+        "type": "Enforcement Violations",
+        "count": 603
+      },
+      {
+        "area": "Allston",
+        "month": "2024-08",
+        "type": "Sanitation Requests",
+        "count": 47
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-08",
+        "type": "Housing Complaints",
+        "count": 262
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-08",
+        "type": "Building Violations",
+        "count": 7
+      },
+      {
+        "area": "Allston",
+        "month": "2024-08",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-08",
+        "type": "Housing Violations",
+        "count": 136
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-08",
+        "type": "Building Violations",
+        "count": 15
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-08",
+        "type": "Housing Violations",
+        "count": 14
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-08",
+        "type": "Housing Violations",
+        "count": 11
+      },
+      {
+        "area": "Allston",
+        "month": "2024-08",
+        "type": "Housing Violations",
+        "count": 13
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-08",
+        "type": "Housing Complaints",
+        "count": 67
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-08",
+        "type": "Enforcement Violations",
+        "count": 484
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-08",
+        "type": "Sanitation Requests",
+        "count": 28
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-09",
+        "type": "Housing Complaints",
+        "count": 60
+      },
+      {
+        "area": "Allston",
+        "month": "2024-09",
+        "type": "Sanitation Requests",
+        "count": 47
+      },
+      {
+        "area": "Allston",
+        "month": "2024-09",
+        "type": "Housing Violations",
+        "count": 59
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-09",
+        "type": "Enforcement Violations",
+        "count": 615
+      },
+      {
+        "area": "Allston",
+        "month": "2024-09",
+        "type": "Enforcement Violations",
+        "count": 522
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-09",
+        "type": "Enforcement Violations",
+        "count": 823
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-09",
+        "type": "Sanitation Requests",
+        "count": 203
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-09",
+        "type": "Housing Complaints",
+        "count": 222
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-09",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-09",
+        "type": "Sanitation Requests",
+        "count": 17
+      },
+      {
+        "area": "Allston",
+        "month": "2024-09",
+        "type": "Building Violations",
+        "count": 11
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-09",
+        "type": "Housing Violations",
+        "count": 36
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-09",
+        "type": "Housing Violations",
+        "count": 29
+      },
+      {
+        "area": "Allston",
+        "month": "2024-09",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Allston",
+        "month": "2024-09",
+        "type": "Housing Complaints",
+        "count": 49
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-09",
+        "type": "Building Violations",
+        "count": 12
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-09",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-09",
+        "type": "Sanitation Requests",
+        "count": 50
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-09",
+        "type": "Building Violations",
+        "count": 10
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-09",
+        "type": "Enforcement Violations",
+        "count": 466
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-09",
+        "type": "Housing Violations",
+        "count": 124
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-09",
+        "type": "Housing Complaints",
+        "count": 35
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-09",
+        "type": "Building Violations",
+        "count": 5
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-10",
+        "type": "Sanitation Requests",
+        "count": 42
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-10",
+        "type": "Housing Complaints",
+        "count": 192
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-10",
+        "type": "Sanitation Requests",
+        "count": 11
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-10",
+        "type": "Enforcement Violations",
+        "count": 1015
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-10",
+        "type": "Housing Violations",
+        "count": 155
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-10",
+        "type": "Housing Complaints",
+        "count": 41
+      },
+      {
+        "area": "Allston",
+        "month": "2024-10",
+        "type": "Enforcement Violations",
+        "count": 244
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-10",
+        "type": "Housing Violations",
+        "count": 6
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-10",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Allston",
+        "month": "2024-10",
+        "type": "Housing Complaints",
+        "count": 28
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-10",
+        "type": "Housing Complaints",
+        "count": 14
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-10",
+        "type": "Enforcement Violations",
+        "count": 264
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-10",
+        "type": "Enforcement Violations",
+        "count": 257
+      },
+      {
+        "area": "Allston",
+        "month": "2024-10",
+        "type": "Sanitation Requests",
+        "count": 48
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-10",
+        "type": "Sanitation Requests",
+        "count": 184
+      },
+      {
+        "area": "Allston",
+        "month": "2024-10",
+        "type": "Housing Violations",
+        "count": 12
+      },
+      {
+        "area": "Allston",
+        "month": "2024-10",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-10",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-10",
+        "type": "Building Violations",
+        "count": 11
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-11",
+        "type": "Housing Complaints",
+        "count": 142
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-11",
+        "type": "Sanitation Requests",
+        "count": 5
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-11",
+        "type": "Building Violations",
+        "count": 12
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-11",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-11",
+        "type": "Enforcement Violations",
+        "count": 258
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-11",
+        "type": "Sanitation Requests",
+        "count": 117
+      },
+      {
+        "area": "Allston",
+        "month": "2024-11",
+        "type": "Housing Complaints",
+        "count": 28
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-11",
+        "type": "Enforcement Violations",
+        "count": 169
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-11",
+        "type": "Housing Complaints",
+        "count": 30
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-11",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-11",
+        "type": "Sanitation Requests",
+        "count": 46
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-11",
+        "type": "Housing Complaints",
+        "count": 14
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-11",
+        "type": "Housing Violations",
+        "count": 9
+      },
+      {
+        "area": "Allston",
+        "month": "2024-11",
+        "type": "Enforcement Violations",
+        "count": 208
+      },
+      {
+        "area": "Allston",
+        "month": "2024-11",
+        "type": "Housing Violations",
+        "count": 12
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-11",
+        "type": "Enforcement Violations",
+        "count": 1198
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-11",
+        "type": "Housing Violations",
+        "count": 9
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-11",
+        "type": "Housing Violations",
+        "count": 83
+      },
+      {
+        "area": "Allston",
+        "month": "2024-11",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Allston",
+        "month": "2024-11",
+        "type": "Sanitation Requests",
+        "count": 13
+      },
+      {
+        "area": "Allston",
+        "month": "2024-12",
+        "type": "Housing Complaints",
+        "count": 34
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-12",
+        "type": "Housing Complaints",
+        "count": 179
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-12",
+        "type": "Enforcement Violations",
+        "count": 182
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-12",
+        "type": "Building Violations",
+        "count": 7
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-12",
+        "type": "Housing Violations",
+        "count": 141
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-12",
+        "type": "Enforcement Violations",
+        "count": 1066
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-12",
+        "type": "Housing Complaints",
+        "count": 36
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-12",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-12",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-12",
+        "type": "Sanitation Requests",
+        "count": 27
+      },
+      {
+        "area": "Allston",
+        "month": "2024-12",
+        "type": "Enforcement Violations",
+        "count": 252
+      },
+      {
+        "area": "Allston",
+        "month": "2024-12",
+        "type": "Housing Violations",
+        "count": 7
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-12",
+        "type": "Enforcement Violations",
+        "count": 338
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-12",
+        "type": "Housing Violations",
+        "count": 4
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-12",
+        "type": "Sanitation Requests",
+        "count": 7
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2024-12",
+        "type": "Housing Complaints",
+        "count": 10
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-12",
+        "type": "Sanitation Requests",
+        "count": 119
+      },
+      {
+        "area": "Dorchester",
+        "month": "2024-12",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2024-12",
+        "type": "Sanitation Requests",
+        "count": 15
+      },
+      {
+        "area": "Brighton",
+        "month": "2024-12",
+        "type": "Housing Violations",
+        "count": 10
+      },
+      {
+        "area": "Allston",
+        "month": "2025-01",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-01",
+        "type": "Building Violations",
+        "count": 7
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-01",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-01",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-01",
+        "type": "Enforcement Violations",
+        "count": 777
+      },
+      {
+        "area": "Allston",
+        "month": "2025-01",
+        "type": "Housing Complaints",
+        "count": 48
+      },
+      {
+        "area": "Allston",
+        "month": "2025-01",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-01",
+        "type": "Housing Violations",
+        "count": 13
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-01",
+        "type": "Housing Violations",
+        "count": 24
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-01",
+        "type": "Housing Violations",
+        "count": 139
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-01",
+        "type": "Sanitation Requests",
+        "count": 131
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-01",
+        "type": "Enforcement Violations",
+        "count": 224
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-01",
+        "type": "Housing Complaints",
+        "count": 59
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-01",
+        "type": "Sanitation Requests",
+        "count": 7
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-01",
+        "type": "Sanitation Requests",
+        "count": 48
+      },
+      {
+        "area": "Allston",
+        "month": "2025-01",
+        "type": "Sanitation Requests",
+        "count": 13
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-01",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-01",
+        "type": "Housing Complaints",
+        "count": 213
+      },
+      {
+        "area": "Allston",
+        "month": "2025-01",
+        "type": "Enforcement Violations",
+        "count": 212
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-01",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-01",
+        "type": "Enforcement Violations",
+        "count": 400
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-01",
+        "type": "Housing Complaints",
+        "count": 29
+      },
+      {
+        "area": "Allston",
+        "month": "2025-02",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-02",
+        "type": "Sanitation Requests",
+        "count": 39
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-02",
+        "type": "Enforcement Violations",
+        "count": 185
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-02",
+        "type": "Housing Complaints",
+        "count": 29
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-02",
+        "type": "Housing Violations",
+        "count": 126
+      },
+      {
+        "area": "Allston",
+        "month": "2025-02",
+        "type": "Housing Violations",
+        "count": 11
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-02",
+        "type": "Housing Violations",
+        "count": 27
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-02",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-02",
+        "type": "Enforcement Violations",
+        "count": 247
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-02",
+        "type": "Housing Complaints",
+        "count": 164
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-02",
+        "type": "Sanitation Requests",
+        "count": 4
+      },
+      {
+        "area": "Allston",
+        "month": "2025-02",
+        "type": "Sanitation Requests",
+        "count": 12
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-02",
+        "type": "Enforcement Violations",
+        "count": 451
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-02",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-02",
+        "type": "Sanitation Requests",
+        "count": 124
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-02",
+        "type": "Enforcement Violations",
+        "count": 1040
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-02",
+        "type": "Housing Complaints",
+        "count": 37
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-02",
+        "type": "Building Violations",
+        "count": 11
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-02",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-02",
+        "type": "Housing Violations",
+        "count": 4
+      },
+      {
+        "area": "Allston",
+        "month": "2025-02",
+        "type": "Housing Complaints",
+        "count": 33
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-03",
+        "type": "Sanitation Requests",
+        "count": 11
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-03",
+        "type": "Housing Complaints",
+        "count": 167
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-03",
+        "type": "Enforcement Violations",
+        "count": 236
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-03",
+        "type": "Building Violations",
+        "count": 12
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-03",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-03",
+        "type": "Housing Violations",
+        "count": 15
+      },
+      {
+        "area": "Allston",
+        "month": "2025-03",
+        "type": "Enforcement Violations",
+        "count": 231
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-03",
+        "type": "Enforcement Violations",
+        "count": 286
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-03",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-03",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-03",
+        "type": "Housing Violations",
+        "count": 165
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-03",
+        "type": "Housing Complaints",
+        "count": 29
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-03",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-03",
+        "type": "Enforcement Violations",
+        "count": 1289
+      },
+      {
+        "area": "Allston",
+        "month": "2025-03",
+        "type": "Housing Complaints",
+        "count": 24
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-03",
+        "type": "Housing Complaints",
+        "count": 40
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-03",
+        "type": "Sanitation Requests",
+        "count": 193
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-03",
+        "type": "Housing Violations",
+        "count": 15
+      },
+      {
+        "area": "Allston",
+        "month": "2025-03",
+        "type": "Housing Violations",
+        "count": 9
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-03",
+        "type": "Sanitation Requests",
+        "count": 37
+      },
+      {
+        "area": "Allston",
+        "month": "2025-03",
+        "type": "Sanitation Requests",
+        "count": 19
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-04",
+        "type": "Housing Complaints",
+        "count": 157
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-04",
+        "type": "Housing Complaints",
+        "count": 36
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-04",
+        "type": "Enforcement Violations",
+        "count": 244
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-04",
+        "type": "Housing Violations",
+        "count": 186
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-04",
+        "type": "Housing Violations",
+        "count": 10
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-04",
+        "type": "Housing Violations",
+        "count": 15
+      },
+      {
+        "area": "Allston",
+        "month": "2025-04",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-04",
+        "type": "Enforcement Violations",
+        "count": 247
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-04",
+        "type": "Sanitation Requests",
+        "count": 12
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-04",
+        "type": "Sanitation Requests",
+        "count": 35
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-04",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Allston",
+        "month": "2025-04",
+        "type": "Sanitation Requests",
+        "count": 20
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-04",
+        "type": "Enforcement Violations",
+        "count": 1290
+      },
+      {
+        "area": "Allston",
+        "month": "2025-04",
+        "type": "Housing Violations",
+        "count": 8
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-04",
+        "type": "Sanitation Requests",
+        "count": 163
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-04",
+        "type": "Building Violations",
+        "count": 6
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-04",
+        "type": "Housing Complaints",
+        "count": 13
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-04",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-04",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-04",
+        "type": "Housing Complaints",
+        "count": 27
+      },
+      {
+        "area": "Allston",
+        "month": "2025-04",
+        "type": "Enforcement Violations",
+        "count": 220
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-05",
+        "type": "Housing Complaints",
+        "count": 22
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-05",
+        "type": "Enforcement Violations",
+        "count": 233
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-05",
+        "type": "Housing Violations",
+        "count": 165
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-05",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Allston",
+        "month": "2025-05",
+        "type": "Sanitation Requests",
+        "count": 28
+      },
+      {
+        "area": "Allston",
+        "month": "2025-05",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-05",
+        "type": "Building Violations",
+        "count": 17
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-05",
+        "type": "Sanitation Requests",
+        "count": 160
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-05",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-05",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-05",
+        "type": "Housing Complaints",
+        "count": 168
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-05",
+        "type": "Enforcement Violations",
+        "count": 1030
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-05",
+        "type": "Sanitation Requests",
+        "count": 11
+      },
+      {
+        "area": "Allston",
+        "month": "2025-05",
+        "type": "Housing Complaints",
+        "count": 26
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-05",
+        "type": "Housing Violations",
+        "count": 10
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-05",
+        "type": "Sanitation Requests",
+        "count": 38
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-05",
+        "type": "Enforcement Violations",
+        "count": 331
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-05",
+        "type": "Housing Complaints",
+        "count": 44
+      },
+      {
+        "area": "Allston",
+        "month": "2025-05",
+        "type": "Enforcement Violations",
+        "count": 237
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-05",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-06",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-06",
+        "type": "Housing Complaints",
+        "count": 22
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-06",
+        "type": "Enforcement Violations",
+        "count": 1852
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-06",
+        "type": "Housing Violations",
+        "count": 19
+      },
+      {
+        "area": "Allston",
+        "month": "2025-06",
+        "type": "Sanitation Requests",
+        "count": 35
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-06",
+        "type": "Housing Complaints",
+        "count": 26
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-06",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-06",
+        "type": "Housing Complaints",
+        "count": 183
+      },
+      {
+        "area": "Allston",
+        "month": "2025-06",
+        "type": "Enforcement Violations",
+        "count": 217
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-06",
+        "type": "Enforcement Violations",
+        "count": 282
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-06",
+        "type": "Housing Complaints",
+        "count": 47
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-06",
+        "type": "Housing Violations",
+        "count": 143
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-06",
+        "type": "Sanitation Requests",
+        "count": 40
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-06",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-06",
+        "type": "Sanitation Requests",
+        "count": 188
+      },
+      {
+        "area": "Allston",
+        "month": "2025-06",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-06",
+        "type": "Housing Violations",
+        "count": 16
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-06",
+        "type": "Enforcement Violations",
+        "count": 300
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-06",
+        "type": "Building Violations",
+        "count": 15
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-06",
+        "type": "Housing Violations",
+        "count": 21
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-06",
+        "type": "Sanitation Requests",
+        "count": 14
+      },
+      {
+        "area": "Allston",
+        "month": "2025-07",
+        "type": "Housing Complaints",
+        "count": 37
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-07",
+        "type": "Sanitation Requests",
+        "count": 9
+      },
+      {
+        "area": "Allston",
+        "month": "2025-07",
+        "type": "Sanitation Requests",
+        "count": 33
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-07",
+        "type": "Building Violations",
+        "count": 9
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-07",
+        "type": "Sanitation Requests",
+        "count": 229
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-07",
+        "type": "Enforcement Violations",
+        "count": 1250
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-07",
+        "type": "Housing Violations",
+        "count": 157
+      },
+      {
+        "area": "Allston",
+        "month": "2025-07",
+        "type": "Enforcement Violations",
+        "count": 227
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-07",
+        "type": "Sanitation Requests",
+        "count": 65
+      },
+      {
+        "area": "Allston",
+        "month": "2025-07",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-07",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-07",
+        "type": "Housing Violations",
+        "count": 23
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-07",
+        "type": "Enforcement Violations",
+        "count": 216
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-07",
+        "type": "Housing Violations",
+        "count": 19
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-07",
+        "type": "Housing Complaints",
+        "count": 34
+      },
+      {
+        "area": "Allston",
+        "month": "2025-07",
+        "type": "Housing Violations",
+        "count": 34
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-07",
+        "type": "Housing Complaints",
+        "count": 191
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-07",
+        "type": "Housing Complaints",
+        "count": 69
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-07",
+        "type": "Building Violations",
+        "count": 5
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-07",
+        "type": "Enforcement Violations",
+        "count": 309
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-07",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-08",
+        "type": "Building Violations",
+        "count": 6
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-08",
+        "type": "Housing Complaints",
+        "count": 54
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-08",
+        "type": "Housing Complaints",
+        "count": 19
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-08",
+        "type": "Sanitation Requests",
+        "count": 14
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-08",
+        "type": "Housing Violations",
+        "count": 143
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-08",
+        "type": "Housing Violations",
+        "count": 49
+      },
+      {
+        "area": "Allston",
+        "month": "2025-08",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-08",
+        "type": "Sanitation Requests",
+        "count": 48
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-08",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-08",
+        "type": "Sanitation Requests",
+        "count": 205
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-08",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-08",
+        "type": "Enforcement Violations",
+        "count": 700
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-08",
+        "type": "Building Violations",
+        "count": 9
+      },
+      {
+        "area": "Allston",
+        "month": "2025-08",
+        "type": "Housing Complaints",
+        "count": 39
+      },
+      {
+        "area": "Allston",
+        "month": "2025-08",
+        "type": "Sanitation Requests",
+        "count": 38
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-08",
+        "type": "Housing Violations",
+        "count": 13
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-08",
+        "type": "Enforcement Violations",
+        "count": 1151
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-08",
+        "type": "Housing Complaints",
+        "count": 178
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-08",
+        "type": "Enforcement Violations",
+        "count": 551
+      },
+      {
+        "area": "Allston",
+        "month": "2025-08",
+        "type": "Housing Violations",
+        "count": 18
+      },
+      {
+        "area": "Allston",
+        "month": "2025-08",
+        "type": "Enforcement Violations",
+        "count": 664
+      },
+      {
+        "area": "Allston",
+        "month": "2025-09",
+        "type": "Sanitation Requests",
+        "count": 50
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-09",
+        "type": "Sanitation Requests",
+        "count": 52
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-09",
+        "type": "Housing Complaints",
+        "count": 227
+      },
+      {
+        "area": "Allston",
+        "month": "2025-09",
+        "type": "Housing Violations",
+        "count": 72
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-09",
+        "type": "Housing Violations",
+        "count": 44
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-09",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Allston",
+        "month": "2025-09",
+        "type": "Enforcement Violations",
+        "count": 448
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-09",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-09",
+        "type": "Housing Complaints",
+        "count": 65
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-09",
+        "type": "Enforcement Violations",
+        "count": 1149
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-09",
+        "type": "Enforcement Violations",
+        "count": 445
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-09",
+        "type": "Building Violations",
+        "count": 14
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-09",
+        "type": "Sanitation Requests",
+        "count": 16
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-09",
+        "type": "Sanitation Requests",
+        "count": 192
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-09",
+        "type": "Housing Violations",
+        "count": 34
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-09",
+        "type": "Housing Complaints",
+        "count": 32
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-09",
+        "type": "Building Violations",
+        "count": 5
+      },
+      {
+        "area": "Allston",
+        "month": "2025-09",
+        "type": "Housing Complaints",
+        "count": 40
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-09",
+        "type": "Enforcement Violations",
+        "count": 550
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-09",
+        "type": "Housing Violations",
+        "count": 193
+      },
+      {
+        "area": "Allston",
+        "month": "2025-10",
+        "type": "Sanitation Requests",
+        "count": 26
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-10",
+        "type": "Housing Violations",
+        "count": 206
+      },
+      {
+        "area": "Allston",
+        "month": "2025-10",
+        "type": "Housing Complaints",
+        "count": 46
+      },
+      {
+        "area": "Allston",
+        "month": "2025-10",
+        "type": "Enforcement Violations",
+        "count": 267
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-10",
+        "type": "Enforcement Violations",
+        "count": 186
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-10",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-10",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-10",
+        "type": "Housing Complaints",
+        "count": 214
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-10",
+        "type": "Housing Violations",
+        "count": 28
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-10",
+        "type": "Sanitation Requests",
+        "count": 39
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-10",
+        "type": "Sanitation Requests",
+        "count": 15
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-10",
+        "type": "Housing Complaints",
+        "count": 64
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-10",
+        "type": "Housing Complaints",
+        "count": 30
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-10",
+        "type": "Enforcement Violations",
+        "count": 1129
+      },
+      {
+        "area": "Allston",
+        "month": "2025-10",
+        "type": "Housing Violations",
+        "count": 40
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-10",
+        "type": "Building Violations",
+        "count": 12
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-10",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-10",
+        "type": "Enforcement Violations",
+        "count": 345
+      },
+      {
+        "area": "Allston",
+        "month": "2025-10",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-10",
+        "type": "Housing Violations",
+        "count": 33
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-10",
+        "type": "Sanitation Requests",
+        "count": 165
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-11",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2025-11",
+        "type": "Housing Violations",
+        "count": 17
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-11",
+        "type": "Enforcement Violations",
+        "count": 213
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-11",
+        "type": "Housing Complaints",
+        "count": 221
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-11",
+        "type": "Housing Violations",
+        "count": 29
+      },
+      {
+        "area": "Allston",
+        "month": "2025-11",
+        "type": "Sanitation Requests",
+        "count": 31
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-11",
+        "type": "Sanitation Requests",
+        "count": 53
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-11",
+        "type": "Building Violations",
+        "count": 17
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-11",
+        "type": "Sanitation Requests",
+        "count": 147
+      },
+      {
+        "area": "Allston",
+        "month": "2025-11",
+        "type": "Housing Complaints",
+        "count": 51
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-11",
+        "type": "Sanitation Requests",
+        "count": 14
+      },
+      {
+        "area": "Allston",
+        "month": "2025-11",
+        "type": "Enforcement Violations",
+        "count": 253
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-11",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-11",
+        "type": "Housing Violations",
+        "count": 108
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-11",
+        "type": "Housing Complaints",
+        "count": 15
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-11",
+        "type": "Housing Complaints",
+        "count": 51
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-11",
+        "type": "Enforcement Violations",
+        "count": 901
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-11",
+        "type": "Enforcement Violations",
+        "count": 152
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-11",
+        "type": "Housing Violations",
+        "count": 14
+      },
+      {
+        "area": "Allston",
+        "month": "2025-12",
+        "type": "Sanitation Requests",
+        "count": 11
+      },
+      {
+        "area": "Allston",
+        "month": "2025-12",
+        "type": "Enforcement Violations",
+        "count": 267
+      },
+      {
+        "area": "Allston",
+        "month": "2025-12",
+        "type": "Housing Complaints",
+        "count": 26
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-12",
+        "type": "Housing Violations",
+        "count": 164
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-12",
+        "type": "Housing Complaints",
+        "count": 193
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-12",
+        "type": "Building Violations",
+        "count": 9
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-12",
+        "type": "Housing Violations",
+        "count": 19
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-12",
+        "type": "Housing Complaints",
+        "count": 25
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-12",
+        "type": "Sanitation Requests",
+        "count": 9
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-12",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-12",
+        "type": "Housing Violations",
+        "count": 31
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-12",
+        "type": "Sanitation Requests",
+        "count": 139
+      },
+      {
+        "area": "Allston",
+        "month": "2025-12",
+        "type": "Housing Violations",
+        "count": 18
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2025-12",
+        "type": "Enforcement Violations",
+        "count": 208
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-12",
+        "type": "Building Violations",
+        "count": 15
+      },
+      {
+        "area": "Allston",
+        "month": "2025-12",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-12",
+        "type": "Sanitation Requests",
+        "count": 37
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-12",
+        "type": "Housing Complaints",
+        "count": 48
+      },
+      {
+        "area": "Brighton",
+        "month": "2025-12",
+        "type": "Enforcement Violations",
+        "count": 351
+      },
+      {
+        "area": "Dorchester",
+        "month": "2025-12",
+        "type": "Enforcement Violations",
+        "count": 1079
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-01",
+        "type": "Sanitation Requests",
+        "count": 3
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-01",
+        "type": "Housing Violations",
+        "count": 29
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-01",
+        "type": "Enforcement Violations",
+        "count": 154
+      },
+      {
+        "area": "Allston",
+        "month": "2026-01",
+        "type": "Sanitation Requests",
+        "count": 20
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-01",
+        "type": "Enforcement Violations",
+        "count": 483
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-01",
+        "type": "Enforcement Violations",
+        "count": 1166
+      },
+      {
+        "area": "Allston",
+        "month": "2026-01",
+        "type": "Housing Violations",
+        "count": 40
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-01",
+        "type": "Housing Violations",
+        "count": 152
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-01",
+        "type": "Housing Complaints",
+        "count": 43
+      },
+      {
+        "area": "Allston",
+        "month": "2026-01",
+        "type": "Enforcement Violations",
+        "count": 262
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-01",
+        "type": "Sanitation Requests",
+        "count": 62
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-01",
+        "type": "Housing Complaints",
+        "count": 265
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-01",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-01",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-01",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-01",
+        "type": "Housing Violations",
+        "count": 15
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-01",
+        "type": "Sanitation Requests",
+        "count": 172
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-01",
+        "type": "Housing Complaints",
+        "count": 35
+      },
+      {
+        "area": "Allston",
+        "month": "2026-01",
+        "type": "Housing Complaints",
+        "count": 48
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-01",
+        "type": "Building Violations",
+        "count": 7
+      },
+      {
+        "area": "Allston",
+        "month": "2026-02",
+        "type": "Enforcement Violations",
+        "count": 221
+      },
+      {
+        "area": "Allston",
+        "month": "2026-02",
+        "type": "Sanitation Requests",
+        "count": 15
+      },
+      {
+        "area": "Allston",
+        "month": "2026-02",
+        "type": "Housing Violations",
+        "count": 24
+      },
+      {
+        "area": "Allston",
+        "month": "2026-02",
+        "type": "Housing Complaints",
+        "count": 51
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-02",
+        "type": "Housing Complaints",
+        "count": 42
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-02",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-02",
+        "type": "Housing Complaints",
+        "count": 202
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-02",
+        "type": "Enforcement Violations",
+        "count": 1201
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-02",
+        "type": "Enforcement Violations",
+        "count": 146
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-02",
+        "type": "Housing Violations",
+        "count": 37
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-02",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-02",
+        "type": "Sanitation Requests",
+        "count": 5
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-02",
+        "type": "Sanitation Requests",
+        "count": 165
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-02",
+        "type": "Enforcement Violations",
+        "count": 516
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-02",
+        "type": "Housing Complaints",
+        "count": 40
+      },
+      {
+        "area": "Allston",
+        "month": "2026-02",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-02",
+        "type": "Housing Violations",
+        "count": 160
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-02",
+        "type": "Sanitation Requests",
+        "count": 53
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-02",
+        "type": "Building Violations",
+        "count": 26
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-02",
+        "type": "Housing Violations",
+        "count": 37
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-03",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-03",
+        "type": "Housing Complaints",
+        "count": 31
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-03",
+        "type": "Enforcement Violations",
+        "count": 1220
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-03",
+        "type": "Building Violations",
+        "count": 19
+      },
+      {
+        "area": "Allston",
+        "month": "2026-03",
+        "type": "Sanitation Requests",
+        "count": 31
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-03",
+        "type": "Housing Violations",
+        "count": 22
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-03",
+        "type": "Enforcement Violations",
+        "count": 241
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-03",
+        "type": "Housing Complaints",
+        "count": 185
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-03",
+        "type": "Sanitation Requests",
+        "count": 231
+      },
+      {
+        "area": "Allston",
+        "month": "2026-03",
+        "type": "Housing Complaints",
+        "count": 40
+      },
+      {
+        "area": "Allston",
+        "month": "2026-03",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-03",
+        "type": "Sanitation Requests",
+        "count": 50
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-03",
+        "type": "Sanitation Requests",
+        "count": 11
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-03",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2026-03",
+        "type": "Enforcement Violations",
+        "count": 224
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-03",
+        "type": "Enforcement Violations",
+        "count": 394
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-03",
+        "type": "Housing Violations",
+        "count": 166
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-03",
+        "type": "Civic Maintenance Requests",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-03",
+        "type": "Housing Complaints",
+        "count": 61
+      },
+      {
+        "area": "Allston",
+        "month": "2026-03",
+        "type": "Housing Violations",
+        "count": 34
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-03",
+        "type": "Housing Violations",
+        "count": 29
+      },
+      {
+        "area": "Allston",
+        "month": "2026-04",
+        "type": "Enforcement Violations",
+        "count": 267
+      },
+      {
+        "area": "Allston",
+        "month": "2026-04",
+        "type": "Housing Violations",
+        "count": 32
+      },
+      {
+        "area": "Allston",
+        "month": "2026-04",
+        "type": "Housing Complaints",
+        "count": 35
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-04",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-04",
+        "type": "Enforcement Violations",
+        "count": 1258
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-04",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-04",
+        "type": "Enforcement Violations",
+        "count": 444
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-04",
+        "type": "Housing Violations",
+        "count": 21
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-04",
+        "type": "Sanitation Requests",
+        "count": 52
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-04",
+        "type": "Housing Violations",
+        "count": 32
+      },
+      {
+        "area": "Allston",
+        "month": "2026-04",
+        "type": "Sanitation Requests",
+        "count": 32
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-04",
+        "type": "Housing Complaints",
+        "count": 179
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-04",
+        "type": "Sanitation Requests",
+        "count": 9
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-04",
+        "type": "Enforcement Violations",
+        "count": 231
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-04",
+        "type": "Housing Violations",
+        "count": 151
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-04",
+        "type": "Sanitation Requests",
+        "count": 203
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-04",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-04",
+        "type": "Housing Complaints",
+        "count": 69
+      },
+      {
+        "area": "Allston",
+        "month": "2026-04",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-04",
+        "type": "Building Violations",
+        "count": 28
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-04",
+        "type": "Housing Complaints",
+        "count": 19
+      },
+      {
+        "area": "Allston",
+        "month": "2026-05",
+        "type": "Enforcement Violations",
+        "count": 303
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-05",
+        "type": "Enforcement Violations",
+        "count": 1380
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-05",
+        "type": "Building Violations",
+        "count": 4
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-05",
+        "type": "Housing Complaints",
+        "count": 27
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-05",
+        "type": "Sanitation Requests",
+        "count": 225
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-05",
+        "type": "Housing Complaints",
+        "count": 215
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-05",
+        "type": "Sanitation Requests",
+        "count": 54
+      },
+      {
+        "area": "Allston",
+        "month": "2026-05",
+        "type": "Housing Violations",
+        "count": 17
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-05",
+        "type": "Housing Violations",
+        "count": 21
+      },
+      {
+        "area": "Allston",
+        "month": "2026-05",
+        "type": "Sanitation Requests",
+        "count": 30
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-05",
+        "type": "Housing Violations",
+        "count": 119
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-05",
+        "type": "Sanitation Requests",
+        "count": 15
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-05",
+        "type": "Housing Violations",
+        "count": 20
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-05",
+        "type": "Enforcement Violations",
+        "count": 549
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-05",
+        "type": "Building Violations",
+        "count": 11
+      },
+      {
+        "area": "Allston",
+        "month": "2026-05",
+        "type": "Housing Complaints",
+        "count": 28
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-05",
+        "type": "Civic Maintenance Requests",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-05",
+        "type": "Housing Complaints",
+        "count": 48
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-05",
+        "type": "Enforcement Violations",
+        "count": 255
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-06",
+        "type": "Enforcement Violations",
+        "count": 1588
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-06",
+        "type": "Sanitation Requests",
+        "count": 236
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-06",
+        "type": "Housing Violations",
+        "count": 6
+      },
+      {
+        "area": "Allston",
+        "month": "2026-06",
+        "type": "Housing Violations",
+        "count": 10
+      },
+      {
+        "area": "Allston",
+        "month": "2026-06",
+        "type": "Sanitation Requests",
+        "count": 45
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-06",
+        "type": "Civic Maintenance Requests",
+        "count": 3
+      },
+      {
+        "area": "Allston",
+        "month": "2026-06",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-06",
+        "type": "Housing Violations",
+        "count": 17
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-06",
+        "type": "Housing Complaints",
+        "count": 49
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-06",
+        "type": "Enforcement Violations",
+        "count": 427
+      },
+      {
+        "area": "Allston",
+        "month": "2026-06",
+        "type": "Housing Complaints",
+        "count": 37
+      },
+      {
+        "area": "Allston",
+        "month": "2026-06",
+        "type": "Enforcement Violations",
+        "count": 232
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-06",
+        "type": "Sanitation Requests",
+        "count": 74
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-06",
+        "type": "Housing Violations",
+        "count": 143
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-06",
+        "type": "Building Violations",
+        "count": 10
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-06",
+        "type": "Housing Complaints",
+        "count": 237
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-06",
+        "type": "Housing Complaints",
+        "count": 28
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-06",
+        "type": "Sanitation Requests",
+        "count": 25
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-06",
+        "type": "Enforcement Violations",
+        "count": 188
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-06",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-06",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-07",
+        "type": "Enforcement Violations",
+        "count": 259
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-07",
+        "type": "Housing Violations",
+        "count": 25
+      },
+      {
+        "area": "Allston",
+        "month": "2026-07",
+        "type": "Housing Violations",
+        "count": 28
+      },
+      {
+        "area": "Allston",
+        "month": "2026-07",
+        "type": "Sanitation Requests",
+        "count": 36
+      },
+      {
+        "area": "Allston",
+        "month": "2026-07",
+        "type": "Enforcement Violations",
+        "count": 256
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-07",
+        "type": "Housing Complaints",
+        "count": 267
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-07",
+        "type": "Housing Complaints",
+        "count": 25
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-07",
+        "type": "Sanitation Requests",
+        "count": 74
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-07",
+        "type": "Building Violations",
+        "count": 21
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-07",
+        "type": "Housing Violations",
+        "count": 7
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-07",
+        "type": "Enforcement Violations",
+        "count": 265
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-07",
+        "type": "Housing Complaints",
+        "count": 56
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-07",
+        "type": "Sanitation Requests",
+        "count": 251
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-07",
+        "type": "Housing Violations",
+        "count": 232
+      },
+      {
+        "area": "Allston",
+        "month": "2026-07",
+        "type": "Housing Complaints",
+        "count": 47
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-07",
+        "type": "Enforcement Violations",
+        "count": 1344
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-07",
+        "type": "Sanitation Requests",
+        "count": 17
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-08",
+        "type": "Housing Complaints",
+        "count": 90
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-08",
+        "type": "Sanitation Requests",
+        "count": 87
+      },
+      {
+        "area": "Allston",
+        "month": "2026-08",
+        "type": "Housing Complaints",
+        "count": 40
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-08",
+        "type": "Sanitation Requests",
+        "count": 236
+      },
+      {
+        "area": "Allston",
+        "month": "2026-08",
+        "type": "Sanitation Requests",
+        "count": 41
+      },
+      {
+        "area": "Allston",
+        "month": "2026-08",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Allston",
+        "month": "2026-08",
+        "type": "Enforcement Violations",
+        "count": 724
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-08",
+        "type": "Housing Violations",
+        "count": 42
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-08",
+        "type": "Sanitation Requests",
+        "count": 18
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-08",
+        "type": "Housing Complaints",
+        "count": 287
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-08",
+        "type": "Housing Violations",
+        "count": 11
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-08",
+        "type": "Housing Violations",
+        "count": 176
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-08",
+        "type": "Enforcement Violations",
+        "count": 1503
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-08",
+        "type": "Building Violations",
+        "count": 1
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-08",
+        "type": "Housing Complaints",
+        "count": 31
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-08",
+        "type": "Enforcement Violations",
+        "count": 555
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-08",
+        "type": "Building Violations",
+        "count": 9
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-08",
+        "type": "Enforcement Violations",
+        "count": 642
+      },
+      {
+        "area": "Allston",
+        "month": "2026-08",
+        "type": "Housing Violations",
+        "count": 9
+      },
+      {
+        "area": "Allston",
+        "month": "2026-09",
+        "type": "Building Violations",
+        "count": 3
+      },
+      {
+        "area": "Allston",
+        "month": "2026-09",
+        "type": "Housing Complaints",
+        "count": 61
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-09",
+        "type": "Housing Violations",
+        "count": 197
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-09",
+        "type": "Sanitation Requests",
+        "count": 67
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-09",
+        "type": "Housing Complaints",
+        "count": 86
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-09",
+        "type": "Sanitation Requests",
+        "count": 25
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-09",
+        "type": "Building Violations",
+        "count": 10
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-09",
+        "type": "Building Violations",
+        "count": 5
+      },
+      {
+        "area": "Allston",
+        "month": "2026-09",
+        "type": "Housing Violations",
+        "count": 27
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-09",
+        "type": "Housing Violations",
+        "count": 83
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-09",
+        "type": "Housing Complaints",
+        "count": 245
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-09",
+        "type": "Enforcement Violations",
+        "count": 1258
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-09",
+        "type": "Sanitation Requests",
+        "count": 197
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-09",
+        "type": "Enforcement Violations",
+        "count": 444
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-09",
+        "type": "Enforcement Violations",
+        "count": 548
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-09",
+        "type": "Housing Violations",
+        "count": 46
+      },
+      {
+        "area": "Allston",
+        "month": "2026-09",
+        "type": "Sanitation Requests",
+        "count": 34
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-09",
+        "type": "Housing Complaints",
+        "count": 79
+      },
+      {
+        "area": "Allston",
+        "month": "2026-09",
+        "type": "Enforcement Violations",
+        "count": 519
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-10",
+        "type": "Housing Complaints",
+        "count": 27
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-10",
+        "type": "Housing Violations",
+        "count": 37
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-10",
+        "type": "Sanitation Requests",
+        "count": 23
+      },
+      {
+        "area": "Allston",
+        "month": "2026-10",
+        "type": "Housing Violations",
+        "count": 9
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-10",
+        "type": "Housing Violations",
+        "count": 19
+      },
+      {
+        "area": "Allston",
+        "month": "2026-10",
+        "type": "Building Violations",
+        "count": 5
+      },
+      {
+        "area": "Allston",
+        "month": "2026-10",
+        "type": "Sanitation Requests",
+        "count": 22
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-10",
+        "type": "Building Violations",
+        "count": 2
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-10",
+        "type": "Housing Complaints",
+        "count": 28
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-10",
+        "type": "Sanitation Requests",
+        "count": 14
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-10",
+        "type": "Housing Complaints",
+        "count": 116
+      },
+      {
+        "area": "Mission Hill",
+        "month": "2026-10",
+        "type": "Enforcement Violations",
+        "count": 118
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-10",
+        "type": "Enforcement Violations",
+        "count": 104
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-10",
+        "type": "Building Violations",
+        "count": 6
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-10",
+        "type": "Sanitation Requests",
+        "count": 73
+      },
+      {
+        "area": "Brighton",
+        "month": "2026-10",
+        "type": "Housing Violations",
+        "count": 10
+      },
+      {
+        "area": "Allston",
+        "month": "2026-10",
+        "type": "Housing Complaints",
+        "count": 38
+      },
+      {
+        "area": "Dorchester",
+        "month": "2026-10",
+        "type": "Enforcement Violations",
+        "count": 509
+      },
+      {
+        "area": "Allston",
+        "month": "2026-10",
+        "type": "Enforcement Violations",
+        "count": 97
+      }
+    ],
+    "reports": [
+      {
+        "id": "161816",
+        "area": "Allston",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "54 Gardner St, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2100590000",
+        "owner": "PHOENIX TRUST"
+      },
+      {
+        "id": "161805",
+        "area": "Allston",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "1 Adamson St, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2201332000",
+        "owner": "LOLASTAR LLC"
+      },
+      {
+        "id": "161783",
+        "area": "Allston",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "88 Gardner St, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100538000",
+        "owner": "HAMILTON ON GARDNER"
+      },
+      {
+        "id": "161759",
+        "area": "Allston",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "31 Saint Lukes Rd, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100770000",
+        "owner": "SANIEOFF SYROOS TRST"
+      },
+      {
+        "id": "161749",
+        "area": "Allston",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "48 Brighton Ave, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100760000",
+        "owner": "NEW BRIGHTON REALTY TRUST"
+      },
+      {
+        "id": "161736",
+        "area": "Allston",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "1135-1137 Commonwealth Ave, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100752000",
+        "owner": "COMMONWEALTH ELEVEN 37"
+      },
+      {
+        "id": "75412",
+        "area": "Allston",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "1 Ashford Ct, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2100552000",
+        "owner": "ONE SIX ASHFORD L P MASS LPS"
+      },
+      {
+        "id": "75402",
+        "area": "Allston",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "78 Chester St, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2100617000",
+        "owner": "GENO R GEMMATO REVOCABLE TRUST"
+      },
+      {
+        "id": "75395",
+        "area": "Allston",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "29 Linden St 3, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2100693000",
+        "owner": "FONG LESTER TRST"
+      },
+      {
+        "id": "75343",
+        "area": "Allston",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "27 Linden St 3, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100692000",
+        "owner": "27 LINDEN STREET REALTY TRUST"
+      },
+      {
+        "id": "75332",
+        "area": "Allston",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "8 Adamson St, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2201259000",
+        "owner": "VIDOLOVA ELEONORA Z"
+      },
+      {
+        "id": "75331",
+        "area": "Allston",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "78 N Beacon St, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2101349000",
+        "owner": "LEIS PETER G"
+      },
+      {
+        "id": "3",
+        "area": "Allston",
+        "year": 2026,
+        "date": "2026-10-14 00:28:12.26+00",
+        "type": "Housing Complaints",
+        "address": "20 Linden St, 02134",
+        "description": "Electrical",
+        "parcel": "2100465000",
+        "owner": "PARTNERS PROPERTIES LLC"
+      },
+      {
+        "id": "45",
+        "area": "Allston",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "587 Cambridge St, 02134",
+        "description": "Overgrown Weeds On Property",
+        "parcel": "2101310000",
+        "owner": "ARCAND DOUGLAS J"
+      },
+      {
+        "id": "28",
+        "area": "Allston",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "69 Quint Ave, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2100968000",
+        "owner": "GLENVILLE COURT CONDO TR"
+      },
+      {
+        "id": "24",
+        "area": "Allston",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "4 Park Vale Ave 2, 02134",
+        "description": "Improper storage trash: res",
+        "parcel": "2100908000",
+        "owner": "DANIELS REALTY CORP"
+      },
+      {
+        "id": "20",
+        "area": "Allston",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "69 Quint Ave, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100968000",
+        "owner": "GLENVILLE COURT CONDO TR"
+      },
+      {
+        "id": "9",
+        "area": "Allston",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "4 Park Vale Ave 2, 02134",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2100908000",
+        "owner": "DANIELS REALTY CORP"
+      },
+      {
+        "id": "161669",
+        "area": "Brighton",
+        "year": 2024,
+        "date": "2024-12-31 20:55:00+00",
+        "type": "Sanitation Requests",
+        "address": "28 Bellamy St, 02135",
+        "description": "Abandoned Vehicles",
+        "parcel": "2203667000",
+        "owner": "GRYGIEL KEVIN"
+      },
+      {
+        "id": "161818",
+        "area": "Brighton",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "44-46 Kirkwood Rd, 02135",
+        "description": "Improper storage trash: res",
+        "parcel": "2205004000",
+        "owner": "COHEN ANDREW"
+      },
+      {
+        "id": "161798",
+        "area": "Brighton",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "1464-1468 Commonwealth Ave, 02135",
+        "description": "Improper storage trash: res",
+        "parcel": "2101788000",
+        "owner": "COMMONWEALTH TERRACE"
+      },
+      {
+        "id": "161790",
+        "area": "Brighton",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "295 Foster St, 02135",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "2205278000",
+        "owner": "NASH BRIGHTON FOSTER LLC"
+      },
+      {
+        "id": "161775",
+        "area": "Brighton",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "271-273 Corey Rd, 02135",
+        "description": "Improper storage trash: res",
+        "parcel": "2101616003",
+        "owner": "WANG LIUQING"
+      },
+      {
+        "id": "161771",
+        "area": "Brighton",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "249 N Beacon St, 02135",
+        "description": "Improper storage trash: res",
+        "parcel": "2202711000",
+        "owner": "VILA OSCAR RODRIGO"
+      },
+      {
+        "id": "75228",
+        "area": "Brighton",
+        "year": 2025,
+        "date": "2025-12-31 18:00:00+00",
+        "type": "Sanitation Requests",
+        "address": "21 Soldiers Field Pl, 02135",
+        "description": "Abandoned Vehicles",
+        "parcel": "2202757000",
+        "owner": "21 SOLDIERS FIELD PLACE CONDOMINIUM TRUST"
+      },
+      {
+        "id": "75233",
+        "area": "Brighton",
+        "year": 2025,
+        "date": "2025-12-31 15:56:00+00",
+        "type": "Sanitation Requests",
+        "address": "3-5 Lothian Rd, 02135",
+        "description": "Rodent Activity",
+        "parcel": "2102524000",
+        "owner": "BOSTONIAN REALTY LLC MASS LLC"
+      },
+      {
+        "id": "75240",
+        "area": "Brighton",
+        "year": 2025,
+        "date": "2025-12-31 14:58:00+00",
+        "type": "Sanitation Requests",
+        "address": "101 Antwerp St, 02135",
+        "description": "Abandoned Vehicles",
+        "parcel": "2200862010",
+        "owner": "CHARLESVIEW HOUSING LP MASS LPS"
+      },
+      {
+        "id": "75250",
+        "area": "Brighton",
+        "year": 2025,
+        "date": "2025-12-31 02:40:41.673+00",
+        "type": "Housing Complaints",
+        "address": "28 Colborne Rd 23, 02135",
+        "description": "Heat - Excessive, Insufficient",
+        "parcel": "2102655000",
+        "owner": "BRIGHTON VILLAGE LLC"
+      },
+      {
+        "id": "75255",
+        "area": "Brighton",
+        "year": 2025,
+        "date": "2025-12-31 00:04:42.17+00",
+        "type": "Housing Complaints",
+        "address": "52 Lane Park, 02135",
+        "description": "Working Beyond Hours",
+        "parcel": "2205244000",
+        "owner": "YANKOVSKI EDWARD TS"
+      },
+      {
+        "id": "75401",
+        "area": "Brighton",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Housing Violations",
+        "address": "152 Newton St 3, 02135",
+        "description": "The owner shall ensure proper installation, and shall maintain in operable condition, all facilities and equipment which the owner is required to provide, and all owner installed equipment.",
+        "parcel": "2203429010",
+        "owner": "NEWTON PARK CONDO TRUST"
+      },
+      {
+        "id": "2",
+        "area": "Brighton",
+        "year": 2026,
+        "date": "2026-10-14 01:53:14.873+00",
+        "type": "Housing Complaints",
+        "address": "70 Leo M Birmingham Pkwy, 02135",
+        "description": "Unsatisfactory Living Conditions",
+        "parcel": "2200679000",
+        "owner": "CADENCE ON LEO CONDOMINIUM TRUST"
+      },
+      {
+        "id": "13",
+        "area": "Brighton",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "329A Summit Ave 9, 02135",
+        "description": "Improper storage trash: res",
+        "parcel": "2101783000",
+        "owner": "JORDAN REALTY ADVISORS LLC"
+      },
+      {
+        "id": "93",
+        "area": "Brighton",
+        "year": 2026,
+        "date": "2026-10-13 14:20:00+00",
+        "type": "Housing Complaints",
+        "address": "102 Murdock St 3, 02135",
+        "description": "Maintenance Complaint - Residential",
+        "parcel": "2202055000",
+        "owner": "LINDEN LJS LLC MASS LLC"
+      },
+      {
+        "id": "181",
+        "area": "Brighton",
+        "year": 2026,
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Building Violations",
+        "address": "11 Sparhawk St, 02135",
+        "description": "Mass State Plumbing Code",
+        "parcel": "2202316000",
+        "owner": "FIFTY BATEMAN LLC A MASS LLC"
+      },
+      {
+        "id": "350",
+        "area": "Brighton",
+        "year": 2026,
+        "date": "2026-10-12 17:00:03.96+00",
+        "type": "Housing Complaints",
+        "address": "374 Chestnut Hill Ave 2, 02135",
+        "description": "Unsatisfactory Living Conditions",
+        "parcel": "2102352000",
+        "owner": "RESERVOIR PLACE CONDO TR"
+      },
+      {
+        "id": "365",
+        "area": "Brighton",
+        "year": 2026,
+        "date": "2026-10-12 13:19:00+00",
+        "type": "Housing Complaints",
+        "address": "38 Englewood Ave 2, 02135",
+        "description": "Unsatisfactory Living Conditions",
+        "parcel": "2102413000",
+        "owner": "RESIDENCES AT ENGLEWOOD CONDOMINIUM TRUST"
+      },
+      {
+        "id": "161670",
+        "area": "Mission Hill",
+        "year": 2024,
+        "date": "2024-12-31 18:18:46.53+00",
+        "type": "Housing Complaints",
+        "address": "25 Whittier St, 02120",
+        "description": "Mice Infestation - Residential",
+        "parcel": "0902643150",
+        "owner": "WHITTIER 2 PRESERVATION ASSOCIATES LP"
+      },
+      {
+        "id": "161671",
+        "area": "Mission Hill",
+        "year": 2024,
+        "date": "2024-12-31 18:15:43.18+00",
+        "type": "Sanitation Requests",
+        "address": "25 Whittier St, 02120",
+        "description": "Rodent Activity",
+        "parcel": "0902643150",
+        "owner": "WHITTIER 2 PRESERVATION ASSOCIATES LP"
+      },
+      {
+        "id": "161815",
+        "area": "Mission Hill",
+        "year": 2024,
+        "date": "2024-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "21 Worthington St, 02120",
+        "description": "Improper storage trash: res",
+        "parcel": "1000028000",
+        "owner": "21 WORTHINGTON LLC"
+      },
+      {
+        "id": "161869",
+        "area": "Mission Hill",
+        "year": 2024,
+        "date": "2024-12-30 07:34:00+00",
+        "type": "Sanitation Requests",
+        "address": "116-118 Hillside St, 02120",
+        "description": "Abandoned Bicycle",
+        "parcel": "1001210000",
+        "owner": "FIGUEREDO CHRISTOPHER"
+      },
+      {
+        "id": "162022",
+        "area": "Mission Hill",
+        "year": 2024,
+        "date": "2024-12-30 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "840 Huntington Ave, 02115",
+        "description": "Improper storage trash: res",
+        "parcel": "1001415000",
+        "owner": "RACCUIA PHILIP A TS"
+      },
+      {
+        "id": "162017",
+        "area": "Mission Hill",
+        "year": 2024,
+        "date": "2024-12-30 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "30 Worthington St, 02120",
+        "description": "Improper storage trash: res",
+        "parcel": "1000110000",
+        "owner": "WO WO REALTY LLC"
+      },
+      {
+        "id": "75225",
+        "area": "Mission Hill",
+        "year": 2025,
+        "date": "2025-12-31 18:55:47.023+00",
+        "type": "Sanitation Requests",
+        "address": "63 Pontiac St, 02120",
+        "description": "Rodent Activity",
+        "parcel": "1000692000",
+        "owner": "CURRAN ROBERT E ETAL"
+      },
+      {
+        "id": "75229",
+        "area": "Mission Hill",
+        "year": 2025,
+        "date": "2025-12-31 17:38:00+00",
+        "type": "Housing Complaints",
+        "address": "40 Hillside St 2, 02120",
+        "description": "Maintenance Complaint - Residential",
+        "parcel": "1001112000",
+        "owner": "QUINTERO CARLOS A JR"
+      },
+      {
+        "id": "75383",
+        "area": "Mission Hill",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "92 Calumet St, 02120",
+        "description": "Improper storage trash: res",
+        "parcel": "1000624000",
+        "owner": "92 CALUMET LLP"
+      },
+      {
+        "id": "75380",
+        "area": "Mission Hill",
+        "year": 2025,
+        "date": "2025-12-31 00:00:00+00",
+        "type": "Housing Violations",
+        "address": "40 Hillside St 2, 02120",
+        "description": "The owner shall provide heat in every habitable room and every room containing a toilet, shower, or bathtub from September 15th through May 31st inclusive.",
+        "parcel": "1001112000",
+        "owner": "QUINTERO CARLOS A JR"
+      },
+      {
+        "id": "75464",
+        "area": "Mission Hill",
+        "year": 2025,
+        "date": "2025-12-30 00:50:35.31+00",
+        "type": "Housing Complaints",
+        "address": "26 S Huntington Ave, 02130",
+        "description": "Pest Infestation - Residential",
+        "parcel": "1001384000",
+        "owner": "LU JIE"
+      },
+      {
+        "id": "75691",
+        "area": "Mission Hill",
+        "year": 2025,
+        "date": "2025-12-30 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "2 Worthington St, 02120",
+        "description": "Improper storage trash: res",
+        "parcel": "1000124000",
+        "owner": "MISSION HILL 6 GMF LLC"
+      },
+      {
+        "id": "58",
+        "area": "Mission Hill",
+        "year": 2026,
+        "date": "2026-10-13 21:26:41.857+00",
+        "type": "Housing Complaints",
+        "address": "1625 Tremont St 3, 02120",
+        "description": "Unsatisfactory Living Conditions",
+        "parcel": "1000127000",
+        "owner": "HILLSIDE HOMES 1625 LLC"
+      },
+      {
+        "id": "282",
+        "area": "Mission Hill",
+        "year": 2026,
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "882 Huntington Ave, 02115",
+        "description": "Improper storage trash: res",
+        "parcel": "1001399000",
+        "owner": "GROMA NAV REIT NB LLC"
+      },
+      {
+        "id": "281",
+        "area": "Mission Hill",
+        "year": 2026,
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "882 Huntington Ave, 02115",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "1001399000",
+        "owner": "GROMA NAV REIT NB LLC"
+      },
+      {
+        "id": "279",
+        "area": "Mission Hill",
+        "year": 2026,
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "890 Huntington Ave, 02115",
+        "description": "Improper storage trash: res",
+        "parcel": "1001395000",
+        "owner": "NADER ASAD M"
+      },
+      {
+        "id": "275",
+        "area": "Mission Hill",
+        "year": 2026,
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "22 Saint Cyprians Pl, 02120",
+        "description": "Improper storage trash: res",
+        "parcel": "0902767000",
+        "owner": "TH REALTY TRUST"
+      },
+      {
+        "id": "269",
+        "area": "Mission Hill",
+        "year": 2026,
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "170 Parker Hill Ave, 02120",
+        "description": "Improper storage trash: res",
+        "parcel": "1001052000",
+        "owner": "IROQUOIS ST LP MASS LP"
+      },
+      {
+        "id": "161668",
+        "area": "Dorchester",
+        "year": 2024,
+        "date": "2024-12-31 20:56:00+00",
+        "type": "Housing Complaints",
+        "address": "39 Chipman St, 02124",
+        "description": "Work w/out Permit",
+        "parcel": "1701408000",
+        "owner": "HOWELL MARY A"
+      },
+      {
+        "id": "161674",
+        "area": "Dorchester",
+        "year": 2024,
+        "date": "2024-12-31 16:30:26.787+00",
+        "type": "Housing Complaints",
+        "address": "67 Crawford St 1, 02121",
+        "description": "Heat - Excessive, Insufficient",
+        "parcel": "1202183000",
+        "owner": "SIXTY SEVEN CRAWFORD LLC"
+      },
+      {
+        "id": "161677",
+        "area": "Dorchester",
+        "year": 2024,
+        "date": "2024-12-31 16:11:00+00",
+        "type": "Sanitation Requests",
+        "address": "68 Lucerne St, 02124",
+        "description": "Abandoned Vehicles",
+        "parcel": "1403228000",
+        "owner": "BORRERO-JONES LOURDES"
+      },
+      {
+        "id": "161679",
+        "area": "Dorchester",
+        "year": 2024,
+        "date": "2024-12-31 15:53:00+00",
+        "type": "Sanitation Requests",
+        "address": "73 Lucerne St, 02124",
+        "description": "Abandoned Vehicles",
+        "parcel": "1403241020",
+        "owner": "THOMPSON-MOYD MELISSA"
+      },
+      {
+        "id": "161680",
+        "area": "Dorchester",
+        "year": 2024,
+        "date": "2024-12-31 15:35:00+00",
+        "type": "Sanitation Requests",
+        "address": "17-19 Ogden St, 02124",
+        "description": "Abandoned Vehicles",
+        "parcel": "1703014000",
+        "owner": "17-19 OGDEN CKR LLC"
+      },
+      {
+        "id": "161683",
+        "area": "Dorchester",
+        "year": 2024,
+        "date": "2024-12-31 15:13:00+00",
+        "type": "Sanitation Requests",
+        "address": "80 Wilmington Ave, 02124",
+        "description": "Abandoned Vehicles",
+        "parcel": "1703058000",
+        "owner": "NICHOLS KENNETH E"
+      },
+      {
+        "id": "75223",
+        "area": "Dorchester",
+        "year": 2025,
+        "date": "2025-12-31 20:32:45.053+00",
+        "type": "Sanitation Requests",
+        "address": "201 Savin Hill Ave 1, 02125",
+        "description": "Pigeon Infestation",
+        "parcel": "1302300000",
+        "owner": "201 SAVIN HILL AVENUE"
+      },
+      {
+        "id": "75232",
+        "area": "Dorchester",
+        "year": 2025,
+        "date": "2025-12-31 16:02:00+00",
+        "type": "Housing Complaints",
+        "address": "220 Hamilton St, 02122",
+        "description": "Heat - Excessive, Insufficient",
+        "parcel": "1501358000",
+        "owner": "MARTINEZ MODESTINA"
+      },
+      {
+        "id": "75234",
+        "area": "Dorchester",
+        "year": 2025,
+        "date": "2025-12-31 15:56:00+00",
+        "type": "Housing Complaints",
+        "address": "967 Blue Hill Ave, 02124",
+        "description": "Building Inspection Request",
+        "parcel": "1404381000",
+        "owner": "967 BLUE HILL AVE LLC"
+      },
+      {
+        "id": "75235",
+        "area": "Dorchester",
+        "year": 2025,
+        "date": "2025-12-31 15:52:00+00",
+        "type": "Housing Complaints",
+        "address": "20 Roach St, 02125",
+        "description": "Heat - Excessive, Insufficient",
+        "parcel": "1502565000",
+        "owner": "DUDLEY TERRACE APARTMENTS LLC"
+      },
+      {
+        "id": "75237",
+        "area": "Dorchester",
+        "year": 2025,
+        "date": "2025-12-31 15:45:00+00",
+        "type": "Sanitation Requests",
+        "address": "28 Virginia St, 02125",
+        "description": "Abandoned Vehicles",
+        "parcel": "1301328000",
+        "owner": "LYN TYRONNIE A"
+      },
+      {
+        "id": "75238",
+        "area": "Dorchester",
+        "year": 2025,
+        "date": "2025-12-31 15:44:00+00",
+        "type": "Sanitation Requests",
+        "address": "28 Virginia St, 02125",
+        "description": "Abandoned Vehicles",
+        "parcel": "1301328000",
+        "owner": "LYN TYRONNIE A"
+      },
+      {
+        "id": "36",
+        "area": "Dorchester",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "5 Perth St 1, 02121",
+        "description": "Overfilling of barrel/dumpster",
+        "parcel": "1300741010",
+        "owner": "PHILLIPS BROOKS SCHOOL"
+      },
+      {
+        "id": "7",
+        "area": "Dorchester",
+        "year": 2026,
+        "date": "2026-10-14 00:00:00+00",
+        "type": "Enforcement Violations",
+        "address": "5 Perth St 1, 02121",
+        "description": "Improper storage trash: res",
+        "parcel": "1300741010",
+        "owner": "PHILLIPS BROOKS SCHOOL"
+      },
+      {
+        "id": "48",
+        "area": "Dorchester",
+        "year": 2026,
+        "date": "2026-10-13 23:49:31.653+00",
+        "type": "Housing Complaints",
+        "address": "78 Millet St, 02124",
+        "description": "Unsatisfactory Living Conditions",
+        "parcel": "1700388000",
+        "owner": "MONI MONI LLC"
+      },
+      {
+        "id": "68",
+        "area": "Dorchester",
+        "year": 2026,
+        "date": "2026-10-13 19:35:12.767+00",
+        "type": "Housing Complaints",
+        "address": "30 Speedwell St, 02122",
+        "description": "Building Inspection Request",
+        "parcel": "1501270000",
+        "owner": "NGUYEN LISA"
+      },
+      {
+        "id": "78",
+        "area": "Dorchester",
+        "year": 2026,
+        "date": "2026-10-13 16:44:00+00",
+        "type": "Sanitation Requests",
+        "address": "4 Sargent St, 02125",
+        "description": "Rodent Activity",
+        "parcel": "1300532000",
+        "owner": "PRYME DEVELOPMENT LLC"
+      },
+      {
+        "id": "79",
+        "area": "Dorchester",
+        "year": 2026,
+        "date": "2026-10-13 16:43:04.143+00",
+        "type": "Sanitation Requests",
+        "address": "51 Sargent St, 02125",
+        "description": "Rodent Activity",
+        "parcel": "1300635000",
+        "owner": "FORTY-9-51 SARGENT STREET"
+      }
+    ]
+  },
+  "bpv": {
+    "source": "https://data.boston.gov/dataset/building-and-property-violations1",
+    "raw": 17473,
+    "distinct": 17454,
+    "missingDates": 1,
+    "codes": [
+      {
+        "year": 2026,
+        "label": "Other / unmapped",
+        "status": "Open",
+        "count": 299
+      },
+      {
+        "year": 2026,
+        "label": "Other / unmapped",
+        "status": "Closed",
+        "count": 191
+      },
+      {
+        "year": 2025,
+        "label": "Other / unmapped",
+        "status": "Closed",
+        "count": 522
+      },
+      {
+        "year": 2025,
+        "label": "Other / unmapped",
+        "status": "Open",
+        "count": 149
+      },
+      {
+        "year": 2025,
+        "label": "Building code",
+        "status": "Closed",
+        "count": 1
+      },
+      {
+        "year": 2024,
+        "label": "Other / unmapped",
+        "status": "Closed",
+        "count": 773
+      },
+      {
+        "year": 2024,
+        "label": "Other / unmapped",
+        "status": "Open",
+        "count": 75
+      }
+    ]
+  },
+  "assessments": {
+    "source": "https://data.boston.gov/dataset/property-assessment",
+    "fiscalYear": 2026,
+    "rows": [
+      {
+        "parcel": "2100590000",
+        "owner": "PHOENIX TRUST",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "2201332000",
+        "owner": "LOLASTAR LLC",
+        "condoMain": null,
+        "propertyType": "LUXURY APARTMENT"
+      },
+      {
+        "parcel": "2100538000",
+        "owner": "HAMILTON ON GARDNER",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2100770000",
+        "owner": "SANIEOFF SYROOS TRST",
+        "condoMain": null,
+        "propertyType": "RES /COMMERCIAL USE"
+      },
+      {
+        "parcel": "2100760000",
+        "owner": "NEW BRIGHTON REALTY TRUST",
+        "condoMain": null,
+        "propertyType": "RES /COMMERCIAL USE"
+      },
+      {
+        "parcel": "2100752000",
+        "owner": "COMMONWEALTH ELEVEN 37",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2100552000",
+        "owner": "ONE SIX ASHFORD L P MASS LPS",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2100617000",
+        "owner": "GENO R GEMMATO REVOCABLE TRUST",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "2100693000",
+        "owner": "FONG LESTER TRST",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "2100692000",
+        "owner": "27 LINDEN STREET REALTY TRUST",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "2201259000",
+        "owner": "VIDOLOVA ELEONORA Z",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "2101349000",
+        "owner": "LEIS PETER G",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "2100465000",
+        "owner": "PARTNERS PROPERTIES LLC",
+        "condoMain": null,
+        "propertyType": "COMM MULTI-USE"
+      },
+      {
+        "parcel": "2101310000",
+        "owner": "ARCAND DOUGLAS J",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "2100968000",
+        "owner": "GLENVILLE COURT CONDO TR",
+        "condoMain": "2100968000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "2100908000",
+        "owner": "DANIELS REALTY CORP",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2203667000",
+        "owner": "GRYGIEL KEVIN",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "2205004000",
+        "owner": "COHEN ANDREW",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "2101788000",
+        "owner": "COMMONWEALTH TERRACE",
+        "condoMain": "2101788000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "2205278000",
+        "owner": "NASH BRIGHTON FOSTER LLC",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "2101616003",
+        "owner": "WANG LIUQING",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "2202711000",
+        "owner": "VILA OSCAR RODRIGO",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "2202757000",
+        "owner": "21 SOLDIERS FIELD PLACE CONDOMINIUM TRUST",
+        "condoMain": "2202757000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "2102524000",
+        "owner": "BOSTONIAN REALTY LLC MASS LLC",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2200862010",
+        "owner": "CHARLESVIEW HOUSING LP MASS LPS",
+        "condoMain": null,
+        "propertyType": "RES /COMMERCIAL USE"
+      },
+      {
+        "parcel": "2102655000",
+        "owner": "BRIGHTON VILLAGE LLC",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2205244000",
+        "owner": "YANKOVSKI EDWARD TS",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "2203429010",
+        "owner": "NEWTON PARK CONDO TRUST",
+        "condoMain": "2203429010",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "2200679000",
+        "owner": "CADENCE ON LEO CONDOMINIUM TRUST",
+        "condoMain": "2200679000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "2101783000",
+        "owner": "JORDAN REALTY ADVISORS LLC",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "2202055000",
+        "owner": "LINDEN LJS LLC MASS LLC",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "2202316000",
+        "owner": "FIFTY BATEMAN LLC A MASS LLC",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "2102352000",
+        "owner": "RESERVOIR PLACE CONDO TR",
+        "condoMain": "2102352000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "2102413000",
+        "owner": "RESIDENCES AT ENGLEWOOD CONDOMINIUM TRUST",
+        "condoMain": "2102413000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "0902643150",
+        "owner": "WHITTIER 2 PRESERVATION ASSOCIATES LP",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "1000028000",
+        "owner": "21 WORTHINGTON LLC",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "1001210000",
+        "owner": "FIGUEREDO CHRISTOPHER",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "1001415000",
+        "owner": "RACCUIA PHILIP A TS",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1000110000",
+        "owner": "WO WO REALTY LLC",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1000692000",
+        "owner": "MARY E CURRAN LIVING TRUST",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1001112000",
+        "owner": "QUINTERO CARLOS A JR",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "1000624000",
+        "owner": "92 CALUMET LLP",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1001384000",
+        "owner": "LU JIE",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1000124000",
+        "owner": "MISSION HILL 6 GMF LLC",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1000127000",
+        "owner": "HILLSIDE HOMES 1625 LLC",
+        "condoMain": null,
+        "propertyType": "RES /COMMERCIAL USE"
+      },
+      {
+        "parcel": "1001399000",
+        "owner": "GROMA NAV REIT NB LLC",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1001395000",
+        "owner": "NADER ASAD M",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "0902767000",
+        "owner": "TH REALTY TRUST",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "1001052000",
+        "owner": "IROQUOIS ST LP MASS LP",
+        "condoMain": null,
+        "propertyType": "APT 7-30 UNITS"
+      },
+      {
+        "parcel": "1701408000",
+        "owner": "39 CHIPMAN ST LLC",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "1202183000",
+        "owner": "SIXTY SEVEN CRAWFORD LLC",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "1403228000",
+        "owner": "BORRERO-JONES LOURDES",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1403241020",
+        "owner": "THOMPSON-MOYD MELISSA",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "1703014000",
+        "owner": "17-19 OGDEN CKR LLC",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "1703058000",
+        "owner": "NICHOLS KENNETH E",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "1302300000",
+        "owner": "201 SAVIN HILL AVENUE",
+        "condoMain": "1302300000",
+        "propertyType": "CONDO MAIN"
+      },
+      {
+        "parcel": "1501358000",
+        "owner": "MARTINEZ MODESTINA",
+        "condoMain": null,
+        "propertyType": "SINGLE FAM DWELLING"
+      },
+      {
+        "parcel": "1404381000",
+        "owner": "RICHEMOND SHERLEY",
+        "condoMain": null,
+        "propertyType": "APT 4-6 UNITS"
+      },
+      {
+        "parcel": "1502565000",
+        "owner": "DUDLEY TERRACE APARTMENTS LLC",
+        "condoMain": null,
+        "propertyType": "RES /COMMERCIAL USE"
+      },
+      {
+        "parcel": "1301328000",
+        "owner": "LYN TYRONNIE A",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "1300741010",
+        "owner": "PHILLIP BROOKS II LTD PARTNERSHIP",
+        "condoMain": null,
+        "propertyType": "RES /COMMERCIAL USE"
+      },
+      {
+        "parcel": "1700388000",
+        "owner": "MONI MONI LLC",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1501270000",
+        "owner": "NGUYEN LISA",
+        "condoMain": null,
+        "propertyType": "TWO-FAM DWELLING"
+      },
+      {
+        "parcel": "1300532000",
+        "owner": "PRYME DEVELOPMENT LLC",
+        "condoMain": null,
+        "propertyType": "THREE-FAM DWELLING"
+      },
+      {
+        "parcel": "1300635000",
+        "owner": "FORTY-9-51 SARGENT STREET",
+        "condoMain": "1300635000",
+        "propertyType": "CONDO MAIN"
+      }
+    ]
+  }
+}

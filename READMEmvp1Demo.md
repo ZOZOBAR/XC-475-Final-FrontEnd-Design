@@ -83,3 +83,7 @@ Refresh: commit the reviewed demo changes, then npm run deploy:pages. This build
 The Pages-build workflow checks and stores an artifact; it does not automatically publish across repositories. Hosting updates are explicit. Source imports and backend/AI remain separate tasks.
 
 Live preview: https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Hosting: https://github.com/VedantKejariwal/xc475-mvp1-demo/tree/gh-pages . GitHub reports built/public/HTTPS; all eight live screens checked at 1440px and 390px without broken assets, page/network errors or horizontal overflow.
+
+
+## October 14 — Pitchfest Landlords-only plan
+Read Ziba's latest housing emails, relevant Slack and original City brief. Improve only Landlords: linked area/year/type graphs, expandable source/record detail and many scripted AI-review modes. Keep real counts, uncertain ownership and private student addresses separate. Target ISD pitch 52 (registration) and 53 (complaint follow-up); do not claim a live City system. Add only page-scoped styles/data/components; preserve other pages. Verify old flows + new controls, push mvp1Demo, then republish the existing Pages URL.
