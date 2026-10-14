@@ -43,3 +43,7 @@ Toronto's official RentSafeTO page separates evaluation, violations and tenant r
 Reviews are deterministic demo scripts grounded in the selected counts. No live AI call. Only Landlords changed; the other screens and their older snapshots are preserved.
 
 Refresh this page's data: `node scripts/refresh-landlord-lab.mjs`. Published report/problem-page aggregates are manually reviewed in landlord-context.json; review source changes before replacing them. Republish using `npm run deploy:pages` and check the live URL.
+
+## Checked release
+
+[Open Landlords](https://vedantkejariwal.github.io/xc475-mvp1-demo/#landlords). Source 18fc0ea: lint/build, 20 desktop/phone checks and GitHub CI passed. Published build f245df88 passed all eight screens and focused graph/review interactions at both widths. Main unchanged; team/City review remains.

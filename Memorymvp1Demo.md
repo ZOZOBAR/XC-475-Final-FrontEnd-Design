@@ -88,3 +88,10 @@ Fresh separate snapshot: 688 monthly category rows, 72 public examples, 65 parce
 - Lint/build/diff checks passed. All 20 desktop/phone browser checks passed; visually reviewed both sizes. Neighborhoods function was verified unchanged.
 - 2026 data is partial; complaint/violation records do not prove responsibility or repairs. Exact parcel/name checks remain separate from unit/owner conclusions.
 - Resumed after model switch: publish checked changes to mvp1Demo and refresh GitHub Pages; public verification and shared handoff pending.
+
+### October 14 — published and verified
+- Source UI commit 18fc0ea pushed to mvp1Demo; GitHub CI and Pages-build check succeeded. Main unchanged.
+- Public gh-pages build f245df88 is built/HTTPS. All eight published screens passed at desktop/phone widths; a focused live check also passed chart clicks, area/year/type filters, review resets and all three lenses.
+- Live: https://vedantkejariwal.github.io/xc475-mvp1-demo/#landlords . Reviews remain scripted; records remain dated public snapshots.
+- Pitchfest guide: docs/pitchfest-landlords.md. Best adjacent pitches are ISD 52/53; ask about registration, verified repairs, address/unit validation and a small pilot. Partner/funding not confirmed.
+- Shared Ved/Universal handoff and PR description are being updated; human review remains.
