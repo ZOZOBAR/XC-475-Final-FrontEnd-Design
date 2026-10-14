@@ -226,6 +226,10 @@ test("public evidence keeps source dates, unknowns and bounded filters", async (
   await expect(
     page.getByRole("heading", { name: "LANDLORD & PROPERTY EVIDENCE" }),
   ).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Inspect public examples" })
+    .click();
   await expect(page.getByText("6 OF 6 EXAMPLES SHOWN")).toBeVisible();
   await expect(page.locator(".public-report")).toHaveCount(6);
   await expect(
@@ -252,12 +256,114 @@ test("public evidence keeps source dates, unknowns and bounded filters", async (
     page.getByRole("link", { name: "READ SOURCE RECORD ↗" }).first(),
   ).toHaveAttribute("href", /data\.boston\.gov\/api/);
   await page
-    .locator(".evidence-chart details")
+    .locator(".lab-plot details")
     .first()
-    .locator("summary")
+    .locator(":scope > summary")
     .click();
-  await expect(page.locator(".evidence-chart table").first()).toBeVisible();
+  await expect(page.locator(".lab-plot table").first()).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("landlord graphs share filters and demo reviews refresh with context", async ({
+  page,
+}, info) => {
+  await page.goto("/#landlords");
+  await page
+    .locator(".lab-plot")
+    .nth(1)
+    .locator(".recharts-bar-rectangle path")
+    .first()
+    .click();
+  await expect(
+    page.getByRole("combobox", { name: "Report type" }),
+  ).not.toHaveValue("All types");
+  await page
+    .getByRole("button", { name: "RESET FOCUS ↺", exact: true })
+    .click();
+  await page
+    .locator(".lab-plot")
+    .first()
+    .locator(".recharts-line-dot")
+    .nth(2)
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Clear month ×" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear month ×" }).click();
+  await page
+    .getByRole("button", { name: "Generate demo review →", exact: true })
+    .first()
+    .click();
+  await expect(page.locator(".lab-answer").first()).toContainText("Allston");
+  await page
+    .getByRole("button", { name: "Show another example →", exact: true })
+    .first()
+    .click();
+  await expect(page.locator(".lab-answer").first()).toContainText(
+    "just arrived",
+  );
+  await page
+    .getByRole("combobox", { name: "Area of public records" })
+    .selectOption("Mission Hill");
+  await expect(page.locator(".lab-answer")).toHaveCount(0);
+  await page
+    .getByRole("combobox", { name: "Recorded year" })
+    .selectOption("2025");
+  await page
+    .getByRole("combobox", { name: "Report type" })
+    .selectOption("Housing Complaints");
+  await page
+    .getByRole("button", { name: "Generate demo review →", exact: true })
+    .first()
+    .click();
+  await expect(page.locator(".lab-answer").first()).toContainText(
+    "Mission Hill, 2025",
+  );
+  await page
+    .locator(".lab-plot summary")
+    .filter({ hasText: "Numbers & source" })
+    .first()
+    .click();
+  await page
+    .locator(".lab-plot table")
+    .first()
+    .getByRole("button", { name: "2025-03", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Clear month ×" }),
+  ).toBeVisible();
+  await expect(page.locator(".lab-answer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear month ×" }).click();
+  await page
+    .getByRole("button", { name: "City code records", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Generate demo review →", exact: true })
+    .click();
+  await expect(page.locator(".lab-answer")).toContainText("citywide building/property");
+  await page
+    .getByRole("button", { name: "Student context", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Generate demo review →", exact: true })
+    .click();
+  await expect(page.locator(".lab-answer")).toContainText("41,123");
+  await page.screenshot({
+    path: info.outputPath("landlord-student.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Neighborhood reports", exact: true })
+    .click();
+  await page.screenshot({
+    path: info.outputPath("landlord-lab.png"),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("neighborhood choice shows coverage and refines the demo homes", async ({

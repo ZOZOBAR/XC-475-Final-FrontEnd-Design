@@ -90,3 +90,17 @@ Change area palettes in data/evidence.ts and theme tokens in App.css. Vibes/rout
 - pages.yml: verifies a prefixed build and saves an artifact. Public hosting refresh is manual because the source repository is private.
 
 Syntax/Logic/Connection comments in these sections explain each step. npm run deploy:pages publishes files; npm run check:pages -- URL confirms the site after GitHub finishes building.
+
+## October 14 — Landlords lab
+
+| Section | Syntax | Logic | Connection |
+| --- | --- | --- | --- |
+| LandlordLab.tsx | state, keyed components, native details | One scope updates graphs/examples; changing scope clears old reviews | Landlords route only; other screens unchanged |
+| LandlordPlot.tsx | Recharts, typed rows, SVG point handlers | Point/bar clicks and table buttons change the same filters | Red graphs above blue review cards |
+| data/landlordLab.ts | pure filters/reducers and scripts | Counts come from source JSON; four modes × four review examples | No model call; outputs keep uncertainty and source context |
+| landlord-snapshot.json | generated data | Monthly/category aggregates, 72 reports, 65 parcel checks | Separate from the older snapshot used by Areas |
+| landlord-context.json | reviewed public aggregates | Published 2023 student tables and 14 listed City properties | Different years/boundaries; no student-level join |
+| refresh-landlord-lab.mjs | fetch, pagination, Map | Full BPV signatures; bounded RentSmart examples and parcel lookups | Manual repeatable refresh, not a backend |
+| page CSS | selectors under .landlord-lab | Show detail only when opened; keep phone layout readable | Other screens' tokens/layout stay unchanged |
+
+Read docs/pitchfest-landlords.md for Ziba's source context and the quick demo path. Change review scripts in landlordLab.ts; never ask AI to invent chart values or legal classifications. Current month/year are partial. Keep raw university address files and email contacts out of public assets.

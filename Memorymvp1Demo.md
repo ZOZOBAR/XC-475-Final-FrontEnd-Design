@@ -81,3 +81,10 @@ User requested a richer Landlords page only, with graphs above blue demo reviews
 
 ### October 14 — data and interaction stage
 Fresh separate snapshot: 688 monthly category rows, 72 public examples, 65 parcel rows, 17,454 deduplicated BPV signatures. Manually reviewed 2023 report tables and 14 official designation rows. Four Spark heads unchanged. Native nested disclosure keeps detail off the initial screen. Fixed source date text handling in SQL; fixed chart-point clicks with direct point handlers rather than tooltip-state timing. Full existing-flow checks passed; focused desktop/phone graph tests passed. Final suite, visual review and live update next.
+
+### October 14 — final checks complete
+- Landlords now has linked red graphs, blue scripted reviews, year/area/type filters and nested public-record details. Added city-code and historical student-context lenses; other screens unchanged.
+- Actual graph clicks and table alternatives work. Changing scope clears prior reviews; each lens uses its own source counts. Reviews are scripted examples, not live AI.
+- Lint/build/diff checks passed. All 20 desktop/phone browser checks passed; visually reviewed both sizes. Neighborhoods function was verified unchanged.
+- 2026 data is partial; complaint/violation records do not prove responsibility or repairs. Exact parcel/name checks remain separate from unit/owner conclusions.
+- Resumed after model switch: publish checked changes to mvp1Demo and refresh GitHub Pages; public verification and shared handoff pending.

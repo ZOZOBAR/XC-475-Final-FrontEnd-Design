@@ -2225,3 +2225,426 @@ h1:focus {
     font-size: 22px;
   }
 }
+
+/* Syntax: every selector is scoped to the Landlords lab. Logic: disclose details
+   on demand. Connection: other screens keep their existing layout and colors. */
+.landlord-lab {
+  --lab-red: #ca584b;
+  --lab-blue: #315e87;
+}
+.landlord-lab .lab-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin: 26px 0 10px;
+}
+.landlord-lab .lab-intro h2 {
+  font-size: 28px;
+  margin: 0 0 7px;
+}
+.landlord-lab .lab-intro p {
+  margin: 0;
+}
+.landlord-lab .lab-tag {
+  padding: 10px 12px;
+  background: #e4e8df;
+  font: 10px var(--mono);
+  white-space: nowrap;
+}
+.landlord-lab .lab-boundary {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 25px;
+}
+.landlord-lab .lab-filters {
+  display: grid;
+  grid-template-columns: 1fr 0.7fr 1.5fr auto;
+  gap: 16px;
+  padding: 18px;
+  background: #e7e8e1;
+}
+.landlord-lab label {
+  display: block;
+  font-size: 12px;
+}
+.landlord-lab select,
+.landlord-lab input {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  margin-top: 8px;
+  border: 1px solid #c6ccc4;
+  background: #fafbf8;
+  color: var(--ink);
+  font: inherit;
+}
+.landlord-lab .lab-reset {
+  align-self: end;
+  min-height: 42px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  padding: 10px 14px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.landlord-lab .lab-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 22px 0;
+}
+.landlord-lab .lab-metrics article {
+  padding: 20px;
+  border: 1px solid #d1d4cc;
+  background: #fafbf8;
+}
+.landlord-lab .lab-metrics span,
+.landlord-lab .lab-metrics small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.landlord-lab .lab-metrics strong {
+  display: block;
+  font: 48px var(--condensed);
+  margin: 10px 0;
+}
+.landlord-lab .lab-metrics .lab-date {
+  font-size: 34px;
+}
+.landlord-lab .lab-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 26px 0 15px;
+}
+.landlord-lab .lab-tabs button {
+  background: transparent;
+  padding: 12px 17px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.landlord-lab .lab-tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.landlord-lab .lab-focus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  font: 11px var(--mono);
+  margin: 0 0 15px;
+}
+.landlord-lab .lab-focus button {
+  border: 0;
+  background: #e7e8e1;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.landlord-lab .lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.landlord-lab .lab-plot {
+  min-width: 0;
+  background: #fdfdfa;
+  border: 1px solid #d4d4cc;
+  border-top: 4px solid var(--lab-red);
+  padding: 24px;
+}
+.landlord-lab .lab-chart-head {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: start;
+  min-height: 52px;
+}
+.landlord-lab .lab-chart-head h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.landlord-lab .lab-chart-head span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.landlord-lab .lab-canvas {
+  min-width: 0;
+  margin: 10px -10px 0;
+}
+.landlord-lab .lab-chart-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 12px 0 16px;
+}
+.landlord-lab details {
+  border-top: 1px solid #cbd0c7;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.landlord-lab summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.landlord-lab details p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.landlord-lab details details {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 2px solid #cbd0c7;
+}
+.landlord-lab details a {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.landlord-lab table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+.landlord-lab th,
+.landlord-lab td {
+  text-align: left;
+  border-bottom: 1px solid #d4d6d0;
+  padding: 9px 0;
+}
+.landlord-lab td {
+  text-align: right;
+}
+.landlord-lab th button {
+  text-align: left;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 5px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.landlord-lab th button[aria-pressed="true"] {
+  background: #f3d9d0;
+}
+.landlord-lab .lab-review {
+  background: #e7eff8;
+  border: 1px solid #cad7e3;
+  border-top: 4px solid var(--lab-blue);
+  padding: 24px;
+  min-width: 0;
+}
+.landlord-lab .lab-review-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #466580;
+  font-size: 10px;
+}
+.landlord-lab .lab-review h2 {
+  font-size: 24px;
+  margin: 16px 0;
+}
+.landlord-lab .lab-review select {
+  width: 180px;
+  background: #f4f8fc;
+  margin-bottom: 20px;
+}
+.landlord-lab .lab-placeholder {
+  color: #567187;
+  font-size: 14px;
+  min-height: 48px;
+}
+.landlord-lab .lab-answer {
+  font-size: 14px;
+  line-height: 1.65;
+  animation: lab-appear 0.2s ease;
+}
+.landlord-lab .lab-answer p {
+  margin: 12px 0;
+}
+.landlord-lab .lab-generate,
+.landlord-lab .lab-record-review button {
+  border: 0;
+  background: #315e87;
+  color: white;
+  min-height: 42px;
+  padding: 12px 15px;
+  cursor: pointer;
+  font-size: 12px;
+  margin-top: 18px;
+}
+.landlord-lab .lab-review small,
+.landlord-lab .lab-record-review small {
+  display: block;
+  color: #496a88;
+  font-size: 11px;
+  margin-top: 12px;
+}
+.landlord-lab .lab-section {
+  background: #fafbf7;
+  border: 1px solid #cdd0c8;
+  padding: 19px 24px;
+  margin-top: 22px;
+}
+.landlord-lab .lab-section > summary {
+  font-size: 16px;
+}
+.landlord-lab .lab-section > summary span {
+  float: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+.landlord-lab .lab-search {
+  margin: 20px 0;
+  max-width: 580px;
+}
+.landlord-lab .lab-small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.landlord-lab .lab-record {
+  padding: 19px;
+}
+.landlord-lab .lab-record > span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.landlord-lab .lab-record h3 {
+  font-size: 19px;
+  margin: 15px 0 8px;
+}
+.landlord-lab .lab-record > p {
+  font-size: 13px;
+}
+.landlord-lab .lab-record dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 12px;
+}
+.landlord-lab .lab-record dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.landlord-lab .lab-record-review {
+  background: #e7eff8;
+  padding: 14px;
+  margin-top: 16px;
+}
+.landlord-lab .lab-record-review button {
+  margin-top: 0;
+}
+.landlord-lab .lab-insight {
+  padding: 24px;
+  background: #e7e8e1;
+  border: 1px solid #cdd1c8;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.landlord-lab .lab-insight h3 {
+  font-size: 23px;
+  margin: 0 0 15px;
+}
+.landlord-lab .lab-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+.landlord-lab .lab-chain span {
+  padding: 12px;
+  background: #e9edf0;
+  font-size: 12px;
+}
+.landlord-lab .lab-pitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+.landlord-lab .lab-pitch article {
+  padding: 20px;
+  background: #e8ece2;
+}
+.landlord-lab .lab-pitch span {
+  font: 10px var(--mono);
+}
+.landlord-lab button:focus-visible,
+.landlord-lab summary:focus-visible {
+  outline: 3px solid #315e87;
+  outline-offset: 3px;
+}
+@keyframes lab-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  .landlord-lab .lab-intro {
+    display: block;
+  }
+  .landlord-lab .lab-tag {
+    display: inline-block;
+    margin-top: 14px;
+  }
+  .landlord-lab .lab-filters {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .landlord-lab .lab-filters label:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .landlord-lab .lab-reset {
+    grid-column: 1/-1;
+  }
+  .landlord-lab .lab-metrics {
+    grid-template-columns: 1fr;
+  }
+  .landlord-lab .lab-metrics article {
+    padding: 14px 18px;
+  }
+  .landlord-lab .lab-metrics strong {
+    font-size: 38px;
+  }
+  .landlord-lab .lab-grid,
+  .landlord-lab .lab-pitch {
+    grid-template-columns: 1fr;
+  }
+  .landlord-lab .lab-plot,
+  .landlord-lab .lab-review,
+  .landlord-lab .lab-section {
+    padding: 18px;
+  }
+  .landlord-lab .lab-chart-head h2 {
+    font-size: 19px;
+  }
+  .landlord-lab .lab-tabs button {
+    font-size: 11px;
+    padding: 10px 12px;
+  }
+  .landlord-lab .lab-focus {
+    font-size: 10px;
+    align-items: start;
+  }
+  .landlord-lab .lab-review-heading {
+    font-size: 9px;
+  }
+  .landlord-lab .lab-section > summary span {
+    float: none;
+    margin-left: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landlord-lab .lab-answer {
+    animation: none;
+  }
+}
