@@ -16,7 +16,7 @@ const repository = "https://github.com/VedantKejariwal/xc475-mvp1-demo.git";
 const branch = "gh-pages";
 const run = (command, args, cwd = source) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });
-if (run("git", ["branch", "--show-current"]).trim() !== "mvp1Demo")
+if (run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim() !== "mvp1Demo")
   throw new Error("Publish from mvp1Demo, not main.");
 run("npm", ["run", "build", "--", "--base=/xc475-mvp1-demo/"]);
 
@@ -31,11 +31,11 @@ run("git", [
   repository,
   target,
 ]);
-if (!exists) run("git", ["switch", "--orphan", branch], target);
+if (!exists) run("git", ["checkout", "--orphan", branch], target);
 run("git", ["config", "user.name", "VedantKejariwal"], target);
 run(
   "git",
-  ["config", "user.email", "VedantKejariwal@users.noreply.github.com"],
+  ["config", "user.email", "88481934+VedantKejariwal@users.noreply.github.com"],
   target,
 );
 for (const name of readdirSync(target))

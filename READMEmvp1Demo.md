@@ -81,3 +81,5 @@ Ved requested a public demo. GitHub rejected Pages on the private source repo un
 Refresh: commit the reviewed demo changes, then npm run deploy:pages. This builds with the repository URL prefix and pushes generated assets to the hosting repo. It requires existing GitHub push access; no new token is stored. npm run check:pages -- URL checks all eight screens at desktop/phone widths. Wait for the Pages build before claiming the URL is live.
 
 The Pages-build workflow checks and stores an artifact; it does not automatically publish across repositories. Hosting updates are explicit. Source imports and backend/AI remain separate tasks.
+
+Live preview: https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Hosting: https://github.com/VedantKejariwal/xc475-mvp1-demo/tree/gh-pages . GitHub reports built/public/HTTPS; all eight live screens checked at 1440px and 390px without broken assets, page/network errors or horizontal overflow.

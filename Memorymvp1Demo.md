@@ -67,3 +67,10 @@ GitHub push/PR CI passed for 237e37b and 98a5aac. Latest verified run: https://g
 - Fixed JSX asset URLs through Vite BASE_URL so marker images work below a repo path. Added a published-path browser check and explicit refresh script.
 - Initial build failed because a native optional dependency was absent; npm ci restored dependencies without deleting/changing the lockfile.
 - Local prefixed build passed all eight screens at both 1440px and 390px. Public publication/readback is next; do not claim live yet.
+
+### Pages live and verified
+- GitHub Pages reports built, public and HTTPS at https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Public hosting gh-pages commit c8ceee7 contains built files only; the private source repo and main were not exposed/merged.
+- Actual public URL passed all eight screens at 1440px and 390px, including lazy chart views, markers/fonts and no horizontal overflow/page/network errors.
+- Fixed publishing script for the older Git available inside npm: rev-parse and checkout --orphan replace newer Git commands. Hosting commits use GitHub noreply identity.
+- Fixed browser check timing: await image decode before testing loaded images; the first phone check had inspected a still-loading marker.
+- Refresh is explicit via npm run deploy:pages; source pushes do not automatically refresh the separate public repo. Data remains a dated snapshot; no backend/live AI added.

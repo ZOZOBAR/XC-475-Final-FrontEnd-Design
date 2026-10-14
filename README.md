@@ -198,3 +198,5 @@ This branch adds a frontend mentor demo to the current React/TypeScript/Vite sta
 - [Progress and reasons](Memorymvp1Demo.md)
 
 Run npm ci, then npm run dev. Node 22.12+ is required. No backend credentials needed.
+
+[Public mentor demo](https://vedantkejariwal.github.io/xc475-mvp1-demo/) — GitHub Pages serves only built frontend files from a separate public hosting repository. Source remains on private mvp1Demo; main unchanged. See READMEmvp1Demo.md for explicit refresh steps.
