@@ -57,3 +57,7 @@ Optional live regression: DEMO_BASE_URL=https://vedantkejariwal.github.io/xc475-
 4. Add licensed, verified-location Boston-area photos with visible demo labels and photo credits. They are not photos of the fictional listings.
 5. Let neighborhood colors follow the selected area across dashboards. Palette and routine are hypotheses, never safety ratings.
 6. Test renter flows, graph filters, record views, images, themes and phone layouts. Push this branch, publish the same URL, verify live, then sync the shared handoff.
+
+## Latest release — feedback refinement
+
+Public build 7760868 / application source 8275ec6 is live at the same URL. Four neighborhood palettes, five credited Boston-area demo photos, visible scripted review cards and flat evidence navigation replace the earlier nested disclosures. All 26 final live desktop/phone checks passed; GitHub CI and Pages validation passed. Shared guide/log readbacks verified. Subsequent documentation-only commits do not require republishing unchanged application assets.

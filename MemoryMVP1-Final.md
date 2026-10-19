@@ -43,3 +43,9 @@ User dislikes the nested dropdown/drill-down evidence layout. Replace it with fl
 ### Public checks and transport fix
 
 Public build a485039 / source d64fb66 passed all 26 desktop/phone checks and the eight-screen Pages asset check. Source push and hosting push initially failed with HTTP 400; a per-command 500 MB Git upload buffer succeeded. Added that setting to the publisher without changing global Git configuration. Corrected the Brookline coverage link to the verified official /building URL; its site may challenge automated requests. Final link/publisher commit and re-publication follow. Main and mvp1Demo remain unchanged.
+
+### Final publication and handoff complete
+
+Build 7760868 / source 8275ec6 reports built and its public manifest matches. All 26 final live desktop/phone checks passed, including the corrected Brookline source link; GitHub CI 39309044649 and Pages check 39309037242 succeeded. No application or source-data changes after these checks. Eight existing Drive files updated in place and exact-content readbacks verified: Ved chat memory/README/folder README/Links/start guide, Universal memory/Links/AI log. No new repo, main merge, backend or live AI. Human visual/mentor validation remains the next step. Source and public build are published; no sync pending.
+
+Separate context: Asad's October 19 project-channel message flags a missing Sprint 1 Blackboard submission. No submission or outreach was performed; the team should confirm this independently.
