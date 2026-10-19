@@ -72,7 +72,14 @@ run("git", ["add", "."], target);
 if (run("git", ["diff", "--cached", "--name-only"], target).trim()) {
   const sha = run("git", ["rev-parse", "--short", "HEAD"]).trim();
   run("git", ["commit", "-m", "Publish CIVUE from " + sha], target);
-  run("git", ["push", "origin", branch], target);
+  // Syntax: -c applies only to this command, not the user's Git configuration.
+  // Logic: buffer this small photo build to avoid rejected chunked HTTP uploads.
+  // Connection: the verified asset publisher works with the new local images.
+  run(
+    "git",
+    ["-c", "http.postBuffer=524288000", "push", "origin", branch],
+    target,
+  );
 }
 console.log(
   "Built files pushed. Verify GitHub Pages at https://vedantkejariwal.github.io/xc475-mvp1-demo/",

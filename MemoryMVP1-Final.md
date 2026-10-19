@@ -39,3 +39,7 @@ User dislikes the nested dropdown/drill-down evidence layout. Replace it with fl
 - Kept original snapshot JSON and importers unchanged. Added no live model, public ranking or property-to-complaint attribution.
 - Lint/build passed. All 26 desktop/phone browser checks passed, including palettes, eight pages, photos/credits, scope resets, records and renter flows. Palette test initially sampled the CSS transition too early; now waits for the final computed color. Screenshots were inspected; thumbnail labels shortened and photo space increased.
 - Push / live publication / shared handoff pending below.
+
+### Public checks and transport fix
+
+Public build a485039 / source d64fb66 passed all 26 desktop/phone checks and the eight-screen Pages asset check. Source push and hosting push initially failed with HTTP 400; a per-command 500 MB Git upload buffer succeeded. Added that setting to the publisher without changing global Git configuration. Corrected the Brookline coverage link to the verified official /building URL; its site may challenge automated requests. Final link/publisher commit and re-publication follow. Main and mvp1Demo remain unchanged.

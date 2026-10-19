@@ -168,6 +168,9 @@ test("comparison uses distinct homes and arithmetic, not a forced winner", async
   await page.getByLabel("Home B", { exact: true }).selectOption("018");
   const context = page.locator(".comparison-context");
   await expect(context).toContainText("Brookline is outside Boston");
+  await expect(
+    context.getByRole("link", { name: "Check source coverage" }),
+  ).toHaveAttribute("href", "https://www.brooklinema.gov/building");
   await expect(context).not.toContainText("0 source rows");
 });
 

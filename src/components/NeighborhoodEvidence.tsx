@@ -77,7 +77,7 @@ export function NeighborhoodEvidence({
                 data
                   ? "https://data.boston.gov/dataset/rentsmart"
                   : area === "Brookline"
-                    ? "https://www.brooklinema.gov/155/Building"
+                    ? "https://www.brooklinema.gov/building"
                     : "https://data.boston.gov/dataset/rentsmart"
               }
               target="_blank"
