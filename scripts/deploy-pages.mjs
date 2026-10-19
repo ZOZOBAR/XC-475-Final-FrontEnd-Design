@@ -16,8 +16,8 @@ const repository = "https://github.com/VedantKejariwal/xc475-mvp1-demo.git";
 const branch = "gh-pages";
 const run = (command, args, cwd = source) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });
-if (run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim() !== "mvp1Demo")
-  throw new Error("Publish from mvp1Demo, not main.");
+if (run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim() !== "MVP1-Final")
+  throw new Error("Publish from MVP1-Final, not main.");
 run("npm", ["run", "build", "--", "--base=/xc475-mvp1-demo/"]);
 
 // Syntax: mkdtemp creates an isolated clone; cp copies only dist files.
@@ -43,9 +43,26 @@ for (const name of readdirSync(target))
     rmSync(resolve(target, name), { recursive: true, force: true });
 cpSync(resolve(source, "dist"), target, { recursive: true });
 writeFileSync(resolve(target, ".nojekyll"), "");
+// Syntax: a small JSON manifest records this exact source revision.
+// Logic: verify a published release even when a browser has old assets cached.
+// Connection: contains no credentials, source code or private records.
+writeFileSync(
+  resolve(target, "build-info.json"),
+  JSON.stringify(
+    {
+      app: "CIVUE",
+      sourceBranch: "MVP1-Final",
+      sourceCommit: run("git", ["rev-parse", "HEAD"]).trim(),
+      dataSnapshot: "2026-10-14",
+    },
+    null,
+    2,
+  ),
+);
+
 writeFileSync(
   resolve(target, "README.md"),
-  "# MVP1 housing demo\n\nBuilt frontend only. Mock homes and profiles; dated public evidence is separate. No live AI, login, payments or official landlord blacklist.\n",
+  "# CIVUE MVP1 housing demo\n\nBuilt frontend only. Mock homes and profiles; dated public evidence is separate. No live AI, login, payments or official landlord blacklist.\n",
 );
 
 // Syntax: git commits the prepared files, then pushes this hosting branch.
@@ -54,7 +71,7 @@ writeFileSync(
 run("git", ["add", "."], target);
 if (run("git", ["diff", "--cached", "--name-only"], target).trim()) {
   const sha = run("git", ["rev-parse", "--short", "HEAD"]).trim();
-  run("git", ["commit", "-m", "Publish demo from " + sha], target);
+  run("git", ["commit", "-m", "Publish CIVUE from " + sha], target);
   run("git", ["push", "origin", branch], target);
 }
 console.log(

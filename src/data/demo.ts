@@ -1,3 +1,5 @@
+import { neighborhoodEvidence } from "./neighborhoodEvidence";
+
 /** Syntax: `type` describes object shapes; `export` shares them with other files.
  * Logic: one contract keeps screens independent of where records come from.
  * Connection: replace getDemoHomes with a validated API adapter later. */
@@ -19,6 +21,8 @@ export type Preferences = {
   commute: number;
   area: string;
   quiet: boolean;
+  beds: number;
+  moveIn: string;
 };
 export type Roommate = {
   id: string;
@@ -33,6 +37,8 @@ export const defaultPreferences: Preferences = {
   commute: 25,
   area: "All areas",
   quiet: true,
+  beds: 0,
+  moveIn: "",
 };
 
 // Syntax: an array contains typed objects. Logic: all values are fictional.
@@ -136,6 +142,7 @@ export function filterHomes(all: Home[], preferences: Preferences) {
     (home) =>
       home.rent <= preferences.budget &&
       home.commute <= preferences.commute &&
+      home.beds >= preferences.beds &&
       (preferences.area === "All areas" || home.area === preferences.area),
   );
 }
@@ -169,11 +176,15 @@ export function parsePreferences(
  * Logic: export only this fictional home's facts/questions, then release the URL.
  * Connection: Decision Check works without a backend or real booking. */
 export function downloadSummary(home: Home, questions: string[]) {
-  const text = `RIAI — Mentor demo / fictional data\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${home.commute} min to BU (sample estimate).\nCondition and management: unverified.\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\nNo real listing, landlord assessment or payment.\n`;
+  const context = neighborhoodEvidence(home.area);
+  const sourceNote = context
+    ? `${home.area}: ${context.total.toLocaleString("en-US")} RentSmart source rows, 2026 (partial), snapshot ${context.captured}. Area only, not matched to this home. https://data.boston.gov/dataset/rentsmart`
+    : `${home.area}: not covered by this bounded Boston neighborhood extract. Unknown does not mean problem-free.`;
+  const text = `CIVUE — Frontend demo / illustrative home\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${home.commute} min to BU (sample estimate).\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\nNo real listing, landlord assessment or payment.\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `RIAI-demo-${home.id}.txt`;
+  link.download = `CIVUE-demo-${home.id}.txt`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

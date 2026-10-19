@@ -31,9 +31,24 @@ try {
       await page.goto(url.replace(/#.*$/, "") + "#" + screen);
       await page.locator("main h1").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
-      await page.locator("main img").evaluateAll((images) =>
-        Promise.all(images.map((img) => img.decode())),
+      assert(
+        (await page.title()).startsWith("CIVUE"),
+        "Old branding still served",
       );
+      assert(
+        (
+          await page
+            .locator("main h1")
+            .first()
+            .evaluate((el) => getComputedStyle(el).fontFamily)
+        ).includes("DM Sans"),
+        "Wrong heading font",
+      );
+      await page
+        .locator("main img")
+        .evaluateAll((images) =>
+          Promise.all(images.map((img) => img.decode())),
+        );
       assert(
         await page
           .locator("main img")

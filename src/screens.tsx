@@ -1,26 +1,21 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { AreaContext } from "./components/AreaContext";
-import { publicAsset } from "./data/assets";
 import type { Home, Preferences } from "./data/demo";
 import {
-  landlordQuestions,
   money,
   roommates,
   downloadSummary,
+  landlordQuestions,
 } from "./data/demo";
-import {
-  Button,
-  EvidenceGroups,
-  EvidenceRow,
-  HomeFacts,
-  PageHeading,
-  PropertyVisual,
-} from "./components/UI";
+import { publicContext, number } from "./data/landlordLab";
+import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
+import { Button } from "./components/UI";
+import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
 import { HousingMap } from "./components/HousingMap";
+import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 
-/** Syntax: this shared prop type is the screens' contract with App.
- * Logic: screens display data and report actions; they never fetch their own copy.
- * Connection: adding a backend changes the adapter/App, not every screen. */
+/** Syntax: one contract passes state and actions from App to every screen.
+ * Logic: IDs, preferences and saves have one owner, not a store per page.
+ * Connection: a future validated API can replace the demo adapter separately. */
 export type Screen =
   | "landing"
   | "explore"
@@ -47,187 +42,352 @@ export type DemoContext = {
   editPreferences: () => void;
   resetPreferences: () => void;
   setAreaFilter: (area: string) => void;
+  updatePreferences: (patch: Partial<Preferences>) => void;
   setOptedIn: (value: boolean) => void;
   introduce: (name: string) => void;
   notify: (message: string) => void;
 };
 
-/** Syntax: destructuring reads the actions this screen needs.
- * Logic: introduce the journey before the map.
- * Connection: buttons route into App's shared state. */
-export function Landing({ navigate, editPreferences }: DemoContext) {
+// Syntax: a shared card combines the same Home props with App actions.
+// Logic: save is reversible; photos/prices stay explicitly illustrative.
+// Connection: Home, Explore and Shortlist reuse this instead of copying facts.
+function Listing({
+  home,
+  context,
+  compact = false,
+}: {
+  home: Home;
+  context: DemoContext;
+  compact?: boolean;
+}) {
+  const saved = context.saved.includes(home.id);
   return (
-    <main className="landing" data-node-id="28:410">
-      <section className="hero">
-        <header className="hero-header">
-          <button className="wordmark" onClick={() => navigate("landing")}>
-            RIAI
-          </button>
-          <span className="mono">RENTAL INTELLIGENCE / BOSTON</span>
-        </header>
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <p className="mono signal-text">BOS / 42.35° N · 71.10° W</p>
-            <h1>
-              RENTAL
-              <br />
-              UNCERTAINTY,
-              <br />
-              MADE READABLE.
-            </h1>
-            <p className="hero-lines">
-              Explore homes.
-              <br />
-              Understand the evidence.
-              <br />
-              Compare the trade-offs.
-              <br />
-              Know what to verify.
-            </p>
-            <div className="action-row">
-              <Button onClick={() => navigate("explore")}>
-                EXPLORE BOSTON →
-              </Button>
-              <Button kind="text" onClick={editPreferences}>
-                START WITH YOUR PREFERENCES
-              </Button>
-            </div>
-          </div>
-          <div
-            className="brand-diagram"
-            aria-label="Abstract Boston neighborhood diagram"
-          >
-            <span className="allston">ALLSTON</span>
-            <span className="brookline">BROOKLINE</span>
-            <span className="fenway">FENWAY</span>
-            <span className="cambridge">CAMBRIDGE</span>
-            <i className="brand-route" />
-            <div className="brand-anchor">
-              <img src={publicAsset("design/brand-marker.svg")} alt="" />
-              <span className="mono">BOS</span>
-            </div>
-            <p className="mono">GREEN LINE / URBAN EVIDENCE SYSTEM</p>
-          </div>
-        </div>
-      </section>
-      <section className="landing-body">
-        <h2>WHAT RIAI MAKES LEGIBLE</h2>
-        <p className="muted">
-          A student rental decision-support demo. Inspect the information; keep
-          the decision yours.
+    <article
+      className={
+        "listing-card " +
+        (compact ? "compact" : "") +
+        (context.home.id === home.id ? " is-selected" : "")
+      }
+    >
+      <button
+        className="listing-photo-button"
+        aria-label={"Open " + home.title}
+        onClick={() => {
+          context.select(home.id);
+          context.navigate("property");
+        }}
+      >
+        <HomePhoto home={home} />
+      </button>
+      <div className="listing-body">
+        <button
+          className="listing-title"
+          onClick={() => {
+            context.select(home.id);
+            context.navigate("property");
+          }}
+        >
+          {home.title}
+        </button>
+        <strong>
+          {money(home.rent)} <small>/ mo</small>
+        </strong>
+        <p>
+          {home.beds} bed · {home.area}
         </p>
-        <div className="landing-steps">
-          {[
-            ["EXPLORE", "Map-first housing discovery."],
-            ["UNDERSTAND", "Evidence and uncertainty side by side."],
-            ["COMPARE", "Trade-offs without a forced winner."],
-          ].map(([title, text], i) => (
+        <p className="muted small">{home.commute} min → BU · estimate</p>
+        {!compact && (
+          <div className="listing-actions">
             <button
-              key={title}
-              onClick={() => navigate(i === 2 ? "compare" : "explore")}
+              className="link-button"
+              onClick={() => {
+                context.select(home.id);
+                context.navigate("property");
+              }}
             >
-              <span>{`0${i + 1}`}</span>
-              <strong>{title}</strong>
-              <p>{text}</p>
+              View details →
+            </button>
+            <button
+              className="save-button"
+              aria-label={(saved ? "Remove " : "Save ") + home.title}
+              aria-pressed={saved}
+              onClick={() => context.toggleSave(home.id)}
+            >
+              {saved ? "♥ Saved" : "♡ Save"}
+            </button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Syntax: controlled inputs update App's validated preference shape.
+ * Logic: Figma's starting card is a usable filter form, not an image.
+ * Connection: the primary CTA uses exactly those values on Explore. */
+export function Landing(context: DemoContext) {
+  const { preferences, updatePreferences, navigate, homes } = context;
+  return (
+    <main className="civue-page home-page" data-node-id="202:160">
+      <Heading
+        title="Know Before You Rent."
+        subtitle="Find clarity before choosing your next Boston home."
+      />
+      <div className="home-top">
+        <Bento
+          className="sand search-bento"
+          title="Start with what matters to you"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate("explore");
+            }}
+          >
+            <div className="home-fields">
+              <label>
+                <span className="field-caption">Location</span>
+                <select
+                  aria-label="Location"
+                  value={preferences.area}
+                  onChange={(e) => updatePreferences({ area: e.target.value })}
+                >
+                  {[
+                    "All areas",
+                    "Allston",
+                    "Brookline",
+                    "Fenway",
+                    "Brighton",
+                  ].map((area) => (
+                    <option key={area} value={area}>
+                      {area === "All areas" ? "Location · Boston" : area}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="field-caption">Monthly budget</span>
+                <input
+                  aria-label="Monthly budget"
+                  type="number"
+                  min="1"
+                  max="20000"
+                  required
+                  value={preferences.budget}
+                  onChange={(e) =>
+                    updatePreferences({ budget: Number(e.target.value) })
+                  }
+                />
+              </label>
+              <label>
+                <span className="field-caption">Move-in date</span>
+                <input
+                  aria-label="Move-in date"
+                  type="date"
+                  value={preferences.moveIn}
+                  onChange={(e) =>
+                    updatePreferences({ moveIn: e.target.value })
+                  }
+                />
+              </label>
+            </div>
+            <div className="status-row">
+              <Status>
+                {preferences.area === "All areas" ? "Boston" : preferences.area}
+              </Status>
+              <Status>≤ {money(preferences.budget)} / mo</Status>
+            </div>
+            <Button type="submit">Explore homes →</Button>
+            <button
+              type="button"
+              className="link-button start-sentence"
+              onClick={context.editPreferences}
+            >
+              Or start with a sentence
+            </button>
+          </form>
+        </Bento>
+        <Bento className="boston-visual">
+          <span className="boston-placeholder mono">Boston / photo</span>
+          <div className="glass neighborhood-caption">
+            <span className="mono">Boston / neighborhood context</span>
+            <strong>Find a place. Understand the context.</strong>
+          </div>
+        </Bento>
+      </div>
+      <div className="home-bottom">
+        <Bento title="Homes worth exploring" className="featured-bento">
+          <Status>3 sample homes</Status>
+          <div className="featured-homes">
+            {homes.slice(0, 3).map((home) => (
+              <Listing key={home.id} home={home} context={context} compact />
+            ))}
+          </div>
+        </Bento>
+        <Bento className="sand factor-bento" title="Compare what counts">
+          {["Rent", "Commute", "Neighborhood", "Evidence"].map((label) => (
+            <button
+              key={label}
+              onClick={() =>
+                navigate(
+                  label === "Neighborhood"
+                    ? "neighborhoods"
+                    : label === "Evidence"
+                      ? "landlords"
+                      : "compare",
+                )
+              }
+            >
+              {label}
+              <span>↗</span>
             </button>
           ))}
+        </Bento>
+        <Bento className="steps-bento">
+          {["Set priorities", "Explore options", "Evaluate clearly"].map(
+            (step, i) => (
+              <button
+                key={step}
+                onClick={() =>
+                  i === 0
+                    ? context.editPreferences()
+                    : navigate(i === 1 ? "explore" : "compare")
+                }
+              >
+                <span className="mono">0{i + 1}</span>
+                <strong>{step}</strong>
+              </button>
+            ),
+          )}
+        </Bento>
+      </div>
+      <section className="home-source-strip">
+        <div>
+          <span className="mono">Why student context matters</span>
+          <strong>
+            {number(publicContext.student.totalCity)} Boston students
+          </strong>
+          <p>
+            Off-campus, not at home · 2023 report. Historical context, not
+            today's population.
+          </p>
+          <a
+            href={publicContext.student.source}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Read source ↗
+          </a>
         </div>
-        <footer className="mono muted">
-          <span>RIAI / BOSTON / VISUAL SYSTEM V1</span>
-          <span>EVIDENCE BEFORE JUDGMENT</span>
-        </footer>
+        <NeighborhoodEvidence area="Allston" compact />
       </section>
     </main>
   );
 }
 
-/** Syntax: props and conditionals build map/results or an empty state.
- * Logic: panel and map represent the same filtered home.
- * Connection: commit the visible ID before opening detail. */
+/** Syntax: CSS variables make one grid resizable; pointer/keyboard share a setter.
+ * Logic: results and map use the same filters; empty results offer recovery.
+ * Connection: a result commits its ID before navigating to Property. */
 export function Explore(context: DemoContext) {
-  const [mapPercent, setMapPercent] = useState(38);
+  const [mapPercent, setMapPercent] = useState(60);
   const layout = useRef<HTMLDivElement>(null);
+  const { visible, home, preferences, updatePreferences, navigate } = context;
   const changeWidth = (value: number) =>
-    setMapPercent(Math.max(25, Math.min(70, value)));
-  const {
-    home,
-    visible,
-    preferences,
-    saved,
-    navigate,
-    select,
-    toggleSave,
-    editPreferences,
-    resetPreferences,
-  } = context;
+    setMapPercent(Math.max(30, Math.min(70, value)));
   return (
-    <main data-node-id="24:267">
-      <section className="context-strip">
-        <div className="context-top mono muted">
-          <span>SEARCH CONTEXT / BOSTON</span>
-          <span>PREFERENCES / 04</span>
-        </div>
-        <div className="context-controls">
-          <button className="filter-chip active" onClick={editPreferences}>
-            ≤ {money(preferences.budget)} / MONTH
-          </button>
-          <button className="filter-chip" onClick={editPreferences}>
-            ≤ {preferences.commute} MIN → BU
-          </button>
-          <button className="filter-chip" onClick={editPreferences}>
-            GREEN LINE
-          </button>
-          <button className="filter-chip" onClick={editPreferences}>
-            {preferences.area !== "All areas"
-              ? preferences.area.toUpperCase()
-              : preferences.quiet
-                ? "QUIETER AREA"
-                : "SOCIAL AREA"}
-          </button>
-          <Button kind="text" onClick={editPreferences}>
-            EDIT PREFERENCES
-          </Button>
-        </div>
-      </section>
-      <section className="layout-controls" aria-label="Map and evidence layout">
-        <span className="mono">GIVE THE EVIDENCE MORE ROOM</span>
+    <main className="civue-page explore-page" data-node-id="202:205">
+      <Heading
+        title="Explore Boston rentals"
+        subtitle="Browse listings with the factors that matter most."
+      />
+      <section className="search-filters" aria-label="Housing filters">
         <label>
-          Map space{" "}
-          <input
-            aria-label="Map space percentage"
-            type="range"
-            min="25"
-            max="70"
-            value={mapPercent}
-            onChange={(e) => changeWidth(Number(e.target.value))}
-          />
-          <output>{mapPercent}%</output>
+          <span className="sr-only">Neighborhood</span>
+          <select
+            aria-label="Neighborhood"
+            value={preferences.area}
+            onChange={(e) => updatePreferences({ area: e.target.value })}
+          >
+            {["All areas", "Allston", "Brookline", "Fenway", "Brighton"].map(
+              (area) => (
+                <option key={area} value={area}>
+                  {area === "All areas" ? "Neighborhood" : area}
+                </option>
+              ),
+            )}
+          </select>
         </label>
-        <Button
-          kind="text"
-          onClick={() => changeWidth(mapPercent < 55 ? 65 : 30)}
-        >
-          {mapPercent < 55 ? "EXPAND MAP" : "FOCUS ON EVIDENCE"}
+        <label>
+          <span className="sr-only">Price range</span>
+          <select
+            aria-label="Price range"
+            value={preferences.budget}
+            onChange={(e) =>
+              updatePreferences({ budget: Number(e.target.value) })
+            }
+          >
+            {[...new Set([2000, 2500, 3000, 3500, preferences.budget])]
+              .sort((a, b) => a - b)
+              .map((v) => (
+                <option value={v} key={v}>
+                  Up to {money(v)}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Bedrooms</span>
+          <select
+            aria-label="Bedrooms"
+            value={preferences.beds}
+            onChange={(e) =>
+              updatePreferences({ beds: Number(e.target.value) })
+            }
+          >
+            <option value={0}>Bedrooms · any</option>
+            <option value={1}>1+ bedroom</option>
+            <option value={2}>2+ bedrooms</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Commute</span>
+          <select
+            aria-label="Commute"
+            value={preferences.commute}
+            onChange={(e) =>
+              updatePreferences({ commute: Number(e.target.value) })
+            }
+          >
+            {[...new Set([15, 25, 35, 60, preferences.commute])]
+              .sort((a, b) => a - b)
+              .map((v) => (
+                <option key={v} value={v}>
+                  Within {v} min
+                </option>
+              ))}
+          </select>
+        </label>
+        <Button kind="outline" onClick={context.editPreferences}>
+          More filters
         </Button>
       </section>
       {visible.length ? (
         <div
           ref={layout}
-          className="explore-layout resizable"
-          style={
-            {
-              "--map-width": mapPercent + "%",
-              "--mobile-map-height": 210 + mapPercent * 3 + "px",
-            } as CSSProperties
-          }
+          className="explore-layout"
+          style={{ "--map-width": mapPercent + "%" } as CSSProperties}
         >
-          <HousingMap homes={visible} selected={home} onSelect={select} />
+          <HousingMap
+            homes={visible}
+            selected={home}
+            onSelect={context.select}
+          />
           <div
             className="resize-handle"
             role="separator"
             aria-label="Resize map and evidence panels"
             aria-orientation="vertical"
-            aria-valuemin={25}
+            aria-valuemin={30}
             aria-valuemax={70}
             aria-valuenow={mapPercent}
             tabIndex={0}
@@ -242,111 +402,110 @@ export function Explore(context: DemoContext) {
               e.preventDefault();
             }}
             onPointerMove={(e) => {
-              const bounds = layout.current?.getBoundingClientRect();
-              if (e.buttons === 1 && bounds)
+              const rect = layout.current?.getBoundingClientRect();
+              if (e.buttons === 1 && rect)
                 changeWidth(
-                  Math.round(((e.clientX - bounds.left) / bounds.width) * 100),
+                  Math.round(((e.clientX - rect.left) / rect.width) * 100),
                 );
             }}
           >
-            <span aria-hidden="true">⋮</span>
+            <span>⋮</span>
           </div>
-          <aside className="property-panel">
-            <p className="mono muted property-id">PROPERTY / {home.id}</p>
-            <h1>
-              {home.id === "024" ? (
-                <>
-                  COMMONWEALTH
-                  <br />
-                  AVE
-                </>
-              ) : (
-                home.title.toUpperCase()
-              )}
-            </h1>
-            <p className="mono muted">{home.area.toUpperCase()} / BOSTON</p>
-            <hr />
-            <HomeFacts home={home} />
-            <hr />
-            <EvidenceGroups home={home} compact />
-            <AreaContext
-              area={home.area}
-              onExplore={() => navigate("neighborhoods")}
-              onEvidence={() => navigate("landlords")}
-            />
-            <div className="panel-actions">
-              <Button
-                onClick={() => {
-                  select(home.id);
-                  navigate("property");
-                }}
-              >
-                VIEW EVIDENCE →
-              </Button>
-              <Button
-                kind="outline"
-                onClick={() => toggleSave(home.id)}
-                aria-pressed={saved.includes(home.id)}
-              >
-                {saved.includes(home.id) ? "SAVED ✓" : "SAVE HOME"}
-              </Button>
+          <Bento className="results-bento">
+            <div className="results-heading">
+              <h2>{visible.length} homes match</h2>
+              <Status>{visible.length} sample matches</Status>
             </div>
-            <p className="mono muted panel-note">
-              {visible.length} SAMPLE HOMES / NOT VERIFIED LISTINGS
-            </p>
-          </aside>
+            <div className="result-list">
+              {visible.map((item) => (
+                <Listing key={item.id} home={item} context={context} />
+              ))}
+            </div>
+          </Bento>
         </div>
       ) : (
-        <section className="empty-state">
-          <p className="mono">NO MATCHES / SAMPLE DATASET</p>
-          <h1>LET’S WIDEN THE MAP.</h1>
+        <Bento className="empty-state">
+          <h2>Let's widen the map.</h2>
           <p>
-            Your rent, commute or area filter rules out our five demo homes.
-          </p>
-          <p className="muted">
-            Try a higher budget, a longer commute or another area. Quietness is
-            not a verified filter.
+            Your filters rule out our five sample homes. Try another area,
+            budget or commute.
           </p>
           <div className="action-row">
-            <Button onClick={editPreferences}>EDIT ONE REQUIREMENT →</Button>
-            <Button kind="outline" onClick={resetPreferences}>
-              RESET DEMO FILTERS
+            <Button onClick={context.editPreferences}>
+              Edit one requirement →
+            </Button>
+            <Button kind="outline" onClick={context.resetPreferences}>
+              Reset demo filters
             </Button>
           </div>
-        </section>
+        </Bento>
       )}
+      <div className="layout-controls">
+        <label>
+          Map space
+          <input
+            aria-label="Map space percentage"
+            type="range"
+            min="30"
+            max="70"
+            value={mapPercent}
+            onChange={(e) => changeWidth(Number(e.target.value))}
+          />
+          <output>{mapPercent}%</output>
+        </label>
+        <button
+          className="link-button"
+          onClick={() => changeWidth(mapPercent > 50 ? 35 : 65)}
+        >
+          {mapPercent > 50 ? "Focus on results" : "Expand map"}
+        </button>
+        <span className="small muted">
+          Five illustrative homes · no live availability
+          {preferences.moveIn
+            ? " · target date " + preferences.moveIn + " (planning only)"
+            : ""}
+        </span>
+      </div>
+      <NeighborhoodEvidence
+        key={home.area}
+        area={preferences.area === "All areas" ? home.area : preferences.area}
+      />
+      <div className="action-row support-links">
+        <Button kind="text" onClick={() => navigate("neighborhoods")}>
+          Find your neighborhood feel ↗
+        </Button>
+        <Button kind="text" onClick={() => navigate("landlords")}>
+          Open the full evidence lab ↗
+        </Button>
+      </div>
     </main>
   );
 }
 
-/** Syntax: conditional rendering chooses a supported sample or missing-evidence story.
- * Logic: facts, scenario and next question stay separate; age alone is no diagnosis.
- * Connection: future grounded model output must use this same evidence boundary. */
 function EducationalReview({ home }: { home: Home }) {
   return (
     <section className="educational-review">
-      <div className="review-intro">
-        <p className="mono">A DETAIL YOU MAY NOT HAVE ASKED ABOUT</p>
-        <h2>PICTURE LIVING HERE.</h2>
-        <p className="muted">
-          Illustrative explanation / not a live AI assessment
+      <div>
+        <span className="mono">A detail you may not have asked about</span>
+        <h2>Picture living here.</h2>
+        <p className="small muted">
+          Illustrative scenario · not a live AI assessment
         </p>
       </div>
       <div className="review-cards">
         <article>
-          <span className="mono">01 / THE SAMPLE RECORD</span>
+          <span className="mono">01 / The example</span>
           <h3>
             {home.heating ? "A heating complaint." : "A gap in the record."}
           </h3>
           <p>
             {home.heating
-              ? "Our fictional record, dated Jan 12, 2026, mentions unreliable heating. Its repair status is unknown."
-              : "This fictional home has no repair-status details in the demo. Missing information does not prove a problem."}
+              ? "A fictional January record mentions unreliable heating. We do not know whether it was repaired."
+              : "There is no repair history for this sample home. Missing information does not establish a problem."}
           </p>
-          <p className="mono muted">MOCK RECORD / RIAI-BOS-{home.id}</p>
         </article>
         <article>
-          <span className="mono">02 / WHAT IT COULD MEAN</span>
+          <span className="mono">02 / What it could mean</span>
           <h3>
             {home.heating
               ? "A cold evening after class."
@@ -354,17 +513,17 @@ function EducationalReview({ home }: { home: Home }) {
           </h3>
           <p>
             {home.heating
-              ? "Imagine coming home from a late class in January. You put the kettle on, but keep your coat on too. If the heating issue is still unresolved, evenings like this could be uncomfortable. The record does not tell us whether it was fixed."
-              : "Imagine settling in, then needing a repair. You want to know who to contact and what happens next. We cannot infer the answer from a blank record."}
+              ? "Imagine coming home from a late class in January. The kettle is on, but your coat stays on too. If a heating issue were still unresolved, evenings could feel like this. The record does not tell us whether it was fixed."
+              : "Imagine your first week here and a repair comes up. You want to know who answers and what happens next. A blank record cannot answer that."}
           </p>
         </article>
         <article>
-          <span className="mono">03 / ASK BEFORE DECIDING</span>
-          <h3>Turn the unknown into a question.</h3>
+          <span className="mono">03 / What to ask</span>
+          <h3>Turn an unknown into a question.</h3>
           <p>
             {home.heating
-              ? "“Was the heating issue repaired? What changed, and when? Could you show me the repair record?”"
-              : "“Who handles maintenance, and how do I report a repair? Could I see the recent repair history?”"}
+              ? "“What was repaired, when, and can I see the repair history?”"
+              : "“Who handles maintenance, and how do I report a repair?”"}
           </p>
         </article>
       </div>
@@ -372,352 +531,498 @@ function EducationalReview({ home }: { home: Home }) {
   );
 }
 
-/** Syntax: shared components receive this selected Home as a prop.
- * Logic: separate facts, unknowns and the educational scenario.
- * Connection: save/compare actions update App, not a separate screen store. */
+/** Syntax: reusable cards compose the Figma two-row property grid.
+ * Logic: sample property facts and real neighborhood context have separate labels.
+ * Connection: save/compare use App state; the same evidence disclosure travels on. */
 export function Property(context: DemoContext) {
-  const { home, preferences, saved, navigate, toggleSave, addCompare } =
-    context;
+  const { home, preferences, navigate } = context;
   return (
-    <main className="page-content" data-node-id="28:215">
-      <PageHeading
-        eyebrow={`PROPERTY / ${home.id} · UNDERSTANDING`}
-        title={home.title.toUpperCase()}
-        subtitle={home.area.toUpperCase() + " / BOSTON"}
-        meta={`SOURCE / SAMPLE · UPDATED / MOCK · RIAI-BOS-${home.id}`}
+    <main className="civue-page property-page" data-node-id="202:254">
+      <Heading
+        title="Property overview"
+        subtitle={
+          <button className="link-button" onClick={() => navigate("explore")}>
+            Back to explore / {home.area}, Boston area
+          </button>
+        }
       />
-      <div className="property-overview">
-        <PropertyVisual />
-        <section className="fact-emphasis">
-          <div className="fact-grid">
-            <div>
-              <div className="price-line">
-                <strong>{money(home.rent)}</strong>
-                <span className="mono muted">/ MONTH</span>
-              </div>
-              <p className="bed-line">
-                <span>{home.beds} BED</span>
-                <span>{home.baths} BATH</span>
-              </p>
-            </div>
-            <div>
-              <h3>{home.commute} MIN → BU</h3>
-              <p className="mono muted">GREEN LINE / SAMPLE ESTIMATE</p>
-            </div>
+      <div className="property-top">
+        <HomePhoto home={home} caption />
+        <Bento className="property-summary">
+          <h2>{home.beds}-bedroom apartment</h2>
+          <strong className="property-price">
+            {money(home.rent)} <small>/ month</small>
+          </strong>
+          <div className="property-meta">
+            <p>
+              {home.title} · {home.area}
+            </p>
+            <p>
+              {home.beds} beds · {home.baths} bath · sample home
+            </p>
+            <p>
+              {home.rent <= preferences.budget ? "Within" : "Above"} your{" "}
+              {money(preferences.budget)} budget
+            </p>
           </div>
-          <hr />
-          <p className="mono">WHY THIS MAY FIT</p>
-          <p className="fit-line">
-            {home.rent <= preferences.budget ? "WITHIN" : "ABOVE"}{" "}
-            {money(preferences.budget)} BUDGET · {home.commute} MIN → BU · GREEN
-            LINE ACCESS · AREA FEEL / UNVERIFIED
-          </p>
-        </section>
+          <div className="status-row">
+            <Status tone="unknown">Property match unknown</Status>
+            <Status tone="verify">Condition to verify</Status>
+          </div>
+          <div className="action-row">
+            <Button
+              onClick={() => context.toggleSave(home.id)}
+              aria-pressed={context.saved.includes(home.id)}
+            >
+              {context.saved.includes(home.id) ? "Saved ✓" : "Save home"}
+            </Button>
+            <Button kind="outline" onClick={() => context.addCompare(home.id)}>
+              Compare
+            </Button>
+          </div>
+        </Bento>
       </div>
-      <EvidenceGroups home={home} />
-      <div className="action-row section-actions">
-        <Button onClick={() => addCompare(home.id)}>ADD TO COMPARE →</Button>
-        <Button kind="outline" onClick={() => toggleSave(home.id)}>
-          {saved.includes(home.id) ? "SAVED ✓" : "SAVE HOME"}
-        </Button>
-        <Button
-          kind="text"
-          className="push-right"
-          onClick={() => navigate("explore")}
-        >
-          ← BACK TO MAP
-        </Button>
+      <div className="property-bottom">
+        <Bento title="At a glance">
+          <dl className="facts-list">
+            <div>
+              <dt>Home</dt>
+              <dd>
+                {home.beds} beds · {home.baths} bath
+              </dd>
+            </div>
+            <div>
+              <dt>Location & transit</dt>
+              <dd>
+                {home.area} · {home.transit}
+              </dd>
+            </div>
+            <div>
+              <dt>Lease information</dt>
+              <dd>Terms and availability unverified</dd>
+            </div>
+          </dl>
+        </Bento>
+        <Bento title="What to know before renting">
+          <dl className="facts-list">
+            <div>
+              <dt>Cost breakdown</dt>
+              <dd>{money(home.rent)} rent · fees and utilities unknown</dd>
+            </div>
+            <div>
+              <dt>Commute estimate</dt>
+              <dd>{home.commute} min → BU · illustrative</dd>
+            </div>
+            <div>
+              <dt>Evidence / verification status</dt>
+              <dd>
+                Area sources available separately. This home's repairs and
+                management are unknown.
+              </dd>
+            </div>
+          </dl>
+        </Bento>
+        <HousingMap
+          homes={context.homes}
+          selected={home}
+          onSelect={context.select}
+          nearby
+        />
       </div>
-      <p className="mono muted">
-        ILLUSTRATIVE PROTOTYPE CONTENT / EVIDENCE IS NOT A VERDICT
-      </p>
+      <NeighborhoodEvidence key={home.area} area={home.area} />
       <EducationalReview home={home} />
+      <div className="action-row section-actions">
+        <Button onClick={() => navigate("decision")}>
+          Review decision checklist →
+        </Button>
+        <Button kind="text" onClick={() => navigate("landlords")}>
+          Inspect source records ↗
+        </Button>
+      </div>
     </main>
   );
 }
 
-/** Syntax: map converts two IDs into objects and table rows.
- * Logic: selectors prevent duplicate homes; numeric differences use real arithmetic.
- * Connection: all values come from the same sample adapter as the map. */
+/** Syntax: selectors resolve two distinct IDs; shared adapters supply evidence.
+ * Logic: compare trade-offs, never assign a winning landlord or safety score.
+ * Connection: the selected home continues into the same decision checklist. */
 export function Compare(context: DemoContext) {
-  const { homes, compare, setCompare, navigate } = context;
-  const chosen = compare
-    .map((id) => homes.find((h) => h.id === id))
+  const chosen = context.compare
+    .map((id) => context.homes.find((h) => h.id === id))
     .filter((h): h is Home => !!h);
-  if (chosen.length < 2)
+  const [a, b] = chosen;
+  if (!a || !b)
     return (
-      <main className="page-content">
-        <PageHeading
-          eyebrow="COMPARE / CHOOSE TWO HOMES"
-          title="MAKE THE TRADE-OFF VISIBLE."
+      <main className="civue-page">
+        <Heading
+          title="Choose two homes."
+          subtitle="Compare their trade-offs and open questions."
         />
-        <p>
-          Add two homes from the map or shortlist to compare their evidence.
-        </p>
-        <Button onClick={() => navigate("explore")}>CHOOSE HOMES →</Button>
+        <Button onClick={() => context.navigate("explore")}>
+          Choose homes →
+        </Button>
       </main>
     );
-  const [a, b] = chosen;
-  const rows: [string, (home: Home) => string][] = [
-    ["MONTHLY RENT", (h) => `${money(h.rent)} / MONTH`],
-    ["COMMUTE TO BU", (h) => `${h.commute} MIN → BU`],
-    ["TRANSIT", (h) => h.transit.toUpperCase()],
-    ["BED / BATH", (h) => `${h.beds} BED / ${h.baths} BATH`],
-    ["AREA PREFERENCE", () => "PARTIAL MATCH"],
-    ["BUILDING RECORDS", () => "SUPPORTED IN SAMPLE"],
-    ["PROPERTY CONDITION", () => "NEEDS VERIFICATION"],
-    ["MANAGEMENT INFORMATION", () => "UNKNOWN"],
+  const facts = (home: Home) => [
+    ["Monthly cost", money(home.rent) + " / mo"],
+    ["Commute", home.commute + " min → BU · estimate"],
+    ["Neighborhood", home.area],
+    [
+      "Evidence status",
+      neighborhoodEvidence(home.area)
+        ? "Area records only"
+        : "Area extract unavailable",
+    ],
   ];
   return (
-    <main className="page-content" data-node-id="28:279">
-      <PageHeading
-        eyebrow="COMPARE / 02 HOMES"
-        title="THE TRADE-OFF"
-        meta="MOCK COMPARISON · BOS / 02"
+    <main className="civue-page compare-page" data-node-id="202:292">
+      <Heading
+        title="Compare homes, not just prices."
+        subtitle="See trade-offs and missing information side by side."
       />
-      <div className="compare-cards">
-        {[a, b].map((home, i) => (
-          <article className="compare-card" key={i}>
-            <label className="mono muted">
-              HOME / {i ? "B" : "A"} · 0{i + 1}
+      <Bento className="sand comparison-selector">
+        <div className="compare-selectors">
+          {[a, b].map((home, i) => (
+            <label key={i}>
+              <span className="sr-only">Home {i ? "B" : "A"}</span>
               <select
-                aria-label={`Home ${i ? "B" : "A"}`}
+                aria-label={"Home " + (i ? "B" : "A")}
                 value={home.id}
                 onChange={(e) =>
-                  setCompare(
-                    compare.map((id, index) =>
+                  context.setCompare(
+                    context.compare.map((id, index) =>
                       index === i ? e.target.value : id,
                     ),
                   )
                 }
               >
-                {homes
-                  .filter((h) => h.id === home.id || !compare.includes(h.id))
+                {context.homes
+                  .filter(
+                    (h) => h.id === home.id || !context.compare.includes(h.id),
+                  )
                   .map((h) => (
                     <option key={h.id} value={h.id}>
-                      {h.title}
+                      Home {i ? "B" : "A"} / {h.area} · {h.title}
                     </option>
                   ))}
               </select>
             </label>
-            <h2>{home.title.toUpperCase()}</h2>
-            <p className="mono muted">{home.area.toUpperCase()} / BOS</p>
-            <div className="compare-price">
-              <strong>{money(home.rent)}</strong>
-              <span>{home.commute} MIN → BU</span>
-            </div>
-          </article>
+          ))}
+          <Button kind="outline" onClick={() => context.navigate("explore")}>
+            + Add a home
+          </Button>
+        </div>
+        <Status>A / B selected · sample homes</Status>
+      </Bento>
+      <div className="comparison-grid">
+        {[a, b].map((home, i) => (
+          <Bento key={i} className="comparison-column">
+            <HomePhoto home={home} />
+            <h2>
+              {home.area} {home.beds === 1 ? "apartment" : "home"}
+            </h2>
+            <strong className="compare-price">
+              {money(home.rent)} <small>/ mo</small>
+            </strong>
+            <dl className="comparison-facts">
+              {facts(home).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <button
+              className="link-button"
+              onClick={() => {
+                context.select(home.id);
+                context.navigate("decision");
+              }}
+            >
+              Review home {i ? "B" : "A"} →
+            </button>
+          </Bento>
         ))}
-        <span className="versus mono">A / B</span>
-      </div>
-      <h2 className="mono table-title">COMPARE THE EVIDENCE</h2>
-      <div className="table-scroll">
-        <table className="compare-table">
-          <thead className="sr-only">
-            <tr>
-              <th>Feature</th>
-              <th>{a.title}</th>
-              <th>{b.title}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, get]) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                <td>{get(a)}</td>
-                <td>{get(b)}</td>
-              </tr>
+        <Bento className="priorities-column">
+          <HomePhoto home={a} />
+          <h2>Your priorities</h2>
+          <strong className="compare-price">What matters most</strong>
+          <dl className="comparison-facts">
+            {[
+              ["Monthly cost", "Up to " + money(context.preferences.budget)],
+              ["Commute", "Within " + context.preferences.commute + " min"],
+              ["Neighborhood", context.preferences.area],
+              ["Evidence status", "Unknown ≠ negative"],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </dl>
+          <Button kind="text" onClick={context.editPreferences}>
+            Refine priorities ↗
+          </Button>
+        </Bento>
       </div>
-      <div className="tradeoff">
-        <span className="mono signal-text">THE TRADE-OFF</span>
+      <div className="tradeoff-strip">
+        <span className="mono">The trade-off</span>
         <p>
-          HOME / A · {money(a.rent)} · {a.commute} MIN
+          {money(Math.abs(a.rent - b.rent))}/month ·{" "}
+          {Math.abs(a.commute - b.commute)} minutes difference. No forced
+          winner.
         </p>
-        <p>
-          HOME / B · {money(b.rent)} · {b.commute} MIN
-        </p>
-        <small>
-          Difference: {money(Math.abs(a.rent - b.rent))}/month ·{" "}
-          {Math.abs(a.commute - b.commute)} minutes. No forced winner.
-        </small>
       </div>
-      <div className="action-row">
+      <div className="comparison-context">
+        {[a, b].map((home, i) => (
+          <NeighborhoodEvidence
+            key={i + "-" + home.id}
+            area={home.area}
+            compact
+          />
+        ))}
+      </div>
+      <div className="action-row section-actions">
         <Button
           onClick={() => {
             context.select(a.id);
-            navigate("decision");
+            context.navigate("decision");
           }}
         >
-          REVIEW DECISION →
+          Review decision →
         </Button>
-        <Button
-          kind="text"
-          className="push-right"
-          onClick={() => navigate("explore")}
-        >
-          ← RETURN TO EXPLORE
+        <Button kind="outline" onClick={() => context.navigate("explore")}>
+          Return to explore
         </Button>
       </div>
     </main>
   );
 }
 
-/** Syntax: map renders question items; click handlers invoke actions.
- * Logic: summarize uncertainty and download a fictional decision record.
- * Connection: this ends the demo journey; external search stays separate. */
+/** Syntax: per-home session state stores notes and four user checks.
+ * Logic: progress counts the user's review steps, not verified property safety.
+ * Connection: export includes source scope; no signup, payment or booking. */
 export function Decision(context: DemoContext) {
+  return <DecisionForHome key={context.home.id} context={context} />;
+}
+function DecisionForHome({ context }: { context: DemoContext }) {
   const { home, navigate, notify } = context;
+  const [checked, setChecked] = useState<boolean[]>([
+    false,
+    false,
+    false,
+    false,
+  ]);
+  const [notes, setNotes] = useState("");
+  const [showNotes, setShowNotes] = useState(false);
+  const [showQuestions, setShowQuestions] = useState(false);
+  const [verification, setVerification] = useState(false);
+  const done = checked.filter(Boolean).length;
+  const questions = [
+    "Total move-in costs",
+    "Commute and transit details",
+    "Lease terms and restrictions",
+    "Listing source and last update",
+  ];
   return (
-    <main className="page-content" data-node-id="28:357">
-      <PageHeading
-        eyebrow={`DECISION CHECK / PROPERTY ${home.id}`}
-        title="UNDERSTAND THE DECISION."
+    <main className="civue-page decision-page" data-node-id="202:343">
+      <Heading
+        title="Make the next move with confidence."
+        subtitle="Review what you know, what is uncertain, and what to verify."
       />
-      <p className="decision-description muted">
-        A calm record of what is supported, what is still unknown, and what to
-        verify before you sign.
-      </p>
-      <div className="decision-columns">
-        <section>
-          <h2 className="mono">01 / WHAT YOU KNOW</h2>
-          <p className="mono muted">RENT</p>
-          <h3>{money(home.rent)} / MONTH</h3>
-          <p className="mono muted">COMMUTE TO BU</p>
-          <p>{home.commute} MIN → BU / SAMPLE ESTIMATE</p>
-          <EvidenceRow label="BUILDING RECORDS" status="SUPPORTED" />
-          <EvidenceRow label="TRANSIT ACCESS" status="SUPPORTED" />
-        </section>
-        <section>
-          <h2 className="mono">02 / WHAT REMAINS UNKNOWN</h2>
-          <EvidenceRow label="PROPERTY CONDITION" status="NEEDS VERIFICATION" />
-          <EvidenceRow label="MANAGEMENT RESPONSIVENESS" status="UNKNOWN" />
-          <EvidenceRow label="NOISE / LIVED EXPERIENCE" status="UNKNOWN" />
-          <p className="mono muted unknown-note">
-            UNKNOWN IS NEUTRAL.
-            <br />
-            IT IS A PROMPT TO VERIFY,
-            <br />
-            NOT A NEGATIVE CLAIM.
-          </p>
-        </section>
-        <section>
-          <h2 className="mono">03 / BEFORE YOU SIGN</h2>
-          <ol className="question-list">
-            {landlordQuestions.map((q) => (
-              <li key={q}>{q}</li>
+      <div className="decision-top">
+        <Bento className="selected-property">
+          <HomePhoto home={home} />
+          <div>
+            <h2>Selected home</h2>
+            <strong>{money(home.rent)} / month</strong>
+            <p>
+              {home.title} · {home.area}
+            </p>
+            <p className="small muted">
+              {home.beds} beds · {home.commute} min → BU · sample
+            </p>
+            <button
+              className="link-button"
+              onClick={() => navigate("property")}
+            >
+              Review property ↗
+            </button>
+          </div>
+        </Bento>
+        <Bento className="sand readiness" title="Decision readiness">
+          <p>Known facts / Open questions</p>
+          <div
+            className="readiness-segments"
+            aria-label={done + " of 4 review steps marked complete"}
+          >
+            {checked.map((value, i) => (
+              <span key={i} className={value ? "complete" : ""} />
             ))}
-          </ol>
-        </section>
+          </div>
+          <p className="small muted">
+            {done} of 4 review steps marked. This is your checklist, not a
+            property rating.
+          </p>
+        </Bento>
       </div>
+      <div className="decision-bottom">
+        <Bento className="decision-checklist" title="What should you verify?">
+          {questions.map((label, i) => (
+            <label key={label}>
+              <input
+                type="checkbox"
+                checked={checked[i]}
+                onChange={(e) =>
+                  setChecked((old) =>
+                    old.map((value, index) =>
+                      index === i ? e.target.checked : value,
+                    ),
+                  )
+                }
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </Bento>
+        <Bento className="next-steps" title="Your next steps">
+          <Status tone="unknown">Review state · this session</Status>
+          <button
+            className="step-control"
+            onClick={() => setShowNotes((v) => !v)}
+          >
+            Save notes <span>↗</span>
+          </button>
+          {showNotes && (
+            <label className="notes-field">
+              Your notes
+              <textarea
+                aria-label="Decision notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+              />
+              <small>Session only. Download to keep a copy.</small>
+            </label>
+          )}
+          <button className="step-control" onClick={() => navigate("property")}>
+            Review evidence <span>↗</span>
+          </button>
+          <button
+            className="step-control"
+            onClick={() => setShowQuestions((v) => !v)}
+          >
+            Prepare questions <span>↗</span>
+          </button>
+          {showQuestions && (
+            <ul className="prepared-questions">
+              {landlordQuestions.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ul>
+          )}
+          <Button onClick={() => setVerification(true)}>
+            Continue to verification →
+          </Button>
+          {verification && (
+            <div className="verification-next" role="status">
+              <strong>Bring these questions to your tour.</strong>
+              <p>
+                Ask for the lease, full costs, repair history and source dates.
+                The demo cannot verify them for you.
+              </p>
+              <a
+                href="https://www.boston.gov/departments/inspectional-services/inspecting-housing-boston"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Boston housing inspection information ↗
+              </a>
+            </div>
+          )}
+        </Bento>
+      </div>
+      <NeighborhoodEvidence key={home.area} area={home.area} />
       <div className="decision-close">
-        <h2>YOU HAVE A CLEARER RECORD — NOT A FINAL VERDICT.</h2>
-        <p className="mono muted">EVIDENCE FIRST / DECISION YOURS</p>
-      </div>
-      <div className="action-row">
+        <div>
+          <h2>A clearer record — not a final verdict.</h2>
+          <p>Unknown is neutral. Evidence first. Decision yours.</p>
+        </div>
         <Button
+          kind="outline"
           onClick={() => {
-            downloadSummary(home, landlordQuestions);
-            notify("Fictional decision summary downloaded.");
+            downloadSummary(home, [
+              ...landlordQuestions,
+              ...questions.map(
+                (q, i) => (checked[i] ? "Reviewed: " : "Still to check: ") + q,
+              ),
+              ...(notes ? ["My note: " + notes] : []),
+            ]);
+            notify("Sample decision summary downloaded.");
           }}
         >
-          SAVE DECISION SUMMARY →
-        </Button>
-        <Button kind="outline" onClick={() => navigate("compare")}>
-          RETURN TO COMPARISON
-        </Button>
-        <Button
-          kind="text"
-          className="push-right"
-          onClick={() => navigate("property")}
-        >
-          VIEW PROPERTY / {home.id} →
+          Save decision summary →
         </Button>
       </div>
-      <p className="small muted handoff-note">
-        Next step stays with the listing provider. This demo does not book,
-        collect payment or earn a referral fee.
-      </p>
       <a
         className="external-link"
         href="https://www.zillow.com/boston-ma/rentals/"
         target="_blank"
         rel="noreferrer"
       >
-        OPEN BOSTON RENTAL SEARCH ↗
+        Continue to external rental search ↗
       </a>
+      <p className="small muted">
+        No booking, payment or referral fee in this demo.
+      </p>
     </main>
   );
 }
 
-/** Syntax: `includes` checks saved IDs; conditionals enforce profile opt-in.
- * Logic: introductions update a local message only; no student is contacted.
- * Connection: uses the same Home data/actions, plus explicitly fictional profiles. */
+/** Syntax: saved IDs filter one shared collection; opt-in controls profiles.
+ * Logic: no student is contacted; introductions remain local previews.
+ * Connection: supporting flow inherits the CIVUE design and public context. */
 export function Shortlist(context: DemoContext) {
-  const {
-    homes,
-    saved,
-    navigate,
-    select,
-    toggleSave,
-    addCompare,
-    optedIn,
-    setOptedIn,
-    introduce,
-    introduction,
-    preferences,
-  } = context;
-  const matches = preferences.quiet ? roommates : [...roommates].reverse();
+  const matches = context.preferences.quiet
+    ? roommates
+    : [...roommates].reverse();
   return (
-    <main className="page-content">
-      <PageHeading
-        eyebrow={`SHORTLIST / ${saved.length} HOMES`}
-        title="KEEP WHAT MATTERS."
+    <main className="civue-page shortlist-page">
+      <Heading
+        title="Keep what matters."
+        subtitle={"Your shortlist / " + context.saved.length + " sample homes"}
       />
       <div className="saved-grid">
-        {homes
-          .filter((h) => saved.includes(h.id))
-          .map((h) => (
-            <article className="saved-card" key={h.id}>
-              <p className="mono muted">PROPERTY / {h.id} · SAMPLE</p>
-              <h2>{h.title.toUpperCase()}</h2>
-              <p>
-                {h.area} · {money(h.rent)}/month · {h.commute} min → BU
-              </p>
-              <div className="action-row">
-                <Button
-                  onClick={() => {
-                    select(h.id);
-                    navigate("property");
-                  }}
-                >
-                  VIEW EVIDENCE →
-                </Button>
-                <Button kind="outline" onClick={() => addCompare(h.id)}>
-                  COMPARE
-                </Button>
-                <Button kind="text" onClick={() => toggleSave(h.id)}>
-                  REMOVE
-                </Button>
-              </div>
-            </article>
+        {context.homes
+          .filter((home) => context.saved.includes(home.id))
+          .map((home) => (
+            <Bento key={home.id}>
+              <Listing home={home} context={context} />
+              <Button
+                kind="outline"
+                onClick={() => context.addCompare(home.id)}
+              >
+                Compare this home
+              </Button>
+              <NeighborhoodEvidence area={home.area} compact />
+            </Bento>
           ))}
       </div>
-      {!saved.length && (
-        <div className="empty-state inline-empty">
-          <h2>YOUR SHORTLIST STARTS WITH ONE HOME.</h2>
-          <p>Save a home on the map, then compare it with another.</p>
-          <Button onClick={() => navigate("explore")}>BACK TO EXPLORE →</Button>
-        </div>
+      {!context.saved.length && (
+        <Bento className="empty-state">
+          <h2>Your shortlist starts with one home.</h2>
+          <p>Save a home on Explore, then compare it with another.</p>
+          <Button onClick={() => context.navigate("explore")}>
+            Back to explore →
+          </Button>
+        </Bento>
       )}
       <section className="roommates">
         <div className="roommate-heading">
           <div>
-            <p className="mono">PEOPLE / OPT-IN ONLY</p>
-            <h2>A ROOMMATE WHO FITS YOUR ROUTINE.</h2>
-            <p className="muted">
+            <span className="mono">People / opt-in only</span>
+            <h2>A roommate who fits your routine.</h2>
+            <p>
               Fictional profiles. Preference overlap is not a compatibility
               guarantee.
             </p>
@@ -725,41 +1030,35 @@ export function Shortlist(context: DemoContext) {
           <label className="check-label">
             <input
               type="checkbox"
-              checked={optedIn}
-              onChange={(e) => setOptedIn(e.target.checked)}
-            />{" "}
+              checked={context.optedIn}
+              onChange={(e) => context.setOptedIn(e.target.checked)}
+            />
             Show demo roommate matches
           </label>
         </div>
-        {optedIn && (
+        {context.optedIn && (
           <div className="roommate-grid">
-            {matches.map((person, i) => (
-              <article key={person.id}>
-                <div className="initial-avatar" aria-hidden="true">
-                  {person.initials}
+            {matches.map((person) => (
+              <Bento key={person.id}>
+                <div className="initial-avatar">{person.initials}</div>
+                <h3>{person.name}</h3>
+                <p>{person.routine}</p>
+                <div className="tag-row">
+                  {person.tags.map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
                 </div>
-                <div>
-                  <p className="mono muted">
-                    {i
-                      ? "ANOTHER ROUTINE TO EXPLORE"
-                      : "YOUR ROUTINE / DEMO MATCH"}
-                  </p>
-                  <h3>{person.name}</h3>
-                  <p>{person.routine}</p>
-                  <div className="tag-row">
-                    {person.tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                  <Button kind="outline" onClick={() => introduce(person.name)}>
-                    PREVIEW INTRODUCTION →
-                  </Button>
-                </div>
-              </article>
+                <Button
+                  kind="outline"
+                  onClick={() => context.introduce(person.name)}
+                >
+                  Preview introduction →
+                </Button>
+              </Bento>
             ))}
           </div>
         )}
-        <p role="status">{introduction}</p>
+        <p role="status">{context.introduction}</p>
       </section>
     </main>
   );

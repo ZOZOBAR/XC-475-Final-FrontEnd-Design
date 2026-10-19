@@ -61,7 +61,7 @@ export function LandlordLab({
     <main className="page-content landlord-lab">
       <PageHeading
         eyebrow="PITCHFEST DEMO / HOUSING EVIDENCE LAB"
-        title="LANDLORD & PROPERTY EVIDENCE"
+        title="Landlord & property evidence"
         meta={`SNAPSHOT / ${lab.capturedAt.slice(0, 10)}`}
       />
       <div className="lab-intro">
@@ -443,7 +443,7 @@ function ReviewCard({
   );
 }
 
-function RecordCard({ report }: { report: LabReport }) {
+export function RecordCard({ report }: { report: LabReport }) {
   const [review, setReview] = useState(-1);
   const assessments = lab.assessments.rows.filter(
     (row) => row.parcel === report.parcel,

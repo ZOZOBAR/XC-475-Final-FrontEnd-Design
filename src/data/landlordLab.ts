@@ -3,7 +3,7 @@ import context from "./landlord-context.json";
 
 // Syntax: inferred JSON types and pure reducers keep the data contract small.
 // Logic: one selected scope powers graphs, examples and scripted explanations.
-// Connection: only the Landlords page imports this newer snapshot.
+// Connection: the evidence lab and shared neighborhood panels use this snapshot.
 export const lab = snapshot;
 export const publicContext = context;
 export type LabReport = (typeof lab.rentSmart.reports)[number];
@@ -84,7 +84,7 @@ export function demoReview(
     lens === "students"
       ? `${number(publicContext.student.totalCity)} Boston students lived off-campus, not at home, in the 2023 report.`
       : lens === "codes"
-      ? `${number(lab.bpv.codes.filter((row) => row.year === scope.year).reduce((sum, row) => sum + row.count, 0))} citywide building/property violation records dated ${scope.year}. Neighborhood/type filters do not apply to this chart.`
+        ? `${number(lab.bpv.codes.filter((row) => row.year === scope.year).reduce((sum, row) => sum + row.count, 0))} citywide building/property violation records dated ${scope.year}. Neighborhood/type filters do not apply to this chart.`
         : `${number(total)} ${scope.type === "All types" ? "source records across distinct report types" : scope.type.toLowerCase()} in ${subject}.`;
   const stories: Record<string, string[]> = {
     Renter: [

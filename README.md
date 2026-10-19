@@ -1,3 +1,16 @@
+# CIVUE — MVP1 Final
+
+Current branch: **MVP1-Final**. Forked from the deployed mvp1Demo at 23fd531 on October 19, 2026; same repository. Main and the previous demo branch are preserved.
+
+- [Branch plan + run/publish steps](READMEMVP1-Final.md)
+- [Short learning guide](documentationMVP1-Final.md)
+- [Progress + change reasons](MemoryMVP1-Final.md)
+- [Design / data / asset notes](docs/civue-design.md)
+
+This is a React/TypeScript/Vite frontend with Recharts, dated public snapshots and scripted explanations. It does not implement the proposed Next.js/cloud backend below. The historical architecture documentation is retained for reference.
+
+---
+
 # Before you start: team instructions
 
 For **Ved, Dhruv and Siyu**, and any assistant helping with this repository:
@@ -34,32 +47,32 @@ There is **no working `npm install` / `npm run dev` setup here yet**. Add exact 
 
 The supplied poster is one large page. Read it in this order:
 
-| Poster section | What to look for |
-| --- | --- |
-| 01 Main stack | Top row: the renter request, server, database, AI and returned interface. The row below shows background imports. |
-| 02 How the parts work | Data matching, AI explanations, maps/charts/roommates, and deployment examples. |
-| 03 Alternatives | Three coherent alternatives and optional swaps. These are choices to evaluate, not extra tools to install together. |
-| 04 Costs + review | Usage assumptions, historical cost estimates and decisions for mentor review. |
-| 05 Source register | Clickable platform documentation and four BU Spark reference repositories. |
+| Poster section        | What to look for                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 01 Main stack         | Top row: the renter request, server, database, AI and returned interface. The row below shows background imports.   |
+| 02 How the parts work | Data matching, AI explanations, maps/charts/roommates, and deployment examples.                                     |
+| 03 Alternatives       | Three coherent alternatives and optional swaps. These are choices to evaluate, not extra tools to install together. |
+| 04 Costs + review     | Usage assumptions, historical cost estimates and decisions for mentor review.                                       |
+| 05 Source register    | Clickable platform documentation and four BU Spark reference repositories.                                          |
 
 ## Proposed stack, in simple terms
 
 The poster records **MapLibre and Google Cloud Run as Ved's preferred direction**; full team review remains. The rest is the proposed baseline, with supporting choices still open.
 
-| Area | Proposal | What it would do |
-| --- | --- | --- |
-| Screens | Next.js, React, TypeScript, CSS Modules | Build the preference form, map, property panel and comparison views. TypeScript helps catch inconsistent data shapes. |
-| App server | Next.js route handlers with Zod validation | Check input and identity, retrieve permitted records and call external services. |
-| Database and accounts | Supabase PostgreSQL, PostGIS and Auth | Store related records, query locations and sign users in. Access policies protect private profiles. |
-| Map | MapLibre; MapTiler tiles proposed | Render the map and our property dots. The background-map provider is separate from our housing data. |
-| Charts | Recharts proposed | Display counts and comparisons computed by SQL or application code. |
-| AI | Hosted model API; AI SDK + Zod proposed | Extract editable preferences and explain selected evidence. Provider/model selection remains open. |
-| Data import | Scheduled job; Python/pandas proposed | Download source files, clean them, match addresses and update the database. A TypeScript importer is an alternative. |
-| Hosting | Google Cloud Run | Run the website/server and a separate import job. Supabase still holds the application data. |
-| Scheduling and secrets | Cloud Scheduler and Secret Manager | Trigger imports and supply private credentials to the appropriate service. |
-| Product analytics | PostHog proposed | Understand the survey-to-map-to-comparison journey without collecting private answers. |
-| Delivery and checks | GitHub Actions, Cloud Build, Vitest and Playwright proposed | Check changes, build a container and deploy approved code. None of this is configured yet. |
-| Operations | Cloud Logging; registry and snapshot storage as needed | Investigate failures, retain deployable images and preserve source snapshots where permitted. |
+| Area                   | Proposal                                                    | What it would do                                                                                                      |
+| ---------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Screens                | Next.js, React, TypeScript, CSS Modules                     | Build the preference form, map, property panel and comparison views. TypeScript helps catch inconsistent data shapes. |
+| App server             | Next.js route handlers with Zod validation                  | Check input and identity, retrieve permitted records and call external services.                                      |
+| Database and accounts  | Supabase PostgreSQL, PostGIS and Auth                       | Store related records, query locations and sign users in. Access policies protect private profiles.                   |
+| Map                    | MapLibre; MapTiler tiles proposed                           | Render the map and our property dots. The background-map provider is separate from our housing data.                  |
+| Charts                 | Recharts proposed                                           | Display counts and comparisons computed by SQL or application code.                                                   |
+| AI                     | Hosted model API; AI SDK + Zod proposed                     | Extract editable preferences and explain selected evidence. Provider/model selection remains open.                    |
+| Data import            | Scheduled job; Python/pandas proposed                       | Download source files, clean them, match addresses and update the database. A TypeScript importer is an alternative.  |
+| Hosting                | Google Cloud Run                                            | Run the website/server and a separate import job. Supabase still holds the application data.                          |
+| Scheduling and secrets | Cloud Scheduler and Secret Manager                          | Trigger imports and supply private credentials to the appropriate service.                                            |
+| Product analytics      | PostHog proposed                                            | Understand the survey-to-map-to-comparison journey without collecting private answers.                                |
+| Delivery and checks    | GitHub Actions, Cloud Build, Vitest and Playwright proposed | Check changes, build a container and deploy approved code. None of this is configured yet.                            |
+| Operations             | Cloud Logging; registry and snapshot storage as needed      | Investigate failures, retain deployable images and preserve source snapshots where permitted.                         |
 
 ## How a renter request would work
 
@@ -119,11 +132,11 @@ Start with a reviewed sample of 10 BU-area addresses. A permitted listing source
 
 ## Alternatives to discuss before adding complexity
 
-| Alternative | What changes | Why consider it / tradeoff |
-| --- | --- | --- |
-| A: TypeScript throughout | Replace Python/pandas with a Node.js/TypeScript importer. | One language and shared schemas; more work to adapt pandas-based cleaning patterns. |
-| B: Separate Python backend | React/Vite frontend and FastAPI backend. | Useful if live requests need substantial Python analysis; adds API contracts and separate services. |
-| C: Firebase-centered | Firebase Auth and Firestore replace Supabase. | Fits document/profile workflows; cross-source joins and geographic filtering move into more application/import logic. |
+| Alternative                | What changes                                              | Why consider it / tradeoff                                                                                            |
+| -------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| A: TypeScript throughout   | Replace Python/pandas with a Node.js/TypeScript importer. | One language and shared schemas; more work to adapt pandas-based cleaning patterns.                                   |
+| B: Separate Python backend | React/Vite frontend and FastAPI backend.                  | Useful if live requests need substantial Python analysis; adds API contracts and separate services.                   |
+| C: Firebase-centered       | Firebase Auth and Firestore replace Supabase.             | Fits document/profile workflows; cross-source joins and geographic filtering move into more application/import logic. |
 
 Python in the main poster is proposed for background imports. It does not replace Next.js/TypeScript for the app or Recharts for browser interactions. Pick one coherent architecture after team/mentor review.
 
@@ -147,7 +160,6 @@ Proposed delivery flow: feature branch -> pull request -> relevant checks -> tea
 For each PR, explain the user-visible change, relevant screenshots or examples, checks actually run, and known limitations. For data changes, include source/date and matching checks. For AI changes, include supported and missing-evidence examples. Update this README whenever the real setup differs from the proposal.
 
 **Documentation basis:** the supplied single-sheet technical poster dated September 29, 2026. README prepared October 5, 2026. Architecture approval, implementation, new pricing verification and deployment are outside this documentation change.
-
 
 ## Local Development
 
@@ -187,7 +199,6 @@ Vite, React, TypeScript, ESLint, and npm. GitHub Actions CI runs linting and a
 production build for changes targeting `main`. Backend services, databases,
 authentication, external APIs, deployment, and production rental data are not
 implemented as part of this Sprint Zero setup.
-
 
 ## mvp1Demo branch — October 13, 2026
 

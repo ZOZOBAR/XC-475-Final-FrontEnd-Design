@@ -18,7 +18,6 @@ import {
 } from "./screens";
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import "./App.css";
-
 const Landlords = lazy(() =>
   import("./evidenceScreens").then((module) => ({ default: module.Landlords })),
 );
@@ -27,7 +26,6 @@ const Neighborhoods = lazy(() =>
     default: module.Neighborhoods,
   })),
 );
-
 const screens: Screen[] = [
   "landing",
   "explore",
@@ -46,30 +44,31 @@ const getScreen = (): Screen => {
   const hash = window.location.hash.slice(1) as Screen;
   return screens.includes(hash) ? hash : "landing";
 };
-
-/** Syntax: JSON.parse restores an array; a try/catch handles blocked storage.
- * Logic: store only valid fictional home IDs, never profile/survey/private data.
- * Connection: the demo still works when local storage is unavailable. */
+/** Syntax: parse validates stored IDs; try/catch handles restricted storage.
+ * Logic: migrate the previous demo's saved IDs, never store survey/private data.
+ * Connection: source-branch refresh preserves the user's harmless shortlist. */
 function readSaved(): string[] {
   try {
     const saved: unknown = JSON.parse(
-      localStorage.getItem("riai-demo-saved") ?? "[]",
+      localStorage.getItem("civue-demo-saved") ??
+        localStorage.getItem("riai-demo-saved") ??
+        "[]",
     );
     return Array.isArray(saved)
       ? saved.filter(
           (id): id is string =>
-            typeof id === "string" && getDemoHomes().some((h) => h.id === id),
+            typeof id === "string" &&
+            getDemoHomes().some((home) => home.id === id),
         )
       : [];
   } catch {
     return [];
   }
 }
-
-/** Syntax: React state stores values; useSyncExternalStore listens to URL changes.
- * Logic: App owns shared selections and filters; browser Back works with hashes.
- * Connection: all screens receive a single typed context and reusable actions. */
-function App() {
+/** Syntax: React state owns shared inputs; URL hash is an external store.
+ * Logic: one action changes all views; browser Back retains working navigation.
+ * Connection: no server/API is implied by these frontend state transitions. */
+export default function App() {
   const screen = useSyncExternalStore(
     subscribe,
     getScreen,
@@ -92,22 +91,22 @@ function App() {
     !visible.some((h) => h.id === selected.id)
       ? visible[0]
       : selected;
-
   useEffect(() => {
     try {
-      localStorage.setItem("riai-demo-saved", JSON.stringify(saved));
+      localStorage.setItem("civue-demo-saved", JSON.stringify(saved));
     } catch {
-      /* Storage is optional; in-memory saves still work. */
+      /* Optional storage: memory state still works. */
     }
   }, [saved]);
   useEffect(() => {
-    document.title = `RIAI — ${screen} / MVP1 Demo`;
+    document.title = "CIVUE — " + screen + " / MVP1";
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus();
   }, [screen]);
   const navigate = (next: Screen) => {
     window.location.hash = next;
     setNotice("");
+    document.querySelector("details.nav-evidence")?.removeAttribute("open");
   };
   const context: DemoContext = {
     home,
@@ -129,7 +128,7 @@ function App() {
       );
       setNotice(
         saved.includes(id)
-          ? "Home removed from your shortlist."
+          ? "Home removed. You can save it again."
           : "Sample home saved to your shortlist.",
       );
     },
@@ -143,6 +142,8 @@ function App() {
     setCompare,
     editPreferences: () => setEditing(true),
     resetPreferences: () => setPreferences(defaultPreferences),
+    updatePreferences: (patch) =>
+      setPreferences((old) => ({ ...old, ...patch })),
     setAreaFilter: (area) => setPreferences((old) => ({ ...old, area })),
     setOptedIn: (value) => {
       setOptedInState(value);
@@ -150,7 +151,9 @@ function App() {
     },
     introduce: (name) =>
       setIntroduction(
-        `Preview: “Hi ${name}, we share some routine preferences. Would you like to talk?” No message was sent.`,
+        "Preview: “Hi " +
+          name +
+          ", we share some routine preferences. Would you like to talk?” No message was sent.",
       ),
     notify: setNotice,
   };
@@ -176,57 +179,74 @@ function App() {
       >
         Skip to content
       </a>
-      <div className="demo-banner mono">
-        MENTOR DEMO / MOCK HOMES + DATED PUBLIC RECORDS / NO LIVE AI ·{" "}
-        <span>RIAI IS A WORKING DESIGN NAME</span>
-      </div>
-      {screen !== "landing" && (
-        <nav className="top-nav" aria-label="Main navigation">
-          <button className="wordmark" onClick={() => navigate("landing")}>
-            RIAI
-          </button>
-          <div className="nav-links">
-            {(
-              [
-                "explore",
-                "shortlist",
-                "compare",
-                "neighborhoods",
-                "landlords",
-              ] as const
-            ).map((item) => (
-              <button
-                key={item}
-                aria-current={
-                  screen === item ||
-                  (item === "explore" && screen === "property") ||
-                  (item === "shortlist" && screen === "decision")
-                    ? "page"
-                    : undefined
-                }
-                onClick={() => navigate(item)}
-              >
-                {item === "neighborhoods" ? "AREAS" : item.toUpperCase()}
-                {item === "shortlist" && saved.length > 0 && (
-                  <span className="saved-count">{saved.length}</span>
-                )}
+      <nav className="top-nav" aria-label="Main navigation">
+        <button
+          className="wordmark"
+          onClick={() => navigate("landing")}
+          aria-label="CIVUE home"
+        >
+          CIVUE
+        </button>
+        <div className="nav-links">
+          {(["explore", "shortlist", "compare"] as const).map((item) => (
+            <button
+              key={item}
+              aria-current={
+                screen === item ||
+                (item === "explore" && screen === "property") ||
+                (item === "shortlist" && screen === "decision")
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => navigate(item)}
+            >
+              {item[0].toUpperCase() + item.slice(1)}
+              {item === "shortlist" && saved.length > 0 && (
+                <span className="saved-count">{saved.length}</span>
+              )}
+            </button>
+          ))}
+          <details className="nav-evidence">
+            <summary>
+              Evidence <span>⌄</span>
+            </summary>
+            <div className="evidence-menu">
+              <button onClick={() => navigate("neighborhoods")}>
+                Neighborhoods / areas
               </button>
-            ))}
-          </div>
-          <span className="mono nav-location">BOSTON / MA</span>
-        </nav>
-      )}
+              <button onClick={() => navigate("landlords")}>
+                Landlords & records
+              </button>
+              <button onClick={() => navigate("decision")}>
+                Decision checklist
+              </button>
+            </div>
+          </details>
+        </div>
+        <span className="nav-location">Boston, MA</span>
+      </nav>
       <div id="main-view" tabIndex={-1}>
         <Suspense
           fallback={
-            <p className="screen-loading mono">OPENING THE EVIDENCE…</p>
+            <p className="screen-loading" role="status">
+              Opening the evidence…
+            </p>
           }
         >
           <View {...context} />
         </Suspense>
       </div>
+      <footer className="site-footer">
+        <span>CIVUE · Know Before You Rent.</span>
+        <span>
+          Frontend demo · illustrative homes · dated public records · no live AI
+        </span>
+        <button onClick={() => navigate("landlords")}>
+          Sources & coverage ↗
+        </button>
+      </footer>
       <div
-        className={`toast ${notice ? "visible" : ""}`}
+        className={"toast " + (notice ? "visible" : "")}
         role="status"
         aria-live="polite"
       >
@@ -236,8 +256,8 @@ function App() {
         <PreferencesDialog
           current={preferences}
           onClose={() => setEditing(false)}
-          onApply={(p) => {
-            setPreferences(p);
+          onApply={(next) => {
+            setPreferences(next);
             setEditing(false);
             navigate("explore");
           }}
@@ -246,5 +266,3 @@ function App() {
     </div>
   );
 }
-
-export default App;

@@ -10,6 +10,7 @@ import {
 } from "./data/evidence";
 import { Button, PageHeading } from "./components/UI";
 import { EvidenceChart } from "./components/EvidenceChart";
+import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 import { LandlordLab } from "./LandlordLab";
 
 // Syntax: delegate one route. Logic: scope this extension to Landlords.
@@ -33,7 +34,7 @@ export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
     <main className={`page-content neighborhood-page theme-${profile.theme}`}>
       <PageHeading
         eyebrow="NEIGHBORHOODS / YOUR DAILY RHYTHM"
-        title="A PLACE THAT FEELS LIKE YOUR DAY."
+        title="A place that feels like your day."
       />
       <div className="area-tabs" aria-label="Neighborhood selection">
         {areaProfiles.map((item) => (
@@ -112,6 +113,7 @@ export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
           />
         </div>
       )}
+      <NeighborhoodEvidence key={area} area={area} />
       <EvidenceChart
         title="2023 two-bedroom rent reference"
         rows={zipRents.map((row) => ({
