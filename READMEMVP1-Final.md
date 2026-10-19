@@ -20,7 +20,7 @@ Replace the existing public demo with the five-screen CIVUE Hi-Fi V2, preserving
 3. Keep React/TypeScript/Vite/plain CSS and Recharts. Use responsive grids to preserve the 3988px design proportions at normal browser sizes; use readable minimum sizes on phones.
 4. Reuse shared App selections, preferences, saves, comparisons, roommate opt-in and all evidence importers. Brand typography: DM Sans + IBM Plex Mono. Tokens: warm white, Andover green, sand and quiet blue.
 5. Build all five layouts. Fill design placeholder bars with useful demo facts and contextual evidence. Keep Areas, Shortlist and Landlords reachable.
-6. Share the Pitchfest snapshot adapter across screens: neighborhood trends/types, record drill-down and dated source context. Brookline/out-of-coverage is unknown, not a zero or a clearance.
+6. Share the Pitchfest snapshot adapter across screens: neighborhood trends/types, a flat record inspector and dated source context. Brookline/out-of-coverage is unknown, not a zero or a clearance.
 7. Keep the Figma map illustration clearly schematic; wire marker selection, zoom, reset and adjustable layout. It is not live navigation. Reviews stay scripted; no invented backend/API or owner ranking.
 8. Verify user flows, stale-scope resets, coverage distinctions, source links, keyboard use, responsive layout and static assets. Compare all five rendered screens with Figma.
 9. Commit and push MVP1-Final; publish only built assets to the existing public hosting repo; verify actual live URL and update shared handoff.
@@ -48,3 +48,12 @@ The current published build will replace the previous demo at the same URL. No n
 The existing live URL now serves CIVUE from this branch. Public build 796de34a / source b5aebea passed all 22 browser checks on desktop and phone. GitHub CI passed for b5aebea; main/mvp1Demo preserved. Draft PR #4: https://github.com/VedantKejariwal/xc475Codebase/pull/4 .
 
 Optional live regression: DEMO_BASE_URL=https://vedantkejariwal.github.io/xc475-mvp1-demo/ npm run test:demo . Browser dependencies must be available. The release manifest at /build-info.json identifies published source independently of browser cache.
+
+## October 19 feedback refinement — current request
+
+1. Read Oct 5 Drive notes, attached Abuja feedback sheet and project Slack. Keep the frozen Hi-Fi V2 type/grid; make it warmer and easier to read.
+2. Replace all nested evidence disclosures with flat views, direct navigation and a single record inspector. Keep source definitions accessible without a wall of text.
+3. Show scripted, source-aware review cards by default across renter pages. Unknown coverage stays unknown; no fake property-to-record join.
+4. Add licensed, verified-location Boston-area photos with visible demo labels and photo credits. They are not photos of the fictional listings.
+5. Let neighborhood colors follow the selected area across dashboards. Palette and routine are hypotheses, never safety ratings.
+6. Test renter flows, graph filters, record views, images, themes and phone layouts. Push this branch, publish the same URL, verify live, then sync the shared handoff.

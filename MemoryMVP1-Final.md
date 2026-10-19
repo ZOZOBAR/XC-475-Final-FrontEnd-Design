@@ -25,4 +25,17 @@
 - Canonical live URL: https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Shared guide/log sync follows; human review and production backend/listing/AI/map/image-rights decisions remain.
 
 ## Shared handoff complete
+
 Seven existing Drive files updated in place and readback verified: Ved chat memory/README/Links, Universal memory/Links/AI log and the shared start guide. Canonical code stays on MVP1-Final; no competing code copy. User-facing release is live and reviewed; remaining work is human feedback and separately scoped production integration.
+
+## October 19 — feedback refinement requested
+
+User dislikes the nested dropdown/drill-down evidence layout. Replace it with flat views and compact record selection; preserve facts and source boundaries. Add area personalities, verified Boston-area demo photos and visible contextual review cards. Reviewed Oct 5 Drive feedback, Abuja XLSX C2:C13, and #project-riai through Oct 19. Feedback favors human housing imagery, softer distinct neighborhoods, readable charts and clear next steps. No new mascot, live AI, listing feed or main merge. Implementation and deployment pending.
+
+### Refinement implemented and checked
+
+- Replaced all details/summary UI with flat evidence views, chart/number switches and a single record inspector. Reviews now show by default and recompute when source scope changes.
+- Added neighborhood palette propagation, four personality panels and five locally stored, licensed Boston-area photos; demo labels and full published credits distinguish them from fictional listings.
+- Kept original snapshot JSON and importers unchanged. Added no live model, public ranking or property-to-complaint attribution.
+- Lint/build passed. All 26 desktop/phone browser checks passed, including palettes, eight pages, photos/credits, scope resets, records and renter flows. Palette test initially sampled the CSS transition too early; now waits for the final computed color. Screenshots were inspected; thumbnail labels shortened and photo space increased.
+- Push / live publication / shared handoff pending below.

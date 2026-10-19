@@ -6,6 +6,7 @@ import { test, expect } from "@playwright/test";
 test("complete CIVUE journey, save, compare, checklist and download", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
@@ -166,10 +167,6 @@ test("comparison uses distinct homes and arithmetic, not a forced winner", async
   ).toHaveCount(0);
   await page.getByLabel("Home B", { exact: true }).selectOption("018");
   const context = page.locator(".comparison-context");
-  await context
-    .locator("summary")
-    .filter({ hasText: "Brookline · public context" })
-    .click();
   await expect(context).toContainText("Brookline is outside Boston");
   await expect(context).not.toContainText("0 source rows");
 });
@@ -196,6 +193,7 @@ test("browser Back, modal Escape and skip navigation work", async ({
 test("all eight screens, exact fonts, assets and responsive width", async ({
   page,
 }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
@@ -306,37 +304,40 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   }
 });
 
-test("public context reuses Pitchfest graphs and clears stale reviews", async ({
+test("flat public context reuses graphs, scopes fresh reviews and inspects records", async ({
   page,
 }) => {
   await page.goto("./#property");
-  const disclosure = page.locator(".neighborhood-evidence").first();
-  await disclosure.locator(":scope > summary").click();
-  await expect(disclosure).toContainText("not matched to this sample home");
-  await disclosure
-    .getByRole("button", { name: "Explain this context →", exact: true })
-    .click();
-  await expect(disclosure.locator(".context-answer")).toContainText("Allston");
-  await disclosure.getByLabel("Allston context year").selectOption("2025");
-  await expect(disclosure.locator(".context-answer")).toHaveCount(0);
-  await disclosure
+  const context = page.locator(".neighborhood-evidence").first();
+  await expect(context).toContainText("not matched to this sample home");
+  await expect(context.locator(".inline-human-review")).toContainText(
+    "Imagine touring",
+  );
+  await context.getByRole("button", { name: "Charts", exact: true }).click();
+  await expect(context.locator(".context-answer")).toContainText("Allston");
+  await context.getByLabel("Allston context year").selectOption("2025");
+  await expect(context.locator(".context-answer")).toContainText("2025");
+  await context
     .locator(".lab-plot")
     .first()
     .locator(".recharts-line-dot")
     .nth(2)
     .click();
-  await disclosure
-    .getByRole("button", { name: "Explain this context →", exact: true })
+  await expect(context.locator(".context-answer")).toContainText("2025-03");
+  await context
+    .getByRole("button", { name: "Reset context filters", exact: true })
     .click();
-  await expect(disclosure.locator(".context-answer")).toContainText("2025-03");
-  await disclosure.locator(".lab-section > summary").click();
-  await expect(disclosure).toContainText("Up to six recent examples");
+  await context.getByRole("button", { name: "Records", exact: true }).click();
+  await expect(context).toContainText("Up to six recent examples");
+  await expect(context.locator(".lab-record")).toHaveCount(1);
+  await expect(page.locator("details, summary")).toHaveCount(0);
 });
 
-test("landlord filters, graph clicks, scripted reviews and three lenses remain", async ({
+test("landlord filters, graph selection, visible reviews and all evidence lenses", async ({
   page,
 }) => {
   await page.goto("./#landlords");
+  await expect(page.locator(".lab-answer").first()).toContainText("Allston");
   await page
     .locator(".lab-plot")
     .nth(1)
@@ -360,11 +361,6 @@ test("landlord filters, graph clicks, scripted reviews and three lenses remain",
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear month ×" }).click();
   await page
-    .getByRole("button", { name: "Generate demo review →", exact: true })
-    .first()
-    .click();
-  await expect(page.locator(".lab-answer").first()).toContainText("Allston");
-  await page
     .getByRole("button", { name: "Show another example →", exact: true })
     .first()
     .click();
@@ -374,12 +370,14 @@ test("landlord filters, graph clicks, scripted reviews and three lenses remain",
   await page
     .getByRole("combobox", { name: "Area of public records" })
     .selectOption("Mission Hill");
-  await expect(page.locator(".lab-answer")).toHaveCount(0);
+  await expect(page.locator(".lab-answer").first()).toContainText(
+    "Mission Hill",
+  );
+  await expect(page.locator(".lab-answer").first()).toContainText(
+    "two tours tomorrow",
+  );
   await page
     .getByRole("button", { name: "City code records", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Generate demo review →", exact: true })
     .click();
   await expect(page.locator(".lab-answer")).toContainText(
     "citywide building/property",
@@ -387,10 +385,120 @@ test("landlord filters, graph clicks, scripted reviews and three lenses remain",
   await page
     .getByRole("button", { name: "Student context", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Generate demo review →", exact: true })
-    .click();
   await expect(page.locator(".lab-answer")).toContainText("41,123");
+  await expect(page.locator("details, summary")).toHaveCount(0);
+});
+
+test("public records use a single inspector and expose source/parcel limits", async ({
+  page,
+}) => {
+  await page.goto("./#landlords");
+  await page
+    .getByRole("button", { name: "Public examples", exact: true })
+    .click();
+  await expect(page.locator(".record-list button")).toHaveCount(6);
+  await page.locator(".record-list button").nth(2).click();
+  await expect(page.locator(".lab-record")).toHaveCount(1);
+  await expect(page.locator(".lab-record")).toContainText("Repair status");
+  await page
+    .getByRole("button", { name: "Parcel connection", exact: true })
+    .click();
+  await expect(page.locator(".lab-record")).toContainText(
+    "not automatically the managing landlord",
+  );
+  await expect(
+    page.getByRole("link", { name: "Read original record" }),
+  ).toHaveAttribute("href", /datastore_search/);
+  await page.getByRole("button", { name: "The record", exact: true }).click();
+  const before = await page.locator(".lab-record-review p").textContent();
+  await page.getByRole("button", { name: "Another record scenario →" }).click();
+  expect(await page.locator(".lab-record-review p").textContent()).not.toBe(
+    before,
+  );
+  await page
+    .getByRole("textbox", { name: "Search address or recorded owner" })
+    .fill("no-such-address-xyz");
+  await expect(page.locator(".empty-records")).toBeVisible();
+  await expect(page.locator(".lab-record")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Sources & method", exact: true })
+    .click();
+  await expect(page.locator("main")).toContainText(
+    "verified repairs remain gaps",
+  );
+  await expect(page.locator("main table tbody tr")).toHaveCount(14);
+  await expect(page.locator("details, summary")).toHaveCount(0);
+});
+
+test("neighborhood palettes, dated Boston photos and review cards follow the journey", async ({
+  page,
+}) => {
+  await page.goto("./#neighborhoods");
+  const shell = page.locator(".app-shell");
+  const colors = new Set<string>();
+  for (const area of ["Allston", "Brookline", "Fenway", "Brighton"]) {
+    await page.getByRole("button", { name: area, exact: true }).click();
+    await expect(shell).toHaveAttribute("data-area-theme", area.toLowerCase());
+    await expect(shell).toHaveCSS(
+      "background-color",
+      (
+        {
+          Allston: "rgb(244, 247, 243)",
+          Brookline: "rgb(250, 246, 239)",
+          Fenway: "rgb(244, 247, 250)",
+          Brighton: "rgb(252, 246, 240)",
+        } as Record<string, string>
+      )[area],
+    );
+    colors.add(
+      await shell.evaluate((el) => getComputedStyle(el).backgroundColor),
+    );
+    await expect(page.locator(".area-personality img")).toHaveAttribute(
+      "alt",
+      new RegExp(area),
+    );
+    await expect(page.locator(".area-personality figcaption")).toContainText(
+      "Demo image",
+    );
+    await expect(page.locator(".neighborhood-evidence")).toContainText(
+      "AI review preview",
+    );
+  }
+  expect(colors.size).toBe(4);
+  await page.getByRole("button", { name: "Brookline", exact: true }).click();
+  await page
+    .getByRole("button", { name: "EXPLORE SAMPLE HOMES HERE →" })
+    .click();
+  await expect(shell).toHaveAttribute("data-area-theme", "brookline");
+  await page
+    .getByRole("button", { name: "Open Beacon St", exact: true })
+    .click();
+  await expect(shell).toHaveAttribute("data-area-theme", "brookline");
+  await expect(page.locator(".property-top figcaption")).toContainText(
+    "not this sample listing",
+  );
+  for (const route of [
+    "landing",
+    "explore",
+    "property",
+    "compare",
+    "decision",
+    "shortlist",
+    "landlords",
+    "neighborhoods",
+  ]) {
+    await page.goto("./#" + route);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(page.locator("main")).toContainText(/AI review preview/i);
+    await expect(page.locator("details, summary")).toHaveCount(0);
+  }
+  const creditHref = await page
+    .getByRole("link", { name: "Photo credits" })
+    .getAttribute("href");
+  const credits = await page.request.get(creditHref!);
+  expect(credits.ok()).toBe(true);
+  expect(await credits.text()).toContain("CC BY-SA 4.0");
+  expect(await credits.text()).toContain("Sergey WereWolf");
 });
 
 test("neighborhood coverage and profile filter remain accessible", async ({

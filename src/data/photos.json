@@ -1,0 +1,57 @@
+[
+  {
+    "id": "allston-homes",
+    "file": "civue/photos/allston-homes.webp",
+    "location": "Commonwealth Avenue, Allston",
+    "date": "2014-12-14",
+    "author": "Sergey WereWolf",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:1377_Commonwealth_avenue_in_Boston_MA.jpg",
+    "note": "Resized and WebP encoded; displayed crops. Demo imagery, not a listing or evidence of condition."
+  },
+  {
+    "id": "allston-street",
+    "file": "civue/photos/allston-street.webp",
+    "location": "Allston street scene",
+    "date": "2005-05-10 05:15:51",
+    "author": "Joel McCoy from Cambridge, MA, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Allston_Boston_street_scene_I.jpg",
+    "note": "Resized and WebP encoded; displayed crops. Demo imagery, not a listing or evidence of condition."
+  },
+  {
+    "id": "brookline",
+    "file": "civue/photos/brookline.webp",
+    "location": "Beacon Street, Brookline",
+    "date": "2011",
+    "author": "User:Magicpiano",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:BrooklineMA_BeaconStreetNearClevelandCircle.jpg",
+    "note": "Resized and WebP encoded; displayed crops. Demo imagery, not a listing or evidence of condition."
+  },
+  {
+    "id": "fenway",
+    "file": "civue/photos/fenway.webp",
+    "location": "Saint Stephen Street, Fenway",
+    "date": "2023-07-23",
+    "author": "RGKMA",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:51_Saint_Stephen_St.,_Fenway,_Boston.jpg",
+    "note": "Resized and WebP encoded; displayed crops. Demo imagery, not a listing or evidence of condition."
+  },
+  {
+    "id": "brighton",
+    "file": "civue/photos/brighton.webp",
+    "location": "Winship Street, Brighton",
+    "date": "2025-02-23 12:11:04",
+    "author": "4300streetcar",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Winship_Street,_Brighton,_Boston_Feb_2025.jpg",
+    "note": "Resized and WebP encoded; displayed crops. Demo imagery, not a listing or evidence of condition."
+  }
+]

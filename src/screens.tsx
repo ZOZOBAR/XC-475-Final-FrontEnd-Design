@@ -6,11 +6,14 @@ import {
   downloadSummary,
   landlordQuestions,
 } from "./data/demo";
+import { areaProfile } from "./data/evidence";
 import { publicContext, number } from "./data/landlordLab";
 import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
 import { Button } from "./components/UI";
 import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
 import { HousingMap } from "./components/HousingMap";
+import { AreaPersonality } from "./components/AreaPersonality";
+import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 
 /** Syntax: one contract passes state and actions from App to every screen.
@@ -208,7 +211,11 @@ export function Landing(context: DemoContext) {
           </form>
         </Bento>
         <Bento className="boston-visual">
-          <span className="boston-placeholder mono">Boston / photo</span>
+          <NeighborhoodPhoto
+            area={
+              preferences.area === "All areas" ? "Allston" : preferences.area
+            }
+          />
           <div className="glass neighborhood-caption">
             <span className="mono">Boston / neighborhood context</span>
             <strong>Find a place. Understand the context.</strong>
@@ -298,8 +305,11 @@ export function Explore(context: DemoContext) {
     <main className="civue-page explore-page" data-node-id="202:205">
       <Heading
         title="Explore Boston rentals"
-        subtitle="Browse listings with the factors that matter most."
+        subtitle="Find your area, compare a home, and know what to ask."
       />
+      {preferences.area !== "All areas" && (
+        <AreaPersonality area={preferences.area} compact />
+      )}
       <section className="search-filters" aria-label="Housing filters">
         <label>
           <span className="sr-only">Neighborhood</span>
@@ -533,7 +543,7 @@ function EducationalReview({ home }: { home: Home }) {
 
 /** Syntax: reusable cards compose the Figma two-row property grid.
  * Logic: sample property facts and real neighborhood context have separate labels.
- * Connection: save/compare use App state; the same evidence disclosure travels on. */
+ * Connection: save/compare use App state; the same flat evidence card travels on. */
 export function Property(context: DemoContext) {
   const { home, preferences, navigate } = context;
   return (
@@ -716,7 +726,12 @@ export function Compare(context: DemoContext) {
       </Bento>
       <div className="comparison-grid">
         {[a, b].map((home, i) => (
-          <Bento key={i} className="comparison-column">
+          <Bento
+            key={i}
+            className={
+              "comparison-column theme-" + areaProfile(home.area).theme
+            }
+          >
             <HomePhoto home={home} />
             <h2>
               {home.area} {home.beds === 1 ? "apartment" : "home"}
@@ -1016,6 +1031,9 @@ export function Shortlist(context: DemoContext) {
             Back to explore →
           </Button>
         </Bento>
+      )}
+      {!context.saved.length && (
+        <NeighborhoodEvidence area={context.home.area} compact />
       )}
       <section className="roommates">
         <div className="roommate-heading">

@@ -17,7 +17,10 @@ import {
   type Screen,
 } from "./screens";
 import { PreferencesDialog } from "./components/PreferencesDialog";
+import { areaProfiles } from "./data/evidence";
+import { publicAsset } from "./data/assets";
 import "./App.css";
+import "./feedback.css";
 const Landlords = lazy(() =>
   import("./evidenceScreens").then((module) => ({ default: module.Landlords })),
 );
@@ -106,7 +109,6 @@ export default function App() {
   const navigate = (next: Screen) => {
     window.location.hash = next;
     setNotice("");
-    document.querySelector("details.nav-evidence")?.removeAttribute("open");
   };
   const context: DemoContext = {
     home,
@@ -167,8 +169,18 @@ export default function App() {
     landlords: Landlords,
     neighborhoods: Neighborhoods,
   }[screen];
+  // Syntax: a class sets inherited CSS tokens. Logic: selected area guides the
+  // palette; all-area comparison stays neutral. Connection: screens share state.
+  const activeArea = ["property", "decision", "shortlist"].includes(screen)
+    ? home.area
+    : screen === "explore" && preferences.area === "All areas"
+      ? home.area
+      : preferences.area;
+  const theme =
+    areaProfiles.find((profile) => profile.name === activeArea)?.theme ??
+    "neutral";
   return (
-    <div className="app-shell">
+    <div className={"app-shell theme-" + theme} data-area-theme={theme}>
       <a
         className="skip-link"
         href="#main-view"
@@ -206,22 +218,18 @@ export default function App() {
               )}
             </button>
           ))}
-          <details className="nav-evidence">
-            <summary>
-              Evidence <span>⌄</span>
-            </summary>
-            <div className="evidence-menu">
-              <button onClick={() => navigate("neighborhoods")}>
-                Neighborhoods / areas
-              </button>
-              <button onClick={() => navigate("landlords")}>
-                Landlords & records
-              </button>
-              <button onClick={() => navigate("decision")}>
-                Decision checklist
-              </button>
-            </div>
-          </details>
+          <button
+            aria-current={screen === "neighborhoods" ? "page" : undefined}
+            onClick={() => navigate("neighborhoods")}
+          >
+            Neighborhoods
+          </button>
+          <button
+            aria-current={screen === "landlords" ? "page" : undefined}
+            onClick={() => navigate("landlords")}
+          >
+            Landlords
+          </button>
         </div>
         <span className="nav-location">Boston, MA</span>
       </nav>
@@ -244,6 +252,13 @@ export default function App() {
         <button onClick={() => navigate("landlords")}>
           Sources & coverage ↗
         </button>
+        <a
+          href={publicAsset("civue/photos/credits.html")}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Photo credits ↗
+        </a>
       </footer>
       <div
         className={"toast " + (notice ? "visible" : "")}

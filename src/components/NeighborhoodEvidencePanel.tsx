@@ -1,30 +1,33 @@
 import { useState } from "react";
 import { LandlordPlot } from "./LandlordPlot";
-import { RecordCard } from "../LandlordLab";
+import { RecordBrowser } from "./RecordBrowser";
 import {
   lab,
   monthlyRows,
   typeRows,
   examples,
-  demoReview,
   type Scope,
 } from "../data/landlordLab";
-/** Syntax: one Scope feeds both graphs, examples and a deterministic review.
- * Logic: new filters clear old explanations before showing new facts.
- * Connection: reuse the Pitchfest functions and record cards, not copies. */
-export default function NeighborhoodEvidencePanel({ area }: { area: string }) {
+import { ReviewCard } from "./ReviewCard";
+
+/** Syntax: one Scope feeds charts, records and the explanation.
+ * Logic: every selection immediately produces a fresh scoped review.
+ * Connection: reuse the same Pitchfest adapter instead of a second data copy. */
+export default function NeighborhoodEvidencePanel({
+  area,
+  view,
+}: {
+  area: string;
+  view: string;
+}) {
   const [scope, setScope] = useState<Scope>({
     area,
     year: 2026,
     type: "All types",
     month: "",
   });
-  const [version, setVersion] = useState(-1);
-  const change = (patch: Partial<Scope>) => {
+  const change = (patch: Partial<Scope>) =>
     setScope((current) => ({ ...current, ...patch }));
-    setVersion(-1);
-  };
-  const review = demoReview(scope, "Renter", Math.max(0, version));
   return (
     <div className="landlord-lab evidence-inline">
       <div className="inline-evidence-controls">
@@ -56,59 +59,38 @@ export default function NeighborhoodEvidencePanel({ area }: { area: string }) {
           {scope.month || scope.year} · {scope.type}
         </span>
       </div>
-      <div className="lab-grid">
-        <LandlordPlot
-          title={area + " · recorded reports"}
-          rows={monthlyRows(scope)}
-          kind="line"
-          selected={scope.month}
-          onSelect={(month) => change({ month })}
-          source="https://data.boston.gov/dataset/rentsmart"
-          note="RentSmart recorded dates; current year/month partial. Area observations, not unresolved cases or personal risk."
-        />
-        <LandlordPlot
-          title="What was recorded?"
-          rows={typeRows(scope)}
-          selected={scope.type}
-          onSelect={(type) => change({ type })}
-          source="https://data.boston.gov/dataset/rentsmart"
-          note="Source labels may overlap 311/ISD material. Keep feeds separate."
-        />
-      </div>
-      <section className="context-review">
-        <span className="mono">✦ Scripted explanation · not live AI</span>
-        {version >= 0 && (
-          <div className="context-answer" role="status">
-            <strong>{review.fact}</strong>
-            <p>{review.story}</p>
-            <p>{review.question}</p>
-            <small>{review.basis}</small>
+      {view === "Charts" ? (
+        <>
+          <div className="lab-grid">
+            <LandlordPlot
+              title={area + " · recorded reports"}
+              rows={monthlyRows(scope)}
+              kind="line"
+              selected={scope.month}
+              onSelect={(month) => change({ month })}
+              source={lab.rentSmart.source}
+              note="RentSmart recorded dates; current year/month partial. Area observations, not unresolved cases or personal risk."
+            />
+            <LandlordPlot
+              title="What was recorded?"
+              rows={typeRows(scope)}
+              selected={scope.type}
+              onSelect={(type) => change({ type })}
+              source={lab.rentSmart.source}
+              note="Source labels may overlap 311/ISD. Keep feeds separate."
+            />
           </div>
-        )}
-        <button
-          className="button outline"
-          onClick={() => setVersion((v) => v + 1)}
-        >
-          {version < 0 ? "Explain this context" : "Show another scenario"} →
-        </button>
-      </section>
-      <details className="lab-section">
-        <summary>Inspect public examples · separate from demo homes</summary>
-        <p className="small muted">
-          Up to six recent examples per area/year. An empty filtered sample does
-          not mean no reports exist.
-        </p>
-        {examples(scope, "").length ? (
-          examples(scope, "").map((report) => (
-            <RecordCard key={report.id} report={report} />
-          ))
-        ) : (
-          <p>
-            No examples in this bounded selection. The graphs still show the
-            wider source.
+          <ReviewCard key={JSON.stringify(scope)} scope={scope} />
+        </>
+      ) : (
+        <>
+          <p className="small muted">
+            Up to six recent examples per area/year. An empty filtered sample
+            does not mean no reports exist.
           </p>
-        )}
-      </details>
+          <RecordBrowser reports={examples(scope, "")} />
+        </>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Home } from "../data/demo";
 import { publicAsset } from "../data/assets";
+import photos from "../data/photos.json";
 
 /** Syntax: typed props let each screen reuse these small building blocks.
  * Logic: Figma hierarchy stays consistent; no duplicated layout rules.
@@ -55,8 +56,9 @@ export function Status({
     </span>
   );
 }
-// Syntax: one lookup chooses supplied imagery. Logic: photos are illustrative.
-// Connection: listing, property, compare and decision slots reuse one component.
+// Syntax: the catalog stores location, date, author and license once.
+// Logic: real neighborhood photos illustrate fictional homes; labels stay visible.
+// Connection: all photo slots share this catalog and the footer's full credits.
 export function HomePhoto({
   home,
   caption = false,
@@ -64,24 +66,59 @@ export function HomePhoto({
   home?: Home;
   caption?: boolean;
 }) {
-  const image =
-    !home || ["024", "021", "026"].includes(home.id)
-      ? "f1532.png"
-      : "c59fd.png";
+  const image = photoForArea(home?.area ?? "Allston", home?.id === "021");
   return (
     <figure className="home-photo">
       <img
-        src={publicAsset("civue/" + image)}
-        alt="Illustrative Boston brownstone; not a verified listing photo"
+        src={publicAsset(image.file)}
+        alt={image.location + " · demo image, not this sample listing"}
+        decoding="async"
       />
-      {caption && (
-        <figcaption className="glass">
-          <span className="mono">
-            Illustrative photo · not a verified listing
-          </span>
-          <strong>Explore the place. Verify the facts.</strong>
-        </figcaption>
-      )}
+      <figcaption
+        className={caption ? "glass" : "photo-label"}
+        title={image.author + " · " + image.license}
+      >
+        <span>
+          Demo image · {caption ? image.location : (home?.area ?? "Allston")} ·{" "}
+          {image.date.slice(0, 4)}
+        </span>
+        {caption ? (
+          <strong>Neighborhood photo, not this sample listing.</strong>
+        ) : (
+          <small>Not this listing · credits in footer</small>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+const photoForArea = (area: string, alternate = false) =>
+  photos.find(
+    (photo) =>
+      photo.id ===
+      (area === "Brookline"
+        ? "brookline"
+        : area === "Fenway"
+          ? "fenway"
+          : area === "Brighton"
+            ? "brighton"
+            : alternate
+              ? "allston-street"
+              : "allston-homes"),
+  ) ?? photos[0];
+
+export function NeighborhoodPhoto({ area }: { area: string }) {
+  const photo = photoForArea(area);
+  return (
+    <figure className="neighborhood-photo">
+      <img
+        src={publicAsset(photo.file)}
+        alt={photo.location + " · illustrative neighborhood photo"}
+        decoding="async"
+      />
+      <figcaption>
+        Demo image · {photo.location} · {photo.date.slice(0, 4)}
+      </figcaption>
     </figure>
   );
 }

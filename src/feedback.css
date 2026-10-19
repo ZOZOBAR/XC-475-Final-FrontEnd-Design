@@ -1,0 +1,631 @@
+/* Syntax: area classes override inherited design tokens, not duplicated layouts.
+   Logic: warm palettes express a demo personality; they never encode safety.
+   Connection: App chooses a theme; cards and evidence keep Figma's type/grid. */
+.theme-neutral {
+  --area-accent: #4a6055;
+  --area-light: #e5ece6;
+  --area-swatch: #9bb3a5;
+}
+.theme-allston {
+  --paper: #f4f7f3;
+  --green: #456a57;
+  --sand: #e0ecdf;
+  --soft-green: #e0ecdf;
+  --area-accent: #345b45;
+  --area-light: #e0ecdf;
+  --area-swatch: #9cbe9e;
+}
+.theme-brookline {
+  --paper: #faf6ef;
+  --green: #765b45;
+  --sand: #eee1cd;
+  --soft-green: #eee5da;
+  --area-accent: #73533b;
+  --area-light: #eee1cd;
+  --area-swatch: #c4a17b;
+}
+.theme-fenway {
+  --paper: #f4f7fa;
+  --green: #3e6680;
+  --sand: #dceaf2;
+  --soft-green: #e0eaf1;
+  --area-accent: #345f7c;
+  --area-light: #dceaf2;
+  --area-swatch: #95bcd6;
+}
+.theme-brighton {
+  --paper: #fcf6f0;
+  --green: #8b5845;
+  --sand: #f0dfcf;
+  --soft-green: #efe3d9;
+  --area-accent: #83523e;
+  --area-light: #f0dfcf;
+  --area-swatch: #dbb18d;
+}
+.app-shell {
+  min-height: 100vh;
+  background: var(--paper);
+  transition: background-color 0.25s ease;
+}
+.app-shell a {
+  color: var(--area-accent, #405e52);
+}
+#main-view main {
+  animation: view-enter 0.2s ease-out;
+}
+@keyframes view-enter {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.top-nav .nav-links {
+  gap: clamp(8px, 1.6vw, 24px);
+}
+.top-nav .nav-links button {
+  font-size: 14px;
+}
+.top-nav .nav-location {
+  white-space: nowrap;
+}
+.site-footer a {
+  font-size: 13px;
+}
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.segmented button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #455449;
+  font-size: 14px;
+  line-height: 1.3;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.segmented button:hover {
+  background: #f1f4f0;
+}
+.segmented button[aria-pressed="true"] {
+  color: var(--area-accent, #345b45);
+  background: var(--area-light, #e5ece6);
+  border-color: var(--area-accent, #345b45);
+  font-weight: 600;
+}
+.table-scroll {
+  overflow: auto;
+  max-height: 300px;
+  min-width: 0;
+}
+.landlord-lab .table-scroll table {
+  font-size: 14px;
+}
+.landlord-lab .table-scroll th,
+.landlord-lab .table-scroll td {
+  padding: 12px 8px;
+  vertical-align: top;
+}
+.landlord-lab .table-scroll th {
+  font-weight: 500;
+}
+.source-workspace {
+  display: grid;
+  gap: 20px;
+  margin-top: 22px;
+}
+.source-workspace .lab-grid {
+  margin-top: 0;
+}
+.source-workspace p {
+  margin: 12px 0;
+}
+.source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 14px;
+}
+.landlord-lab .lab-plot {
+  padding-bottom: 18px;
+  overflow: hidden;
+}
+.lab-plot > .segmented {
+  margin: 14px 20px 0;
+}
+.lab-plot .chart-note {
+  padding: 0 20px;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #566259;
+}
+.lab-plot > .source-link {
+  display: inline-block;
+  margin: 0 20px;
+  font-size: 13px;
+}
+.landlord-lab .lab-chart-head {
+  padding: 20px;
+  background: #f7f6f1;
+}
+.landlord-lab .lab-chart-head h2 {
+  color: #36483e;
+  font-size: 19px;
+}
+.landlord-lab .lab-chart-hint {
+  font-size: 13px;
+}
+.landlord-lab .lab-grid {
+  align-items: start;
+}
+.landlord-lab .lab-review {
+  border-radius: 12px;
+}
+.landlord-lab .lab-review h2 {
+  font-size: 22px;
+}
+.lab-review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lab-review-heading small {
+  font-size: 12px;
+  color: #53666d;
+}
+.human-review .segmented button {
+  padding: 7px 10px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.human-review .lab-answer {
+  margin: 18px 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.human-review .lab-answer strong {
+  font-weight: 600;
+}
+.human-review .lab-answer p {
+  margin-top: 14px;
+}
+.human-review .lab-answer small {
+  line-height: 1.5;
+  font-size: 12px;
+  color: #52626a;
+}
+.review-question {
+  border-left: 3px solid #8eacb5;
+  padding-left: 14px;
+}
+.review-question span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.human-review > small {
+  display: inline-block;
+  margin-left: 12px;
+}
+.record-browser {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.6fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 18px;
+}
+.record-list {
+  display: grid;
+  gap: 8px;
+}
+.record-list button {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.record-list button span {
+  font-size: 15px;
+  font-weight: 600;
+}
+.record-list button small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #5a6b60;
+}
+.record-list button[aria-pressed="true"] {
+  border-color: var(--area-accent, #345b45);
+  background: var(--area-light, #e5ece6);
+}
+.landlord-lab .lab-record {
+  margin: 0;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.lab-record > p {
+  margin: 14px 0;
+}
+.lab-record .segmented {
+  margin-bottom: 20px;
+}
+.lab-record-review p {
+  font-size: 15px;
+  margin: 12px 0;
+}
+.lab-record > a {
+  display: inline-block;
+  margin-top: 18px;
+  font-size: 14px;
+}
+.lab-record dl {
+  overflow-wrap: anywhere;
+}
+.landlord-lab .lab-section {
+  padding: 24px;
+}
+.lab-section > h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+.lab-section > .lab-search {
+  margin-top: 16px;
+  max-width: 480px;
+}
+.lab-section input {
+  min-height: 44px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.neighborhood-evidence {
+  padding: 22px;
+  background: white;
+}
+.context-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.context-head strong {
+  font-size: 17px;
+}
+.context-head small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #5c6b61;
+  margin-top: 6px;
+}
+.context-head .evidence-badge {
+  flex-shrink: 0;
+}
+.inline-human-review {
+  background: #eaf1f3;
+  border: 1px solid #d6e3e7;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 14px;
+}
+.inline-human-review p {
+  margin: 10px 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.inline-human-review a,
+.inline-human-review button {
+  font-size: 14px;
+}
+.inline-human-review small {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #56646b;
+  line-height: 1.5;
+}
+.neighborhood-evidence .evidence-boundary {
+  font-size: 13px;
+  color: #5c675e;
+  line-height: 1.55;
+}
+.neighborhood-evidence .evidence-inline {
+  margin-bottom: 0;
+}
+.empty-records {
+  padding: 20px;
+  background: #f8f5ed;
+  border-radius: 10px;
+}
+.home-photo .photo-label {
+  position: absolute;
+  inset: auto 0 0;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-radius: 0;
+  padding: 8px 10px;
+  line-height: 1.4;
+}
+.home-photo .photo-label span {
+  display: block;
+  font-family: var(--sans);
+  font-size: 11px;
+  color: #354538;
+}
+.home-photo .photo-label small {
+  display: block;
+  color: #5a665f;
+  font-size: 10px;
+}
+.home-photo figcaption.glass > span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.home-photo figcaption.glass > strong {
+  font-size: 16px;
+}
+.neighborhood-photo {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 12px;
+}
+.neighborhood-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.neighborhood-photo figcaption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  line-height: 1.4;
+  color: #3f4b42;
+}
+.boston-visual {
+  padding: 0;
+  overflow: hidden;
+  min-height: 320px;
+}
+.boston-visual > .neighborhood-photo {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.boston-visual .neighborhood-caption {
+  bottom: 52px;
+  left: 24px;
+  right: 24px;
+  width: auto;
+}
+.area-personality {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--area-light);
+  margin: 22px 0;
+}
+.area-personality .neighborhood-photo {
+  border-radius: 0;
+  min-height: 300px;
+}
+.area-personality > div {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  gap: 14px;
+}
+.area-personality h2 {
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.08;
+  color: var(--area-accent);
+  max-width: 440px;
+  text-transform: none;
+}
+.area-personality p {
+  font-size: 17px;
+}
+.area-personality small {
+  font-size: 12px;
+  color: #566359;
+  line-height: 1.6;
+}
+.area-personality.compact {
+  grid-template-columns: 180px 1fr;
+  margin-top: 10px;
+}
+.area-personality.compact .neighborhood-photo {
+  min-height: 180px;
+  max-height: 210px;
+}
+.area-personality.compact > div {
+  padding: 20px 26px;
+  gap: 7px;
+}
+.area-personality.compact h2 {
+  font-size: 24px;
+}
+.area-personality.compact p {
+  font-size: 15px;
+}
+.area-routine-note {
+  border-left: 3px solid var(--area-accent);
+  padding: 4px 20px;
+  margin: 16px 0;
+}
+.area-routine-note p {
+  margin-top: 6px;
+  font-size: 15px;
+}
+@media (max-width: 1000px) {
+  .top-nav {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .top-nav .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .top-nav .nav-location {
+    margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  .top-nav .nav-links {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .top-nav .nav-links button {
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+  .record-browser {
+    grid-template-columns: 1fr;
+  }
+  .record-list {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .record-list button {
+    min-width: 210px;
+    flex: 0 0 75%;
+  }
+  .landlord-lab .lab-record {
+    padding: 18px;
+  }
+  .landlord-lab .lab-metrics {
+    margin-top: 18px;
+  }
+  .segmented {
+    gap: 6px;
+  }
+  .segmented button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .context-head {
+    flex-wrap: wrap;
+  }
+  .neighborhood-evidence {
+    padding: 18px;
+  }
+  .context-head strong {
+    font-size: 16px;
+  }
+  .area-personality {
+    grid-template-columns: 1fr;
+  }
+  .area-personality .neighborhood-photo {
+    min-height: 200px;
+    height: 200px;
+  }
+  .area-personality > div {
+    padding: 22px;
+    gap: 10px;
+  }
+  .area-personality h2 {
+    font-size: 30px;
+  }
+  .area-personality.compact {
+    grid-template-columns: 1fr;
+  }
+  .area-personality.compact .neighborhood-photo {
+    height: 150px;
+    min-height: 150px;
+  }
+  .area-personality.compact > div {
+    padding: 20px;
+  }
+  .boston-visual {
+    min-height: 300px;
+  }
+  .boston-visual .neighborhood-caption {
+    left: 16px;
+    right: 16px;
+    bottom: 62px;
+  }
+  .landlord-lab .lab-chart-head {
+    padding: 16px;
+  }
+  .landlord-lab .lab-chart-head h2 {
+    font-size: 18px;
+  }
+  .lab-plot > .segmented {
+    margin-left: 16px;
+  }
+  .home-photo figcaption.glass {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    padding: 12px;
+  }
+  .home-photo figcaption.glass > span {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell,
+  #main-view main {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Keep labels legible while leaving most of each thumbnail for the photo. */
+.featured-homes .home-photo {
+  height: 180px;
+}
+.home-photo .photo-label span {
+  font-size: 12px;
+}
+.home-photo .photo-label small {
+  font-size: 11px;
+}
+.home-photo .photo-label {
+  text-align: left;
+  padding: 8px;
+}
+.result-list .home-photo {
+  min-height: 180px;
+}
+.comparison-column {
+  border-top: 4px solid var(--area-swatch);
+}
+@media (max-width: 760px) {
+  .featured-homes .home-photo {
+    height: 210px;
+  }
+}
