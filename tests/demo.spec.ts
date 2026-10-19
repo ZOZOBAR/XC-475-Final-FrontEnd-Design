@@ -213,7 +213,13 @@ test("all eight screens, exact fonts, assets and responsive width", async ({
   ]) {
     await page.goto("./#" + screen);
     await expect(page.locator("main h1").first()).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      await Promise.all([
+        document.fonts.load('400 16px "DM Sans"'),
+        document.fonts.load('600 12px "IBM Plex Mono"'),
+      ]);
+      await document.fonts.ready;
+    });
     await page
       .locator("main img")
       .evaluateAll((images) =>

@@ -42,3 +42,9 @@ Checks: npm run lint; npm run build; npm run test:demo. If needed locally set PL
 Publish only after checks: npm run deploy:pages. Wait for the existing hosting repository's Pages build, then npm run check:pages -- https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Source pushes alone do not publish.
 
 The current published build will replace the previous demo at the same URL. No new repository or main merge. Source stays private. See documentationMVP1-Final.md and docs/civue-design.md for code/data/asset notes.
+
+## Release checked October 19
+
+The existing live URL now serves CIVUE from this branch. Public build 796de34a / source b5aebea passed all 22 browser checks on desktop and phone. GitHub CI passed for b5aebea; main/mvp1Demo preserved. Draft PR #4: https://github.com/VedantKejariwal/xc475Codebase/pull/4 .
+
+Optional live regression: DEMO_BASE_URL=https://vedantkejariwal.github.io/xc475-mvp1-demo/ npm run test:demo . Browser dependencies must be available. The release manifest at /build-info.json identifies published source independently of browser cache.

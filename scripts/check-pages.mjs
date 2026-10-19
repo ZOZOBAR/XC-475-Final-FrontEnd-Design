@@ -30,7 +30,13 @@ try {
     ]) {
       await page.goto(url.replace(/#.*$/, "") + "#" + screen);
       await page.locator("main h1").first().waitFor();
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(async () => {
+        await Promise.all([
+          document.fonts.load('400 16px "DM Sans"'),
+          document.fonts.load('600 12px "IBM Plex Mono"'),
+        ]);
+        await document.fonts.ready;
+      });
       assert(
         (await page.title()).startsWith("CIVUE"),
         "Old branding still served",

@@ -10,7 +10,16 @@
 - First run: 22 browser checks passed; visual review caught a blank phone map strip and inherited old header rules. Switched artwork to cover scaling, compacted phone controls, and removed old header overrides. Final verification follows.
 
 ## Final local verification
+
 - Restarted Vite after discovering stale dev transformations; used polling for this agent preview. Fresh-server run passed all 22 desktop/phone tests. Old preview tests were not treated as final evidence.
 - Visually reviewed all five desktop/mobile screens plus Landlords. Phone artwork now covers its viewport; source fonts, local images, controls and unknown states render correctly.
 - All original public snapshot JSON contents preserved byte-for-byte. Lint/build/diff checks pass.
 - Added a deterministic public build manifest and a live-test URL option. Next: push MVP1-Final, publish existing hosting branch, verify the actual public release, update shared handoff.
+
+## Published release — October 19
+
+- Source app: ecdff89; license normalization: b5aebea. Pushed MVP1-Final in the same private repo; remote main 4e9e4ef and mvp1Demo 23fd531 unchanged. Draft PR #4 opened for team review.
+- Existing public hosting build 796de34a reports built; build-info.json confirms CIVUE / MVP1-Final / source b5aebea / snapshot 2026-10-14. No new repository.
+- Actual public URL passed all 22 desktop/phone tests, including all eight screens, exact loaded fonts, assets, source scope, graphs, review resets and renter flows. First live asset pass hit a lazy-font timing race on Areas; explicit font loading made the test verify the actual faces before checking. No app failure or missing asset found.
+- GitHub CI succeeded for b5aebea (run 39302334338). Test/font-wait and handoff changes follow; application assets unchanged.
+- Canonical live URL: https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Shared guide/log sync follows; human review and production backend/listing/AI/map/image-rights decisions remain.
