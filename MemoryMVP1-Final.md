@@ -1,0 +1,55 @@
+# CIVUE MVP1 Final — progress
+
+2026-10-19: requested full Hi-Fi V2 implementation and evidence reuse, based on deployed mvp1Demo. Created MVP1-Final at 23fd531. New visual reference supersedes old RIAI styling; historical source branch preserved. Plan written before implementation.
+
+## Implementation
+
+- Rebuilt the five core screens from live Hi-Fi V2 contexts/screenshots; kept supporting routes. Added exact local DM Sans/Plex, B+ tokens, Figma SVG layers and CSS glass. No Tailwind or runtime dependency added.
+- Preserved App state and data importers. Added a shared area-context adapter and lazy graph/record panel across the renter journey. Unsupported coverage stays unknown; no mock property is joined to complaints.
+- Added usable home filters/date planning, bedroom filter, save migration, distinct comparison, per-home session checklist/notes and source-aware export. No live backend/model/map routing claimed.
+- First run: 22 browser checks passed; visual review caught a blank phone map strip and inherited old header rules. Switched artwork to cover scaling, compacted phone controls, and removed old header overrides. Final verification follows.
+
+## Final local verification
+
+- Restarted Vite after discovering stale dev transformations; used polling for this agent preview. Fresh-server run passed all 22 desktop/phone tests. Old preview tests were not treated as final evidence.
+- Visually reviewed all five desktop/mobile screens plus Landlords. Phone artwork now covers its viewport; source fonts, local images, controls and unknown states render correctly.
+- All original public snapshot JSON contents preserved byte-for-byte. Lint/build/diff checks pass.
+- Added a deterministic public build manifest and a live-test URL option. Next: push MVP1-Final, publish existing hosting branch, verify the actual public release, update shared handoff.
+
+## Published release — October 19
+
+- Source app: ecdff89; license normalization: b5aebea. Pushed MVP1-Final in the same private repo; remote main 4e9e4ef and mvp1Demo 23fd531 unchanged. Draft PR #4 opened for team review.
+- Existing public hosting build 796de34a reports built; build-info.json confirms CIVUE / MVP1-Final / source b5aebea / snapshot 2026-10-14. No new repository.
+- Actual public URL passed all 22 desktop/phone tests, including all eight screens, exact loaded fonts, assets, source scope, graphs, review resets and renter flows. First live asset pass hit a lazy-font timing race on Areas; explicit font loading made the test verify the actual faces before checking. No app failure or missing asset found.
+- GitHub CI succeeded for b5aebea (run 39302334338). Test/font-wait and handoff changes follow; application assets unchanged.
+- Canonical live URL: https://vedantkejariwal.github.io/xc475-mvp1-demo/ . Shared guide/log sync follows; human review and production backend/listing/AI/map/image-rights decisions remain.
+
+## Shared handoff complete
+
+Seven existing Drive files updated in place and readback verified: Ved chat memory/README/Links, Universal memory/Links/AI log and the shared start guide. Canonical code stays on MVP1-Final; no competing code copy. User-facing release is live and reviewed; remaining work is human feedback and separately scoped production integration.
+
+## October 19 — feedback refinement requested
+
+User dislikes the nested dropdown/drill-down evidence layout. Replace it with flat views and compact record selection; preserve facts and source boundaries. Add area personalities, verified Boston-area demo photos and visible contextual review cards. Reviewed Oct 5 Drive feedback, Abuja XLSX C2:C13, and #project-riai through Oct 19. Feedback favors human housing imagery, softer distinct neighborhoods, readable charts and clear next steps. No new mascot, live AI, listing feed or main merge. Implementation and deployment pending.
+
+### Refinement implemented and checked
+
+- Replaced all details/summary UI with flat evidence views, chart/number switches and a single record inspector. Reviews now show by default and recompute when source scope changes.
+- Added neighborhood palette propagation, four personality panels and five locally stored, licensed Boston-area photos; demo labels and full published credits distinguish them from fictional listings.
+- Kept original snapshot JSON and importers unchanged. Added no live model, public ranking or property-to-complaint attribution.
+- Lint/build passed. All 26 desktop/phone browser checks passed, including palettes, eight pages, photos/credits, scope resets, records and renter flows. Palette test initially sampled the CSS transition too early; now waits for the final computed color. Screenshots were inspected; thumbnail labels shortened and photo space increased.
+- Push / live publication / shared handoff pending below.
+
+### Public checks and transport fix
+
+Public build a485039 / source d64fb66 passed all 26 desktop/phone checks and the eight-screen Pages asset check. Source push and hosting push initially failed with HTTP 400; a per-command 500 MB Git upload buffer succeeded. Added that setting to the publisher without changing global Git configuration. Corrected the Brookline coverage link to the verified official /building URL; its site may challenge automated requests. Final link/publisher commit and re-publication follow. Main and mvp1Demo remain unchanged.
+
+### Final publication and handoff complete
+
+Build 7760868 / source 8275ec6 reports built and its public manifest matches. All 26 final live desktop/phone checks passed, including the corrected Brookline source link; GitHub CI 39309044649 and Pages check 39309037242 succeeded. No application or source-data changes after these checks. Eight existing Drive files updated in place and exact-content readbacks verified: Ved chat memory/README/folder README/Links/start guide, Universal memory/Links/AI log. No new repo, main merge, backend or live AI. Human visual/mentor validation remains the next step. Source and public build are published; no sync pending.
+
+Separate context: Asad's October 19 project-channel message flags a missing Sprint 1 Blackboard submission. No submission or outreach was performed; the team should confirm this independently.
+
+
+## October 26 — repository review
+Current app remains MVP1-Final. Replaced stale root documentation with branch/setup/image guide; archived blueprint text. Added contributor/PR conventions and CI artifacts. Fixed Brighton preference omissions with one shared area list and accessible label; direct Node data checks use JSON import attributes. Compatible build-tool/Zod lock updates resolve audit advisories. Fresh remote clone: lint/build passed, 36 production-build checks passed (28 browser + 8 data runs). Source snapshots unchanged. Main documentation is a separate review branch; no merge or public deployment. Human review remains. See docs/repository-review.md.

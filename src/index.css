@@ -1,52 +1,29 @@
-/* Syntax: @font-face loads local fonts; no font network request is needed.
-   Logic: match Figma typography and keep the classroom demo offline-friendly.
-   Connection: App.css uses these family names and shared color variables. */
+/* Local, licensed Google Fonts: the approved Figma type pairing. */
 @font-face {
-  font-family: Inter;
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("/fonts/dm-sans.ttf") format("truetype");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/inter-400.ttf") format("truetype");
+  src: url("/fonts/ibm-plex-mono-400.ttf") format("truetype");
 }
 @font-face {
-  font-family: Inter;
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/inter-500.ttf") format("truetype");
-}
-@font-face {
-  font-family: Inter;
+  font-family: "IBM Plex Mono";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("/fonts/inter-600.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Barlow Condensed";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/barlow-700.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Azeret Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/azeret-400.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Azeret Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/azeret-500.ttf") format("truetype");
+  src: url("/fonts/ibm-plex-mono-600.ttf") format("truetype");
 }
 :root {
-  color: #131412;
-  background: #f3f2ed;
-  font-family: Inter, Arial, sans-serif;
+  font-family: "DM Sans", Arial, sans-serif;
+  color: #253122;
+  background: #f8f7f3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

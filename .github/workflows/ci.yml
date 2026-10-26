@@ -1,22 +1,38 @@
 name: CI
-
 on:
   push:
-    branches: [main, mvp1Demo]
+    branches: [main, mvp1Demo, MVP1-Final, "docs/**", "fix/**", "feat/**", "chore/**", "test/**"]
   pull_request:
-    branches: [main]
-
+    branches: [main, MVP1-Final]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:demo
+      # Main is still a starter. App PRs include Playwright and run the full suite.
+      - if: hashFiles('playwright.config.ts') != ''
+        run: npx playwright install --with-deps chromium
+      - if: hashFiles('playwright.config.ts') != ''
+        run: npm run test:demo
+      - if: always() && hashFiles('playwright.config.ts') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

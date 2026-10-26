@@ -28,3 +28,9 @@ playwright-report
 *.njsproj
 *.sln
 *.sw?
+
+# Local builds, review outputs and credentials
+coverage/
+*.tsbuildinfo
+*.pem
+*.key

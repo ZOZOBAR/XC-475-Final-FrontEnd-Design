@@ -17,7 +17,7 @@ export const areaProfiles = [
   {
     name: "Allston",
     theme: "allston",
-    title: "SHARED TABLES. LATE STUDY.",
+    title: "Shared tables. Late study.",
     vibe: "Social, casual, student energy.",
     routine: "Home → a café study stop → the T → campus.",
     tags: ["Shared living", "Study spots", "Green Line"],
@@ -26,7 +26,7 @@ export const areaProfiles = [
   {
     name: "Brookline",
     theme: "brookline",
-    title: "COFFEE MORNINGS. ROOM TO EXHALE.",
+    title: "Coffee mornings. Room to exhale.",
     vibe: "Calm, warm, café-oriented.",
     routine: "Home → morning coffee → the T → class.",
     tags: ["Calmer evenings", "Coffee stops", "Commute balance"],
@@ -36,7 +36,7 @@ export const areaProfiles = [
   {
     name: "Fenway",
     theme: "fenway",
-    title: "CAMPUS DAYS. CITY BREAKS.",
+    title: "Campus days. City breaks.",
     vibe: "Active, connected, a little more colorful.",
     routine: "Home → a park break → study → the T.",
     tags: ["Campus rhythm", "Green-space breaks", "City access"],
@@ -45,7 +45,7 @@ export const areaProfiles = [
   {
     name: "Brighton",
     theme: "brighton",
-    title: "A SLOWER START. A LONGER WALK.",
+    title: "A slower start. A longer walk.",
     vibe: "Neighborhood routines and everyday comfort.",
     routine: "Home → errands → the T → campus.",
     tags: ["Daily routines", "Shared homes", "Commute planning"],

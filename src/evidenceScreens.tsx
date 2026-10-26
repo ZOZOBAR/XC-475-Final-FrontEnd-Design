@@ -10,10 +10,13 @@ import {
 } from "./data/evidence";
 import { Button, PageHeading } from "./components/UI";
 import { EvidenceChart } from "./components/EvidenceChart";
+import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
+import { AreaPersonality } from "./components/AreaPersonality";
+import { Segmented } from "./components/Segmented";
 import { LandlordLab } from "./LandlordLab";
 
-// Syntax: delegate one route. Logic: scope this extension to Landlords.
-// Connection: Neighborhoods below remains unchanged.
+// Syntax: delegate one route. Logic: the lab owns its public-data scope.
+// Connection: renter selections are not silently joined to a public record.
 export function Landlords({ home }: DemoContext) {
   return <LandlordLab initialArea={home.area} />;
 }
@@ -23,6 +26,7 @@ export function Landlords({ home }: DemoContext) {
  * Connection: area selection can refine the shared mock-home map preferences. */
 export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
   const [area, setArea] = useState(home.area);
+  const [evidenceView, setEvidenceView] = useState("Everyday context");
   const profile = areaProfile(area);
   const historic = historicalArea(area);
   const zipRents = evidence.rents.rows.filter(
@@ -33,7 +37,7 @@ export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
     <main className={`page-content neighborhood-page theme-${profile.theme}`}>
       <PageHeading
         eyebrow="NEIGHBORHOODS / YOUR DAILY RHYTHM"
-        title="A PLACE THAT FEELS LIKE YOUR DAY."
+        title="A place that feels like your day."
       />
       <div className="area-tabs" aria-label="Neighborhood selection">
         {areaProfiles.map((item) => (
@@ -41,39 +45,21 @@ export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
             key={item.name}
             className={`theme-${item.theme}`}
             aria-pressed={area === item.name}
-            onClick={() => setArea(item.name)}
+            onClick={() => {
+              setArea(item.name);
+              setAreaFilter(item.name);
+            }}
           >
             <span className="area-swatch" />
             {item.name}
           </button>
         ))}
       </div>
-      <section className="area-hero">
-        <div>
-          <p className="mono">
-            {area.toUpperCase()} / ILLUSTRATIVE PERSONALITY
-          </p>
-          <h2>{profile.title}</h2>
-          <p>{profile.vibe}</p>
-          <div className="tag-row">
-            {profile.tags.map((tag) => (
-              <span key={tag}>{tag}</span>
-            ))}
-          </div>
-          <p className="small">
-            Demo vibe to test, not a verified rating. These colors never mean
-            safe/unsafe.
-          </p>
-        </div>
-        <div className="day-route">
-          <span className="mono">IMAGINE YOUR ROUTINE / DEMO</span>
-          <p>{profile.routine}</p>
-          <p className="small">
-            No real café recommendation or routed journey is claimed.
-          </p>
-          <p>{profile.caution}</p>
-        </div>
-      </section>
+      <AreaPersonality area={area} />
+      <div className="area-routine-note">
+        <strong>Before choosing this rhythm</strong>
+        <p>{profile.caution}</p>
+      </div>
       <div className="action-row area-actions">
         <Button
           onClick={() => {
@@ -87,42 +73,57 @@ export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
           VIEW LANDLORD EVIDENCE
         </Button>
       </div>
-      {area === "Brookline" ? (
-        <section className="coverage-note">
-          <h2>BOSTON RECORDS STOP AT THE CITY BOUNDARY.</h2>
-          <p>
-            Brookline needs its own municipal sources. No matched Boston data
-            here means unknown, not problem-free.
-          </p>
-        </section>
-      ) : (
-        <div className="chart-grid">
-          <EvidenceChart
-            title={`${area} · historic source status`}
-            rows={historic?.status ?? []}
-            source={evidence.historical.sourceUrl}
-            note={`Spring 2023 Spark snapshot; ${historic?.records ?? 0} deduplicated records across ${historic?.cases ?? 0} cases. Source neighborhood labels are not independently re-geocoded.`}
-          />
-          <EvidenceChart
-            title={`${area} · 311 topics`}
-            rows={requestMix(area)}
-            source={evidence.requests311.sourceUrl}
-            color="#496c7c"
-            note={`Top five topics from the new 311 system only, captured ${sourceDate(evidence.capturedAt)}. All dates in that resource; legacy system not combined. These service requests are not landlord violations.`}
-          />
-        </div>
+      {area === "Brookline" && (
+        <p className="coverage-note">
+          BOSTON RECORDS STOP AT THE CITY BOUNDARY.
+        </p>
       )}
-      <EvidenceChart
-        title="2023 two-bedroom rent reference"
-        rows={zipRents.map((row) => ({
-          label: `${row.zip} / ${row.area}`,
-          value: row.twoBedroom,
-        }))}
-        source={evidence.rents.sourceUrl}
-        color="#8a6447"
-        unit="dollars / month"
-        note="HUD Small Area Fair Market Rent reference, effective Oct 1, 2022, from Spark's CSV. Voucher benchmark by ZIP; not a current asking rent, live listing price or affordability guarantee."
+      <NeighborhoodEvidence key={area} area={area} />
+      <Segmented
+        label="Neighborhood data views"
+        options={["Everyday context", "Historical records"]}
+        value={evidenceView}
+        onChange={setEvidenceView}
       />
+      {evidenceView === "Historical records" &&
+        (area === "Brookline" ? (
+          <section className="coverage-note">
+            <h2>BOSTON RECORDS STOP AT THE CITY BOUNDARY.</h2>
+            <p>
+              Brookline needs its own municipal sources. No matched Boston data
+              here means unknown, not problem-free.
+            </p>
+          </section>
+        ) : (
+          <div className="chart-grid">
+            <EvidenceChart
+              title={`${area} · historic source status`}
+              rows={historic?.status ?? []}
+              source={evidence.historical.sourceUrl}
+              note={`Spring 2023 Spark snapshot; ${historic?.records ?? 0} deduplicated records across ${historic?.cases ?? 0} cases. Source neighborhood labels are not independently re-geocoded.`}
+            />
+            <EvidenceChart
+              title={`${area} · 311 topics`}
+              rows={requestMix(area)}
+              source={evidence.requests311.sourceUrl}
+              color="#496c7c"
+              note={`Top five topics from the new 311 system only, captured ${sourceDate(evidence.capturedAt)}. All dates in that resource; legacy system not combined. These service requests are not landlord violations.`}
+            />
+          </div>
+        ))}
+      {evidenceView === "Everyday context" && (
+        <EvidenceChart
+          title="2023 two-bedroom rent reference"
+          rows={zipRents.map((row) => ({
+            label: `${row.zip} / ${row.area}`,
+            value: row.twoBedroom,
+          }))}
+          source={evidence.rents.sourceUrl}
+          color="#8a6447"
+          unit="dollars / month"
+          note="HUD Small Area Fair Market Rent reference, effective Oct 1, 2022, from Spark's CSV. Voucher benchmark by ZIP; not a current asking rent, live listing price or affordability guarantee."
+        />
+      )}
     </main>
   );
 }

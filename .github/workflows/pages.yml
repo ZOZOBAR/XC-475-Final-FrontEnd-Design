@@ -5,7 +5,7 @@ name: Verify Pages build
 # Connection: this private repo cannot host Pages on the current plan.
 on:
   push:
-    branches: [mvp1Demo]
+    branches: [MVP1-Final]
     paths:
       - "src/**"
       - "public/**"
@@ -33,6 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:demo
       # Vite rewrites styles/fonts/chunks for the project URL. publicAsset
