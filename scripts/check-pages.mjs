@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
+import brand from "../src/data/brand.json" with { type: "json" };
 
 // Syntax: argv supplies a URL; await waits for the real rendered page.
 // Logic: check built assets, lazy pages and phone width at the published path.
@@ -38,9 +39,12 @@ try {
         await document.fonts.ready;
       });
       assert(
-        (await page.title()).startsWith("CIVUE"),
+        (await page.title()).startsWith(brand.name),
         "Old branding still served",
       );
+      assert.equal(await page.locator(".wordmark").innerText(), brand.name);
+      if (screen === "landing")
+        assert.equal(await page.locator("main h1").innerText(), brand.tagline);
       assert(
         (
           await page

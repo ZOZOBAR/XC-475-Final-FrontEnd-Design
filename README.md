@@ -1,9 +1,9 @@
-# CIVUE · Know Before You Rent
+# NestQ · Where is your nest?
 Boston off-campus housing guidance for students, especially first-time and international renters. Explore sample homes, understand dated public records, compare options and prepare better questions before signing.
 
-**Current working branch: [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final).** `main` is the shared Sprint Zero starter; it does not yet contain the current demo.
+**Current working branch: [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final).** `main` contains the reviewed demo after PRs #3/#4 were merged. New updates continue on MVP1-Final.
 
-[Open the demo](https://vedantkejariwal.github.io/xc475-mvp1-demo/) · [Figma designs](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-159) · [Review PR #4](https://github.com/VedantKejariwal/xc475Codebase/pull/4)
+[Open the demo](https://vedantkejariwal.github.io/xc475-mvp1-demo/) · [Figma designs](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-159) · [Merged baseline PR #4](https://github.com/VedantKejariwal/xc475Codebase/pull/4)
 
 ## Quick start — current app
 
@@ -37,11 +37,11 @@ These are our running demo screens; the Figma reference designs are below. Housi
 
 | Explore homes | Read public evidence |
 | --- | --- |
-| ![Running CIVUE Explore page with sample housing results and schematic map](docs/images/app-explore.png) | ![Running CIVUE Landlords page with public-record charts and scripted review](docs/images/app-landlords.png) |
+| ![Running NestQ Explore page with sample housing results and schematic map](docs/images/app-explore.png) | ![Running NestQ Landlords page with public-record charts and scripted review](docs/images/app-landlords.png) |
 
 ### Figma design references
 
-Siyu's Hi-Fi V2 informed the interface. These images show design mockups, not extra working features.
+Siyu's Hi-Fi V2 informed the interface. These earlier CIVUE mockups retain their original branding as design references.
 
 | Home · [Figma](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-160) | Explore · [Figma](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-205) | Compare · [Figma](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-292) |
 | --- | --- | --- |
@@ -55,22 +55,22 @@ Contributors below describe the work/history, not exclusive editing permissions.
 
 | Branch | Purpose | Contributors / coordination |
 | --- | --- | --- |
-| [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final) | **Current updated app.** CIVUE design, evidence charts, demo flows and tests. | Ved implements/code/data; Siyu supplies UI/design; Dhruv contributes product/research. Coordinate shared changes here. |
-| [main](https://github.com/VedantKejariwal/xc475Codebase/tree/main) | Shared starter and reviewed integration target. Current demo has not been merged. | Team; starter/risks by Siyu, technical documentation by Ved. |
+| [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final) | **Current updated app.** NestQ branding and the existing design, evidence charts, demo flows and tests. | Ved implements/code/data; Siyu supplies UI/design; Dhruv contributes product/research. Coordinate shared changes here. |
+| [main](https://github.com/VedantKejariwal/xc475Codebase/tree/main) | Reviewed integration target; includes the merged demo baseline. | Team; starter/risks by Siyu, technical documentation by Ved. |
 | [mvp1Demo](https://github.com/VedantKejariwal/xc475Codebase/tree/mvp1Demo) | Earlier mentor/Pitchfest demo; base of MVP1-Final. Kept as history. | Ved implementation, based on team design/research. |
 | [dhruvDemo](https://github.com/VedantKejariwal/xc475Codebase/tree/dhruvDemo) | Dhruv's alternative RAIA housing demo. Separate exploration. | Dhruv. |
 | [chore/sprint-zero-setup](https://github.com/VedantKejariwal/xc475Codebase/tree/chore/sprint-zero-setup) | Initial React/Vite, npm and CI setup; merged through PR #1. | Siyu. Historical branch. |
 | [docs/sprint-zero-risks](https://github.com/VedantKejariwal/xc475Codebase/tree/docs/sprint-zero-risks) | Initial technical risks; merged through PR #2. | Siyu. Historical branch. |
 | [docs/repository-review](https://github.com/VedantKejariwal/xc475Codebase/tree/docs/repository-review) | This README/conventions update for main. | Ved; teammate review before merge. |
 
-To run just the original starter: switch to `main`, run `npm ci`, then `npm run dev`. It has fewer scripts/features than MVP1-Final.
+To run the reviewed baseline: switch to `main`, run `npm ci`, then `npm run dev`. The latest branding and future work continue on MVP1-Final.
 
 ## Current stack and structure
 
 | Tool | Job in this demo |
 | --- | --- |
 | React + TypeScript | Reusable screens and shared data contracts |
-| Vite + plain CSS | Local server, production build and responsive CIVUE styling |
+| Vite + plain CSS | Local server, production build and responsive NestQ styling |
 | Recharts | Interactive public-record graphs |
 | Node.js import scripts | Manually download, clean and aggregate source records |
 | Playwright | Renter-flow, data-adapter and desktop/phone checks |
@@ -136,4 +136,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Use a focused branch, re
 
 [Repository review and remaining gaps](docs/repository-review.md) · [Team research folder](https://drive.google.com/drive/folders/1n6H6sKCO3nacRmVwzMBR_DziDhRFWfXN)
 
-Reviewed October 26, 2026. CIVUE is the current demo label; production services and branding clearance remain separate work.
+Reviewed October 26, 2026. NestQ is the final product name selected by the team, as confirmed by Ved. Production services remain separate work.

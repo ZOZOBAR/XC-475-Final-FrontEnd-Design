@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
+import brand from "../src/data/brand.json" with { type: "json" };
 
 // Syntax: execFileSync passes arguments without shell interpolation.
 // Logic: build only the static frontend; keep the source repo private.
@@ -50,7 +51,8 @@ writeFileSync(
   resolve(target, "build-info.json"),
   JSON.stringify(
     {
-      app: "CIVUE",
+      app: brand.name,
+      tagline: brand.tagline,
       sourceBranch: "MVP1-Final",
       sourceCommit: run("git", ["rev-parse", "HEAD"]).trim(),
       dataSnapshot: "2026-10-14",
@@ -62,7 +64,7 @@ writeFileSync(
 
 writeFileSync(
   resolve(target, "README.md"),
-  "# CIVUE MVP1 housing demo\n\nBuilt frontend only. Mock homes and profiles; dated public evidence is separate. No live AI, login, payments or official landlord blacklist.\n",
+  `# ${brand.name} — ${brand.tagline}\n\nBuilt frontend only. Mock homes and profiles; dated public evidence is separate. No live AI, login, payments or official landlord blacklist.\n`,
 );
 
 // Syntax: git commits the prepared files, then pushes this hosting branch.
@@ -71,7 +73,11 @@ writeFileSync(
 run("git", ["add", "."], target);
 if (run("git", ["diff", "--cached", "--name-only"], target).trim()) {
   const sha = run("git", ["rev-parse", "--short", "HEAD"]).trim();
-  run("git", ["commit", "-m", "Publish CIVUE from " + sha], target);
+  run(
+    "git",
+    ["commit", "-m", "Publish " + brand.name + " from " + sha],
+    target,
+  );
   // Syntax: -c applies only to this command, not the user's Git configuration.
   // Logic: buffer this small photo build to avoid rejected chunked HTTP uploads.
   // Connection: the verified asset publisher works with the new local images.

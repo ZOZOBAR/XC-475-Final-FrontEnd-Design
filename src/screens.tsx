@@ -16,6 +16,7 @@ import { HousingMap } from "./components/HousingMap";
 import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
+import brand from "./data/brand.json" with { type: "json" };
 
 /** Syntax: one contract passes state and actions from App to every screen.
  * Logic: IDs, preferences and saves have one owner, not a store per page.
@@ -134,7 +135,7 @@ export function Landing(context: DemoContext) {
   return (
     <main className="civue-page home-page" data-node-id="202:160">
       <Heading
-        title="Know Before You Rent."
+        title={brand.tagline}
         subtitle="Find clarity before choosing your next Boston home."
       />
       <div className="home-top">

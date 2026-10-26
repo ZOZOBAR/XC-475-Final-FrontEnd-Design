@@ -53,3 +53,9 @@ Separate context: Asad's October 19 project-channel message flags a missing Spri
 
 ## October 26 — repository review
 Current app remains MVP1-Final. Replaced stale root documentation with branch/setup/image guide; archived blueprint text. Added contributor/PR conventions and CI artifacts. Fixed Brighton preference omissions with one shared area list and accessible label; direct Node data checks use JSON import attributes. Compatible build-tool/Zod lock updates resolve audit advisories. Fresh remote clone: lint/build passed, 36 production-build checks passed (28 browser + 8 data runs). Source snapshots unchanged. Main documentation is a separate review branch; no merge or public deployment. Human review remains. See docs/repository-review.md.
+
+
+## October 26 — NestQ branding and public release
+Ved confirmed the final name NestQ and tagline “Where is your nest?”. One brand.json supplies the live name/tagline across screens and downloads; metadata, credit page, release manifest and checks updated. Internal asset paths/storage keys stay compatible. Fetched origin/main and fast-forwarded this branch to the human-merged PR3/4 baseline (3e1e79d); corrected README branch status. Existing screenshots/Figma history kept labeled. Test/release results follow.
+
+NestQ local validation: npm ci (audit zero), lint/build and all 36 production-preview checks passed. Branding/download expectations updated; app README screenshots refreshed and reviewed. Public deployment verification follows.

@@ -1,4 +1,5 @@
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
+import brand from "./brand.json" with { type: "json" };
 
 /** Syntax: `type` describes object shapes; `export` shares them with other files.
  * Logic: one contract keeps screens independent of where records come from.
@@ -191,11 +192,11 @@ export function downloadSummary(home: Home, questions: string[]) {
   const sourceNote = context
     ? `${home.area}: ${context.total.toLocaleString("en-US")} RentSmart source rows, 2026 (partial), snapshot ${context.captured}. Area only, not matched to this home. https://data.boston.gov/dataset/rentsmart`
     : `${home.area}: not covered by this bounded Boston neighborhood extract. Unknown does not mean problem-free.`;
-  const text = `CIVUE — Frontend demo / illustrative home\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${home.commute} min to BU (sample estimate).\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\nNo real listing, landlord assessment or payment.\n`;
+  const text = `${brand.name} — ${brand.tagline}\nFrontend demo / illustrative home\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${home.commute} min to BU (sample estimate).\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\nNo real listing, landlord assessment or payment.\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `CIVUE-demo-${home.id}.txt`;
+  link.download = `${brand.name}-demo-${home.id}.txt`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

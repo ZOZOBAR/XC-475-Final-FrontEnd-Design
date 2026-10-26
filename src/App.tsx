@@ -19,6 +19,7 @@ import {
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import { areaProfiles } from "./data/evidence";
 import { publicAsset } from "./data/assets";
+import brand from "./data/brand.json" with { type: "json" };
 import "./App.css";
 import "./feedback.css";
 const Landlords = lazy(() =>
@@ -102,7 +103,7 @@ export default function App() {
     }
   }, [saved]);
   useEffect(() => {
-    document.title = "CIVUE — " + screen + " / MVP1";
+    document.title = brand.name + " — " + screen + " / MVP1";
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus();
   }, [screen]);
@@ -195,9 +196,9 @@ export default function App() {
         <button
           className="wordmark"
           onClick={() => navigate("landing")}
-          aria-label="CIVUE home"
+          aria-label={brand.name + " home"}
         >
-          CIVUE
+          {brand.name}
         </button>
         <div className="nav-links">
           {(["explore", "shortlist", "compare"] as const).map((item) => (
@@ -245,7 +246,9 @@ export default function App() {
         </Suspense>
       </div>
       <footer className="site-footer">
-        <span>CIVUE · Know Before You Rent.</span>
+        <span>
+          {brand.name} · {brand.tagline}
+        </span>
         <span>
           Frontend demo · illustrative homes · dated public records · no live AI
         </span>

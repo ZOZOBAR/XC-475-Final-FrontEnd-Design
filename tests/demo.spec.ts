@@ -25,7 +25,7 @@ test("Brighton preferences stay editable and show honest empty-result recovery",
 // Syntax: isolated browser contexts and user actions assert visible outcomes.
 // Logic: guard renter flows, evidence boundaries and the actual new design.
 // Connection: the same checks run locally and in the MVP1-Final CI branch.
-test("complete CIVUE journey, save, compare, checklist and download", async ({
+test("complete NestQ journey, save, compare, checklist and download", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -77,7 +77,7 @@ test("complete CIVUE journey, save, compare, checklist and download", async ({
   await page
     .getByRole("button", { name: "Save decision summary →", exact: true })
     .click();
-  expect((await pending).suggestedFilename()).toBe("CIVUE-demo-024.txt");
+  expect((await pending).suggestedFilename()).toBe("NestQ-demo-024.txt");
   await page
     .getByRole("button", { name: "Continue to verification →", exact: true })
     .click();
@@ -208,7 +208,7 @@ test("browser Back, modal Escape and skip navigation work", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "Know Before You Rent." }),
+    page.getByRole("heading", { name: "Where is your nest?" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
@@ -235,6 +235,7 @@ test("all eight screens, exact fonts, assets and responsive width", async ({
     "neighborhoods",
   ]) {
     await page.goto("./#" + screen);
+    await expect(page).toHaveTitle(/^NestQ/);
     await expect(page.locator("main h1").first()).toBeVisible();
     await page.evaluate(async () => {
       await Promise.all([
