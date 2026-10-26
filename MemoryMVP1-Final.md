@@ -59,3 +59,5 @@ Current app remains MVP1-Final. Replaced stale root documentation with branch/se
 Ved confirmed the final name NestQ and tagline “Where is your nest?”. One brand.json supplies the live name/tagline across screens and downloads; metadata, credit page, release manifest and checks updated. Internal asset paths/storage keys stay compatible. Fetched origin/main and fast-forwarded this branch to the human-merged PR3/4 baseline (3e1e79d); corrected README branch status. Existing screenshots/Figma history kept labeled. Test/release results follow.
 
 NestQ local validation: npm ci (audit zero), lint/build and all 36 production-preview checks passed. Branding/download expectations updated; app README screenshots refreshed and reviewed. Public deployment verification follows.
+
+Public NestQ release verified: compiled hosting commit 54510da, app source 5c75f78, manifest name/tagline correct. All eight live screens passed at 1440px/390px with fonts/assets/new branding checked. Same URL; source private; snapshots unchanged. Branding PR #6 awaits human merge review. No main merge performed by this task.

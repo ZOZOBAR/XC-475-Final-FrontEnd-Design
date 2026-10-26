@@ -19,7 +19,7 @@ Use `feat/`, `fix/`, `docs/`, `test/` or `chore/` for new branches. Existing bra
 1. State the user story, owner and observable acceptance criteria in an issue or PR.
 2. Reuse existing components/data adapters; avoid copying numbers between screens.
 3. Keep TypeScript types and clear names. Add short **Syntax / Logic / Connection** comments where they teach a non-obvious section; don't narrate every line.
-4. On MVP1-Final run `npm run verify` after installing Chromium. On main run `npm run verify` for the starter checks.
+4. On MVP1-Final run `npm run verify` after installing Chromium. On main run `npm run verify` for the reviewed baseline.
 5. Attach screenshots for visual changes and link the exact Figma frame. State which checks ran and which did not.
 6. Ask a teammate/mentor to review. Resolve feedback and keep approval evidence in GitHub before merge.
 
