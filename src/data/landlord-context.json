@@ -1,0 +1,141 @@
+{
+  "student": {
+    "source": "https://www.boston.gov/sites/default/files/file/2024/06/Boston%20Student%20Housing%20Report_Final.pdf",
+    "year": 2023,
+    "totalCity": 41123,
+    "geocodedTotal": 36859,
+    "trend": [
+      {
+        "year": 2021,
+        "count": 33812
+      },
+      {
+        "year": 2022,
+        "count": 38007
+      },
+      {
+        "year": 2023,
+        "count": 41123
+      }
+    ],
+    "zips": [
+      {
+        "zip": "02115",
+        "label": "Fenway / Kenmore",
+        "count": 5011
+      },
+      {
+        "zip": "02215",
+        "label": "Longwood / Mission Hill / Fenway",
+        "count": 4567
+      },
+      {
+        "zip": "02134",
+        "label": "Allston",
+        "count": 4507
+      },
+      {
+        "zip": "02120",
+        "label": "Mission Hill",
+        "count": 4481
+      },
+      {
+        "zip": "02135",
+        "label": "Brighton",
+        "count": 3849
+      }
+    ],
+    "note": "Tables 7 and 11: Boston students living off-campus, not at home. ZIP totals differ from city totals because locations are incomplete; ZIP and neighborhood boundaries are not interchangeable. Historical context, not a person/property join."
+  },
+  "problemProperties": {
+    "source": "https://www.boston.gov/government/cabinets/operations-cabinet/problem-properties-boston",
+    "reviewed": "2026-10-14",
+    "rows": [
+      {
+        "parcel": "1400898000",
+        "address": "568 Blue Hill Ave.",
+        "area": "Dorchester",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1400896000",
+        "address": "576–578 Blue Hill Ave.",
+        "area": "Dorchester",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1400895000",
+        "address": "580 Blue Hill Ave.",
+        "area": "Dorchester",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1400890000",
+        "address": "4–6 Columbia Rd",
+        "area": "Dorchester",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1001882000",
+        "address": "108 Minden St.",
+        "area": "Jamaica Plain",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "802745000",
+        "address": "61 Forest St.",
+        "area": "Roxbury",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1202268000",
+        "address": "107 Homestead St.",
+        "area": "Dorchester",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1400367019",
+        "address": "124 Devon St.",
+        "area": "Dorchester",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1000989000",
+        "address": "18 Eldora St.",
+        "area": "Mission Hill",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1000569030",
+        "address": "6–12 Pontiac St.",
+        "area": "Mission Hill",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1000691000",
+        "address": "59 Pontiac St.",
+        "area": "Mission Hill",
+        "designated": "2024-12-11"
+      },
+      {
+        "parcel": "1400595000",
+        "address": "107 Devon St.",
+        "area": "Dorchester",
+        "designated": "2025-01-08"
+      },
+      {
+        "parcel": "1403255000",
+        "address": "1102 Blue Hill Ave.",
+        "area": "Dorchester",
+        "designated": "2025-01-08"
+      },
+      {
+        "parcel": "1502679000",
+        "address": "61 Hancock St.",
+        "area": "Dorchester",
+        "designated": "2025-01-08"
+      }
+    ],
+    "note": "14 rows as displayed on the official page when reviewed. Publication freshness and repair status are not independently established. A designation is a City decision, not a label assigned by this demo."
+  }
+}

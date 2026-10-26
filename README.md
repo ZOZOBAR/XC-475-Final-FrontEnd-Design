@@ -187,3 +187,16 @@ Vite, React, TypeScript, ESLint, and npm. GitHub Actions CI runs linting and a
 production build for changes targeting `main`. Backend services, databases,
 authentication, external APIs, deployment, and production rental data are not
 implemented as part of this Sprint Zero setup.
+
+
+## mvp1Demo branch — October 13, 2026
+
+This branch adds a frontend mentor demo to the current React/TypeScript/Vite starter. It uses fictional homes plus separate dated public-record snapshots; it does not provision the production architecture above.
+
+- [Demo plan and run steps](READMEmvp1Demo.md)
+- [Short code guide](documentationmvp1Demo.md)
+- [Progress and reasons](Memorymvp1Demo.md)
+
+Run npm ci, then npm run dev. Node 22.12+ is required. No backend credentials needed.
+
+[Public mentor demo](https://vedantkejariwal.github.io/xc475-mvp1-demo/) — GitHub Pages serves only built frontend files from a separate public hosting repository. Source remains on private mvp1Demo; main unchanged. See READMEmvp1Demo.md for explicit refresh steps.

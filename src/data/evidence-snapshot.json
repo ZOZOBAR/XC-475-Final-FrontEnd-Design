@@ -1,0 +1,1268 @@
+{
+  "capturedAt": "2026-10-13T18:01:02.363Z",
+  "historical": {
+    "sourceUrl": "https://raw.githubusercontent.com/BU-Spark/ds-councilor-breadon-bad-landlords2/cd2b8b1b24137d3e7eb0129911973a5d4ad7db96/spring23-team-4/data/BUILDING_WITH_NEIGHBORHOODS.csv",
+    "rawRows": 8636,
+    "records": 7048,
+    "duplicatesRemoved": 1588,
+    "earliest": "2014-10-08 19:27:04",
+    "latest": "2023-02-22 16:34:56",
+    "areas": [
+      {
+        "area": "Allston",
+        "records": 232,
+        "cases": 126,
+        "status": [
+          {
+            "label": "Closed",
+            "value": 209
+          },
+          {
+            "label": "Open",
+            "value": 23
+          }
+        ]
+      },
+      {
+        "area": "Brighton",
+        "records": 184,
+        "cases": 111,
+        "status": [
+          {
+            "label": "Closed",
+            "value": 158
+          },
+          {
+            "label": "Open",
+            "value": 26
+          }
+        ]
+      },
+      {
+        "area": "Fenway / Kenmore",
+        "records": 149,
+        "cases": 84,
+        "status": [
+          {
+            "label": "Closed",
+            "value": 121
+          },
+          {
+            "label": "Open",
+            "value": 28
+          }
+        ]
+      }
+    ],
+    "status": [
+      {
+        "label": "Closed",
+        "value": 6293
+      },
+      {
+        "label": "Open",
+        "value": 755
+      }
+    ]
+  },
+  "currentViolations": {
+    "sourceUrl": "https://data.boston.gov/dataset/building-and-property-violations1",
+    "rawRows": 17470,
+    "records": 17451,
+    "earliest": "2009-12-01 13:18:47",
+    "latest": "2026-10-09 13:58:51",
+    "missingDates": 1,
+    "status": [
+      {
+        "label": "Closed",
+        "value": 16787
+      },
+      {
+        "label": "Open",
+        "value": 664
+      }
+    ]
+  },
+  "rents": {
+    "sourceUrl": "https://raw.githubusercontent.com/BU-Spark/ds-councilor-breadon-bad-landlords2/cd2b8b1b24137d3e7eb0129911973a5d4ad7db96/spring23-team-1/data/rent_prices.csv",
+    "year": 2023,
+    "effective": "2022-10-01",
+    "rows": [
+      {
+        "zip": "02115",
+        "area": "Fenway",
+        "oneBedroom": 2400,
+        "twoBedroom": 2880
+      },
+      {
+        "zip": "02134",
+        "area": "Allston",
+        "oneBedroom": 2490,
+        "twoBedroom": 2980
+      },
+      {
+        "zip": "02135",
+        "area": "Brighton",
+        "oneBedroom": 2660,
+        "twoBedroom": 3190
+      },
+      {
+        "zip": "02215",
+        "area": "Fenway/Kenmore",
+        "oneBedroom": 3120,
+        "twoBedroom": 3740
+      }
+    ]
+  },
+  "rentSmart": {
+    "sourceUrl": "https://data.boston.gov/dataset/rentsmart",
+    "earliest": "2021-11-08 00:00:00+00",
+    "latest": "2026-10-13 02:08:02.947+00",
+    "counts": [
+      {
+        "area": "Allston",
+        "label": "Building Violations",
+        "value": 102
+      },
+      {
+        "area": "Allston",
+        "label": "Civic Maintenance Requests",
+        "value": 8
+      },
+      {
+        "area": "Allston",
+        "label": "Enforcement Violations",
+        "value": 17786
+      },
+      {
+        "area": "Allston",
+        "label": "Housing Complaints",
+        "value": 2087
+      },
+      {
+        "area": "Allston",
+        "label": "Housing Violations",
+        "value": 876
+      },
+      {
+        "area": "Allston",
+        "label": "Sanitation Requests",
+        "value": 1555
+      },
+      {
+        "area": "Brighton",
+        "label": "Building Violations",
+        "value": 134
+      },
+      {
+        "area": "Brighton",
+        "label": "Civic Maintenance Requests",
+        "value": 19
+      },
+      {
+        "area": "Brighton",
+        "label": "Enforcement Violations",
+        "value": 21647
+      },
+      {
+        "area": "Brighton",
+        "label": "Housing Complaints",
+        "value": 2958
+      },
+      {
+        "area": "Brighton",
+        "label": "Housing Violations",
+        "value": 900
+      },
+      {
+        "area": "Brighton",
+        "label": "Sanitation Requests",
+        "value": 2800
+      }
+    ],
+    "reports": [
+      {
+        "id": "1",
+        "date": "2026-10-13 02:08:02.947+00",
+        "type": "Housing Complaints",
+        "description": "Pest Infestation - Residential",
+        "address": "1277 Commonwealth Ave 103, 02134",
+        "area": "Allston",
+        "parcel": "2101025000",
+        "recordedOwner": "MILLER TUCKER REED TRSTS",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "68",
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "description": "Improper storage trash: res",
+        "address": "227 Harvard Ave, 02134",
+        "area": "Allston",
+        "parcel": "2101558000",
+        "recordedOwner": "VMR FAMILY LIMITED PARTNERSHIP",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "63",
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "description": "Improper storage trash: res",
+        "address": "219 Harvard Ave, 02134",
+        "area": "Allston",
+        "parcel": "2101556000",
+        "recordedOwner": "HELEN GAIL GORDON REV TRUST",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "69",
+        "date": "2026-10-13 00:00:00+00",
+        "type": "Enforcement Violations",
+        "description": "Overfilling of barrel/dumpster",
+        "address": "219 Harvard Ave, 02134",
+        "area": "Allston",
+        "parcel": "2101556000",
+        "recordedOwner": "HELEN GAIL GORDON REV TRUST",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "94",
+        "date": "2026-10-12 18:15:46.37+00",
+        "type": "Housing Complaints",
+        "description": "Pest Infestation - Residential",
+        "address": "4 Adamson St, 02134",
+        "area": "Allston",
+        "parcel": "2201260000",
+        "recordedOwner": "ADAMSON PLACE CONDO TRUST",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "99",
+        "date": "2026-10-12 16:45:54.107+00",
+        "type": "Housing Complaints",
+        "description": "Unsatisfactory Living Conditions",
+        "address": "64 Woodstock Ave 2, 02135",
+        "area": "Allston",
+        "parcel": "2101702000",
+        "recordedOwner": "KELSTOCK LJS LLC MASS LLC",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "97",
+        "date": "2026-10-12 17:00:03.96+00",
+        "type": "Housing Complaints",
+        "description": "Unsatisfactory Living Conditions",
+        "address": "374 Chestnut Hill Ave 2, 02135",
+        "area": "Brighton",
+        "parcel": "2102352000",
+        "recordedOwner": "RESERVOIR PLACE CONDO TR",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "112",
+        "date": "2026-10-12 13:19:05.85+00",
+        "type": "Housing Complaints",
+        "description": "Unsatisfactory Living Conditions",
+        "address": "38 Englewood Ave 2, 02135",
+        "area": "Brighton",
+        "parcel": "2102413000",
+        "recordedOwner": "RESIDENCES AT ENGLEWOOD CONDOMINIUM TRUST",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "113",
+        "date": "2026-10-12 13:17:44.867+00",
+        "type": "Sanitation Requests",
+        "description": "Rodent Activity",
+        "address": "5-7 Malbert Rd, 02135",
+        "area": "Brighton",
+        "parcel": "2204131100",
+        "recordedOwner": "LOO CHEEN Y",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "127",
+        "date": "2026-10-12 00:06:32.143+00",
+        "type": "Sanitation Requests",
+        "description": "Rodent Activity",
+        "address": "11 Commonwealth Ct, 02135",
+        "area": "Brighton",
+        "parcel": "2101776000",
+        "recordedOwner": "COMMONWEALTH SQUARE CONDO TR",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "133",
+        "date": "2026-10-12 00:00:00+00",
+        "type": "Enforcement Violations",
+        "description": "Overfilling of barrel/dumpster",
+        "address": "24 Colborne Rd 9, 02135",
+        "area": "Brighton",
+        "parcel": "2102656000",
+        "recordedOwner": "BRIGHTON VILLAGE LLC",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      },
+      {
+        "id": "132",
+        "date": "2026-10-12 00:00:00+00",
+        "type": "Enforcement Violations",
+        "description": "Improper storage trash: res",
+        "address": "24 Colborne Rd 9, 02135",
+        "area": "Brighton",
+        "parcel": "2102656000",
+        "recordedOwner": "BRIGHTON VILLAGE LLC",
+        "unitResponsibility": "Not established",
+        "repairStatus": "Not provided"
+      }
+    ]
+  },
+  "requests311": {
+    "sourceUrl": "https://data.boston.gov/dataset/311-service-requests",
+    "system": "New system only; legacy not added",
+    "counts": [
+      {
+        "area": "Fenway",
+        "label": "Street Light Outage",
+        "value": 83
+      },
+      {
+        "area": "Allston",
+        "label": "Overflowing Trash",
+        "value": 126
+      },
+      {
+        "area": "Allston",
+        "label": "Sidewalk Repair",
+        "value": 91
+      },
+      {
+        "area": "Fenway",
+        "label": "Street Light Other",
+        "value": 49
+      },
+      {
+        "area": "Allston",
+        "label": "New / Modified Sign Request",
+        "value": 3
+      },
+      {
+        "area": "Allston",
+        "label": "Ballfield Issue",
+        "value": 7
+      },
+      {
+        "area": "Brighton",
+        "label": "Construction Debris",
+        "value": 30
+      },
+      {
+        "area": "Allston",
+        "label": "Traffic Signal Request",
+        "value": 4
+      },
+      {
+        "area": "Brighton",
+        "label": "Street Light Outage",
+        "value": 209
+      },
+      {
+        "area": "Fenway",
+        "label": "Overflowing Trash",
+        "value": 44
+      },
+      {
+        "area": "Fenway",
+        "label": "Street Light Knockdown",
+        "value": 27
+      },
+      {
+        "area": "Fenway",
+        "label": "Crosswalk Maintenance",
+        "value": 4
+      },
+      {
+        "area": "Brighton",
+        "label": "Municipal Lots",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Illegal Dumping or Disposal",
+        "value": 88
+      },
+      {
+        "area": "Brighton",
+        "label": "Improper Trash Storage",
+        "value": 387
+      },
+      {
+        "area": "Allston",
+        "label": "Tree or Stump Removal",
+        "value": 19
+      },
+      {
+        "area": "Allston",
+        "label": "Unauthorized Signage",
+        "value": 17
+      },
+      {
+        "area": "Fenway",
+        "label": "Construction Debris",
+        "value": 32
+      },
+      {
+        "area": "Fenway",
+        "label": "Fallen Tree or Branches",
+        "value": 74
+      },
+      {
+        "area": "Fenway",
+        "label": "Install New Signal",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Cemetery Maintenance",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Overflowing Trash Can",
+        "value": 12
+      },
+      {
+        "area": "Fenway",
+        "label": "Unknown",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Unauthorized Signage",
+        "value": 28
+      },
+      {
+        "area": "Fenway",
+        "label": "Improper Trash Storage",
+        "value": 68
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Dead Animal",
+        "value": 3
+      },
+      {
+        "area": "Allston",
+        "label": "Illegal Graffiti",
+        "value": 93
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Graffiti",
+        "value": 2
+      },
+      {
+        "area": "Allston",
+        "label": "Fallen Tree or Branches",
+        "value": 46
+      },
+      {
+        "area": "Allston",
+        "label": "Street Light Other",
+        "value": 15
+      },
+      {
+        "area": "Allston",
+        "label": "Park Overflowing Trash Can",
+        "value": 4
+      },
+      {
+        "area": "Brighton",
+        "label": "Overflowing Trash",
+        "value": 150
+      },
+      {
+        "area": "Brighton",
+        "label": "Missed Waste Pick-up",
+        "value": 275
+      },
+      {
+        "area": "Allston",
+        "label": "Dead Animal General",
+        "value": 161
+      },
+      {
+        "area": "Fenway",
+        "label": "Road Marking Maintenance",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Unauthorized Signage",
+        "value": 22
+      },
+      {
+        "area": "Brighton",
+        "label": "Lost Pet",
+        "value": 23
+      },
+      {
+        "area": "Allston",
+        "label": "Student Move-In (Trash Collection)",
+        "value": 32
+      },
+      {
+        "area": "Allston",
+        "label": "Pothole",
+        "value": 75
+      },
+      {
+        "area": "Allston",
+        "label": "Park Groundskeeping",
+        "value": 46
+      },
+      {
+        "area": "Allston",
+        "label": "Park Suggestions",
+        "value": 6
+      },
+      {
+        "area": "Brighton",
+        "label": "Request New Crosswalk",
+        "value": 1
+      },
+      {
+        "area": "Fenway",
+        "label": "Parks General Request",
+        "value": 15
+      },
+      {
+        "area": "Allston",
+        "label": "Code Enforcement Collection",
+        "value": 11
+      },
+      {
+        "area": "Fenway",
+        "label": "Needle Pickup",
+        "value": 79
+      },
+      {
+        "area": "Brighton",
+        "label": "Ballfield Issue",
+        "value": 24
+      },
+      {
+        "area": "Brighton",
+        "label": "Pothole",
+        "value": 132
+      },
+      {
+        "area": "Brighton",
+        "label": "Illegal Yard Parking",
+        "value": 3
+      },
+      {
+        "area": "Fenway",
+        "label": "Pothole",
+        "value": 91
+      },
+      {
+        "area": "Allston",
+        "label": "Unauthorized Vending",
+        "value": 1
+      },
+      {
+        "area": "Fenway",
+        "label": "Dropped Personal Item",
+        "value": 2
+      },
+      {
+        "area": "Brighton",
+        "label": "Code Enforcement Collection",
+        "value": 13
+      },
+      {
+        "area": "Allston",
+        "label": "Parks General Request",
+        "value": 8
+      },
+      {
+        "area": "Brighton",
+        "label": "Wild Animal Issue",
+        "value": 248
+      },
+      {
+        "area": "Brighton",
+        "label": "Illegally Blocked Sidewalk",
+        "value": 122
+      },
+      {
+        "area": "Fenway",
+        "label": "Ballfield Issue",
+        "value": 3
+      },
+      {
+        "area": "Brighton",
+        "label": "Broken Park Equipment",
+        "value": 55
+      },
+      {
+        "area": "Brighton",
+        "label": "Request New Public Waste Receptacle",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Dead Animal",
+        "value": 6
+      },
+      {
+        "area": "Allston",
+        "label": "Street Light Knockdown",
+        "value": 15
+      },
+      {
+        "area": "Fenway",
+        "label": "Illegal Graffiti",
+        "value": 136
+      },
+      {
+        "area": "Fenway",
+        "label": "Student Move-In (Trash Collection)",
+        "value": 16
+      },
+      {
+        "area": "Allston",
+        "label": "Needle Pickup",
+        "value": 2
+      },
+      {
+        "area": "Allston",
+        "label": "Broken Public Waste Receptacle",
+        "value": 7
+      },
+      {
+        "area": "Allston",
+        "label": "Litter & Debris",
+        "value": 408
+      },
+      {
+        "area": "Fenway",
+        "label": "Dead Animal General",
+        "value": 56
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Light Outage",
+        "value": 4
+      },
+      {
+        "area": "Brighton",
+        "label": "Missing Manhole Cover",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Street Light Other",
+        "value": 37
+      },
+      {
+        "area": "Fenway",
+        "label": "Litter & Debris",
+        "value": 231
+      },
+      {
+        "area": "Allston",
+        "label": "Park Light Outage",
+        "value": 5
+      },
+      {
+        "area": "Allston",
+        "label": "Illegally Blocked Sidewalk",
+        "value": 94
+      },
+      {
+        "area": "Brighton",
+        "label": "Install New Signal",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Planting Request",
+        "value": 22
+      },
+      {
+        "area": "Allston",
+        "label": "Pruning Request",
+        "value": 35
+      },
+      {
+        "area": "Brighton",
+        "label": "Tree or Stump Removal",
+        "value": 43
+      },
+      {
+        "area": "Allston",
+        "label": "Fences/Guardrails/Bollards",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Pruning Request",
+        "value": 144
+      },
+      {
+        "area": "Fenway",
+        "label": "Missing / Knocked Down Sign",
+        "value": 1
+      },
+      {
+        "area": "Fenway",
+        "label": "New / Modified Sign Request",
+        "value": 3
+      },
+      {
+        "area": "Fenway",
+        "label": "Pruning Request",
+        "value": 75
+      },
+      {
+        "area": "Fenway",
+        "label": "Sidewalk Repair",
+        "value": 77
+      },
+      {
+        "area": "Allston",
+        "label": "Lost Pet",
+        "value": 8
+      },
+      {
+        "area": "Brighton",
+        "label": "Request New Markings",
+        "value": 3
+      },
+      {
+        "area": "Brighton",
+        "label": "Missing / Knocked Down Sign",
+        "value": 14
+      },
+      {
+        "area": "Allston",
+        "label": "Request New Markings",
+        "value": 3
+      },
+      {
+        "area": "Brighton",
+        "label": "Dead Animal General",
+        "value": 320
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Suggestions",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Domestic Animal Issue",
+        "value": 74
+      },
+      {
+        "area": "Allston",
+        "label": "Missed Waste Pick-up",
+        "value": 110
+      },
+      {
+        "area": "Brighton",
+        "label": "Parks General Request",
+        "value": 18
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Groundskeeping",
+        "value": 67
+      },
+      {
+        "area": "Brighton",
+        "label": "Illegal Graffiti",
+        "value": 24
+      },
+      {
+        "area": "Allston",
+        "label": "Broken Park Equipment",
+        "value": 20
+      },
+      {
+        "area": "Brighton",
+        "label": "Fallen Tree or Branches",
+        "value": 177
+      },
+      {
+        "area": "Fenway",
+        "label": "Traffic Signal Request",
+        "value": 12
+      },
+      {
+        "area": "Fenway",
+        "label": "Tree or Stump Removal",
+        "value": 73
+      },
+      {
+        "area": "Fenway",
+        "label": "Locked Gates",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Trash Placed Out Early",
+        "value": 48
+      },
+      {
+        "area": "Brighton",
+        "label": "Crosswalk Maintenance",
+        "value": 1
+      },
+      {
+        "area": "Fenway",
+        "label": "Other",
+        "value": 58
+      },
+      {
+        "area": "Brighton",
+        "label": "Street Light Knockdown",
+        "value": 21
+      },
+      {
+        "area": "Allston",
+        "label": "Utility Contractor Complaints",
+        "value": 37
+      },
+      {
+        "area": "Fenway",
+        "label": "Utility Contractor Complaints",
+        "value": 63
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Litter & Debris",
+        "value": 11
+      },
+      {
+        "area": "Allston",
+        "label": "Sticker Request",
+        "value": 14
+      },
+      {
+        "area": "Brighton",
+        "label": "Needle Pickup",
+        "value": 7
+      },
+      {
+        "area": "Brighton",
+        "label": "Utility Casting Repair",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Park Litter & Debris",
+        "value": 11
+      },
+      {
+        "area": "Allston",
+        "label": "Missing / Knocked Down Sign",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Missing Manhole Cover",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "General Emergency",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Domestic Animal Issue",
+        "value": 255
+      },
+      {
+        "area": "Allston",
+        "label": "Unknown",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Fences/Guardrails/Bollards",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Improper Trash Storage",
+        "value": 177
+      },
+      {
+        "area": "Allston",
+        "label": "Construction Debris",
+        "value": 10
+      },
+      {
+        "area": "Allston",
+        "label": "Traffic Signal Knockdown",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Overgrown Weeds",
+        "value": 6
+      },
+      {
+        "area": "Brighton",
+        "label": "Sticker Request",
+        "value": 30
+      },
+      {
+        "area": "Allston",
+        "label": "Planting Request",
+        "value": 14
+      },
+      {
+        "area": "Allston",
+        "label": "Dropped Personal Item",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Unknown",
+        "value": 3
+      },
+      {
+        "area": "Fenway",
+        "label": "Code Enforcement Collection",
+        "value": 2
+      },
+      {
+        "area": "Brighton",
+        "label": "Road Marking Maintenance",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Street Light Outage",
+        "value": 77
+      },
+      {
+        "area": "Allston",
+        "label": "Wild Animal Issue",
+        "value": 65
+      },
+      {
+        "area": "Brighton",
+        "label": "Traffic Signal Request",
+        "value": 11
+      },
+      {
+        "area": "Allston",
+        "label": "Illegal Yard Parking",
+        "value": 3
+      },
+      {
+        "area": "Fenway",
+        "label": "Request New Public Waste Receptacle",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Install New Signal",
+        "value": 2
+      },
+      {
+        "area": "Allston",
+        "label": "Park Dead Animal",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Trash Placed Out Early",
+        "value": 65
+      },
+      {
+        "area": "Allston",
+        "label": "Park Graffiti",
+        "value": 9
+      },
+      {
+        "area": "Allston",
+        "label": "Request New Public Waste Receptacle",
+        "value": 5
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Litter & Debris",
+        "value": 30
+      },
+      {
+        "area": "Fenway",
+        "label": "Unauthorized Vending",
+        "value": 2
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Light Outage",
+        "value": 4
+      },
+      {
+        "area": "Fenway",
+        "label": "Broken Public Waste Receptacle",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Illegal Dumping or Disposal",
+        "value": 145
+      },
+      {
+        "area": "Allston",
+        "label": "Overgrown Weeds",
+        "value": 30
+      },
+      {
+        "area": "Fenway",
+        "label": "Missed Waste Pick-up",
+        "value": 28
+      },
+      {
+        "area": "Fenway",
+        "label": "Domestic Animal Issue",
+        "value": 70
+      },
+      {
+        "area": "Fenway",
+        "label": "Street Light Electrical Safety",
+        "value": 1
+      },
+      {
+        "area": "Brighton",
+        "label": "Sidewalk Repair",
+        "value": 158
+      },
+      {
+        "area": "Brighton",
+        "label": "Litter & Debris",
+        "value": 479
+      },
+      {
+        "area": "Fenway",
+        "label": "Trash Placed Out Early",
+        "value": 5
+      },
+      {
+        "area": "Fenway",
+        "label": "Broken Park Equipment",
+        "value": 26
+      },
+      {
+        "area": "Brighton",
+        "label": "Other",
+        "value": 80
+      },
+      {
+        "area": "Fenway",
+        "label": "Planting Request",
+        "value": 18
+      },
+      {
+        "area": "Fenway",
+        "label": "Lost Pet",
+        "value": 8
+      },
+      {
+        "area": "Brighton",
+        "label": "Locked Gates",
+        "value": 1
+      },
+      {
+        "area": "Allston",
+        "label": "Other",
+        "value": 52
+      },
+      {
+        "area": "Brighton",
+        "label": "Illegal Dumping or Disposal",
+        "value": 206
+      },
+      {
+        "area": "Fenway",
+        "label": "Wild Animal Issue",
+        "value": 134
+      },
+      {
+        "area": "Allston",
+        "label": "Crosswalk Maintenance",
+        "value": 2
+      },
+      {
+        "area": "Brighton",
+        "label": "Lane Divider",
+        "value": 4
+      },
+      {
+        "area": "Fenway",
+        "label": "Illegally Blocked Sidewalk",
+        "value": 40
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Groundskeeping",
+        "value": 78
+      },
+      {
+        "area": "Brighton",
+        "label": "Overgrown Weeds",
+        "value": 47
+      },
+      {
+        "area": "Brighton",
+        "label": "Utility Contractor Complaints",
+        "value": 54
+      },
+      {
+        "area": "Fenway",
+        "label": "Park Graffiti",
+        "value": 9
+      },
+      {
+        "area": "Brighton",
+        "label": "New / Modified Sign Request",
+        "value": 5
+      },
+      {
+        "area": "Brighton",
+        "label": "Student Move-In (Trash Collection)",
+        "value": 29
+      },
+      {
+        "area": "Brighton",
+        "label": "Unauthorized Vending",
+        "value": 2
+      },
+      {
+        "area": "Allston",
+        "label": "Municipal Lots",
+        "value": 2
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Overflowing Trash Can",
+        "value": 5
+      },
+      {
+        "area": "Brighton",
+        "label": "Broken Public Waste Receptacle",
+        "value": 14
+      },
+      {
+        "area": "Brighton",
+        "label": "Park Suggestions",
+        "value": 3
+      }
+    ]
+  },
+  "assessments": [
+    {
+      "parcel": "2101025000",
+      "condoMain": null,
+      "owner": "MILLER TUCKER REED TRSTS",
+      "propertyType": "RES /COMMERCIAL USE",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2101558000",
+      "condoMain": null,
+      "owner": "VMR FAMILY LIMITED PARTNERSHIP",
+      "propertyType": "APT 7-30 UNITS",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2101556000",
+      "condoMain": null,
+      "owner": "HELEN GAIL GORDON REV TRUST",
+      "propertyType": "APT 7-30 UNITS",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2201260000",
+      "condoMain": "2201260000",
+      "owner": "ADAMSON PLACE CONDO TRUST",
+      "propertyType": "CONDO MAIN",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2101702000",
+      "condoMain": null,
+      "owner": "KELSTOCK LJS LLC MASS LLC",
+      "propertyType": "APT 7-30 UNITS",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2102352000",
+      "condoMain": "2102352000",
+      "owner": "RESERVOIR PLACE CONDO TR",
+      "propertyType": "CONDO MAIN",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2102413000",
+      "condoMain": "2102413000",
+      "owner": "RESIDENCES AT ENGLEWOOD CONDOMINIUM TRUST",
+      "propertyType": "CONDO MAIN",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2204131100",
+      "condoMain": null,
+      "owner": "LOO CHEEN Y",
+      "propertyType": "TWO-FAM DWELLING",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2101776000",
+      "condoMain": "2101776000",
+      "owner": "COMMONWEALTH SQUARE CONDO TR",
+      "propertyType": "CONDO MAIN",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    },
+    {
+      "parcel": "2102656000",
+      "condoMain": null,
+      "owner": "BRIGHTON VILLAGE LLC",
+      "propertyType": "APT 7-30 UNITS",
+      "buildings": "1",
+      "scope": "Assessment parcel; not proof of unit ownership or responsibility at the report date"
+    }
+  ],
+  "sourceAudit": {
+    "softwareRows": 26704,
+    "distinctCaseCode": 23262,
+    "softwareEventDatesAvailable": false
+  }
+}

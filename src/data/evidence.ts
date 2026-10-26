@@ -1,0 +1,70 @@
+import snapshot from "./evidence-snapshot.json";
+
+/** Syntax: JSON import gives TypeScript the snapshot's inferred shape.
+ * Logic: public observations are separate from the fictional listing adapter.
+ * Connection: charts and report cards all read this one repeatable import. */
+export const evidence = snapshot;
+export type PublicReport = (typeof evidence.rentSmart.reports)[number];
+export const sourceDate = (date: string) =>
+  date ? date.slice(0, 10) : "Not provided";
+export const countLabel = (count: number) => count.toLocaleString("en-US");
+export const historicalArea = (area: string) =>
+  evidence.historical.areas.find(
+    (row) => row.area === (area === "Fenway" ? "Fenway / Kenmore" : area),
+  );
+
+export const areaProfiles = [
+  {
+    name: "Allston",
+    theme: "allston",
+    title: "SHARED TABLES. LATE STUDY.",
+    vibe: "Social, casual, student energy.",
+    routine: "Home → a café study stop → the T → campus.",
+    tags: ["Shared living", "Study spots", "Green Line"],
+    caution: "Ask about evening noise and what is included in the rent.",
+  },
+  {
+    name: "Brookline",
+    theme: "brookline",
+    title: "COFFEE MORNINGS. ROOM TO EXHALE.",
+    vibe: "Calm, warm, café-oriented.",
+    routine: "Home → morning coffee → the T → class.",
+    tags: ["Calmer evenings", "Coffee stops", "Commute balance"],
+    caution:
+      "Brookline is outside Boston. This Boston snapshot does not cover it; missing records do not mean no problems.",
+  },
+  {
+    name: "Fenway",
+    theme: "fenway",
+    title: "CAMPUS DAYS. CITY BREAKS.",
+    vibe: "Active, connected, a little more colorful.",
+    routine: "Home → a park break → study → the T.",
+    tags: ["Campus rhythm", "Green-space breaks", "City access"],
+    caution: "Street noise and your actual route still need checking.",
+  },
+  {
+    name: "Brighton",
+    theme: "brighton",
+    title: "A SLOWER START. A LONGER WALK.",
+    vibe: "Neighborhood routines and everyday comfort.",
+    routine: "Home → errands → the T → campus.",
+    tags: ["Daily routines", "Shared homes", "Commute planning"],
+    caution: "Compare your real door-to-campus time, not just distance.",
+  },
+];
+export const areaProfile = (area: string) =>
+  areaProfiles.find((profile) => profile.name === area) ?? areaProfiles[0];
+
+// Syntax: filter/map create chart-ready values without changing the snapshot.
+// Logic: no city-quality score, population adjustment or combined-feed total.
+// Connection: the same functions power the area and landlord evidence pages.
+export const rentSmartMix = (area: string) =>
+  evidence.rentSmart.counts
+    .filter((row) => row.area === area)
+    .map((row) => ({ label: row.label, value: row.value }));
+export const requestMix = (area: string) =>
+  evidence.requests311.counts
+    .filter((row) => row.area === area)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 5)
+    .map((row) => ({ label: row.label, value: row.value }));
