@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import type { Home, Preferences } from "./data/demo";
 import {
   money,
+  demoAreas,
   roommates,
   downloadSummary,
   landlordQuestions,
@@ -155,13 +156,7 @@ export function Landing(context: DemoContext) {
                   value={preferences.area}
                   onChange={(e) => updatePreferences({ area: e.target.value })}
                 >
-                  {[
-                    "All areas",
-                    "Allston",
-                    "Brookline",
-                    "Fenway",
-                    "Brighton",
-                  ].map((area) => (
+                  {demoAreas.map((area) => (
                     <option key={area} value={area}>
                       {area === "All areas" ? "Location · Boston" : area}
                     </option>
@@ -318,13 +313,11 @@ export function Explore(context: DemoContext) {
             value={preferences.area}
             onChange={(e) => updatePreferences({ area: e.target.value })}
           >
-            {["All areas", "Allston", "Brookline", "Fenway", "Brighton"].map(
-              (area) => (
-                <option key={area} value={area}>
-                  {area === "All areas" ? "Neighborhood" : area}
-                </option>
-              ),
-            )}
+            {demoAreas.map((area) => (
+              <option key={area} value={area}>
+                {area === "All areas" ? "Neighborhood" : area}
+              </option>
+            ))}
           </select>
         </label>
         <label>

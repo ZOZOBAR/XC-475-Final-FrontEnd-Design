@@ -1,5 +1,27 @@
 import { test, expect } from "@playwright/test";
 
+test("Brighton preferences stay editable and show honest empty-result recovery", async ({
+  page,
+}) => {
+  await page.goto("./#explore");
+  await page.getByRole("button", { name: "More filters", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Your preferences", { exact: true })
+    .fill("Brighton, under $2,500");
+  await dialog.getByRole("button", { name: "EXTRACT DEMO LABELS →" }).click();
+  await expect(dialog.getByLabel("Area", { exact: true })).toHaveValue(
+    "Brighton",
+  );
+  await dialog.getByRole("button", { name: "APPLY & EXPLORE →" }).click();
+  await expect(page.getByLabel("Neighborhood", { exact: true })).toHaveValue(
+    "Brighton",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Let's widen the map." }),
+  ).toBeVisible();
+});
+
 // Syntax: isolated browser contexts and user actions assert visible outcomes.
 // Logic: guard renter flows, evidence boundaries and the actual new design.
 // Connection: the same checks run locally and in the MVP1-Final CI branch.

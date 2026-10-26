@@ -1,5 +1,5 @@
-import snapshot from "./landlord-snapshot.json";
-import context from "./landlord-context.json";
+import snapshot from "./landlord-snapshot.json" with { type: "json" };
+import context from "./landlord-context.json" with { type: "json" };
 
 // Syntax: inferred JSON types and pure reducers keep the data contract small.
 // Logic: one selected scope powers graphs, examples and scripted explanations.

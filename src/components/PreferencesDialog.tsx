@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from "react";
 import {
   defaultPreferences,
+  demoAreas,
   parsePreferences,
   type Preferences,
 } from "../data/demo";
@@ -105,10 +106,11 @@ export function PreferencesDialog({
         <label>
           Area
           <select
+            aria-label="Area"
             value={draft.area}
             onChange={(e) => setDraft({ ...draft, area: e.target.value })}
           >
-            {["All areas", "Allston", "Brookline", "Fenway"].map((a) => (
+            {demoAreas.map((a) => (
               <option key={a}>{a}</option>
             ))}
           </select>

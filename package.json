@@ -8,11 +8,14 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "format": "prettier --write src tests playwright.config.ts READMEmvp1Demo.md Memorymvp1Demo.md documentationmvp1Demo.md index.html",
+    "format": "prettier --write src tests playwright.config.ts index.html",
     "test:demo": "playwright test",
     "refresh:data": "node scripts/refresh-evidence.mjs",
     "deploy:pages": "node scripts/deploy-pages.mjs",
-    "check:pages": "node scripts/check-pages.mjs"
+    "check:pages": "node scripts/check-pages.mjs",
+    "verify": "npm run lint && npm run build && npm run test:demo",
+    "test:data": "playwright test tests/data.spec.ts --project=desktop",
+    "refresh:landlords": "node scripts/refresh-landlord-lab.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -35,5 +38,8 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.69.0",
     "vite": "^8.3.0"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
   }
 }

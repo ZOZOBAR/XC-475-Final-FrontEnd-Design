@@ -32,6 +32,17 @@ export type Roommate = {
   tags: string[];
 };
 
+/** Syntax: a shared array is imported by each control and the text parser.
+ * Logic: keep the available areas consistent, including empty-result areas.
+ * Connection: Home, Explore and the preference dialog use the same choices. */
+export const demoAreas = [
+  "All areas",
+  "Allston",
+  "Brookline",
+  "Fenway",
+  "Brighton",
+];
+
 export const defaultPreferences: Preferences = {
   budget: 3000,
   commute: 25,
@@ -156,9 +167,9 @@ export function parsePreferences(
 ): Preferences {
   const budget = sentence.match(/\$\s*([\d,]+)/)?.[1];
   const commute = sentence.match(/(\d+)\s*(?:min|minute)/i)?.[1];
-  const area = ["Allston", "Brookline", "Fenway"].find((name) =>
-    sentence.toLowerCase().includes(name.toLowerCase()),
-  );
+  const area = demoAreas
+    .filter((name) => name !== "All areas")
+    .find((name) => sentence.toLowerCase().includes(name.toLowerCase()));
   return {
     ...current,
     budget: budget ? Number(budget.replaceAll(",", "")) : current.budget,
