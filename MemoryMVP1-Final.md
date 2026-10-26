@@ -49,3 +49,7 @@ Public build a485039 / source d64fb66 passed all 26 desktop/phone checks and the
 Build 7760868 / source 8275ec6 reports built and its public manifest matches. All 26 final live desktop/phone checks passed, including the corrected Brookline source link; GitHub CI 39309044649 and Pages check 39309037242 succeeded. No application or source-data changes after these checks. Eight existing Drive files updated in place and exact-content readbacks verified: Ved chat memory/README/folder README/Links/start guide, Universal memory/Links/AI log. No new repo, main merge, backend or live AI. Human visual/mentor validation remains the next step. Source and public build are published; no sync pending.
 
 Separate context: Asad's October 19 project-channel message flags a missing Sprint 1 Blackboard submission. No submission or outreach was performed; the team should confirm this independently.
+
+
+## October 26 — repository review
+Current app remains MVP1-Final. Replaced stale root documentation with branch/setup/image guide; archived blueprint text. Added contributor/PR conventions and CI artifacts. Fixed Brighton preference omissions with one shared area list and accessible label; direct Node data checks use JSON import attributes. Compatible build-tool/Zod lock updates resolve audit advisories. Fresh remote clone: lint/build passed, 36 production-build checks passed (28 browser + 8 data runs). Source snapshots unchanged. Main documentation is a separate review branch; no merge or public deployment. Human review remains. See docs/repository-review.md.
