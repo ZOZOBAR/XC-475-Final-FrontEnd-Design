@@ -63,18 +63,24 @@ try {
           .first()
           .waitFor({ state: "attached" });
       await page
-        .locator("main img")
+        .locator("main img:not(.leaflet-tile)")
         .evaluateAll((images) =>
           Promise.all(images.map((img) => img.decode())),
         );
       assert(
         await page
-          .locator("main img")
+          .locator("main img:not(.leaflet-tile)")
           .evaluateAll((images) =>
             images.every((img) => img.complete && img.naturalWidth > 0),
           ),
         "Broken marker asset on " + screen,
       );
+      if (["explore", "property", "neighborhoods"].includes(screen))
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll(".leaflet-tile")].some(
+            (img) => img.complete && img.naturalWidth > 0,
+          ),
+        );
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
