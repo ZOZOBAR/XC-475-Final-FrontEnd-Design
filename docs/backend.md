@@ -1,0 +1,54 @@
+# Neighborhood backend · astra
+
+Owner: Ved + Codex, authorized November 2, 2026. Acceptance: one shared import powers spatial selections, dated charts, neighborhood details and comparison; missing housing facts stay unknown. AI, accounts, roommates and payments are outside this checkpoint.
+
+## Run
+
+Node 24. In separate terminals:
+
+```sh
+npm ci
+npm run api
+npm run dev
+```
+
+Vite proxies `/api` to port 8787. `npm run verify` starts the API and production frontend for browser checks automatically. The source snapshot seeds SQLite once; restart preserves the database. `npm run refresh:neighborhoods` fetches public data and atomically replaces the JSON snapshot, then upserts it into SQLite. The running server detects the new capture timestamp on its next request. Review the data diff before committing/publishing. Failed source requests leave the last good snapshot intact. Failed imports into SQLite retain its last good version. No public mutation endpoints exist.
+
+Environment variables:
+
+- `VITE_API_BASE_URL`: public HTTPS backend origin for a separately hosted frontend. Empty for Vite proxy. Never put secrets in VITE variables.
+- `PORT`: backend port, default 8787.
+- `HOST`: default 127.0.0.1; use 0.0.0.0 in a hosted container.
+- `NESTQ_DB_PATH`: persistent SQLite file, default backend/data/nestq.sqlite. Mount a durable writable volume in production.
+- `CORS_ORIGINS`: comma-separated exact frontend origins, default existing GitHub Pages origin plus local development origins.
+- `NODE_USE_ENV_PROXY=1`: required by this cloud runner's injected outbound proxy for imports; not ordinarily needed elsewhere.
+
+## Stack decision
+
+Keep React/Vite/Recharts and add Leaflet (OSM tiles with attribution). Use Node's HTTP server and native SQLite: one runtime, no ORM, no database account, no frontend migration. SQLite stores one validated shared evidence snapshot transactionally. Source JSON in Git makes a reviewed release reproducible; the database is ignored. A single process plus persistent disk is the deployment contract; horizontally scaled/multiwriter deployment would need a managed database. Queries run over the bounded imported snapshot; no user SQL reaches the database.
+
+Container example: build `docker build -f backend/Dockerfile -t nestq-api .`, then run with a writable durable volume at `/data`, port 8787 and HTTPS through the host's reverse proxy. Docker deployment is provided as configuration; it has not been deployed or verified on a public host in this checkpoint.
+
+## Sources and joins
+
+`refresh-neighborhoods.mjs` downloads all 26 Boston Planning Department polygons and complete RentSmart rows for Allston, Brighton, Fenway and Mission Hill using stable ID pagination, total checks, schema validation and source-ID deduplication. It downloads MBTA station locations. Sources include capture dates and coverage. RentSmart monthly/type values are calculated from retained source records, never by AI. Different feeds are not added.
+
+Property markers represent unique source parcel IDs (or normalized source addresses where parcel is missing). Coordinates are provided by RentSmart; a point-in-polygon join assigns the planning neighborhood. This does not verify a unit, responsible landlord, current condition or rental availability. A parcel can contain several units/addresses; one representative address is shown. Report-derived addresses are a biased sample of reported properties, not housing inventory. Do not attach them to the five fictional sample-home cards. All rents and availability for these real records are unknown.
+
+The polygons are approximate planning/research boundaries, not legal boundaries. Brookline lies outside Boston and has no imported evidence. MBTA locations are stations, not all bus stops or all amenities. No live listing feed, address-to-unit verification, travel-time routing, production accounts or AI is claimed. Local address search searches imported addresses only; straight-line distance is explicitly approximate. Existing October demo snapshots and scripted cards retain their original dates and labels, separate from this new November snapshot. Legacy BPV code-family mapping remains unverified and is not used by new endpoints.
+
+## Read-only API
+
+- `/api/health`: current capture/version.
+- `/api/map?neighborhood=allston&bbox=west,south,east,north`: polygons, spatially filtered address/station points, coverage and provenance. Omit neighborhood/bbox for all imported points.
+- `/api/neighborhoods`, `/api/neighborhoods/allston`: shared profiles, evidence, stations and unknown housing availability.
+- `/api/properties/parcel-PARCEL_ID`: selected source address, location method and uncertainty.
+- `/api/charts?neighborhood=allston&from=2025-01-01&to=2025-12-31&type=TYPE`: inclusive date/type filters, monthly/type values, source coverage and full source date extent. Unknown geography is rejected; known but uncovered areas return null count, not zero.
+- `/api/compare?areas=allston,brighton`: same date/type filters, 2–4 distinct IDs, explicit non-ranking caveat.
+- `/api/fit?area=allston`: explicit area preference only. Budget, quietness and commute cannot be scored with current data.
+- `/api/geocode?q=Brighton`: bounded local source-address search.
+- `/api/distance?point=-71.1,42.35&destination=-71.11,42.36`: great-circle kilometers; route/travel time null.
+
+## Cloud and remaining deployment work
+
+Implementation/imports/tests run in the confirmed remote Codex cloud environment. GitHub CI runs on astra pushes and starts both API and frontend for tests. The refresh workflow produces a review artifact without automatically changing live data. A new workflow on astra is not a scheduled/default-branch workflow; no unattended refresh schedule is claimed. The existing Pages website has not been republished with an unconfigured API. Public backend hosting, a durable production volume, HTTPS, frontend API-origin configuration and deployment smoke tests remain before a release. Keep all source on astra; do not merge main automatically.

@@ -34,3 +34,6 @@ coverage/
 *.tsbuildinfo
 *.pem
 *.key
+
+backend/data/*.sqlite*
+backend/data/*.tmp
