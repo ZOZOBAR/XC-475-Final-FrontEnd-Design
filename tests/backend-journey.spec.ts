@@ -75,8 +75,13 @@ test("upstream map labels are text, never executable markup", async ({
   await page.goto("./#explore");
   const map = page.locator(".geography-map");
   await expect(map.locator("canvas")).toBeVisible();
-  await map.hover();
-  await expect(page.locator(".leaflet-tooltip")).toContainText(label);
+  await expect(async () => {
+    await map.hover({ position: { x: 20, y: 20 } });
+    await map.hover();
+    await expect(page.locator(".leaflet-tooltip")).toContainText(label, {
+      timeout: 500,
+    });
+  }).toPass({ timeout: 5000 });
   await expect(page.locator(".leaflet-tooltip img")).toHaveCount(0);
   expect(
     await page.evaluate(() => Object.hasOwn(window, "nestqInjected")),
