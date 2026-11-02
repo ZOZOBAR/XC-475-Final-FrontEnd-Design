@@ -68,6 +68,7 @@ test("chart totals, comparisons, source dates and unknown coverage agree", () =>
   );
   assert.equal(compare.items[0].count, c.count);
   assert.equal(query("/api/charts?neighborhood=roslindale").count, null);
+  assert.equal(query("/api/neighborhoods/brookline").evidence.count, null);
   assert.equal(
     query("/api/neighborhoods/allston").evidence.count,
     query("/api/charts?neighborhood=allston").count,

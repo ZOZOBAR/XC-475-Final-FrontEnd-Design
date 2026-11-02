@@ -23,9 +23,17 @@ export default defineConfig({
   ],
   webServer: process.env.DEMO_BASE_URL
     ? undefined
-    : {
-        command: "npm run preview -- --host 127.0.0.1 --port 4186 --strictPort",
-        url: "http://127.0.0.1:4186",
-        reuseExistingServer: !process.env.CI,
-      },
+    : [
+        {
+          command: "npm run api",
+          url: "http://127.0.0.1:8787/api/health",
+          reuseExistingServer: !process.env.CI,
+        },
+        {
+          command:
+            "npm run preview -- --host 127.0.0.1 --port 4186 --strictPort",
+          url: "http://127.0.0.1:4186",
+          reuseExistingServer: !process.env.CI,
+        },
+      ],
 });

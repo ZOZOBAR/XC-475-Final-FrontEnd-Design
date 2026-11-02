@@ -61,3 +61,10 @@ Ved confirmed the final name NestQ and tagline “Where is your nest?”. One br
 NestQ local validation: npm ci (audit zero), lint/build and all 36 production-preview checks passed. Branding/download expectations updated; app README screenshots refreshed and reviewed. Public deployment verification follows.
 
 Public NestQ release verified: compiled hosting commit 54510da, app source 5c75f78, manifest name/tagline correct. All eight live screens passed at 1440px/390px with fonts/assets/new branding checked. Same URL; source private; snapshots unchanged. Branding PR #6 awaits human merge review. No main merge performed by this task.
+
+## November 2 — astra neighborhood backend checkpoint
+
+- Created astra from origin/MVP1-Final 49b2cbf after fetching all remote heads; no existing astra work was reset. User authorized implementation and remote pushes, then prioritized map/data/charts/neighborhood pages and paused AI.
+- Confirmed cloud runner running/connected. Imported all 26 Boston planning polygons, 66,974 RentSmart source rows for four pilot areas, 5,470 report-derived parcel/address points and 90 station locations. Retained source dates, coverage, approximate-boundary caveat and explicit housing unknowns.
+- Added shared read-only HTTP API, SQLite snapshot persistence, spatial/date/type filters, local address search, straight-line distance, chart calculations, neighborhood details and comparisons. React/Vite remains; Leaflet adds real map interaction. Fictional homes never receive complaint attribution.
+- Added backend tests, desktop/phone connected-journey checks, cloud CI support for astra and an import-artifact workflow. Public backend hosting and Pages release remain pending; no live AI/key or release claimed. See docs/backend.md for setup and limitations. Verification/push results follow.

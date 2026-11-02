@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, mvp1Demo, MVP1-Final, "docs/**", "fix/**", "feat/**", "chore/**", "test/**"]
+    branches: [astra, main, mvp1Demo, MVP1-Final, "docs/**", "fix/**", "feat/**", "chore/**", "test/**"]
   pull_request:
     branches: [main, MVP1-Final]
 permissions:
@@ -20,6 +20,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run test:backend
       - run: npm run lint
       - run: npm run build
       # Main is still a starter. App PRs include Playwright and run the full suite.

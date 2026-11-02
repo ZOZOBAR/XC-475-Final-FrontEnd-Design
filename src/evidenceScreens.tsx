@@ -1,3 +1,4 @@
+import { NeighborhoodBackend } from "./components/NeighborhoodBackend";
 import { useState } from "react";
 import type { DemoContext } from "./screens";
 import {
@@ -24,8 +25,14 @@ export function Landlords({ home }: DemoContext) {
 /** Syntax: state selects a profile; lookups keep demo style and real data apart.
  * Logic: personalization is a labeled hypothesis, never inferred from race/crime.
  * Connection: area selection can refine the shared mock-home map preferences. */
-export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
-  const [area, setArea] = useState(home.area);
+export function Neighborhoods({
+  home,
+  preferences,
+  setAreaFilter,
+  navigate,
+}: DemoContext) {
+  const area = preferences.area === "All areas" ? home.area : preferences.area;
+  const setArea = setAreaFilter;
   const [evidenceView, setEvidenceView] = useState("Everyday context");
   const profile = areaProfile(area);
   const historic = historicalArea(area);
@@ -55,6 +62,7 @@ export function Neighborhoods({ home, setAreaFilter, navigate }: DemoContext) {
           </button>
         ))}
       </div>
+      <NeighborhoodBackend area={area} onAreaChange={setAreaFilter} />
       <AreaPersonality area={area} />
       <div className="area-routine-note">
         <strong>Before choosing this rhythm</strong>

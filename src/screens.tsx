@@ -12,6 +12,7 @@ import { publicContext, number } from "./data/landlordLab";
 import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
 import { Button } from "./components/UI";
 import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
+import { GeographyMap } from "./components/GeographyMap";
 import { HousingMap } from "./components/HousingMap";
 import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
@@ -197,6 +198,13 @@ export function Landing(context: DemoContext) {
               <Status>≤ {money(preferences.budget)} / mo</Status>
             </div>
             <Button type="submit">Explore homes →</Button>
+            <Button
+              type="button"
+              kind="outline"
+              onClick={() => navigate("neighborhoods")}
+            >
+              Understand neighborhoods first →
+            </Button>
             <button
               type="button"
               className="link-button start-sentence"
@@ -375,16 +383,21 @@ export function Explore(context: DemoContext) {
           More filters
         </Button>
       </section>
+      {!visible.length && (
+        <GeographyMap
+          area={preferences.area}
+          onAreaChange={context.setAreaFilter}
+        />
+      )}
       {visible.length ? (
         <div
           ref={layout}
           className="explore-layout"
           style={{ "--map-width": mapPercent + "%" } as CSSProperties}
         >
-          <HousingMap
-            homes={visible}
-            selected={home}
-            onSelect={context.select}
+          <GeographyMap
+            area={preferences.area}
+            onAreaChange={context.setAreaFilter}
           />
           <div
             className="resize-handle"

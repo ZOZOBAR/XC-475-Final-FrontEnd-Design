@@ -1,0 +1,62 @@
+.geography-panel {
+  background: #f2f5ee;
+  border: 1px solid #c6d1c5;
+  border-radius: 22px;
+  padding: 20px;
+  min-width: 0;
+  overflow: hidden;
+}
+.geography-panel h2 {
+  font-size: 1.3rem;
+  margin: 0 0 12px;
+}
+.geography-map {
+  height: 430px;
+  width: 100%;
+  border-radius: 14px;
+  z-index: 0;
+  background: #e3e9df;
+}
+.geography-panel select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  background: white;
+  color: #294d43;
+}
+.geography-panel p {
+  line-height: 1.5;
+}
+.record-detail {
+  border-top: 1px solid #c6d1c5;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.neighborhood-live {
+  margin: 24px 0;
+}
+.neighborhood-live .live-filters {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.neighborhood-live .live-filters label {
+  display: grid;
+  gap: 6px;
+}
+.neighborhood-live input,
+.neighborhood-live select {
+  padding: 8px;
+  max-width: 240px;
+}
+@media (max-width: 600px) {
+  .geography-panel {
+    padding: 14px;
+  }
+  .geography-map {
+    height: 330px;
+  }
+}

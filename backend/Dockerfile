@@ -1,6 +1,6 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY backend ./backend
+COPY --chown=node:node backend ./backend
 RUN mkdir -p /data && chown node:node /data
 ENV HOST=0.0.0.0 PORT=8787 NESTQ_DB_PATH=/data/nestq.sqlite
 VOLUME /data

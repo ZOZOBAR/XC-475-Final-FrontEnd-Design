@@ -13,11 +13,16 @@
     "refresh:data": "node scripts/refresh-evidence.mjs",
     "deploy:pages": "node scripts/deploy-pages.mjs",
     "check:pages": "node scripts/check-pages.mjs",
-    "verify": "npm run lint && npm run build && npm run test:demo",
+    "verify": "npm run test:backend && npm run lint && npm run build && npm run test:demo",
     "test:data": "playwright test tests/data.spec.ts --project=desktop",
-    "refresh:landlords": "node scripts/refresh-landlord-lab.mjs"
+    "refresh:landlords": "node scripts/refresh-landlord-lab.mjs",
+    "api": "node backend/server.mjs",
+    "import:backend": "node backend/store.mjs",
+    "refresh:neighborhoods": "node scripts/refresh-neighborhoods.mjs && npm run import:backend",
+    "test:backend": "node --test backend/*.test.mjs"
   },
   "dependencies": {
+    "leaflet": "^1.9.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "recharts": "^3.10.1"
@@ -25,6 +30,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.0",
+    "@types/leaflet": "^1.9.22",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

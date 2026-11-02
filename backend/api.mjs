@@ -191,6 +191,7 @@ export function route(url, data) {
       new Set(ids).size !== ids.length ||
       ids.some(
         (id) =>
+          id !== "brookline" &&
           !data.neighborhoods.features.some((n) => n.properties.id === id),
       )
     )

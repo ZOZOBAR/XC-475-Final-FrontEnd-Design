@@ -137,3 +137,9 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Use a focused branch, re
 [Repository review and remaining gaps](docs/repository-review.md) · [Team research folder](https://drive.google.com/drive/folders/1n6H6sKCO3nacRmVwzMBR_DziDhRFWfXN)
 
 Reviewed October 26, 2026. NestQ is the final product name selected by the team, as confirmed by Ved. Production services remain separate work.
+
+## Neighborhood backend checkpoint — astra, November 2, 2026
+
+`astra` adds real Boston planning boundaries, geographically selected public-record addresses, MBTA station locations, persistent SQLite evidence, chart endpoints and connected neighborhood pages. See [backend setup, API and data limits](docs/backend.md). The existing fictional home cards stay labeled separately; real rental availability, asking rent and routed commute times remain unknown.
+
+Run `npm run api` alongside `npm run dev`; no API key is needed for this checkpoint. Refresh with `NODE_USE_ENV_PROXY=1 npm run refresh:neighborhoods` in the managed cloud runner. `npm run verify` includes backend invariants and desktop/phone browser checks. This branch is source work for review; the existing public Pages deployment is unchanged until public backend hosting is configured and verified. AI work is paused at the user's request.

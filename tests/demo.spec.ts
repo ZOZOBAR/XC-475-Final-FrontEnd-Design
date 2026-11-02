@@ -127,7 +127,7 @@ test("preferences parse, refine and recover from an empty map", async ({
     .getByRole("button", { name: "Reset demo filters", exact: true })
     .click();
   await expect(
-    page.getByRole("region", { name: "Schematic Boston housing map" }),
+    page.getByRole("region", { name: "Real Boston neighborhood map" }),
   ).toBeVisible();
 });
 
@@ -245,20 +245,22 @@ test("all eight screens, exact fonts, assets and responsive width", async ({
       await document.fonts.ready;
     });
     await page
-      .locator("main img")
+      .locator("main img:not(.leaflet-tile)")
       .evaluateAll((images) =>
         Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
       );
-    const assets = await page.locator("main img").evaluateAll((images) =>
-      images.map((node) => {
-        const img = node as HTMLImageElement;
-        return {
-          src: img.getAttribute("src"),
-          complete: img.complete && img.naturalWidth > 0,
-          width: img.getBoundingClientRect().width,
-        };
-      }),
-    );
+    const assets = await page
+      .locator("main img:not(.leaflet-tile)")
+      .evaluateAll((images) =>
+        images.map((node) => {
+          const img = node as HTMLImageElement;
+          return {
+            src: img.getAttribute("src"),
+            complete: img.complete && img.naturalWidth > 0,
+            width: img.getBoundingClientRect().width,
+          };
+        }),
+      );
     for (const img of assets) {
       expect(img.complete).toBe(true);
       expect(img.src).toMatch(/\/civue\//);
@@ -295,38 +297,25 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
 }, info) => {
   await page.goto("./#explore");
   const map = page.getByRole("region", {
-    name: "Schematic Boston housing map",
+    name: "Real Boston neighborhood map",
   });
-  const before = await map.boundingBox();
-  await page
-    .getByRole("button", { name: "Focus on results", exact: true })
-    .click();
-  const after = await map.boundingBox();
-  if (info.project.name === "desktop")
-    expect(after!.width).toBeLessThan(before!.width);
-  await page.getByRole("button", { name: /Select Beacon St/ }).click();
-  await expect(
-    page.getByRole("button", { name: /Select Beacon St/ }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-  await expect(map.locator(".map-scene")).toHaveAttribute(
-    "style",
-    /scale\(1.15\)/,
+  await expect(map.locator(".leaflet-container")).toBeVisible();
+  const addresses = map.getByLabel(/Recorded addresses in this map view/);
+  await expect(addresses.locator("option")).not.toHaveCount(1);
+  await addresses.selectOption({ index: 1 });
+  await expect(map.locator(".record-detail")).toContainText(
+    "Current rent: unknown",
   );
-  await page
-    .getByRole("button", { name: "Reset map zoom", exact: true })
-    .click();
-  await expect(map.locator(".map-scene")).toHaveAttribute(
-    "style",
-    /scale\(1\)/,
-  );
+  await map.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect(map.locator(".leaflet-container")).toBeVisible();
   if (info.project.name === "desktop") {
     const divider = page.getByRole("separator", {
       name: "Resize map and evidence panels",
     });
+    const width = Number(await divider.getAttribute("aria-valuenow"));
     await divider.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(divider).toHaveAttribute("aria-valuenow", "40");
+    await expect(divider).toHaveAttribute("aria-valuenow", String(width + 5));
   }
 });
 
@@ -542,6 +531,6 @@ test("neighborhood coverage and profile filter remain accessible", async ({
     "Brookline",
   );
   await expect(
-    page.getByRole("button", { name: /Select Beacon St/ }),
+    page.getByRole("region", { name: "Real Boston neighborhood map" }),
   ).toBeVisible();
 });
