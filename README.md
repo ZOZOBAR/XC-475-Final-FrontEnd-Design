@@ -1,7 +1,7 @@
 # NestQ · Where is your nest?
 Boston off-campus housing guidance for students, especially first-time and international renters. Explore sample homes, understand dated public records, compare options and prepare better questions before signing.
 
-**Current working branch: [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final).** `main` contains the reviewed demo after PRs #3/#4 were merged. New updates continue on MVP1-Final.
+**Current live backend/frontend release: [astra](https://github.com/VedantKejariwal/xc475Codebase/tree/astra).** `MVP1-Final` remains the unchanged November 2 baseline; `main` remains the integration branch. Draft PR #8 records review comments and release changes; no merge has been performed.
 
 [Open the demo](https://vedantkejariwal.github.io/xc475-mvp1-demo/) · [Figma designs](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-159) · [Merged baseline PR #4](https://github.com/VedantKejariwal/xc475Codebase/pull/4)
 
@@ -10,15 +10,15 @@ Boston off-campus housing guidance for students, especially first-time and inter
 Requires Git, **Node.js 24 LTS** (Node 22.12+ also supported) and npm. The source repo is private: sign in with a GitHub account that has access.
 
 ```bash
-git clone --branch MVP1-Final https://github.com/VedantKejariwal/xc475Codebase.git
+git clone --branch astra https://github.com/VedantKejariwal/xc475Codebase.git
 cd xc475Codebase
 npm ci
-npm run dev
+npm run api # separate terminal: npm run dev
 ```
 
-Open the local URL printed by Vite, usually http://localhost:5173. Stop with Ctrl+C. No API keys, database, Python or environment setup is needed for this demo. `.env.example` contains placeholders for future services.
+Open the local URL printed by Vite, usually http://localhost:5173. Stop with Ctrl+C. No API key is needed for map/data features. The astra backend seeds its local SQLite store automatically; run the API alongside Vite (see backend guide). `.env.example` contains placeholders for future services.
 
-Already cloned? Commit or stash your own changes, then use `git fetch origin`, `git switch MVP1-Final`, `git pull --ff-only` and `npm ci`.
+Already cloned? Commit or stash your own changes, then use `git fetch origin`, `git switch astra`, `git pull --ff-only` and `npm ci`.
 
 ## Try the journey
 
@@ -55,7 +55,8 @@ Contributors below describe the work/history, not exclusive editing permissions.
 
 | Branch | Purpose | Contributors / coordination |
 | --- | --- | --- |
-| [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final) | **Current updated app.** NestQ branding and the existing design, evidence charts, demo flows and tests. | Ved implements/code/data; Siyu supplies UI/design; Dhruv contributes product/research. Coordinate shared changes here. |
+| [astra](https://github.com/VedantKejariwal/xc475Codebase/tree/astra) | **Current live release.** Real geographic/evidence backend and connected frontend; PR #8. | Ved + Codex; human review pending, no merge. |
+| [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final) | **Preserved baseline.** NestQ branding and the existing design, evidence charts, demo flows and tests. | Ved implements/code/data; Siyu supplies UI/design; Dhruv contributes product/research. Coordinate shared changes here. |
 | [main](https://github.com/VedantKejariwal/xc475Codebase/tree/main) | Reviewed integration target; includes the merged demo baseline. | Team; starter/risks by Siyu, technical documentation by Ved. |
 | [mvp1Demo](https://github.com/VedantKejariwal/xc475Codebase/tree/mvp1Demo) | Earlier mentor/Pitchfest demo; base of MVP1-Final. Kept as history. | Ved implementation, based on team design/research. |
 | [dhruvDemo](https://github.com/VedantKejariwal/xc475Codebase/tree/dhruvDemo) | Dhruv's alternative RAIA housing demo. Separate exploration. | Dhruv. |

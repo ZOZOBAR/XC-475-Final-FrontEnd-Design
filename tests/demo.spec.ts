@@ -510,10 +510,13 @@ test("neighborhood palettes, dated Boston photos and review cards follow the jou
   const creditHref = await page
     .getByRole("link", { name: "Photo credits" })
     .getAttribute("href");
-  const credits = await page.request.get(creditHref!);
-  expect(credits.ok()).toBe(true);
-  expect(await credits.text()).toContain("CC BY-SA 4.0");
-  expect(await credits.text()).toContain("Sergey WereWolf");
+  const credits = await page.evaluate(async (href) => {
+    const response = await fetch(href);
+    return { ok: response.ok, text: await response.text() };
+  }, creditHref!);
+  expect(credits.ok).toBe(true);
+  expect(credits.text).toContain("CC BY-SA 4.0");
+  expect(credits.text).toContain("Sergey WereWolf");
 });
 
 test("neighborhood coverage and profile filter remain accessible", async ({

@@ -50,11 +50,23 @@ test("upstream map labels are text, never executable markup", async ({
 }) => {
   const label = '<img src=x onerror="window.nestqInjected=true">';
   await page.route("**/api/map", async (r) => {
-    const response = await r.fetch();
-    const data = await response.json();
-    data.neighborhoods.features = data.neighborhoods.features.filter(
-      (f: { properties: { id: string } }) => f.properties.id === "allston",
-    );
+    const data = {
+      capturedAt: "2026-11-02T00:00:00Z",
+      sources: [],
+      coverage: ["allston"],
+      properties: [],
+      amenities: [],
+      neighborhoods: {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { id: "allston", name: "" },
+            geometry: {},
+          },
+        ],
+      },
+    };
     data.neighborhoods.features[0].properties.name = label;
     data.neighborhoods.features[0].geometry = {
       type: "Polygon",
@@ -70,7 +82,10 @@ test("upstream map labels are text, never executable markup", async ({
     };
     data.properties = [];
     data.amenities = [];
-    await r.fulfill({ json: data });
+    await r.fulfill({
+      json: data,
+      headers: { "access-control-allow-origin": "*" },
+    });
   });
   await page.goto("./#explore");
   const map = page.locator(".geography-map");
