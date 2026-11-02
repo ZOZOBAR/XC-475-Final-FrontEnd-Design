@@ -97,14 +97,38 @@ export function NeighborhoodBackend({
       <GeographyMap area={area} onAreaChange={onAreaChange} />
       {current && (
         <>
-          <p>
-            {current.amenities.length} recorded transit stations ·{" "}
-            {current.properties.length} report-derived addresses. Current
-            housing availability and rent: unknown.
-          </p>
-          <p>
-            {current.amenities.map((s) => s.name).join(" · ") ||
+          <div className="neighborhood-facts">
+            <article>
+              <span>Move around</span>
+              <strong>
+                {area === "Brookline" ? "Unknown" : current.amenities.length}
+              </strong>
+              <p>recorded transit stations</p>
+            </article>
+            <article>
+              <span>Look a little closer</span>
+              <strong>
+                {current.evidence.count === null
+                  ? "Unknown"
+                  : current.properties.length.toLocaleString()}
+              </strong>
+              <p>report-derived addresses · not rental inventory</p>
+            </article>
+            <article>
+              <span>Keep this question open</span>
+              <strong>Unknown</strong>
+              <p>Current housing availability and rent: unknown.</p>
+            </article>
+          </div>
+          <p className="station-shortlist">
+            {current.amenities
+              .slice(0, 4)
+              .map((s) => s.name)
+              .join(" · ") ||
               "Station coverage unknown or no stations in this boundary."}
+            {current.amenities.length > 4
+              ? " · +" + (current.amenities.length - 4) + " more on the map"
+              : ""}
           </p>
           <div className="live-filters">
             <label>

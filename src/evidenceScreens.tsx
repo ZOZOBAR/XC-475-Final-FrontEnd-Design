@@ -1,3 +1,4 @@
+import { NeighborhoodForYou } from "./components/NeighborhoodForYou";
 import { NeighborhoodBackend } from "./components/NeighborhoodBackend";
 import { useState } from "react";
 import type { DemoContext } from "./screens";
@@ -12,7 +13,6 @@ import {
 import { Button, PageHeading } from "./components/UI";
 import { EvidenceChart } from "./components/EvidenceChart";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
-import { AreaPersonality } from "./components/AreaPersonality";
 import { Segmented } from "./components/Segmented";
 import { LandlordLab } from "./LandlordLab";
 
@@ -27,6 +27,7 @@ export function Landlords({ home }: DemoContext) {
  * Connection: area selection can refine the shared mock-home map preferences. */
 export function Neighborhoods({
   home,
+  homes,
   preferences,
   setAreaFilter,
   navigate,
@@ -44,7 +45,7 @@ export function Neighborhoods({
     <main className={`page-content neighborhood-page theme-${profile.theme}`}>
       <PageHeading
         eyebrow="NEIGHBORHOODS / YOUR DAILY RHYTHM"
-        title="A place that feels like your day."
+        title={area + ", through your lens."}
       />
       <div className="area-tabs" aria-label="Neighborhood selection">
         {areaProfiles.map((item) => (
@@ -62,8 +63,17 @@ export function Neighborhoods({
           </button>
         ))}
       </div>
+      <NeighborhoodForYou
+        key={"edit-" + area}
+        area={area}
+        preferences={preferences}
+        homes={homes}
+        onExplore={() => {
+          setAreaFilter(area);
+          navigate("explore");
+        }}
+      />
       <NeighborhoodBackend area={area} onAreaChange={setAreaFilter} />
-      <AreaPersonality area={area} />
       <div className="area-routine-note">
         <strong>Before choosing this rhythm</strong>
         <p>{profile.caution}</p>

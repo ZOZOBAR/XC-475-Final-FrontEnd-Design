@@ -53,7 +53,16 @@ export const areaProfiles = [
   },
 ];
 export const areaProfile = (area: string) =>
-  areaProfiles.find((profile) => profile.name === area) ?? areaProfiles[0];
+  areaProfiles.find((profile) => profile.name === area) ?? {
+    name: area,
+    theme: "allston",
+    title: "Get to know " + area + ".",
+    vibe: "Build your own picture, one visit and source at a time.",
+    routine: "Your home → your everyday stops → your destination.",
+    tags: ["Your routine", "Local questions", "Check the sources"],
+    caution:
+      "An area-specific lifestyle profile has not been researched here. Keep local conditions and housing availability unknown until checked.",
+  };
 
 // Syntax: filter/map create chart-ready values without changing the snapshot.
 // Logic: no city-quality score, population adjustment or combined-feed total.

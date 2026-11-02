@@ -87,7 +87,7 @@ test("upstream map labels are text, never executable markup", async ({
       headers: { "access-control-allow-origin": "*" },
     });
   });
-  await page.goto("./#explore");
+  await page.goto("./#neighborhoods");
   const map = page.locator(".geography-map");
   await expect(map.locator("canvas")).toBeVisible();
   await expect(async () => {

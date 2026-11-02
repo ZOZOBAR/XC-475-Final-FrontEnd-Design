@@ -300,13 +300,21 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
     name: "Real Boston neighborhood map",
   });
   await expect(map.locator(".leaflet-container")).toBeVisible();
+  await map
+    .getByRole("button", { name: "◌ Public records", exact: true })
+    .click();
   const addresses = map.getByLabel(/Recorded addresses in this map view/);
   await expect(addresses.locator("option")).not.toHaveCount(1);
   await addresses.selectOption({ index: 1 });
   await expect(map.locator(".record-detail")).toContainText(
     "Current rent: unknown",
   );
-  await map.getByRole("button", { name: "Zoom in", exact: true }).click();
+  const canvas = map.locator(".geography-map");
+  await canvas.hover();
+  await page.mouse.wheel(0, -180);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-zoom")))
+    .toBeGreaterThan(12);
   await expect(map.locator(".leaflet-container")).toBeVisible();
   if (info.project.name === "desktop") {
     const divider = page.getByRole("separator", {

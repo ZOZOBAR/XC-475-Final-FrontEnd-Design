@@ -59,8 +59,8 @@ try {
       );
       if (["explore", "neighborhoods"].includes(screen))
         await page
-          .locator(".geography-panel select option")
-          .nth(1)
+          .locator(".map-source-links a")
+          .first()
           .waitFor({ state: "attached" });
       await page
         .locator("main img")

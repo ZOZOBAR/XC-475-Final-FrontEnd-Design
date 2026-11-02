@@ -13,7 +13,6 @@ import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
 import { Button } from "./components/UI";
 import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
 import { GeographyMap } from "./components/GeographyMap";
-import { HousingMap } from "./components/HousingMap";
 import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
@@ -61,14 +60,17 @@ function Listing({
   home,
   context,
   compact = false,
+  onMapSelect,
 }: {
   home: Home;
   context: DemoContext;
   compact?: boolean;
+  onMapSelect?: () => void;
 }) {
   const saved = context.saved.includes(home.id);
   return (
     <article
+      data-home-id={home.id}
       className={
         "listing-card " +
         (compact ? "compact" : "") +
@@ -104,6 +106,11 @@ function Listing({
         <p className="muted small">{home.commute} min → BU · estimate</p>
         {!compact && (
           <div className="listing-actions">
+            {onMapSelect && (
+              <button className="show-on-map" onClick={onMapSelect}>
+                ◎ Show on map
+              </button>
+            )}
             <button
               className="link-button"
               onClick={() => {
@@ -398,6 +405,18 @@ export function Explore(context: DemoContext) {
           <GeographyMap
             area={preferences.area}
             onAreaChange={context.setAreaFilter}
+            homes={visible}
+            selectedHomeId={home.id}
+            onHomeSelect={(id) => {
+              context.select(id);
+              document
+                .querySelector(`[data-home-id="${id}"]`)
+                ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }}
+            onHomeOpen={(id) => {
+              context.select(id);
+              navigate("property");
+            }}
           />
           <div
             className="resize-handle"
@@ -435,7 +454,17 @@ export function Explore(context: DemoContext) {
             </div>
             <div className="result-list">
               {visible.map((item) => (
-                <Listing key={item.id} home={item} context={context} />
+                <Listing
+                  key={item.id}
+                  home={item}
+                  context={context}
+                  onMapSelect={() => {
+                    context.select(item.id);
+                    document
+                      .querySelector(".geography-panel")
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                />
               ))}
             </div>
           </Bento>
@@ -639,11 +668,11 @@ export function Property(context: DemoContext) {
             </div>
           </dl>
         </Bento>
-        <HousingMap
-          homes={context.homes}
-          selected={home}
-          onSelect={context.select}
-          nearby
+        <GeographyMap
+          area={home.area}
+          homes={[home]}
+          selectedHomeId={home.id}
+          onHomeSelect={context.select}
         />
       </div>
       <NeighborhoodEvidence key={home.area} area={home.area} />
