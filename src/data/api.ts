@@ -63,7 +63,12 @@ export async function apiGet<T>(
 ): Promise<T> {
   const response = await fetch(
     (import.meta.env.VITE_API_BASE_URL || "") + path,
-    { signal: signal ?? AbortSignal.timeout(15000) },
+    {
+      signal: AbortSignal.any([
+        AbortSignal.timeout(15000),
+        ...(signal ? [signal] : []),
+      ]),
+    },
   );
   if (!response.ok)
     throw new Error(

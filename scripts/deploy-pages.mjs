@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  readFileSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -17,8 +18,14 @@ const repository = "https://github.com/VedantKejariwal/xc475-mvp1-demo.git";
 const branch = "gh-pages";
 const run = (command, args, cwd = source) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });
-if (run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim() !== "MVP1-Final")
-  throw new Error("Publish from MVP1-Final, not main.");
+const sourceBranch = run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
+if (!["astra", "MVP1-Final"].includes(sourceBranch))
+  throw new Error("Publish only an authorized app branch.");
+if (
+  sourceBranch === "astra" &&
+  !process.env.VITE_API_BASE_URL?.startsWith("https://")
+)
+  throw new Error("A verified HTTPS API origin is required.");
 run("npm", ["run", "build", "--", "--base=/xc475-mvp1-demo/"]);
 
 // Syntax: mkdtemp creates an isolated clone; cp copies only dist files.
@@ -53,9 +60,18 @@ writeFileSync(
     {
       app: brand.name,
       tagline: brand.tagline,
-      sourceBranch: "MVP1-Final",
+      sourceBranch,
+      apiBaseUrl: process.env.VITE_API_BASE_URL || null,
       sourceCommit: run("git", ["rev-parse", "HEAD"]).trim(),
-      dataSnapshot: "2026-10-14",
+      dataSnapshot:
+        sourceBranch === "astra"
+          ? JSON.parse(
+              readFileSync(
+                resolve(source, "backend/data/neighborhoods.json"),
+                "utf8",
+              ),
+            ).capturedAt
+          : "2026-10-14",
     },
     null,
     2,

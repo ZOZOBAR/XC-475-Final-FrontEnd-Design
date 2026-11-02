@@ -74,3 +74,10 @@ Public NestQ release verified: compiled hosting commit 54510da, app source 5c75f
 - Final cloud-runner verification: 8 backend checks passed; lint/type/build passed; all 40 production-preview desktop/phone/data checks passed. Inspected the real map visually. Rapid navigation exposed a Leaflet move-end callback after teardown; removed the listener and guarded observer callbacks, then the full browser suite passed.
 - Source checkpoints: 0d157f7 (persistent geographic/evidence API) and 9359f77 (connected maps/pages/CI). Both pushed to origin/astra; no changes to main or MVP1-Final. AI remains paused. No public backend deployment or live-site update claimed.
 - Cloud daily digest configured to send from/to vedkej@bu.edu only when work progresses; actual milestone email delivery is recorded separately in chat/Drive. GitHub scheduled imports are not enabled: the branch contains a review-artifact workflow, with its default-branch limitation documented.
+
+## November 2 — reviewed deployment
+
+- User requested review/comments then deployment; daily digest disabled. Future emails only for meaningful updates/required attention, under 300 words/five minutes.
+- PR #8 now contains explicit Codex self-review comments, not teammate approval. Fixed upstream text interpreted as Leaflet HTML and cancellation bypassing API request deadlines; browser regression checks exercise a malicious source label. Human approval is not claimed; no merge authorized/performed.
+- Public API deployed via Sites/Cloudflare Workers at https://nestq-neighborhood-api.snowyoasis13.chatgpt.site . Same API handlers, compressed reviewed snapshot; production data persists in the versioned deployment, not a hosted writable SQLite database. Node/SQLite remains local import/development. Health, neighborhood, date-filtered chart and spatial-map endpoints verified anonymously over HTTPS. No model service or secrets.
+- API deployment source mirror c58c856, Sites version 1. Canonical source/adapter/build code stays on astra. Existing Pages release verification follows.

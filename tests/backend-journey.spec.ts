@@ -45,3 +45,40 @@ test("service errors show retry and never fabricated data", async ({
   await expect(map.getByRole("button", { name: "Retry map" })).toBeVisible();
   await expect(map.locator(".record-detail")).toHaveCount(0);
 });
+test("upstream map labels are text, never executable markup", async ({
+  page,
+}) => {
+  const label = '<img src=x onerror="window.nestqInjected=true">';
+  await page.route("**/api/map", async (r) => {
+    const response = await r.fetch();
+    const data = await response.json();
+    data.neighborhoods.features = data.neighborhoods.features.filter(
+      (f: { properties: { id: string } }) => f.properties.id === "allston",
+    );
+    data.neighborhoods.features[0].properties.name = label;
+    data.neighborhoods.features[0].geometry = {
+      type: "Polygon",
+      coordinates: [
+        [
+          [-71.15, 42.34],
+          [-71.1, 42.34],
+          [-71.1, 42.37],
+          [-71.15, 42.37],
+          [-71.15, 42.34],
+        ],
+      ],
+    };
+    data.properties = [];
+    data.amenities = [];
+    await r.fulfill({ json: data });
+  });
+  await page.goto("./#explore");
+  const map = page.locator(".geography-map");
+  await expect(map.locator("canvas")).toBeVisible();
+  await map.hover();
+  await expect(page.locator(".leaflet-tooltip")).toContainText(label);
+  await expect(page.locator(".leaflet-tooltip img")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => Object.hasOwn(window, "nestqInjected")),
+  ).toBe(false);
+});

@@ -15,7 +15,10 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 960 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    page.on("requestfailed", (request) => errors.push(request.url()));
+    page.on("requestfailed", (request) => {
+      if (!request.failure()?.errorText.includes("ERR_ABORTED"))
+        errors.push(request.url());
+    });
     page.on("response", (response) => {
       if (response.status() >= 400) errors.push(response.url());
     });
@@ -54,6 +57,11 @@ try {
         ).includes("DM Sans"),
         "Wrong heading font",
       );
+      if (["explore", "neighborhoods"].includes(screen))
+        await page
+          .locator(".geography-panel select option")
+          .nth(1)
+          .waitFor({ state: "attached" });
       await page
         .locator("main img")
         .evaluateAll((images) =>

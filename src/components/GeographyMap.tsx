@@ -48,6 +48,12 @@ export function GeographyMap({
     const feature = data.neighborhoods.features.find(
       (f) => f.properties.id === id,
     );
+    // Upstream source fields are text, never trusted HTML.
+    const tooltip = (text: string) => {
+      const element = document.createElement("span");
+      element.textContent = text;
+      return element;
+    };
     const polygons = L.geoJSON(data.neighborhoods, {
       style: (f) => ({
         color: f?.properties.id === id ? "#a25431" : "#467568",
@@ -55,7 +61,7 @@ export function GeographyMap({
         fillOpacity: f?.properties.id === id ? 0.24 : 0.04,
       }),
       onEachFeature: (f, layer) => {
-        layer.bindTooltip(f.properties.name);
+        layer.bindTooltip(tooltip(f.properties.name));
         layer.on("click", () => change.current?.(f.properties.name));
       },
     }).addTo(map);
@@ -73,7 +79,7 @@ export function GeographyMap({
         fillOpacity: 0.8,
       })
         .addTo(map)
-        .bindTooltip(p.address)
+        .bindTooltip(tooltip(p.address))
         .on("click", () => setSelected(p.id));
     for (const s of data.amenities.filter(
       (s) => !feature || s.neighborhoodId === id,
@@ -84,7 +90,7 @@ export function GeographyMap({
         fillOpacity: 0.8,
       })
         .addTo(map)
-        .bindTooltip(s.name + " · transit station");
+        .bindTooltip(tooltip(s.name + " · transit station"));
     let active = true;
     const update = () => {
       if (!active) return;
