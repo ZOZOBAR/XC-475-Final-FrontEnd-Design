@@ -62,6 +62,23 @@ writeFileSync(
       tagline: brand.tagline,
       sourceBranch,
       apiBaseUrl: process.env.VITE_API_BASE_URL || null,
+      listingSnapshot:
+        sourceBranch === "astra"
+          ? (() => {
+              const d = JSON.parse(
+                readFileSync(
+                  resolve(source, "src/data/listings-snapshot.json"),
+                  "utf8",
+                ),
+              );
+              return {
+                period: d.period,
+                retrievedAt: d.retrievedAt,
+                examples: d.homes.length,
+                sha256: d.sha256,
+              };
+            })()
+          : null,
       sourceCommit: run("git", ["rev-parse", "HEAD"]).trim(),
       dataSnapshot:
         sourceBranch === "astra"

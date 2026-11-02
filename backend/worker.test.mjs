@@ -23,6 +23,12 @@ test("production Worker serves real snapshot, rejects writes, and preserves sour
     const data = await (await request("/api/neighborhoods/allston")).json();
     assert.ok(data.evidence.count > 0);
     assert.equal(data.housing.currentRent, null);
+    const listingPage = await (
+      await request("/api/listings?budget=3000&limit=2")
+    ).json();
+    assert.equal(listingPage.period, "2026-09");
+    assert.equal(listingPage.homes.length, 2);
+    assert.equal(listingPage.homes[0].commute, null);
     assert.equal((await request("/api/charts?from=oops")).status, 400);
     assert.equal(
       (

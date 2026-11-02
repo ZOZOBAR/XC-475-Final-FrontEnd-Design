@@ -6,6 +6,9 @@ if (!target)
 const data = JSON.parse(
   await readFile("backend/data/neighborhoods.json", "utf8"),
 );
+data.listings = JSON.parse(
+  await readFile("src/data/listings-snapshot.json", "utf8"),
+);
 // Retain the fields actually used by chart queries; drop duplicated address data.
 data.reports = data.reports.map(({ id, date, neighborhoodId, type }) => ({
   id,

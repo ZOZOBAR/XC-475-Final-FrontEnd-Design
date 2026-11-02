@@ -1,5 +1,5 @@
 # NestQ · Where is your nest?
-Boston off-campus housing guidance for students, especially first-time and international renters. Explore sample homes, understand dated public records, compare options and prepare better questions before signing.
+Boston off-campus housing guidance for students, especially first-time and international renters. Explore dated listing records, understand public evidence, compare options and prepare better questions before signing.
 
 **Current live backend/frontend release: [astra](https://github.com/VedantKejariwal/xc475Codebase/tree/astra).** `MVP1-Final` remains the unchanged November 2 baseline; `main` remains the integration branch. Draft PR #8 records review comments and release changes; no merge has been performed.
 
@@ -29,7 +29,7 @@ Already cloned? Commit or stash your own changes, then use `git fetch origin`, `
 5. Try **Landlords**: change the year/type, click a graph and inspect its source records.
 6. Try **Neighborhoods** for different area themes; **Shortlist** has an opt-in roommate preview.
 
-Homes, rents, commutes and roommate profiles are illustrative. Reviews use scripts and preference parsing uses rules. The map is schematic. Real public records are dated snapshots shown separately; a report does not establish current conditions, repair status or landlord responsibility.
+The default home dataset is a bounded MAPC September 2026 listing snapshot; current availability is unknown. Five fictional homes remain a separate optional dataset. Commutes and roommate profiles in that demo dataset are illustrative; real listing commutes remain unknown. Reviews use scripts and preference parsing uses rules. The map is schematic. Real public records are dated snapshots shown separately; a report does not establish current conditions, repair status or landlord responsibility.
 
 ## Interface preview
 

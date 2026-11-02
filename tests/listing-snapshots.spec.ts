@@ -1,0 +1,52 @@
+import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("nestq-home-source", "listings"),
+  );
+});
+test("real dated MAPC records power cards, pins and home details without invented facts", async ({
+  page,
+}) => {
+  await page.goto("./#explore");
+  await expect(page.getByLabel("Home data", { exact: true })).toHaveValue(
+    "listings",
+  );
+  await expect(
+    page.getByRole("region", { name: "Home data source" }),
+  ).toContainText("SEPTEMBER 2026");
+  const card = page.locator(".listing-card").first();
+  await expect(card).toContainText("availability unknown");
+  await expect(card).toContainText("Commute unknown");
+  await card.getByRole("button", { name: "◎ Show on map" }).click();
+  await expect(
+    page.getByRole("article", { name: "Selected map home" }),
+  ).toContainText("MAPC SEPT 2026");
+  await page.getByRole("button", { name: "View home →", exact: true }).click();
+  await expect(page.getByRole("main")).toContainText(
+    "September 2026 listing snapshot",
+  );
+  await expect(page.getByRole("main")).toContainText("unknown bath");
+  await expect(
+    page.getByRole("link", { name: /Recorded listing link/ }),
+  ).toHaveAttribute("href", /^https:\/\//);
+  await expect(page.getByRole("main")).toContainText(
+    "Public complaints are not matched to this home",
+  );
+});
+test("sample mode stays separate and dated listings do not claim a commute match", async ({
+  page,
+}) => {
+  await page.goto("./#explore");
+  await page
+    .getByLabel("Neighborhood", { exact: true })
+    .selectOption("Allston");
+  await page.getByLabel("Commute", { exact: true }).selectOption("15");
+  await expect(
+    page.getByRole("region", { name: "Home data source" }),
+  ).toContainText("Commute goals are not used to filter");
+  await page.getByLabel("Home data", { exact: true }).selectOption("sample");
+  await expect(page.locator('[data-home-id="024"]')).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Home data source" }),
+  ).toContainText("Five fictional homes");
+});

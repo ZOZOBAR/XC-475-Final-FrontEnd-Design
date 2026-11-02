@@ -122,17 +122,19 @@ export function NeighborhoodForYou({
             <h3>
               {matches.length
                 ? matches.length +
-                  " sample " +
+                  (homes.some((h) => h.listing) ? " snapshot " : " sample ") +
                   (matches.length === 1 ? "home fits" : "homes fit") +
                   " your filters."
-                : "No sample homes fit these filters."}
+                : "No snapshot examples fit these filters."}
             </h3>
             <p>
-              This is a check against the illustrative home cards, not live
-              availability or a neighborhood affordability score. Ask about
-              deposits, utilities and every recurring charge.
+              {homes.some((h) => h.listing)
+                ? "These are dated MAPC listing records"
+                : "These are illustrative home cards"}
+              , not live availability or a neighborhood affordability score. Ask
+              about deposits, utilities and every recurring charge.
             </p>
-            <button onClick={onExplore}>See your sample matches ↗</button>
+            <button onClick={onExplore}>See your matches ↗</button>
           </>
         ) : (
           <>

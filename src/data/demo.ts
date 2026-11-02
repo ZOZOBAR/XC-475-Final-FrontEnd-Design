@@ -1,3 +1,4 @@
+import listings from "./listings-snapshot.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
 
@@ -10,12 +11,22 @@ export type Home = {
   area: string;
   rent: number;
   beds: number;
-  baths: number;
-  commute: number;
+  baths: number | null;
+  commute: number | null;
   x: number;
   y: number;
   transit: string;
-  heating: boolean;
+  heating: boolean | null;
+  listing?: {
+    url: string;
+    postedAt: string;
+    observedAt: string;
+    longitude: number;
+    latitude: number;
+    sourceNeighborhood: string | null;
+    availability: string;
+    coordinateMethod: string;
+  };
 };
 export type Preferences = {
   budget: number;
@@ -162,6 +173,12 @@ export const roommates: Roommate[] = [
   },
 ];
 export const getDemoHomes = (): Home[] => homes;
+export const getListingHomes = (): Home[] => listings.homes;
+export const listingSnapshot = listings;
+export const commuteLabel = (home: Home) =>
+  home.commute === null
+    ? "Commute unknown · routing not connected"
+    : home.commute + " min → BU · illustrative estimate";
 export const money = (amount: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -176,7 +193,7 @@ export function filterHomes(all: Home[], preferences: Preferences) {
   return all.filter(
     (home) =>
       home.rent <= preferences.budget &&
-      home.commute <= preferences.commute &&
+      (home.commute === null || home.commute <= preferences.commute) &&
       home.beds >= preferences.beds &&
       (preferences.area === "All areas" || home.area === preferences.area),
   );
@@ -215,7 +232,7 @@ export function downloadSummary(home: Home, questions: string[]) {
   const sourceNote = context
     ? `${home.area}: ${context.total.toLocaleString("en-US")} RentSmart source rows, 2026 (partial), snapshot ${context.captured}. Area only, not matched to this home. https://data.boston.gov/dataset/rentsmart`
     : `${home.area}: not covered by this bounded Boston neighborhood extract. Unknown does not mean problem-free.`;
-  const text = `${brand.name} — ${brand.tagline}\nFrontend demo / illustrative home\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${home.commute} min to BU (sample estimate).\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\nNo real listing, landlord assessment or payment.\n`;
+  const text = `${brand.name} — ${brand.tagline}\n${home.listing ? "MAPC September 2026 listing snapshot; current availability unknown" : "Frontend demo / illustrative home"}\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${commuteLabel(home)}.\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\n${home.listing ? "Source: " + home.listing.url + " · observed " + home.listing.observedAt + ". Source link may have expired; availability unverified." : "No real listing, landlord assessment or payment."}\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;

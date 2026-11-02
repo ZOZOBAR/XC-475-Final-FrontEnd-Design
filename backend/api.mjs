@@ -17,6 +17,10 @@ function filters(url, data) {
     "point",
     "destination",
     "area",
+    "budget",
+    "beds",
+    "limit",
+    "offset",
   ];
   for (const key of url.searchParams.keys())
     if (!allowed.includes(key))
@@ -113,11 +117,65 @@ export function route(url, data) {
       (!f.neighborhood || p.neighborhoodId === f.neighborhood) &&
       (!f.bbox || pointInBbox([p.longitude, p.latitude], f.bbox)),
   );
+  if (path === "/api/listings" || path.startsWith("/api/listings/")) {
+    const snapshot = data.listings;
+    if (!snapshot) return null;
+    if (path.startsWith("/api/listings/")) {
+      const home = snapshot.homes.find((h) => h.id === path.slice(14));
+      return home
+        ? {
+            home,
+            source: snapshot.source,
+            sourceUrl: snapshot.sourceUrl,
+            period: snapshot.period,
+            coverage: snapshot.coverage,
+          }
+        : null;
+    }
+    const numeric = (key, fallback, max) => {
+      const raw = url.searchParams.get(key);
+      if (raw === null) return fallback;
+      if (!raw.trim()) throw new InputError("Invalid " + key);
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n > max)
+        throw new InputError("Invalid " + key);
+      return n;
+    };
+    const budget = numeric("budget", 100000, 100000),
+      beds = numeric("beds", 0, 10),
+      limit = numeric("limit", 100, 100),
+      offset = numeric("offset", 0, 10000);
+    if (
+      !Number.isInteger(beds) ||
+      !Number.isInteger(limit) ||
+      !Number.isInteger(offset) ||
+      limit < 1
+    )
+      throw new InputError("Invalid pagination or bedroom count");
+    const matches = snapshot.homes.filter(
+      (h) =>
+        h.rent <= budget &&
+        h.beds >= beds &&
+        (!f.neighborhood ||
+          h.area.toLowerCase().replaceAll(" ", "-") === f.neighborhood) &&
+        (!f.bbox ||
+          pointInBbox([h.listing.longitude, h.listing.latitude], f.bbox)),
+    );
+    return {
+      ...snapshot,
+      homes: matches.slice(offset, offset + limit),
+      total: matches.length,
+      offset,
+      nextOffset: offset + limit < matches.length ? offset + limit : null,
+    };
+  }
   if (path === "/api/health")
     return {
       status: "ok",
       snapshot: data.capturedAt,
       schemaVersion: data.schemaVersion,
+      listingPeriod: data.listings?.period ?? null,
+      listingExamples: data.listings?.homes.length ?? 0,
     };
   if (path === "/api/map")
     return {

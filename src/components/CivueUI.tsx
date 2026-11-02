@@ -79,7 +79,8 @@ export function HomePhoto({
         title={image.author + " · " + image.license}
       >
         <span>
-          Demo image · {caption ? image.location : (home?.area ?? "Allston")} ·{" "}
+          {home?.listing ? "Neighborhood image" : "Demo image"} ·{" "}
+          {caption ? image.location : (home?.area ?? "Allston")} ·{" "}
           {image.date.slice(0, 4)}
         </span>
         {caption ? (

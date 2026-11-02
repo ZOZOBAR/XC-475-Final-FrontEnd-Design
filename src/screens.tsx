@@ -2,6 +2,8 @@ import { useRef, useState, type CSSProperties } from "react";
 import type { Home, Preferences } from "./data/demo";
 import {
   money,
+  commuteLabel,
+  listingSnapshot,
   demoAreas,
   roommates,
   downloadSummary,
@@ -31,6 +33,9 @@ export type Screen =
   | "landlords"
   | "neighborhoods";
 export type DemoContext = {
+  listingServiceMessage: string;
+  examples: boolean;
+  setExamples: (value: boolean) => void;
   home: Home;
   homes: Home[];
   visible: Home[];
@@ -103,9 +108,25 @@ function Listing({
         <p>
           {home.beds} bed · {home.area}
         </p>
-        <p className="muted small">{home.commute} min → BU · estimate</p>
+        <p className="muted small">{commuteLabel(home)}</p>
+        {home.listing && (
+          <p className="listing-source-date">
+            MAPC · observed {home.listing.observedAt} · availability unknown
+          </p>
+        )}
         {!compact && (
           <div className="listing-actions">
+            {home.listing && (
+              <a
+                className="link-button"
+                href={home.listing.url}
+                target="_blank"
+                rel="noreferrer"
+                title="Recorded source link; may have expired"
+              >
+                Source post ↗
+              </a>
+            )}
             {onMapSelect && (
               <button className="show-on-map" onClick={onMapSelect}>
                 ◎ Show on map
@@ -235,7 +256,9 @@ export function Landing(context: DemoContext) {
       </div>
       <div className="home-bottom">
         <Bento title="Homes worth exploring" className="featured-bento">
-          <Status>3 sample homes</Status>
+          <Status>
+            3 {context.examples ? "sample homes" : "dated listing records"}
+          </Status>
           <div className="featured-homes">
             {homes.slice(0, 3).map((home) => (
               <Listing key={home.id} home={home} context={context} compact />
@@ -321,6 +344,37 @@ export function Explore(context: DemoContext) {
       {preferences.area !== "All areas" && (
         <AreaPersonality area={preferences.area} compact />
       )}
+      <section className="listing-dataset-banner" aria-label="Home data source">
+        <div>
+          <span className="mono">
+            {context.examples
+              ? "ILLUSTRATIVE EXAMPLES"
+              : "REAL LISTING SNAPSHOTS / SEPTEMBER 2026"}
+          </span>
+          <p>
+            {context.examples
+              ? "Five fictional homes for trying the flow."
+              : "70 MAPC examples across four Boston neighborhoods. Asking rents and source coordinates are dated; current availability, exact unit and commute are unknown. Commute goals are not used to filter these records."}
+            {!context.examples && context.listingServiceMessage}
+          </p>
+        </div>
+        <label>
+          Home data
+          <select
+            aria-label="Home data"
+            value={context.examples ? "sample" : "listings"}
+            onChange={(e) => context.setExamples(e.target.value === "sample")}
+          >
+            <option value="listings">MAPC · September 2026</option>
+            <option value="sample">Illustrative demo homes</option>
+          </select>
+        </label>
+        {!context.examples && (
+          <a href={listingSnapshot.sourceUrl} target="_blank" rel="noreferrer">
+            MAPC source ↗
+          </a>
+        )}
+      </section>
       <section className="search-filters" aria-label="Housing filters">
         <label>
           <span className="sr-only">Neighborhood</span>
@@ -381,7 +435,8 @@ export function Explore(context: DemoContext) {
               .sort((a, b) => a - b)
               .map((v) => (
                 <option key={v} value={v}>
-                  Within {v} min
+                  {context.examples ? "Within " : "Goal: "}
+                  {v} min
                 </option>
               ))}
           </select>
@@ -450,7 +505,10 @@ export function Explore(context: DemoContext) {
           <Bento className="results-bento">
             <div className="results-heading">
               <h2>{visible.length} homes match</h2>
-              <Status>{visible.length} sample matches</Status>
+              <Status>
+                {visible.length} {context.examples ? "sample" : "snapshot"}{" "}
+                matches
+              </Status>
             </div>
             <div className="result-list">
               {visible.map((item) => (
@@ -473,8 +531,9 @@ export function Explore(context: DemoContext) {
         <Bento className="empty-state">
           <h2>Let's widen the map.</h2>
           <p>
-            Your filters rule out our five sample homes. Try another area,
-            budget or commute.
+            {context.examples
+              ? "Your filters rule out our five sample homes. Try another area, budget or commute."
+              : "No records in this bounded September snapshot fit these filters. Only Allston, Brighton, Fenway and Mission Hill are included; this is not proof that no homes are available."}
           </p>
           <div className="action-row">
             <Button onClick={context.editPreferences}>
@@ -506,7 +565,9 @@ export function Explore(context: DemoContext) {
           {mapPercent > 50 ? "Focus on results" : "Expand map"}
         </button>
         <span className="small muted">
-          Five illustrative homes · no live availability
+          {context.examples
+            ? "Five illustrative homes · no live availability"
+            : "MAPC September 2026 pilot · current availability unknown"}
           {preferences.moveIn
             ? " · target date " + preferences.moveIn + " (planning only)"
             : ""}
@@ -529,6 +590,31 @@ export function Explore(context: DemoContext) {
 }
 
 function EducationalReview({ home }: { home: Home }) {
+  if (home.listing)
+    return (
+      <section className="educational-review">
+        <div>
+          <span className="mono">
+            DATED LISTING RECORD / VERIFY BEFORE CONTACTING
+          </span>
+          <h2>What still needs a real answer?</h2>
+          <p>
+            This MAPC record was observed {home.listing.observedAt}, with a
+            source post dated {home.listing.postedAt}. Its rent is an
+            asking-price snapshot. Availability, unit address, condition,
+            utilities, bathroom count and commute remain unverified. Public
+            complaints are not matched to this home.
+          </p>
+          <a href={home.listing.url} target="_blank" rel="noreferrer">
+            Recorded listing link ↗ (may have expired)
+          </a>
+          <p className="small">
+            AI review preview remains paused; these questions are source-aware
+            guidance, not a model assessment.
+          </p>
+        </div>
+      </section>
+    );
   return (
     <section className="educational-review">
       <div>
@@ -604,7 +690,8 @@ export function Property(context: DemoContext) {
               {home.title} · {home.area}
             </p>
             <p>
-              {home.beds} beds · {home.baths} bath · sample home
+              {home.beds} beds · {home.baths ?? "unknown"} bath ·{" "}
+              {home.listing ? "September 2026 listing snapshot" : "sample home"}
             </p>
             <p>
               {home.rent <= preferences.budget ? "Within" : "Above"} your{" "}
@@ -634,7 +721,7 @@ export function Property(context: DemoContext) {
             <div>
               <dt>Home</dt>
               <dd>
-                {home.beds} beds · {home.baths} bath
+                {home.beds} beds · {home.baths ?? "unknown"} bath
               </dd>
             </div>
             <div>
@@ -657,7 +744,7 @@ export function Property(context: DemoContext) {
             </div>
             <div>
               <dt>Commute estimate</dt>
-              <dd>{home.commute} min → BU · illustrative</dd>
+              <dd>{commuteLabel(home)}</dd>
             </div>
             <div>
               <dt>Evidence / verification status</dt>
@@ -711,7 +798,7 @@ export function Compare(context: DemoContext) {
     );
   const facts = (home: Home) => [
     ["Monthly cost", money(home.rent) + " / mo"],
-    ["Commute", home.commute + " min → BU · estimate"],
+    ["Commute", commuteLabel(home)],
     ["Neighborhood", home.area],
     [
       "Evidence status",
@@ -758,7 +845,10 @@ export function Compare(context: DemoContext) {
             + Add a home
           </Button>
         </div>
-        <Status>A / B selected · sample homes</Status>
+        <Status>
+          A / B selected ·{" "}
+          {context.examples ? "sample homes" : "listing snapshots"}
+        </Status>
       </Bento>
       <div className="comparison-grid">
         {[a, b].map((home, i) => (
@@ -820,8 +910,10 @@ export function Compare(context: DemoContext) {
         <span className="mono">The trade-off</span>
         <p>
           {money(Math.abs(a.rent - b.rent))}/month ·{" "}
-          {Math.abs(a.commute - b.commute)} minutes difference. No forced
-          winner.
+          {a.commute !== null && b.commute !== null
+            ? Math.abs(a.commute - b.commute) + " minutes difference."
+            : "Commute difference unknown."}{" "}
+          No forced winner.
         </p>
       </div>
       <div className="comparison-context">
@@ -891,7 +983,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
               {home.title} · {home.area}
             </p>
             <p className="small muted">
-              {home.beds} beds · {home.commute} min → BU · sample
+              {home.beds} beds · {commuteLabel(home)}
             </p>
             <button
               className="link-button"
@@ -1041,7 +1133,11 @@ export function Shortlist(context: DemoContext) {
     <main className="civue-page shortlist-page">
       <Heading
         title="Keep what matters."
-        subtitle={"Your shortlist / " + context.saved.length + " sample homes"}
+        subtitle={
+          "Your shortlist / " +
+          context.saved.length +
+          (context.examples ? " sample homes" : " listing snapshots")
+        }
       />
       <div className="saved-grid">
         {context.homes

@@ -5,7 +5,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { defaultPreferences, filterHomes, getDemoHomes } from "./data/demo";
+import {
+  defaultPreferences,
+  filterHomes,
+  getDemoHomes,
+  getListingHomes,
+} from "./data/demo";
 import {
   Compare,
   Decision,
@@ -16,6 +21,8 @@ import {
   type DemoContext,
   type Screen,
 } from "./screens";
+import { apiGet } from "./data/api";
+import type { Home } from "./data/demo";
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import { areaProfiles } from "./data/evidence";
 import { publicAsset } from "./data/assets";
@@ -62,7 +69,9 @@ function readSaved(): string[] {
       ? saved.filter(
           (id): id is string =>
             typeof id === "string" &&
-            getDemoHomes().some((home) => home.id === id),
+            [...getDemoHomes(), ...getListingHomes()].some(
+              (home) => home.id === id,
+            ),
         )
       : [];
   } catch {
@@ -78,11 +87,49 @@ export default function App() {
     getScreen,
     () => "landing" as Screen,
   );
-  const homes = getDemoHomes();
+  const [examples, setExamples] = useState(() => {
+    try {
+      return localStorage.getItem("nestq-home-source") === "sample";
+    } catch {
+      return false;
+    }
+  });
+  const [listingHomes, setListingHomes] = useState(getListingHomes);
+  const [listingServiceMessage, setListingServiceMessage] = useState("");
+  useEffect(() => {
+    const c = new AbortController();
+    apiGet<{ homes: Home[] }>("/api/listings?limit=100", c.signal)
+      .then((result) => {
+        if (
+          !Array.isArray(result.homes) ||
+          !result.homes.length ||
+          !result.homes.every(
+            (h) =>
+              typeof h.id === "string" &&
+              Number.isFinite(h.rent) &&
+              Number.isFinite(h.beds) &&
+              h.listing &&
+              h.commute === null,
+          )
+        )
+          throw new Error("Invalid listing response");
+        setListingHomes(result.homes);
+      })
+      .catch(() => {
+        if (!c.signal.aborted)
+          setListingServiceMessage(
+            "Listing API unavailable; showing the packaged, dated MAPC snapshot.",
+          );
+      });
+    return () => c.abort();
+  }, []);
+  const homes = examples ? getDemoHomes() : listingHomes;
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [selectedId, setSelectedId] = useState("024");
   const [saved, setSaved] = useState(readSaved);
-  const [compare, setCompare] = useState<string[]>(["024", "018"]);
+  const [compare, setCompare] = useState<string[]>(
+    homes.slice(0, 2).map((h) => h.id),
+  );
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [optedIn, setOptedInState] = useState(false);
@@ -112,11 +159,30 @@ export default function App() {
     setNotice("");
   };
   const context: DemoContext = {
+    listingServiceMessage,
+    examples,
+    setExamples: (value) => {
+      setExamples(value);
+      try {
+        localStorage.setItem(
+          "nestq-home-source",
+          value ? "sample" : "listings",
+        );
+      } catch {
+        /* Optional preference. */
+      }
+      setSelectedId("");
+      setCompare(
+        (value ? getDemoHomes() : getListingHomes())
+          .slice(0, 2)
+          .map((h) => h.id),
+      );
+    },
     home,
     homes,
     visible,
     preferences,
-    saved,
+    saved: saved.filter((id) => homes.some((h) => h.id === id)),
     compare,
     optedIn,
     introduction,
@@ -132,7 +198,9 @@ export default function App() {
       setNotice(
         saved.includes(id)
           ? "Home removed. You can save it again."
-          : "Sample home saved to your shortlist.",
+          : selected.listing
+            ? "Listing snapshot saved; availability is unverified."
+            : "Sample home saved to your shortlist.",
       );
     },
     addCompare: (id) => {

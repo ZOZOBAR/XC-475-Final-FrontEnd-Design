@@ -13,6 +13,7 @@ const areaCenters: Record<string, [number, number]> = {
   Brighton: [42.35, -71.15],
 };
 const samplePosition = (home: Home): [number, number] => {
+  if (home.listing) return [home.listing.latitude, home.listing.longitude];
   const [lat, lng] = areaCenters[home.area] ?? [42.35, -71.12];
   const offset = ((Number(home.id) % 3) - 1) * 0.0025;
   return [lat + offset, lng - offset];
@@ -180,13 +181,21 @@ export function GeographyMap({
     if (!map || !data) return;
     const layer = L.layerGroup().addTo(map);
     for (const h of homes) {
+      const peers = homes.filter((item) =>
+        h.listing && item.listing
+          ? item.listing.latitude === h.listing.latitude &&
+            item.listing.longitude === h.listing.longitude
+          : item.area === h.area,
+      );
       const button = document.createElement("button");
       button.className =
         "home-price-pin" + (h.id === selectedHomeId ? " is-active" : "");
       button.textContent = money(h.rent);
       button.setAttribute(
         "aria-label",
-        "Select " + h.title + " sample home on map",
+        "Select " +
+          h.title +
+          (h.listing ? " listing snapshot on map" : " sample home on map"),
       );
       button.setAttribute("aria-pressed", String(h.id === selectedHomeId));
       button.addEventListener("click", (event) => {
@@ -200,10 +209,8 @@ export function GeographyMap({
           iconSize: [84, 34],
           iconAnchor: [
             42 -
-              (homes
-                .filter((item) => item.area === h.area)
-                .findIndex((item) => item.id === h.id) -
-                (homes.filter((item) => item.area === h.area).length - 1) / 2) *
+              (peers.findIndex((item) => item.id === h.id) -
+                (peers.length - 1) / 2) *
                 92,
             17,
           ],
@@ -258,7 +265,7 @@ export function GeographyMap({
       <div className="map-layer-pills" aria-label="Map layers">
         {onHomeSelect && (
           <span className="home-layer-pill">
-            ⌂ {homes.length} sample matches
+            ⌂ {homes.length} {home?.listing ? "snapshot" : "sample"} matches
           </span>
         )}
         <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
@@ -297,7 +304,11 @@ export function GeographyMap({
       {home && onHomeSelect && (
         <article className="map-home-preview" aria-label="Selected map home">
           <div>
-            <span className="mono">SAMPLE HOME · APPROXIMATE AREA PIN</span>
+            <span className="mono">
+              {home.listing
+                ? "MAPC SEPT 2026 · SOURCE POINT APPROXIMATE"
+                : "SAMPLE HOME · APPROXIMATE AREA PIN"}
+            </span>
             <h3>
               {home.title} <span>↗</span>
             </h3>
@@ -312,9 +323,9 @@ export function GeographyMap({
       )}
       {onHomeSelect && (
         <p className="map-disclaimer">
-          Price pins match the illustrative home cards. Locations show
-          approximate areas, not verified rental addresses. Public records stay
-          separate.
+          {home?.listing
+            ? "Price pins match dated MAPC listing records. Coordinates may be approximate; no unit address or current availability is verified. Public-record evidence stays separate."
+            : "Price pins match the illustrative home cards. Locations show approximate areas, not verified rental addresses. Public records stay separate."}
         </p>
       )}
       {data && (

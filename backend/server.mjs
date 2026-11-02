@@ -12,7 +12,13 @@ if (!store.load())
       ),
     ),
   );
-let data = store.load();
+const listings = JSON.parse(
+  readFileSync(
+    new URL("../src/data/listings-snapshot.json", import.meta.url),
+    "utf8",
+  ),
+);
+let data = { ...store.load(), listings };
 const origins = (
   process.env.CORS_ORIGINS ||
   "https://vedantkejariwal.github.io,http://localhost:5173,http://127.0.0.1:4186"
@@ -39,7 +45,8 @@ const server = createServer((req, res) => {
       return res.end(JSON.stringify({ error: "Read-only API" }));
     }
     if (req.url.length > 2048) throw new InputError("URL too long");
-    if (store.version() !== data.capturedAt) data = store.load();
+    if (store.version() !== data.capturedAt)
+      data = { ...store.load(), listings };
     const body = route(new URL(req.url, "http://localhost"), data);
     res.writeHead(body ? 200 : 404, headers);
     res.end(JSON.stringify(body ?? { error: "Not found" }));

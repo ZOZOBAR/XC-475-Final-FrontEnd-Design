@@ -11,6 +11,16 @@ export default defineConfig({
   use: {
     baseURL: process.env.DEMO_BASE_URL || "http://127.0.0.1:4186/",
     browserName: "chromium",
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(process.env.DEMO_BASE_URL || "http://127.0.0.1:4186/")
+            .origin,
+          localStorage: [{ name: "nestq-home-source", value: "sample" }],
+        },
+      ],
+    },
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
       : {},

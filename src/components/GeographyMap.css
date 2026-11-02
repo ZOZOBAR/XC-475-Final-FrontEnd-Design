@@ -351,3 +351,43 @@
     padding: 16px;
   }
 }
+.listing-dataset-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border: 1px solid #d9e1d1;
+  background: #f0f5e9;
+  border-radius: 20px;
+  margin: 20px 0;
+}
+.listing-dataset-banner > div {
+  flex: 1;
+  min-width: 220px;
+}
+.listing-dataset-banner .mono {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.listing-dataset-banner p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 7px 0 0;
+  color: #5a6b51;
+}
+.listing-dataset-banner label,
+.listing-dataset-banner > a {
+  font-size: 11px;
+}
+.listing-dataset-banner select {
+  display: block;
+  padding: 9px;
+  border: 1px solid #ccd8c2;
+  border-radius: 12px;
+  margin-top: 5px;
+}
+.listing-source-date {
+  font-size: 10px;
+  color: #6b7b60;
+}
