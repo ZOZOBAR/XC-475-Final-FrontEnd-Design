@@ -125,3 +125,54 @@ export async function apiGet<T>(
     throw new Error("Neighborhood API is not configured for this website.");
   return response.json();
 }
+
+/**
+ * @summary Shape of /api/neighborhoods/:id/evaluation (one call per dashboard page).
+ * Syntax: each section is a Block<T>; `Evaluation["evidence"]` reuses ChartData plus the extra
+ *   fields the endpoint adds (zero-filled months, partial-month flag, import stats).
+ * Logic: the Dashboard V2.1 cards read `status` from each block and show Siyu's four phrases via
+ *   StatusLabel; `data` is null whenever the status is not records_found/not_verified.
+ * Connection: backend/api.mjs route(); consumed by NeighborhoodBackend.tsx.
+ */
+export type RentalMarket = {
+  byBeds: { beds: number; n: number; min: number | null; median: number | null; max: number | null }[];
+  period: string;
+  examples: number;
+  benchmark: {
+    kind: string;
+    zips: string[];
+    values: Record<string, number>;
+    effectiveDate?: string;
+  } | null;
+  benchmarkStatus: DataStatus;
+  benchmarkNote: string | null;
+};
+export type Commute = {
+  from: { longitude: number; latitude: number; method: string };
+  destinations: { id: string; name: string; km: number; travelMinutes: null; osmUrl: string }[];
+};
+export type Transit = {
+  count: number;
+  stations: { id: string; name: string; neighborhoodId: string; km: number }[];
+  inside: { id: string; name: string }[];
+};
+export type Evaluation = {
+  id: string;
+  name: string;
+  pilot: boolean;
+  capturedAt: string;
+  rentalMarket: Block<RentalMarket>;
+  commute: Block<Commute>;
+  transit: Block<Transit>;
+  evidence: Block<
+    ChartData & {
+      partialLatestMonth: boolean;
+      propertiesCount: number | null;
+      importStats: { byArea?: Record<string, number> } & Record<string, unknown>;
+    }
+  >;
+  records: Block<{ total: number | null; items: ReportRecord[]; nextOffset: number | null }>;
+  context: { status: DataStatus; asOf: string; note: string | null; measures: Record<string, Block<Record<string, unknown>>> };
+  comparisonCandidates: string[];
+  unknowns: string[];
+};

@@ -1,0 +1,81 @@
+/*
+  NestQ Design System V1 tokens (docs/design/NESTQ_DESIGN_SYSTEM_V1.md §02–§04).
+  Syntax: CSS custom properties on :root so every stylesheet and inline style can read them with
+    var(--name). Values marked "provisional" are not measured in Figma yet.
+  Logic: the thirteen colour tokens and two font tokens are copied exactly from the design doc.
+    Shadows, radii and the 8 px spacing scale are implementation proposals to be replaced once the
+    approved frames are measured. Legacy variable names used by the older stylesheets are aliased
+    at the bottom so the existing layouts re-theme without rewriting every rule.
+  Connection: imported first in src/main.tsx; App.css, feedback.css, the component stylesheets and
+    the Recharts colours (via var()) all read from here. Colour never carries meaning alone:
+    --color-attention is always paired with explanatory text.
+*/
+:root {
+  --color-canvas: #F8F4F0;
+  --color-surface: #FFFFFF;
+  --color-recessed: #F0E6DF;
+  --color-brand-primary: #6E5546;
+  --color-brand-soft: #E5D1C4;
+  --color-taupe: #C9B7A7;
+  --color-interactive: #567CBD;
+  --color-data: #577C8D;
+  --color-attention: #E85A4F;
+  --color-slate: #8E9CA3;
+  --color-text: #2E2E2E;
+  --color-text-muted: #686868;
+  --color-divider: #DEDEDC;
+  --font-display: "DM Sans", sans-serif;
+  --font-body: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
+  /* Derived, used for accessible link/focus colour on warm surfaces. */
+  --color-interactive-ink: #3F5F99; /* interactive darkened for 4.5:1 text on canvas/recessed */
+  --color-brand-ink: #5A4438; /* brand-primary darkened a step for small text on brand-soft */
+  --color-text-muted-on-soft: #555555; /* 5.1:1 on brand-soft; muted text there uses this instead */
+  --color-interactive-on-soft: #2F4B7F; /* 5.5:1 on brand-soft for links/text actions */
+
+  /* Material (provisional until measured in Figma): one light source, top-left. */
+  --shadow-raised: 6px 6px 14px rgba(110, 85, 70, 0.12), -4px -4px 10px rgba(255, 255, 255, 0.9); /* provisional until measured in Figma */
+  --shadow-raised-hover: 8px 8px 18px rgba(110, 85, 70, 0.16), -4px -4px 10px rgba(255, 255, 255, 0.9); /* provisional until measured in Figma */
+  --shadow-pressed: inset 3px 3px 8px rgba(110, 85, 70, 0.14), inset -2px -2px 6px rgba(255, 255, 255, 0.8); /* provisional until measured in Figma */
+  --shadow-inset: inset 2px 2px 6px rgba(110, 85, 70, 0.1), inset -2px -2px 6px rgba(255, 255, 255, 0.7); /* provisional until measured in Figma */
+  --radius-card: 20px; /* provisional until measured in Figma */
+  --radius-control: 12px; /* provisional until measured in Figma */
+  --radius-pill: 999px; /* provisional until measured in Figma */
+
+  /* 8 px spacing scale (proposal, §04). */
+  --space-1: 8px; /* provisional until measured in Figma */
+  --space-2: 16px; /* provisional until measured in Figma */
+  --space-3: 24px; /* provisional until measured in Figma */
+  --space-4: 32px; /* provisional until measured in Figma */
+  --space-6: 48px; /* provisional until measured in Figma */
+  --space-8: 64px; /* provisional until measured in Figma */
+
+  /*
+    Legacy aliases. Syntax: the older stylesheets still read --paper, --ink, --green and friends;
+    pointing them at the new tokens re-themes those rules in one place.
+    Logic: --green (was the primary action colour) becomes brand brown; --sand/--soft-green
+      become the warm recessed/soft surfaces; --blue/--olive map to the data and brand inks.
+    Connection: App.css, feedback.css and GeographyMap.css. All first-party stylesheets now read the V1 names
+      directly; these aliases remain only for any stylesheet merged later.
+  */
+  --paper: var(--color-canvas);
+  --surface: var(--color-surface);
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --line: var(--color-divider);
+  --green: var(--color-brand-primary);
+  --sand: var(--color-brand-soft);
+  --soft-green: var(--color-recessed);
+  --blue: var(--color-data);
+  --lime: var(--color-brand-primary);
+  --olive: var(--color-brand-primary);
+  --map: var(--color-recessed);
+  --sans: var(--font-display);
+  --mono: var(--font-mono);
+  --condensed: var(--font-display);
+  --radius: var(--radius-control);
+  --area-accent: var(--color-brand-primary);
+  --area-light: var(--color-recessed);
+  --area-swatch: var(--color-taupe);
+}

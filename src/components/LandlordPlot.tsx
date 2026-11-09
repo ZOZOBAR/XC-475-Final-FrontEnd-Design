@@ -14,7 +14,8 @@ import {
 } from "recharts";
 import { monthLabel, number } from "../data/landlordLab";
 
-// Syntax: one typed component composes line or bar charts from the same row shape.
+// Syntax: one typed component composes line or bar charts from the same row shape; SVG fill/stroke
+//   accept CSS var() so the data, slate and attention tokens drive every chart colour.
 // Logic: graph clicks and accessible table buttons select the same filter.
 // Connection: page-scoped charts retain provenance without changing area charts.
 export function LandlordPlot({
@@ -52,7 +53,7 @@ export function LandlordPlot({
       {view === "Chart" && (
         <div
           className="lab-canvas"
-          role="img"
+          role="group"
           aria-label={`${title}. ${rows.map((row) => `${row.label}: ${row.value}`).join("; ")}`}
         >
           <ResponsiveContainer width="100%" height={260} minWidth={0}>
@@ -79,7 +80,7 @@ export function LandlordPlot({
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#ca584b"
+                  stroke="var(--color-data)"
                   strokeWidth={3}
                   dot={({
                     cx,
@@ -95,8 +96,8 @@ export function LandlordPlot({
                       cx={cx}
                       cy={cy}
                       r={selected === payload?.label ? 7 : 5}
-                      fill="#ca584b"
-                      stroke="#fdfdfa"
+                      fill="var(--color-data)"
+                      stroke="var(--color-surface)"
                       strokeWidth={2}
                       role={onSelect ? "button" : undefined}
                       tabIndex={onSelect ? 0 : undefined}
@@ -145,7 +146,7 @@ export function LandlordPlot({
                   {rows.map((row) => (
                     <Cell
                       key={row.label}
-                      fill={selected === row.label ? "#84352c" : "#cf6658"}
+                      fill={selected === row.label ? "var(--color-attention)" : "var(--color-data)"}
                       cursor={onSelect ? "pointer" : "default"}
                     />
                   ))}

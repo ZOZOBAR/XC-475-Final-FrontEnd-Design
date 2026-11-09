@@ -1,19 +1,12 @@
+/* One warm surface for every area: V1 has no neighborhood palettes. */
 .neighborhood-edit {
   margin: 24px 0 36px;
-  border-radius: 30px;
-  border: 1px solid #dbe3d5;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-divider);
   padding: 24px;
-  background: linear-gradient(125deg, #f2f7eb, #fffdf6);
+  background: var(--color-recessed);
+  box-shadow: var(--shadow-inset);
   overflow: hidden;
-}
-.neighborhood-edit.theme-brookline {
-  background: linear-gradient(125deg, #fcf0df, #fffaf3);
-}
-.neighborhood-edit.theme-fenway {
-  background: linear-gradient(125deg, #e9edff, #f7fbff);
-}
-.neighborhood-edit.theme-brighton {
-  background: linear-gradient(125deg, #ffeadf, #fff8e9);
 }
 .edit-heading {
   display: flex;
@@ -27,7 +20,7 @@
 }
 .edit-sticker {
   display: inline-block;
-  background: #d6f878;
+  background: var(--color-brand-soft);
   border-radius: 8px;
   padding: 10px 12px;
   transform: rotate(5deg);
@@ -58,7 +51,7 @@
 }
 .edit-hypothesis {
   font-size: 10px;
-  color: #6e7865;
+  color: var(--color-text-muted);
 }
 .preference-tiles {
   display: grid;
@@ -73,7 +66,7 @@
 }
 .preference-tiles article > span {
   font-size: 11px;
-  color: #62725c;
+  color: var(--color-text-muted);
 }
 .preference-tiles strong {
   display: block;
@@ -89,7 +82,7 @@
 .preference-tiles p {
   font-size: 11px;
   line-height: 1.6;
-  color: #68745e;
+  color: var(--color-text-muted);
   margin: 0;
 }
 .edit-lenses {
@@ -99,17 +92,17 @@
   margin: 24px 0 12px;
 }
 .edit-lenses button {
-  border: 1px solid #d3ddcc;
+  border: 1px solid var(--color-divider);
   border-radius: 24px;
   padding: 10px 15px;
   background: #ffffffb0;
   font-size: 12px;
-  color: #46553d;
+  color: var(--color-text-muted);
 }
 .edit-lenses button[aria-pressed="true"] {
-  background: #293e32;
+  background: var(--color-brand-primary);
   color: #fff;
-  border-color: #293e32;
+  border-color: var(--color-brand-primary);
 }
 .edit-notebook {
   background: #ffffffc9;
@@ -120,7 +113,7 @@
 .edit-notebook .mono {
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: #69805c;
+  color: var(--color-text-muted);
 }
 .edit-notebook h3 {
   font-size: clamp(20px, 2.2vw, 28px);
@@ -132,11 +125,11 @@
 .edit-notebook li {
   font-size: 13px;
   line-height: 1.8;
-  color: #53644c;
+  color: var(--color-text-muted);
 }
 .edit-notebook button {
   border: 0;
-  background: #d6f878;
+  background: var(--color-brand-soft);
   border-radius: 25px;
   padding: 11px 15px;
   font-size: 12px;

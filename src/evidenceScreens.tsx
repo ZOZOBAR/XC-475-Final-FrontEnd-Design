@@ -63,6 +63,14 @@ export function Neighborhoods({
           </button>
         ))}
       </div>
+      {/*
+        Syntax: component order only; props unchanged.
+        Logic: V2.1 reads Overview → Supporting context → Detailed evidence, so the dashboard with
+          its status-labelled cards comes first and the editorial "for you" section follows.
+        Connection: NeighborhoodBackend fetches the evaluation endpoint; NeighborhoodForYou is the
+          illustrative lifestyle edit.
+      */}
+      <NeighborhoodBackend area={area} onAreaChange={setAreaFilter} />
       <NeighborhoodForYou
         key={"edit-" + area}
         area={area}
@@ -73,7 +81,6 @@ export function Neighborhoods({
           navigate("explore");
         }}
       />
-      <NeighborhoodBackend area={area} onAreaChange={setAreaFilter} />
       <div className="area-routine-note">
         <strong>Before choosing this rhythm</strong>
         <p>{profile.caution}</p>
