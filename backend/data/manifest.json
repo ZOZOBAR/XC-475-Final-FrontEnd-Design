@@ -1,0 +1,46 @@
+{
+  "destinations": {
+    "label": "Commute destinations (OpenStreetMap/Nominatim)",
+    "sourceUrl": "https://nominatim.openstreetmap.org/",
+    "license": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "retrievedAt": "2026-11-09T05:38:44.179Z",
+    "observedAt": "2026-11-09T05:38:44.179Z",
+    "file": "backend/data/destinations.json",
+    "sha256": "986125b56705c660ab70fdab5c914868e6e24c75819d240720cb52d8597e7c46",
+    "bytes": 3881
+  },
+  "safmr": {
+    "label": "HUD USER FY2027 Small Area Fair Market Rents",
+    "sourceUrl": "https://www.huduser.gov/portal/datasets/fmr/fmr2027/FY27_safmrs.xlsx",
+    "license": "not specified",
+    "retrievedAt": "2026-11-09T05:47:28.835Z",
+    "observedAt": "2026-10-01",
+    "sourceSha256": "532d862a0a95ebb6ef7ff35a9a12924d2451a5fc985ca57a83fc334f229f0a8a",
+    "file": "backend/data/safmr.json",
+    "sha256": "c83ea6d2ae5ce2acfce60f8f3f69cf329b2998e407a35247f745d295593e2f82",
+    "bytes": 23243
+  },
+  "zip-areas": {
+    "label": "U.S. Census Bureau TIGERweb, 2020 ZIP Code Tabulation Areas",
+    "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/1/query",
+    "license": "not specified (U.S. Census Bureau public data)",
+    "retrievedAt": "2026-11-09T05:47:28.835Z",
+    "observedAt": "2020 ZCTA vintage",
+    "file": "backend/data/zip-areas.json",
+    "sha256": "f453f6b722a6f90cefb3824c41b57da2a126022a5697c8b1f1ffeb4981b992ea",
+    "bytes": 2026
+  },
+  "buildings": {
+    "label": "City of Boston, Short-Term Rental Eligibility",
+    "sourceUrl": "https://data.boston.gov/dataset/short-term-rental-eligibility",
+    "resourceId": "83621b97-9a00-4aa7-bf43-28cae04969d4",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-11-09T05:48:04.379Z",
+    "observedAt": "2026-11-06T20:23:17.509889",
+    "rawRows": 399206,
+    "keptRows": 27448,
+    "file": "backend/data/buildings.json",
+    "sha256": "98e70b03a0e631f833773fbed97dd66e4b3a6c5ecb7036cb5ede1f2b6030e5a8",
+    "bytes": 2793230
+  }
+}

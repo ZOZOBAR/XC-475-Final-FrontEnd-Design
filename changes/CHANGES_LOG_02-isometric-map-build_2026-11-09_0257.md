@@ -56,3 +56,9 @@ Replace the flat Leaflet map with a tilted, warm 2.5D block map in Dhruv's style
 - HUD "See the street" link (§6b) at the current camera point.
 - Tests: `tests/walk-mode.spec.ts` on both viewports (enter, two steps, a turn or a further step, Street View link, Escape, state restored, no app console errors). `npm run verify` exit 0 at 03:07: 11 backend, lint, build, 62 Playwright runs.
 - Docs: `docs/backend.md`, `docs/data-review.md`, `README.md`.
+
+## Update 10:05 — merged astra (PRs #10 and #12) into this branch
+
+Ved asked for all three PRs to be merged and the site deployed. #10 and #12 merged cleanly into astra; this branch then took astra back in. Six files conflicted and were resolved by keeping both sides: `README.md`, `docs/backend.md`, `docs/data-review.md` (both November 9 sections kept), `changes/CHANGES.md` (entries 01, 02, 03 in time order), `package.json` (the footprints script plus the four new import scripts). In `src/components/NeighborhoodBackend.tsx` the V2.1 dashboard from #12 was kept and its map swapped from `GeographyMap` to `NeighborhoodMap`, so the Neighborhoods page now shows the city map inside the recessed well and still falls back to the flat map without WebGL or with `?map=v1`. The six map-screen smoke screenshots were re-rendered with the city map.
+
+Tests: `npm run verify` on the merged tree, exit 0 — backend tests, lint, build, 70 Playwright runs passed, 8 mobile smoke skipped by design.

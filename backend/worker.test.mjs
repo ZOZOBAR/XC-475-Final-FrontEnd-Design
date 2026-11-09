@@ -30,6 +30,25 @@ test("production Worker serves real snapshot, rejects writes, and preserves sour
     assert.equal(listingPage.homes.length, 2);
     assert.equal(listingPage.homes[0].commute, null);
     assert.equal((await request("/api/charts?from=oops")).status, 400);
+    // Record explorer on the Worker: report rows are stored by propertyId and must resolve back
+    // to the same address/parcel/coordinates the local server returns.
+    const reports = await (
+      await request("/api/reports?neighborhood=fenway&limit=3")
+    ).json();
+    assert.equal(reports.status, "records_found");
+    assert.equal(reports.items.length, 3);
+    for (const r of reports.items) {
+      assert.ok(typeof r.address === "string" && r.address.length > 3);
+      assert.ok(Number.isFinite(r.longitude) && Number.isFinite(r.latitude));
+      assert.equal(r.ownerStatus, "not_verified");
+    }
+    const evaluation = await (
+      await request("/api/neighborhoods/fenway/evaluation")
+    ).json();
+    assert.equal(evaluation.evidence.status, "records_found");
+    assert.equal(evaluation.commute.data.destinations.length, 7);
+    // Keep the bundle under the 3 MB Worker script limit.
+    assert.ok(code.length < 3 * 1024 * 1024, "bundle bytes " + code.length);
     assert.equal(
       (
         await worker.fetch(

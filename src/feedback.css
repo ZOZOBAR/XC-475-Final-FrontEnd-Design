@@ -1,54 +1,14 @@
 /* Syntax: area classes override inherited design tokens, not duplicated layouts.
    Logic: warm palettes express a demo personality; they never encode safety.
    Connection: App chooses a theme; cards and evidence keep Figma's type/grid. */
-.theme-neutral {
-  --area-accent: #4a6055;
-  --area-light: #e5ece6;
-  --area-swatch: #9bb3a5;
-}
-.theme-allston {
-  --paper: #f4f7f3;
-  --green: #456a57;
-  --sand: #e0ecdf;
-  --soft-green: #e0ecdf;
-  --area-accent: #345b45;
-  --area-light: #e0ecdf;
-  --area-swatch: #9cbe9e;
-}
-.theme-brookline {
-  --paper: #faf6ef;
-  --green: #765b45;
-  --sand: #eee1cd;
-  --soft-green: #eee5da;
-  --area-accent: #73533b;
-  --area-light: #eee1cd;
-  --area-swatch: #c4a17b;
-}
-.theme-fenway {
-  --paper: #f4f7fa;
-  --green: #3e6680;
-  --sand: #dceaf2;
-  --soft-green: #e0eaf1;
-  --area-accent: #345f7c;
-  --area-light: #dceaf2;
-  --area-swatch: #95bcd6;
-}
-.theme-brighton {
-  --paper: #fcf6f0;
-  --green: #8b5845;
-  --sand: #f0dfcf;
-  --soft-green: #efe3d9;
-  --area-accent: #83523e;
-  --area-light: #f0dfcf;
-  --area-swatch: #dbb18d;
-}
+/* Area theme classes are neutral in V1 (see App.css); kept so data-area-theme hooks still work. */
 .app-shell {
   min-height: 100vh;
-  background: var(--paper);
+  background: var(--color-canvas);
   transition: background-color 0.25s ease;
 }
 .app-shell a {
-  color: var(--area-accent, #405e52);
+  color: var(--color-interactive-ink);
 }
 #main-view main {
   animation: view-enter 0.2s ease-out;
@@ -84,10 +44,10 @@
 .segmented button {
   min-height: 40px;
   padding: 9px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-divider);
   border-radius: 8px;
   background: #fff;
-  color: #455449;
+  color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.3;
   transition:
@@ -95,12 +55,12 @@
     border-color 0.15s;
 }
 .segmented button:hover {
-  background: #f1f4f0;
+  background: var(--color-recessed);
 }
 .segmented button[aria-pressed="true"] {
-  color: var(--area-accent, #345b45);
-  background: var(--area-light, #e5ece6);
-  border-color: var(--area-accent, #345b45);
+  color: var(--area-accent, var(--color-brand-primary));
+  background: var(--area-light, var(--color-recessed));
+  border-color: var(--area-accent, var(--color-brand-primary));
   font-weight: 600;
 }
 .table-scroll {
@@ -148,7 +108,7 @@
   margin: 10px 0;
   font-size: 13px;
   line-height: 1.55;
-  color: #566259;
+  color: var(--color-text-muted);
 }
 .lab-plot > .source-link {
   display: inline-block;
@@ -157,10 +117,10 @@
 }
 .landlord-lab .lab-chart-head {
   padding: 20px;
-  background: #f7f6f1;
+  background: var(--color-recessed);
 }
 .landlord-lab .lab-chart-head h2 {
-  color: #36483e;
+  color: var(--color-brand-primary);
   font-size: 19px;
 }
 .landlord-lab .lab-chart-hint {
@@ -183,7 +143,7 @@
 }
 .lab-review-heading small {
   font-size: 12px;
-  color: #53666d;
+  color: var(--color-text-muted);
 }
 .human-review .segmented button {
   padding: 7px 10px;
@@ -204,10 +164,10 @@
 .human-review .lab-answer small {
   line-height: 1.5;
   font-size: 12px;
-  color: #52626a;
+  color: var(--color-text-muted);
 }
 .review-question {
-  border-left: 3px solid #8eacb5;
+  border-left: 3px solid var(--color-data);
   padding-left: 14px;
 }
 .review-question span {
@@ -235,7 +195,7 @@
   gap: 6px;
   text-align: left;
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-divider);
   border-radius: 10px;
   background: #fff;
   overflow-wrap: anywhere;
@@ -248,17 +208,17 @@
 .record-list button small {
   font-size: 12px;
   line-height: 1.5;
-  color: #5a6b60;
+  color: var(--color-text-muted);
 }
 .record-list button[aria-pressed="true"] {
-  border-color: var(--area-accent, #345b45);
-  background: var(--area-light, #e5ece6);
+  border-color: var(--area-accent, var(--color-brand-primary));
+  background: var(--area-light, var(--color-recessed));
 }
 .landlord-lab .lab-record {
   margin: 0;
   padding: 24px;
   background: white;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-divider);
 }
 .lab-record > p {
   margin: 14px 0;
@@ -293,7 +253,7 @@
   min-height: 44px;
   width: 100%;
   padding: 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-divider);
   border-radius: 8px;
 }
 .neighborhood-evidence {
@@ -314,15 +274,15 @@
   display: block;
   font-size: 12px;
   line-height: 1.5;
-  color: #5c6b61;
+  color: var(--color-text-muted);
   margin-top: 6px;
 }
 .context-head .evidence-badge {
   flex-shrink: 0;
 }
 .inline-human-review {
-  background: #eaf1f3;
-  border: 1px solid #d6e3e7;
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-divider);
   border-radius: 10px;
   padding: 18px;
   margin-top: 14px;
@@ -340,12 +300,12 @@
   display: block;
   margin-top: 12px;
   font-size: 12px;
-  color: #56646b;
+  color: var(--color-text-muted);
   line-height: 1.5;
 }
 .neighborhood-evidence .evidence-boundary {
   font-size: 13px;
-  color: #5c675e;
+  color: var(--color-text-muted);
   line-height: 1.55;
 }
 .neighborhood-evidence .evidence-inline {
@@ -353,7 +313,7 @@
 }
 .empty-records {
   padding: 20px;
-  background: #f8f5ed;
+  background: var(--color-recessed);
   border-radius: 10px;
 }
 .home-photo .photo-label {
@@ -367,13 +327,13 @@
 }
 .home-photo .photo-label span {
   display: block;
-  font-family: var(--sans);
+  font-family: var(--font-display);
   font-size: 11px;
-  color: #354538;
+  color: var(--color-text-muted);
 }
 .home-photo .photo-label small {
   display: block;
-  color: #5a665f;
+  color: var(--color-text-muted);
   font-size: 10px;
 }
 .home-photo figcaption.glass > span {
@@ -405,7 +365,7 @@
   background: rgba(255, 255, 255, 0.94);
   font-size: 12px;
   line-height: 1.4;
-  color: #3f4b42;
+  color: var(--color-text-muted);
 }
 .boston-visual {
   padding: 0;
@@ -427,7 +387,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-divider);
   border-radius: 12px;
   overflow: hidden;
   background: var(--area-light);
@@ -457,7 +417,7 @@
 }
 .area-personality small {
   font-size: 12px;
-  color: #566359;
+  color: var(--color-text-muted);
   line-height: 1.6;
 }
 .area-personality.compact {

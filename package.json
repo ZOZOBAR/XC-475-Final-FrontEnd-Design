@@ -20,7 +20,11 @@
     "import:backend": "node backend/store.mjs",
     "refresh:neighborhoods": "node scripts/refresh-neighborhoods.mjs && npm run import:backend",
     "test:backend": "node --test backend/*.test.mjs",
-    "refresh:footprints": "node scripts/download-footprints.mjs"
+    "refresh:footprints": "node scripts/download-footprints.mjs",
+    "refresh:destinations": "node scripts/import-destinations.mjs",
+    "refresh:safmr": "node scripts/import-safmr.mjs",
+    "refresh:buildings": "node scripts/import-buildings.mjs",
+    "refresh:acs": "node scripts/import-acs.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -30,6 +34,7 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.0",
     "@turf/simplify": "^7.4.0",

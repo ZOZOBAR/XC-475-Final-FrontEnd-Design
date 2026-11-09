@@ -460,20 +460,12 @@ test("neighborhood palettes, dated Boston photos and review cards follow the jou
   await page.goto("./#neighborhoods");
   const shell = page.locator(".app-shell");
   const colors = new Set<string>();
+  // Design System V1 approves no neighborhood-specific palettes: the data-area-theme hook still
+  // follows the selection, but the canvas colour stays the same warm token for every area.
   for (const area of ["Allston", "Brookline", "Fenway", "Brighton"]) {
     await page.getByRole("button", { name: area, exact: true }).click();
     await expect(shell).toHaveAttribute("data-area-theme", area.toLowerCase());
-    await expect(shell).toHaveCSS(
-      "background-color",
-      (
-        {
-          Allston: "rgb(244, 247, 243)",
-          Brookline: "rgb(250, 246, 239)",
-          Fenway: "rgb(244, 247, 250)",
-          Brighton: "rgb(252, 246, 240)",
-        } as Record<string, string>
-      )[area],
-    );
+    await expect(shell).toHaveCSS("background-color", "rgb(248, 244, 240)");
     colors.add(
       await shell.evaluate((el) => getComputedStyle(el).backgroundColor),
     );
@@ -488,7 +480,7 @@ test("neighborhood palettes, dated Boston photos and review cards follow the jou
       "AI review preview",
     );
   }
-  expect(colors.size).toBe(4);
+  expect(colors.size).toBe(1);
   await page.getByRole("button", { name: "Brookline", exact: true }).click();
   await page
     .getByRole("button", { name: "EXPLORE SAMPLE HOMES HERE →" })

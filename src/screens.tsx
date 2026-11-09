@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Home, Preferences } from "./data/demo";
 import {
   money,
@@ -18,6 +18,7 @@ import { NeighborhoodMap } from "./components/NeighborhoodMap";
 import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
+import { StatusLabel } from "./components/StatusLabel";
 import brand from "./data/brand.json" with { type: "json" };
 
 /** Syntax: one contract passes state and actions from App to every screen.
@@ -93,6 +94,13 @@ function Listing({
         <HomePhoto home={home} />
       </button>
       <div className="listing-body">
+        {/*
+          Syntax: a small tag rendered only for fictional homes (`!home.listing`).
+          Logic: Explore V1.1 marks every sample card EXAMPLE so illustrative homes are never
+            mistaken for listing records; MAPC rows already show their dated MAPC line.
+          Connection: the Status pill on the results heading says "sample"/"snapshot" overall.
+        */}
+        {!home.listing && <span className="example-tag">EXAMPLE</span>}
         <button
           className="listing-title"
           onClick={() => {
@@ -815,15 +823,40 @@ export function Compare(context: DemoContext) {
         </Button>
       </main>
     );
-  const facts = (home: Home) => [
+  /**
+   * Syntax: a fact is a label plus either a string or a React node, so a missing field can render
+   *   the shared StatusLabel instead of prose.
+   * Logic: Compare V1.1 shows missing fields explicitly: commute is "Not verified" for listing
+   *   records (no route was calculated), bathrooms "Not verified" when the source has none, and
+   *   area evidence "Data unavailable" when the extract does not cover the area.
+   * Connection: StatusLabel phrases match the API's DataStatus enum.
+   */
+  const facts = (home: Home): [string, ReactNode][] => [
     ["Monthly cost", money(home.rent) + " / mo"],
-    ["Commute", commuteLabel(home)],
+    [
+      "Commute",
+      home.commute === null ? (
+        <>
+          <StatusLabel status="not_verified" /> {commuteLabel(home)}
+        </>
+      ) : (
+        commuteLabel(home)
+      ),
+    ],
+    [
+      "Bathrooms",
+      home.baths === null ? <StatusLabel status="not_verified" /> : home.baths + " bath",
+    ],
     ["Neighborhood", home.area],
     [
       "Evidence status",
-      neighborhoodEvidence(home.area)
-        ? "Area records only"
-        : "Area extract unavailable",
+      neighborhoodEvidence(home.area) ? (
+        "Area records only"
+      ) : (
+        <>
+          <StatusLabel status="data_unavailable" /> Area extract
+        </>
+      ),
     ],
   ];
   return (
@@ -911,6 +944,7 @@ export function Compare(context: DemoContext) {
             {[
               ["Monthly cost", "Up to " + money(context.preferences.budget)],
               ["Commute", "Within " + context.preferences.commute + " min"],
+              ["Bathrooms", "Any"],
               ["Neighborhood", context.preferences.area],
               ["Evidence status", "Unknown ≠ negative"],
             ].map(([label, value]) => (
@@ -1016,6 +1050,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
           <p>Known facts / Open questions</p>
           <div
             className="readiness-segments"
+            role="img"
             aria-label={done + " of 4 review steps marked complete"}
           >
             {checked.map((value, i) => (
@@ -1158,6 +1193,12 @@ export function Shortlist(context: DemoContext) {
           (context.examples ? " sample homes" : " listing snapshots")
         }
       />
+      {context.saved.length > 0 && (
+        <p className="status-row">
+          <Status>{context.saved.length} saved · this browser only</Status>
+          <Status tone="unknown">Availability unverified</Status>
+        </p>
+      )}
       <div className="saved-grid">
         {context.homes
           .filter((home) => context.saved.includes(home.id))

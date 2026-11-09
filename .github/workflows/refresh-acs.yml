@@ -1,0 +1,30 @@
+# Syntax: `secrets.CENSUS_API_KEY` is read from repository secrets; it is never printed.
+# Logic: the Census API refuses keyless requests, so this manual workflow is the way to produce
+#   backend/data/acs-context.json once a key is added. It runs the import, the tests, and uploads
+#   the file for review. Until then the API answers coming_later for the context block.
+# Connection: scripts/import-acs.mjs; served by /api/neighborhoods/:id/context.
+name: Refresh Census ACS context for review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/import-acs.mjs
+      - run: node --test backend/*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-acs-snapshot
+          path: |
+            backend/data/acs-context.json
+            backend/data/manifest.json
+          retention-days: 30

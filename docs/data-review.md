@@ -63,6 +63,45 @@ npm run refresh:data reads pinned public Spark CSVs and Boston CKAN APIs, comput
 
 Production next: verify data permissions/licenses, unit/address joins, source refresh timing and a lawful live-listing feed. Current app remains a frontend demo.
 
+## Review — November 9, 2026: Fenway fix and three new sources
+
+### Fenway evidence (bug fix)
+
+RentSmart has no "Fenway" label; its central-Boston rows are labelled "Boston". The refresh script now downloads that label too and assigns each row to a planning polygon by its coordinates, keeping the RentSmart label as `sourceNeighborhood`.
+
+| area | before (2026-11-02 import) | after (2026-11-09 import) | change |
+|---|---|---|---|
+| Allston | 22,311 | 22,439 | +0.6% |
+| Brighton | 27,267 | 27,422 | +0.6% |
+| Fenway | 0 | 10,192 | new (all from the "Boston" label) |
+| Mission Hill | 17,396 | 16,260 | −6.5% |
+| Roxbury (outside coverage) | 0 | 2,691 | rows RentSmart labels "Mission Hill" whose points fall in the Roxbury planning polygon |
+
+Label → polygon movements: Allston→Brighton 177, Brighton→Allston 21, Boston→Mission Hill 1,539, Boston→Allston 280. Unassigned rows: 0 (every row had coordinates). 61,534 "Boston" rows outside the pilot polygons were dropped and counted in `importStats.outsideCoverage`. Report-derived addresses: 5,470 → 6,095 (Fenway 514). Mission Hill's −6.5% is over the ~5% movement the brief allowed; it is a label-versus-boundary difference (the City's RentSmart label is broader than the planning polygon), the rows are retained under `roxbury`, and it is flagged in the PR rather than masked.
+
+### HUD FY2027 Small Area Fair Market Rents
+
+- What: HUD's ZIP-level voucher payment standards for 0–4 bedrooms, effective October 1, 2026, Boston-Cambridge-Quincy HMFA (code METRO14460MM1120), 259 ZIPs. Source: huduser.gov FY27_safmrs.xlsx (public download; the HUD API needs a token we do not have). License: not specified on the page; U.S. federal data.
+- Join key: ZIP → planning area through `backend/data/zip-areas.json`, built from Census TIGERweb 2020 ZCTA polygons by grid-sampling each pilot polygon at ~40 m and counting the share of points in each ZCTA (Allston 02134 75%, 02163 12%, 02215 9%, 02135 4%; Brighton 02135 88%, 02467 10%, 02134 2%; Fenway 02215 69%, 02115 31%; Mission Hill 02120 73%, 02115 20%, 02130 7%). Shares under 1% dropped.
+- Caveats: a SAFMR is a voucher benchmark, not an asking rent or market median. ZIP overlap is approximate. Shown as `rentalMarket.benchmark` with `benchmarkStatus`.
+
+### City of Boston Short-Term Rental Eligibility
+
+- What: the City's address list with registration, eligibility, problem-property, open-violation and owner-occupancy flags. 399,206 rows citywide, updated nightly (observed 2026-11-06). License recorded verbatim from the CKAN metadata: "Open Data Commons Public Domain Dedication and License (PDDL)". The brief expected "License not specified"; the live metadata says PDDL, so the UI attribution reads "Source: City of Boston, Open Data Commons Public Domain Dedication and License (PDDL)".
+- Join key: exact normalized street address (lower-case, punctuation removed) against the 6,095 report-derived pilot addresses in the snapshot; unit rows that extend a matched street are kept (27,448 rows). MAPC listings carry no street address, so no listing is joined and `/api/listings/:id` returns `building.status: not_verified`.
+- Caveats: the resource has no ZIP, coordinates or land-use column (the brief's "land use" field does not exist). Kept rows are not every pilot-area building. A problem-property or violation flag is the City's designation; it is not a repair status and an owner-of-record is not responsibility.
+
+### Census ACS 2020–2024 5-year (planned; `coming_later`)
+
+- What: tract tables B25064 (median gross rent), B25070 (rent as % of income), B25003 (tenure), B08301 (commute mode), B14007 (school enrollment), area-weighted to planning areas with the same grid method; `overlap` = household-weighted share of contributing tracts inside the area; under 60% → `not_verified`.
+- Status: api.census.gov now redirects keyless requests to a "Missing Key" page, so no data was imported. `scripts/import-acs.mjs`, a synthetic fixture (`backend/fixtures/acs`, not real estimates) with a test, and `.github/workflows/refresh-acs.yml` (reads the `CENSUS_API_KEY` secret) are ready. Medians will be renter-household-weighted means of tract medians, labelled as such.
+
+### Commute destinations
+
+Seven destinations (BU Charles River, BU Medical/Boston Medical Center, Northeastern, Longwood Medical Area Green Line stop, Downtown Crossing, Harvard Square, MIT) resolved through OpenStreetMap's Nominatim with their OSM object ids kept as citations (ODbL). Points are campus/area representatives. Distances are straight-line from the planning-area centroid; routed travel time stays null.
+
+Not imported, as instructed: MAPC listing rows beyond the current 70, 311 (mid-migration), crime, and any student address spreadsheets.
+
 ## Review — November 9, 2026: city map v2 footprints and labels
 
 - **MassGIS Building Structures (2-D).** Roofprint polygons for Massachusetts, retrieved 2026-11-09 from the MassGIS hosted ArcGIS FeatureServer (`services1.arcgis.com/hGdibHYSPO59RG1h/.../Building_Structures/FeatureServer/0`). 29,617 features in the pilot bounding box; 11,520 kept after clipping to the four pilot planning polygons and dropping footprints under 20 m². License: not stated on the service; MassGIS publishes its data for public use (documentation: mass.gov "MassGIS Data: Building Structures (2-D)"). Attribution shown on the map. Per-file sha256 in `backend/data/footprints/manifest.json`.

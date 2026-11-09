@@ -73,6 +73,52 @@ Only factual fields and recorded source links are published. Ad text/photos/cont
 
 `src/data/listings-snapshot.json` is the normalized contract shared by the frontend, local API and Worker builder. The live app loads `/api/listings?limit=100`; the packaged copy provides an explicitly dated fallback if the API is unavailable. `/api/listings` supports neighborhood, bbox, budget, minimum beds, limit (1–100) and offset; `/api/listings/:id` returns one record with source/coverage. Commute goals cannot filter these records because no route was calculated. The app defaults to this real snapshot dataset; the five fictional examples remain a separate selectable mode, with separate visible saved selections.
 
+## Status contract — November 9
+
+Every evidence section now says how far to trust it. The enum (backend/api.mjs `STATUS`, mirrored in `src/data/api.ts` as `DataStatus`) follows Design System V1 §05:
+
+| status | meaning | example |
+|---|---|---|
+| `records_found` | a completed query returned rows | Fenway RentSmart charts |
+| `no_records_found` | the source covers the area and a completed, narrowed query returned nothing | Fenway listings under $1 |
+| `data_unavailable` | the source does not cover the area or is not connected | anything for Brookline; housing feed |
+| `not_verified` | a value exists but a required join or verification is missing | rental market from ≤4 examples per bedroom; straight-line commute |
+| `coming_later` | planned, not built | Census ACS context until a key is added |
+
+New endpoints return `Block` objects: `{ status, asOf, source: {id,label,url} | null, note, data }`. Existing routes keep every old field and gain `status`, `asOf`, `source` at the top level: `/api/charts`, `/api/neighborhoods/:id` (plus `housing.status` and a new `transit` sub-block), each `/api/compare` item, and `/api/listings` (plus a `building` block on `/api/listings/:id`). Unknown stays `null`, never zero.
+
+## Fenway evidence fix — November 9
+
+RentSmart labels Fenway rows (and Back Bay, South End, Downtown) as "Boston". `scripts/refresh-neighborhoods.mjs` now also downloads that label and assigns every row's `neighborhoodId` by point-in-polygon against the planning boundaries; the RentSmart label is kept as `sourceNeighborhood`. Rows without coordinates fall back to the label; rows matching neither are `null` and counted in `importStats.unassigned` (0 at this import). "Boston" rows outside every pilot polygon are dropped and counted in `importStats.outsideCoverage`. Fenway went from 0 to 10,192 rows; Allston and Brighton moved under 1%; Mission Hill moved −6.5% because 2,691 rows labelled "Mission Hill" fall inside the Roxbury planning polygon (kept under `roxbury`, outside coverage). Details and counts: `docs/data-review.md`.
+
+## New read-only routes — November 9
+
+- `/api/neighborhoods/:id/evaluation` — one call per dashboard page. Blocks: `rentalMarket` (MAPC examples by bedroom: n/min/median/max; `not_verified` when any bucket has under five rows; `benchmark` = HUD FY2027 SAFMR weighted by ZIP overlap, `benchmarkStatus`), `commute` (straight-line km from the planning-area centroid to seven OSM-cited destinations, `travelMinutes: null`), `transit` (stations inside the polygon, three nearest), `evidence` (the `/api/charts` payload with zero-filled months, `types` sorted by value, `partialLatestMonth`, `importStats`, `propertiesCount`), `records` (first ten of `/api/reports`), `context` (ACS blocks), `comparisonCandidates` (pilot ids), `unknowns`. Accepts the same `from`, `to`, `type` filters as `/api/charts`. Brookline is `data_unavailable` everywhere; non-pilot Boston polygons (e.g. `roslindale`) get transit and commute but `data_unavailable` evidence.
+  Example (trimmed): `{"id":"fenway","pilot":true,"rentalMarket":{"status":"not_verified","asOf":"2026-09","source":{"id":"mapc",…},"data":{"byBeds":[{"beds":0,"n":4,"min":2400,"median":2625,"max":2900},…],"examples":20,"benchmark":{"kind":"HUD SAFMR FY2027","zips":["02215","02115"],"values":{"0":3169,"1":3273,"2":3912,"3":4664,"4":5139}},"benchmarkStatus":"records_found"}},"commute":{"status":"not_verified","data":{"destinations":[{"id":"bu-charles-river","km":1.52,"travelMinutes":null,…}]}},…}`
+- `/api/reports` — record explorer. Params: `neighborhood`, `from`, `to`, `type`, `q` (address substring, 3–100 chars), `limit` (1–50, default 25), `offset` (≤ 10000). Returns `{ status, asOf, source, total, items, nextOffset }`; items carry `id, date, type, address, parcelId, longitude, latitude, neighborhoodId, sourceNeighborhood, sourceUrl` (CKAN record link), `ownerStatus: "not_verified"` (no verified assessment join exists in `backend/data`, so `owner` is never included) and `repairStatus: "not_provided"`. Newest first. Uncovered areas: `total: null`.
+- `/api/buildings?address=` — City of Boston Short-Term Rental Eligibility flags for an address (exact normalized match, then unit rows that extend it; ≤ 10). Block data: `items`, `license`, `attribution`. Flags are the City's designations as published; a flag is not a repair status.
+- `/api/neighborhoods/:id/context` — Census ACS 2020–2024 5-year blocks (`medianGrossRent`, `rentBurden`, `tenure`, `commuteMode`, `schoolEnrollment`) with `asOf: "2020-2024 ACS 5-year"`; `not_verified` when the tract overlap is under 60%. Currently `coming_later` (see below).
+- `/api/health` now lists loaded optional `datasets`.
+
+## Datasets, scripts and workflows — November 9
+
+All optional files live in `backend/data/` and are loaded by `backend/datasets.mjs` for the local server, the Worker builder and the tests. Provenance for each (source URL, license text or "not specified", retrieval timestamp, observation date, sha256) is in `backend/data/manifest.json`, written by `scripts/lib/manifest.mjs`.
+
+| dataset | script / npm | file | workflow |
+|---|---|---|---|
+| Commute destinations (OpenStreetMap via Nominatim; ODbL; OSM ids kept) | `scripts/import-destinations.mjs` · `npm run refresh:destinations` | `destinations.json` | — |
+| HUD FY2027 SAFMR, Boston HMFA, 259 ZIPs, effective 2026-10-01 (public XLSX; `HUD_API_TOKEN` not needed) + ZIP→area crosswalk from Census TIGERweb 2020 ZCTAs (grid-sampled overlap, 40 m) | `scripts/import-safmr.mjs` · `npm run refresh:safmr` | `safmr.json`, `zip-areas.json` | `refresh-safmr.yml` |
+| City of Boston Short-Term Rental Eligibility, bounded to pilot report-derived addresses (27,448 unit rows for 6,095 addresses; license "Open Data Commons Public Domain Dedication and License (PDDL)" per CKAN) | `scripts/import-buildings.mjs` · `npm run refresh:buildings` | `buildings.json` (column/tuple encoded) | `refresh-buildings.yml` |
+| Census ACS 2020–2024 5-year tract tables B25064, B25070, B25003, B08301, B14007, area-weighted to planning areas | `scripts/import-acs.mjs` · `npm run refresh:acs` (needs `CENSUS_API_KEY`) | `acs-context.json` (not committed yet) | `refresh-acs.yml` |
+
+The Census API now refuses keyless requests, so the ACS file has not been produced; the script, fixture test (`backend/fixtures/acs`, synthetic) and workflow are in place and the API answers `coming_later`. Request a free key at api.census.gov/data/key_signup.html, add it as the `CENSUS_API_KEY` repository secret, run the workflow, review the artifact, commit.
+
+Environment variables added: `CENSUS_API_KEY` (server-side, import only), `HUD_API_TOKEN` (optional; the public XLSX is used when absent).
+
+## Worker bundle — November 9
+
+`scripts/build-api-worker.mjs` no longer strips address, parcel and coordinates from report rows. To stay under the 3 MB Worker script limit each row stores a `propertyId` instead of the four duplicated fields and `backend/api.mjs` resolves them back through `properties`; rows with no property keep their inline fields. Buildings ride along as tuples. Bundle: 1,115,305 bytes before → about 2.3 MB after with every dataset embedded (the Worker test asserts < 3 MB and checks that `/api/reports` on the Worker returns full addresses). The brief's alternative (a separate lazily loaded Sites asset) was not needed.
+
 ## Map v2 data: building footprints — November 9
 
 `scripts/download-footprints.mjs` (`npm run refresh:footprints`) downloads MassGIS "Building Structures (2-D)" roofprints from the MassGIS hosted ArcGIS FeatureServer (mirror: the state ArcGIS server; fallback: the Boston structures shapefile parsed with shpjs), clips them to the four pilot planning polygons, drops footprints under 20 m², simplifies with @turf/simplify (tolerance 0.000005) and writes `backend/data/footprints/{area}.geojson` plus `manifest.json` (source URL, retrieval time, method, sha256 and feature count per file). 2026-11-09 run: 29,617 downloaded, 11,520 kept (Allston 2,525, Brighton 6,600, Fenway 1,144, Mission Hill 1,251), 5.2 MB total, about 1 MB gzipped. The source has no height or storey field, so every feature carries `height: 10` and `heightSource: "default"`; the map's skyline is uniform and labelled as not measured.

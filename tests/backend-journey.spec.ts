@@ -8,6 +8,9 @@ test("neighborhood dates, comparison and map use connected evidence", async ({
   });
   await expect(panel.getByText(/5470 report-derived/)).toHaveCount(0);
   await expect(panel.getByText(/recorded transit stations/)).toBeVisible();
+  // V2.1: the at-a-glance cards read their status from the API; details expand on the same page.
+  await expect(panel.locator(".glance-card .status-label").first()).toBeVisible();
+  await panel.getByRole("button", { name: "View details & sources" }).click();
   await panel.getByLabel("Evidence from", { exact: true }).fill("2025-01-01");
   await panel
     .getByLabel("Evidence through", { exact: true })
@@ -49,7 +52,8 @@ test("upstream map labels are text, never executable markup", async ({
   page,
 }) => {
   const label = '<img src=x onerror="window.nestqInjected=true">';
-  await page.route("**/api/map", async (r) => {
+  // The map now requests /api/map?neighborhood=… or ?bbox=…, so match the path with any query.
+  await page.route(/\/api\/map(\?|$)/, async (r) => {
     const data = {
       capturedAt: "2026-11-02T00:00:00Z",
       sources: [],
