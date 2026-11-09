@@ -32,7 +32,52 @@ export type MapData = {
   amenities: Station[];
   coverage: string[];
 };
+/**
+ * @summary Shared status contract (mirrors backend/api.mjs STATUS and block()).
+ * Syntax: a string-literal union for the enum and a generic `Block<T>` whose `data` is T or null.
+ * Logic: every evidence section says how far to trust it; existing responses carry the three
+ *   top-level fields (status, asOf, source) beside their old fields, new endpoints use Block.
+ * Connection: StatusLabel.tsx turns DataStatus into the four empty-state phrases.
+ */
+export type DataStatus =
+  | "records_found"
+  | "no_records_found"
+  | "data_unavailable"
+  | "not_verified"
+  | "coming_later";
+export type SourceRef = { id: string; label: string; url: string };
+export type Block<T> = {
+  status: DataStatus;
+  asOf: string | null;
+  source: SourceRef | null;
+  note: string | null;
+  data: T | null;
+};
+export type ReportRecord = {
+  id: string;
+  date: string;
+  type: string;
+  address: string | null;
+  parcelId: string | null;
+  longitude: number | null;
+  latitude: number | null;
+  neighborhoodId: string | null;
+  sourceUrl: string;
+  ownerStatus: "not_verified";
+  repairStatus: "not_provided";
+};
+export type ReportsPage = {
+  status: DataStatus;
+  asOf: string;
+  source: SourceRef | null;
+  total: number | null;
+  items: ReportRecord[];
+  nextOffset: number | null;
+};
 export type ChartData = {
+  status?: DataStatus;
+  asOf?: string;
+  source?: SourceRef | null;
   capturedAt: string;
   count: number | null;
   monthly: { label: string; value: number }[];

@@ -49,7 +49,8 @@ test("upstream map labels are text, never executable markup", async ({
   page,
 }) => {
   const label = '<img src=x onerror="window.nestqInjected=true">';
-  await page.route("**/api/map", async (r) => {
+  // The map now requests /api/map?neighborhood=… or ?bbox=…, so match the path with any query.
+  await page.route(/\/api\/map(\?|$)/, async (r) => {
     const data = {
       capturedAt: "2026-11-02T00:00:00Z",
       sources: [],

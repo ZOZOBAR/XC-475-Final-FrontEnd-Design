@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "source": "OpenStreetMap via Nominatim",
+  "sourceUrl": "https://nominatim.openstreetmap.org/",
+  "license": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "retrievedAt": "2026-11-09T05:38:44.179Z",
+  "method": "One Nominatim lookup (pinned OSM id) or search per destination; the object's representative point is kept with its OSM id. Points are campus/area representatives, not building entrances.",
+  "items": [
+    {
+      "id": "bu-charles-river",
+      "name": "BU Charles River Campus",
+      "lookup": "R6587738",
+      "longitude": -71.1032247,
+      "latitude": 42.3504215,
+      "osmType": "relation",
+      "osmId": 6587738,
+      "osmUrl": "https://www.openstreetmap.org/relation/6587738",
+      "displayName": "Boston University, Gardner Street, Packard's Corner, Allston, Boston, Suffolk County, Massachusetts, 02215, United States",
+      "category": "amenity/university"
+    },
+    {
+      "id": "bu-medical",
+      "name": "BU Medical Campus (Boston Medical Center)",
+      "lookup": "Boston Medical Center, Harrison Avenue, Boston, MA",
+      "longitude": -71.0746444,
+      "latitude": 42.334172,
+      "osmType": "relation",
+      "osmId": 63951,
+      "osmUrl": "https://www.openstreetmap.org/relation/63951",
+      "displayName": "Boston Medical Center, 1, Harrison Avenue, Roxbury, Boston, Suffolk County, Massachusetts, 02118, United States",
+      "category": "amenity/hospital"
+    },
+    {
+      "id": "northeastern",
+      "name": "Northeastern University",
+      "lookup": "Northeastern University, Huntington Avenue, Boston, MA",
+      "longitude": -71.0892575,
+      "latitude": 42.3351065,
+      "osmType": "relation",
+      "osmId": 3905196,
+      "osmUrl": "https://www.openstreetmap.org/relation/3905196",
+      "displayName": "Northeastern University, 360, Huntington Avenue, Landsdown, Fenway-Kenmore, Boston, Suffolk County, Massachusetts, 02115, United States",
+      "category": "amenity/university"
+    },
+    {
+      "id": "longwood-medical",
+      "name": "Longwood Medical Area (Green Line stop)",
+      "lookup": "N7762578818",
+      "longitude": -71.099545,
+      "latitude": 42.3361773,
+      "osmType": "node",
+      "osmId": 7762578818,
+      "osmUrl": "https://www.openstreetmap.org/node/7762578818",
+      "displayName": "Longwood Medical Area, Huntington Avenue, Longwood, Boston, Suffolk County, Massachusetts, 02120, United States",
+      "category": "railway/halt"
+    },
+    {
+      "id": "downtown-crossing",
+      "name": "Downtown Crossing",
+      "lookup": "N5331978048",
+      "longitude": -71.0604412,
+      "latitude": 42.3554887,
+      "osmType": "node",
+      "osmId": 5331978048,
+      "osmUrl": "https://www.openstreetmap.org/node/5331978048",
+      "displayName": "Downtown Crossing, Washington Street, Downtown Crossing, Downtown, Boston, Suffolk County, Massachusetts, 02108, United States",
+      "category": "railway/station"
+    },
+    {
+      "id": "harvard-square",
+      "name": "Harvard Square",
+      "lookup": "Harvard Square, Cambridge, MA",
+      "longitude": -71.1189431,
+      "latitude": 42.3734734,
+      "osmType": "node",
+      "osmId": 2448023622,
+      "osmUrl": "https://www.openstreetmap.org/node/2448023622",
+      "displayName": "Harvard Square, Mid-Cambridge, Cambridge, Middlesex County, Massachusetts, 02318, United States",
+      "category": "place/square"
+    },
+    {
+      "id": "mit",
+      "name": "MIT",
+      "lookup": "R65066",
+      "longitude": -71.0966272,
+      "latitude": 42.3582529,
+      "osmType": "relation",
+      "osmId": 65066,
+      "osmUrl": "https://www.openstreetmap.org/relation/65066",
+      "displayName": "Massachusetts Institute of Technology, Galileo Galilei Way, East Cambridge, Cambridge, Middlesex County, Massachusetts, 02142, United States",
+      "category": "amenity/university"
+    }
+  ]
+}

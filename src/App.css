@@ -3150,3 +3150,31 @@ textarea {
     font-size: 12px;
   }
 }
+
+/* Syntax: attribute selector keys off data-status written by StatusLabel.tsx.
+   Logic: one neutral outlined pill for every non-found status; the words carry the meaning, not
+     a colour (Design System V1 §05). The record explorer is a plain list with the link last.
+   Connection: StatusLabel.tsx and RecordExplorer.tsx; brief 03 may restyle, not rename. */
+.status-label {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.record-explorer-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.record-explorer-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 0.9rem;
+}

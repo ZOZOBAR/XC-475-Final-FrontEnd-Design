@@ -1,0 +1,28 @@
+# Syntax: workflow_dispatch = manual run from the Actions tab; no schedule is claimed.
+# Logic: download HUD's FY2027 SAFMR workbook, build the ZIP→area crosswalk, run the backend tests,
+#   and upload the two JSON files as an artifact for review. Nothing is committed automatically.
+# Connection: scripts/import-safmr.mjs; the reviewed files live in backend/data/.
+name: Refresh HUD SAFMR benchmark for review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/import-safmr.mjs
+      - run: node --test backend/*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-safmr-snapshot
+          path: |
+            backend/data/safmr.json
+            backend/data/zip-areas.json
+            backend/data/manifest.json
+          retention-days: 30

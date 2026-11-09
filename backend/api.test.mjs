@@ -16,10 +16,15 @@ test("real import retains complete record IDs, source provenance and spatial joi
     data.reports.length,
     new Set(data.reports.map((r) => r.id)).size,
   );
+  // Fenway fix: rows fetched under RentSmart's "Boston" label that fall outside every pilot
+  // polygon are dropped and counted, so the identity now includes outsideCoverage.
   assert.equal(
     data.importStats.rawRows,
-    data.reports.length + data.importStats.duplicatesRemoved,
+    data.reports.length +
+      data.importStats.duplicatesRemoved +
+      data.importStats.outsideCoverage,
   );
+  assert.ok(data.reports.every((r) => "sourceNeighborhood" in r));
   assert.ok(
     data.sources.every((s) => s.url.startsWith("https://") && s.capturedAt),
   );
@@ -68,6 +73,11 @@ test("chart totals, comparisons, source dates and unknown coverage agree", () =>
   );
   assert.equal(compare.items[0].count, c.count);
   assert.equal(query("/api/charts?neighborhood=roslindale").count, null);
+  // Fenway has no RentSmart label of its own; point-in-polygon assignment must now give it rows,
+  // while an area without a polygon match in coverage still reports unknown (null), never zero.
+  assert.ok(query("/api/charts?neighborhood=fenway").count > 0);
+  assert.equal(query("/api/charts?neighborhood=fenway").coverage, "Source records available");
+  assert.equal(query("/api/charts?neighborhood=brookline").count, null);
   assert.equal(query("/api/neighborhoods/brookline").evidence.count, null);
   assert.equal(
     query("/api/neighborhoods/allston").evidence.count,

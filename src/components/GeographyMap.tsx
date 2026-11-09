@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { apiGet, areaId, type MapData } from "../data/api";
 import { money, type Home } from "../data/demo";
+import { isPilotId } from "../data/pilotAreas";
 import "./GeographyMap.css";
 
 // Fictional homes have illustrative area pins, never public-record coordinates.
@@ -53,9 +54,28 @@ export function GeographyMap({
   useEffect(() => {
     actions.current = { onAreaChange, onHomeSelect };
   }, [onAreaChange, onHomeSelect]);
+  const id = areaId(area);
+  /**
+   * @summary Fetches only the map data the current view needs.
+   * Syntax: a template string builds the query; the effect re-runs when `id`/`area` change.
+   * Logic: a pilot area asks for `neighborhood=<id>` (its points only); an area without a Boston
+   *   polygon (Brookline) asks for a `bbox=` around its illustrative centre; "All areas", the
+   *   Neighborhoods overview, keeps the full unfiltered fetch. Polygons always come back in full.
+   * Connection: /api/map in backend/api.mjs filters properties and stations by these params.
+   *   Before this, every mount downloaded all 6k points regardless of the selected area.
+   */
   useEffect(() => {
     const controller = new AbortController();
-    apiGet<MapData>("/api/map", controller.signal)
+    const center = areaCenters[area];
+    const query =
+      area === "All areas"
+        ? ""
+        : isPilotId(id)
+          ? "?neighborhood=" + id
+          : center
+            ? `?bbox=${center[1] - 0.03},${center[0] - 0.02},${center[1] + 0.03},${center[0] + 0.02}`
+            : "";
+    apiGet<MapData>("/api/map" + query, controller.signal)
       .then((d) => {
         setData(d);
         setError("");
@@ -64,15 +84,23 @@ export function GeographyMap({
         if (!controller.signal.aborted) setError(e.message);
       });
     return () => controller.abort();
-  }, [retry]);
-  const id = areaId(area),
-    property = data?.properties.find(
+  }, [retry, id, area]);
+  const dataRef = useRef<MapData | null>(null);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+  const property = data?.properties.find(
       (p) =>
         p.id === selected && (area === "All areas" || p.neighborhoodId === id),
     );
   const home = homes.find((h) => h.id === selectedHomeId);
+  // Syntax: an empty dependency list creates the Leaflet map once per mount; `dataRef` lets the
+  //   move handler read the latest data without re-creating the map.
+  // Logic: refetching for a new area must not destroy the map or reset the camera, so creation
+  //   no longer depends on `data`. Layers below still re-render when data changes.
+  // Connection: the flyTo effect handles the camera on area change, as before.
   useEffect(() => {
-    if (!node.current || !data) return;
+    if (!node.current) return;
     const map = L.map(node.current, {
       scrollWheelZoom: true,
       zoomSnap: 0.25,
@@ -95,11 +123,15 @@ export function GeographyMap({
     const update = () => {
       if (!active) return;
       setZoom(map.getZoom());
-      setInView(
-        data.properties
-          .filter((p) => map.getBounds().contains([p.latitude, p.longitude]))
-          .map((p) => p.id),
-      );
+      const current = dataRef.current;
+      if (current)
+        setInView(
+          current.properties
+            .filter((p) =>
+              map.getBounds().contains([p.latitude, p.longitude]),
+            )
+            .map((p) => p.id),
+        );
     };
     map.on("moveend zoomend", update);
     const observer = new ResizeObserver(() => {
@@ -113,7 +145,7 @@ export function GeographyMap({
       map.remove();
       mapRef.current = null;
     };
-  }, [data]);
+  }, []);
   // Layers update independently; selecting a card never destroys the map or camera.
   useEffect(() => {
     const map = mapRef.current;
