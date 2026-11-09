@@ -7,6 +7,9 @@ import {
 } from "../data/api";
 import { EvidenceChart } from "./EvidenceChart";
 import { GeographyMap } from "./GeographyMap";
+import { StatusLabel } from "./StatusLabel";
+import { RecordExplorer } from "./RecordExplorer";
+import { pilotAreas } from "../data/pilotAreas";
 export function NeighborhoodBackend({
   area,
   onAreaChange,
@@ -101,22 +104,30 @@ export function NeighborhoodBackend({
             <article>
               <span>Move around</span>
               <strong>
-                {area === "Brookline" ? "Unknown" : current.amenities.length}
+                {area === "Brookline" ? (
+                  <StatusLabel status="data_unavailable" />
+                ) : (
+                  current.amenities.length
+                )}
               </strong>
               <p>recorded transit stations</p>
             </article>
             <article>
               <span>Look a little closer</span>
               <strong>
-                {current.evidence.count === null
-                  ? "Unknown"
-                  : current.properties.length.toLocaleString()}
+                {current.evidence.count === null ? (
+                  <StatusLabel status="data_unavailable" />
+                ) : (
+                  current.properties.length.toLocaleString()
+                )}
               </strong>
               <p>report-derived addresses · not rental inventory</p>
             </article>
             <article>
               <span>Keep this question open</span>
-              <strong>Unknown</strong>
+              <strong>
+                <StatusLabel status="data_unavailable" />
+              </strong>
               <p>Current housing availability and rent: unknown.</p>
             </article>
           </div>
@@ -174,10 +185,20 @@ export function NeighborhoodBackend({
       {chart && chartScope === scope && (
         <>
           <p>
+            {/*
+              Syntax: StatusLabel renders nothing for records_found, a phrase otherwise.
+              Logic: the API's status drives the empty-state wording (no records vs unavailable)
+                instead of one generic "unknown" sentence.
+              Connection: chart.status comes from /api/charts (backend/api.mjs evidence()).
+            */}
             {chart.coverage}.{" "}
-            {chart.count === null
-              ? "Record count unknown"
-              : chart.count + " source records"}{" "}
+            {chart.count === null ? (
+              <StatusLabel status={chart.status ?? "data_unavailable"} />
+            ) : chart.count === 0 ? (
+              <StatusLabel status={chart.status ?? "no_records_found"} />
+            ) : (
+              chart.count + " source records"
+            )}{" "}
             · Captured {chart.capturedAt.slice(0, 10)} · Source dates{" "}
             {chart.period.earliest ?? "unknown"} through{" "}
             {chart.period.latest ?? "unknown"}.
@@ -196,6 +217,7 @@ export function NeighborhoodBackend({
               note="Overlapping ISD/311 feeds are not added. Counts do not measure safety or landlord quality."
             />
           </div>
+          <RecordExplorer area={area} id={id} from={from} to={to} type={type} />
         </>
       )}
       <label>
@@ -208,11 +230,11 @@ export function NeighborhoodBackend({
           }}
         >
           <option value="">Choose a neighborhood</option>
-          {["Allston", "Brighton", "Fenway", "Mission Hill"]
-            .filter((n) => areaId(n) !== id)
-            .map((n) => (
-              <option key={n} value={areaId(n)}>
-                {n}
+          {pilotAreas
+            .filter((a) => a.id !== id)
+            .map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
               </option>
             ))}
         </select>
@@ -225,7 +247,13 @@ export function NeighborhoodBackend({
           <p>{compare.warning}</p>
           {compare.items.map((n) => (
             <p key={n.id}>
-              {n.id}: {n.count ?? "Unknown"} source records · {n.coverage}
+              {n.id}:{" "}
+              {n.count === null ? (
+                <StatusLabel status={n.status ?? "data_unavailable"} />
+              ) : (
+                n.count + " source records"
+              )}{" "}
+              · {n.coverage}
             </p>
           ))}
         </div>

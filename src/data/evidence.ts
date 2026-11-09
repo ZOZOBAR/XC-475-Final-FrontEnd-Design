@@ -1,4 +1,5 @@
 import snapshot from "./evidence-snapshot.json";
+import { areaName } from "./pilotAreas";
 
 /** Syntax: JSON import gives TypeScript the snapshot's inferred shape.
  * Logic: public observations are separate from the fictional listing adapter.
@@ -13,9 +14,13 @@ export const historicalArea = (area: string) =>
     (row) => row.area === (area === "Fenway" ? "Fenway / Kenmore" : area),
   );
 
+// Syntax: areaName(id) resolves the display name from the shared pilot list.
+// Logic: profiles stay lifestyle copy; the list of places lives once in pilotAreas.ts.
+// Connection: Brookline is the documented outside-coverage entry; Mission Hill has no
+//   lifestyle profile yet, so it is not a tab here (areaProfile() gives a generic fallback).
 export const areaProfiles = [
   {
-    name: "Allston",
+    name: areaName("allston"),
     theme: "allston",
     title: "Shared tables. Late study.",
     vibe: "Social, casual, student energy.",
@@ -24,7 +29,7 @@ export const areaProfiles = [
     caution: "Ask about evening noise and what is included in the rent.",
   },
   {
-    name: "Brookline",
+    name: areaName("brookline"),
     theme: "brookline",
     title: "Coffee mornings. Room to exhale.",
     vibe: "Calm, warm, café-oriented.",
@@ -34,7 +39,7 @@ export const areaProfiles = [
       "Brookline is outside Boston. This Boston snapshot does not cover it; missing records do not mean no problems.",
   },
   {
-    name: "Fenway",
+    name: areaName("fenway"),
     theme: "fenway",
     title: "Campus days. City breaks.",
     vibe: "Active, connected, a little more colorful.",
@@ -43,7 +48,7 @@ export const areaProfiles = [
     caution: "Street noise and your actual route still need checking.",
   },
   {
-    name: "Brighton",
+    name: areaName("brighton"),
     theme: "brighton",
     title: "A slower start. A longer walk.",
     vibe: "Neighborhood routines and everyday comfort.",
