@@ -16,7 +16,7 @@ test("price pins and listing cards share selection while wheel zoom retains the 
     map.getByRole("article", { name: "Selected map home" }),
   ).toContainText("Beacon St");
   await expect(page.locator('[data-home-id="018"]')).toHaveClass(/is-selected/);
-  const canvas = map.locator(".geography-map");
+  const canvas = map.locator("[data-zoom]");
   await canvas.evaluate((el) => el.setAttribute("data-original-canvas", "yes"));
   const before = Number(await canvas.getAttribute("data-zoom"));
   await canvas.hover();

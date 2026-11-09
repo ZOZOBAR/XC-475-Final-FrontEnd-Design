@@ -1,0 +1,29 @@
+# Syntax: workflow_dispatch = manual run from the Actions tab; mirrors refresh-neighborhoods.yml.
+# Logic: download MassGIS Building Structures for the pilot areas, clip/simplify them, run the
+#   backend tests, and upload the GeoJSON files plus manifest as an artifact for review. Nothing is
+#   committed automatically; a human reviews the counts and commits.
+# Connection: scripts/download-footprints.mjs writes backend/data/footprints/*; CityMap.tsx loads
+#   those files as Vite assets.
+name: Refresh building footprints for review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/download-footprints.mjs
+      - run: node --test backend/*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-footprints
+          path: backend/data/footprints/
+          retention-days: 30

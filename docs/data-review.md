@@ -101,3 +101,13 @@ Label → polygon movements: Allston→Brighton 177, Brighton→Allston 21, Bost
 Seven destinations (BU Charles River, BU Medical/Boston Medical Center, Northeastern, Longwood Medical Area Green Line stop, Downtown Crossing, Harvard Square, MIT) resolved through OpenStreetMap's Nominatim with their OSM object ids kept as citations (ODbL). Points are campus/area representatives. Distances are straight-line from the planning-area centroid; routed travel time stays null.
 
 Not imported, as instructed: MAPC listing rows beyond the current 70, 311 (mid-migration), crime, and any student address spreadsheets.
+
+## Review — November 9, 2026: city map v2 footprints and labels
+
+- **MassGIS Building Structures (2-D).** Roofprint polygons for Massachusetts, retrieved 2026-11-09 from the MassGIS hosted ArcGIS FeatureServer (`services1.arcgis.com/hGdibHYSPO59RG1h/.../Building_Structures/FeatureServer/0`). 29,617 features in the pilot bounding box; 11,520 kept after clipping to the four pilot planning polygons and dropping footprints under 20 m². License: not stated on the service; MassGIS publishes its data for public use (documentation: mass.gov "MassGIS Data: Building Structures (2-D)"). Attribution shown on the map. Per-file sha256 in `backend/data/footprints/manifest.json`.
+- **Heights are not data.** The source has no height or storey field. Every block is drawn at 10 m (`heightSource: "default"`); the source strip under the map says so. Do not read the skyline as building size.
+- **Sub-area labels are informal.** `src/data/subAreas.ts` lists everyday names (West Fens, Oak Square, Brigham Circle…) with hand-placed points for label placement only. They are not official boundaries and carry no statistics.
+- **Basemap.** OpenFreeMap vector tiles (OpenMapTiles schema, OpenStreetMap data, ODbL) with NestQ's own style layers; no OpenFreeMap visual style is reused. Road labels use Noto Sans because that is the only font family its glyph server hosts.
+- **Placeholder icons.** `public/map/ballpark.svg`, `t.svg`, `tree.svg` are drawn for NestQ; the "T" is a plain circle with a letter, not the MBTA logo. Siyu may replace them.
+- **Walk mode roads.** Street centrelines and names come from the OpenFreeMap `transportation` / `transportation_name` tile layers (OpenStreetMap data, ODbL) already loaded for the basemap; nothing is fetched or inferred beyond snapping to the nearest line. Walls are flat colours by design (no textures, windows or doors).
+- **Street View links.** Listing cards (and the walk-mode HUD) link to Google Street View at the listing's source point (new tab, no key, nothing embedded). Sample homes have no link because their pins are illustrative.

@@ -143,6 +143,10 @@ Reviewed October 26, 2026. NestQ is the final product name selected by the team,
 
 Colours, fonts and provisional material values live in `src/styles/tokens.css` (imported first in `src/main.tsx`) and every stylesheet reads them with `var(--color-…)`. Neighborhood-specific palettes are not approved, so the selected area never changes page colour. `tests/visual-smoke.spec.ts` screenshots all eight screens at 1440 and 390 px into `tests/__screenshots__/` and fails on serious or critical axe-core violations; run it alone with `npx playwright test tests/visual-smoke.spec.ts --project=desktop`.
 
+## City map v2 — astra, November 9, 2026
+
+The Explore, Property and Neighborhoods screens now render a tilted 2.5D city map (MapLibre GL, OpenFreeMap vector tiles, MassGIS building footprints) by default. The flat Leaflet map stays reachable for one release with `?map=v1` (or `localStorage["nestq-map"]="v1"`); browsers without WebGL fall back to it automatically. Footprints live in `backend/data/footprints/` and refresh with `npm run refresh:footprints`; they are shipped as hashed Vite assets, not through the API. Sub-area names on the map are informal labels, not boundaries; building heights are a uniform 10 m default because the source has none. At street level, "Walk this street" moves the camera along real road centrelines from the same tiles; Escape or "Back to map" returns.
+
 ## Neighborhood backend checkpoint — astra, November 2, 2026
 
 `astra` adds real Boston planning boundaries, geographically selected public-record addresses, MBTA station locations, persistent SQLite evidence, chart endpoints and connected neighborhood pages. See [backend setup, API and data limits](docs/backend.md). The existing fictional home cards stay labeled separately; real rental availability, asking rent and routed commute times remain unknown.

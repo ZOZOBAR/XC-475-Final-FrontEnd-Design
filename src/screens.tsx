@@ -14,7 +14,7 @@ import { publicContext, number } from "./data/landlordLab";
 import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
 import { Button } from "./components/UI";
 import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
-import { GeographyMap } from "./components/GeographyMap";
+import { NeighborhoodMap } from "./components/NeighborhoodMap";
 import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
@@ -133,6 +133,25 @@ function Listing({
                 title="Recorded source link; may have expired"
               >
                 Source post ↗
+              </a>
+            )}
+            {/*
+              Syntax: a plain anchor; `rel="noopener"` stops the new tab reaching this window.
+              Logic: "See the street" opens Google Street View at the listing's source point in a
+                new tab. No API key, nothing embedded. Only real listing coordinates qualify; sample
+                homes have illustrative pins, so they get no link.
+              Connection: brief 02 §6b; swap the href for a Mapillary viewer link if the team
+                prefers an open source later.
+            */}
+            {home.listing && (
+              <a
+                className="link-button"
+                href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${home.listing.latitude},${home.listing.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Opens Google Maps Street View at the approximate source point"
+              >
+                See the street ↗ <small>Opens Google Maps</small>
               </a>
             )}
             {onMapSelect && (
@@ -454,7 +473,7 @@ export function Explore(context: DemoContext) {
         </Button>
       </section>
       {!visible.length && (
-        <GeographyMap
+        <NeighborhoodMap
           area={preferences.area}
           onAreaChange={context.setAreaFilter}
         />
@@ -465,7 +484,7 @@ export function Explore(context: DemoContext) {
           className="explore-layout"
           style={{ "--map-width": mapPercent + "%" } as CSSProperties}
         >
-          <GeographyMap
+          <NeighborhoodMap
             area={preferences.area}
             onAreaChange={context.setAreaFilter}
             homes={visible}
@@ -763,7 +782,7 @@ export function Property(context: DemoContext) {
             </div>
           </dl>
         </Bento>
-        <GeographyMap
+        <NeighborhoodMap
           area={home.area}
           homes={[home]}
           selectedHomeId={home.id}

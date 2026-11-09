@@ -7,7 +7,7 @@ import {
   type DataStatus,
 } from "../data/api";
 import { EvidenceChart } from "./EvidenceChart";
-import { GeographyMap } from "./GeographyMap";
+import { NeighborhoodMap } from "./NeighborhoodMap";
 import { StatusLabel } from "./StatusLabel";
 import { RecordExplorer } from "./RecordExplorer";
 import { pilotAreas } from "../data/pilotAreas";
@@ -245,14 +245,14 @@ export function NeighborhoodBackend({
         Logic: "Explore the area" keeps location context next to the evidence snapshot: verification
           status, the key finding (count and period) and the source, with "View full review"
           opening the detailed section below.
-        Connection: GeographyMap is the map component on this branch (the city map lives in PR #11); evidence block from the API.
+        Connection: NeighborhoodMap picks the city map (CityMap) or the flat GeographyMap fallback; evidence block from the API.
       */}
       <div className="glance-head">
         <span className="mono">NEIGHBORHOOD CONTEXT</span>
         <p>Explore the area · location, connections and nearby places</p>
       </div>
       <div className="explore-area">
-        <GeographyMap area={area} onAreaChange={onAreaChange} />
+        <NeighborhoodMap area={area} onAreaChange={onAreaChange} />
         <aside className="belief-panel" aria-label="Belief review">
           <strong>Belief review</strong>
           <small>Evidence snapshot</small>

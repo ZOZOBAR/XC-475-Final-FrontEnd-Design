@@ -92,16 +92,22 @@ test("upstream map labels are text, never executable markup", async ({
     });
   });
   await page.goto("./#neighborhoods");
-  const map = page.locator(".geography-map");
-  await expect(map.locator("canvas")).toBeVisible();
+  // Works for both maps: the container carries data-zoom; the hover label is a MapLibre popup
+  // (.map-tooltip) on v2 and a Leaflet tooltip on v1.
+  const map = page
+    .getByRole("region", { name: "Real Boston neighborhood map" })
+    .locator("[data-zoom]");
+  await expect(map.locator("canvas").first()).toBeVisible();
+  const tooltip = page.locator(".map-tooltip, .leaflet-tooltip");
+  // Hover the map centre (the v2 header card overlays the top-left corner) and nudge the pointer
+  // so both maps emit a mousemove over the polygon.
   await expect(async () => {
-    await map.hover({ position: { x: 20, y: 20 } });
     await map.hover();
-    await expect(page.locator(".leaflet-tooltip")).toContainText(label, {
-      timeout: 500,
-    });
-  }).toPass({ timeout: 5000 });
-  await expect(page.locator(".leaflet-tooltip img")).toHaveCount(0);
+    await page.mouse.move(5, 5, { steps: 2 });
+    await map.hover();
+    await expect(tooltip).toContainText(label, { timeout: 500 });
+  }).toPass({ timeout: 15000 });
+  await expect(tooltip.locator("img")).toHaveCount(0);
   expect(
     await page.evaluate(() => Object.hasOwn(window, "nestqInjected")),
   ).toBe(false);
