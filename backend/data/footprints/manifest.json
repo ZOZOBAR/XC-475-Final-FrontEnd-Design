@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "source": "MassGIS Building Structures (2-D)",
+  "sourceUrl": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Building_Structures/FeatureServer/0",
+  "docsUrl": "https://www.mass.gov/info-details/massgis-data-building-structures-2-d",
+  "license": "not specified on the service; MassGIS data are published for public use (see docsUrl)",
+  "attribution": "Building footprints: MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts",
+  "retrievedAt": "2026-11-09T06:04:34.624Z",
+  "method": "ArcGIS FeatureServer query, 2,000-row pages inside the pilot bounding box; clipped to pilot planning polygons (vertex or centre inside); footprints under 20 m² dropped; @turf/simplify tolerance 0.000005; coordinates rounded to 6 decimals.",
+  "heights": "No height or storey field in the source; every feature has height 10 (metres) with heightSource 'default'.",
+  "downloaded": 29617,
+  "droppedSmall": 1297,
+  "outsidePilot": 16800,
+  "files": {
+    "mission-hill": {
+      "file": "backend/data/footprints/mission-hill.geojson",
+      "features": 1251,
+      "bytes": 593751,
+      "sha256": "7d5ffa295b21e07e55a47a76ccab54a36a8fb1fe093ce5bd0437fce031c37595"
+    },
+    "fenway": {
+      "file": "backend/data/footprints/fenway.geojson",
+      "features": 1144,
+      "bytes": 602123,
+      "sha256": "2409da9d01a233a8641eb3f9499d185ee4da203fb42d8af3be0e73efc3dfcb4f"
+    },
+    "brighton": {
+      "file": "backend/data/footprints/brighton.geojson",
+      "features": 6600,
+      "bytes": 2994298,
+      "sha256": "081496f58f1b30b7b4a4cd483c6995ea29a054cc260bf16447bf81db47fdc5da"
+    },
+    "allston": {
+      "file": "backend/data/footprints/allston.geojson",
+      "features": 2525,
+      "bytes": 1207810,
+      "sha256": "b3584fe8c2ed66b7d6973aa33195b3c1e9f23b3679fcee75d58546e3bd7f597e"
+    }
+  }
+}
