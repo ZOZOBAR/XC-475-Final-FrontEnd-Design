@@ -19,10 +19,18 @@ const branch = "gh-pages";
 const run = (command, args, cwd = source) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });
 const sourceBranch = run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
-if (!["astra", "MVP1-Final"].includes(sourceBranch))
+if (!["astra", "mvp2", "MVP1-Final"].includes(sourceBranch))
   throw new Error("Publish only an authorized app branch.");
+/**
+ * Syntax: `apiBranch` is true for the branches that ship the API-backed app.
+ * Logic: Ved named `mvp2` the release branch on 2026-11-09 (it is astra plus the brief 04 map
+ *   work), so it is authorized here and gets the same checks and manifest fields as astra: an
+ *   HTTPS API origin is required and build-info.json records the listing and data snapshots.
+ * Connection: every `apiBranch` use below was `sourceBranch === "astra"` before.
+ */
+const apiBranch = sourceBranch === "astra" || sourceBranch === "mvp2";
 if (
-  sourceBranch === "astra" &&
+  apiBranch &&
   !process.env.VITE_API_BASE_URL?.startsWith("https://")
 )
   throw new Error("A verified HTTPS API origin is required.");
@@ -63,7 +71,7 @@ writeFileSync(
       sourceBranch,
       apiBaseUrl: process.env.VITE_API_BASE_URL || null,
       listingSnapshot:
-        sourceBranch === "astra"
+        apiBranch
           ? (() => {
               const d = JSON.parse(
                 readFileSync(
@@ -81,7 +89,7 @@ writeFileSync(
           : null,
       sourceCommit: run("git", ["rev-parse", "HEAD"]).trim(),
       dataSnapshot:
-        sourceBranch === "astra"
+        apiBranch
           ? JSON.parse(
               readFileSync(
                 resolve(source, "backend/data/neighborhoods.json"),
