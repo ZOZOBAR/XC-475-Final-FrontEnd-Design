@@ -6,7 +6,7 @@ import {
   type ChartData,
 } from "../data/api";
 import { EvidenceChart } from "./EvidenceChart";
-import { GeographyMap } from "./GeographyMap";
+import { NeighborhoodMap } from "./NeighborhoodMap";
 export function NeighborhoodBackend({
   area,
   onAreaChange,
@@ -94,7 +94,7 @@ export function NeighborhoodBackend({
           <button onClick={() => setRetry((n) => n + 1)}>Retry evidence</button>
         </p>
       )}
-      <GeographyMap area={area} onAreaChange={onAreaChange} />
+      <NeighborhoodMap area={area} onAreaChange={onAreaChange} />
       {current && (
         <>
           <div className="neighborhood-facts">

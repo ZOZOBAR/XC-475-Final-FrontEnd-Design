@@ -1,0 +1,268 @@
+/* Syntax: plain CSS on top of GeographyMap.css (shared pins, pills, preview card).
+   Logic: warm cream canvas, brown ink; overlays are absolutely positioned inside .city-stage so
+     the WebGL canvas can be any size. Fonts: DM Sans for display, IBM Plex Mono for eyebrows
+     (both already loaded in index.css).
+   Connection: CityMap.tsx class names; brief 03 may restyle via tokens without renaming. */
+.city-stage {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #efe6d9;
+}
+.city-map {
+  height: 520px;
+  width: 100%;
+  background: #efe6d9;
+}
+.city-map canvas {
+  outline: none;
+}
+.city-card {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  max-width: min(300px, 70%);
+  background: #fbf7f2;
+  border: 2px solid #2e2e2e;
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 0 #2e2e2e;
+}
+.city-card .mono {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #8e3b2c;
+}
+.city-card h3 {
+  margin: 2px 0 4px;
+  font-size: clamp(20px, 2.6vw, 34px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #2e2e2e;
+}
+.city-card p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #686868;
+  line-height: 1.35;
+}
+.city-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.city-chip {
+  border: 1.5px solid #2e2e2e;
+  border-radius: 30px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff;
+  color: #2e2e2e;
+}
+.city-chip.is-brand {
+  background: #6e5546;
+  border-color: #6e5546;
+  color: #fff;
+}
+.city-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.city-hint {
+  background: #fbf7f2;
+  border: 2px solid #2e2e2e;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 11px;
+  max-width: 180px;
+  color: #2e2e2e;
+  box-shadow: 0 4px 0 #2e2e2e;
+}
+.city-zoom {
+  display: grid;
+  gap: 6px;
+}
+.city-zoom button {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid #2e2e2e;
+  background: #6e5546;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 4px 0 #2e2e2e;
+  cursor: pointer;
+}
+.city-zoom button.is-quiet {
+  background: #fbf7f2;
+  color: #8e9ca3;
+}
+.city-zoom button:focus-visible,
+.city-card button:focus-visible,
+.sub-area-label:focus-visible {
+  outline: 3px solid #567cbd;
+  outline-offset: 2px;
+}
+.city-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  background: #fbf7f2;
+  border: 2px solid #2e2e2e;
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2e2e2e;
+  list-style: none;
+  margin: 0;
+}
+.city-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.city-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid #2e2e2e;
+  display: inline-block;
+}
+.city-footer-label small {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #686868;
+  margin-top: 2px;
+}
+.city-footer-label {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5;
+  background: #fbf7f2;
+  border: 1.5px solid #2e2e2e;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2e2e2e;
+}
+.city-recenter {
+  position: absolute;
+  right: 14px;
+  bottom: 46px;
+  z-index: 5;
+}
+.sub-area-label {
+  border: 0;
+  background: transparent;
+  font-family: "DM Sans", sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #2e2e2e;
+  text-shadow:
+    -2px -2px 0 #fbf7f2,
+    2px -2px 0 #fbf7f2,
+    -2px 2px 0 #fbf7f2,
+    2px 2px 0 #fbf7f2,
+    0 2px 0 #fbf7f2,
+    0 -2px 0 #fbf7f2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.city-stage .home-price-pin {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 84px;
+  height: auto;
+  padding: 6px 10px;
+  border: 2px solid #2e2e2e;
+  color: #2e2e2e;
+  box-shadow: 0 3px 0 #2e2e2e;
+}
+.city-stage .home-price-pin.is-active {
+  background: #6e5546;
+  color: #fff;
+  border-color: #2e2e2e;
+  box-shadow: 0 3px 0 #2e2e2e;
+  transform: translateY(-3px);
+}
+.city-stage .home-price-pin small {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.map-tooltip .maplibregl-popup-content {
+  background: #fbf7f2;
+  border: 1.5px solid #2e2e2e;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2e2e2e;
+  box-shadow: none;
+}
+.map-tooltip .maplibregl-popup-tip {
+  display: none;
+}
+.city-icon-marker img {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.city-icon-marker.is-tree img {
+  width: 16px;
+  height: 22px;
+}
+@media (max-width: 600px) {
+  .city-map {
+    height: 420px;
+  }
+  .city-card {
+    max-width: calc(100% - 92px);
+    padding: 10px 12px;
+  }
+  .city-card h3 {
+    font-size: 20px;
+  }
+  .city-hint {
+    display: none;
+  }
+  .city-legend {
+    font-size: 10px;
+    gap: 4px 8px;
+    max-width: calc(100% - 28px);
+  }
+  .sub-area-label {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-stage .home-price-pin {
+    transition: none;
+  }
+}

@@ -299,7 +299,7 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   const map = page.getByRole("region", {
     name: "Real Boston neighborhood map",
   });
-  await expect(map.locator(".leaflet-container")).toBeVisible();
+  await expect(map.locator("canvas").first()).toBeVisible();
   await map
     .getByRole("button", { name: "◌ Public records", exact: true })
     .click();
@@ -309,13 +309,14 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   await expect(map.locator(".record-detail")).toContainText(
     "Current rent: unknown",
   );
-  const canvas = map.locator(".geography-map");
+  const canvas = map.locator("[data-zoom]");
+  const before = Number(await canvas.getAttribute("data-zoom"));
   await canvas.hover();
   await page.mouse.wheel(0, -180);
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-zoom")))
-    .toBeGreaterThan(12);
-  await expect(map.locator(".leaflet-container")).toBeVisible();
+    .toBeGreaterThan(before);
+  await expect(map.locator("canvas").first()).toBeVisible();
   if (info.project.name === "desktop") {
     const divider = page.getByRole("separator", {
       name: "Resize map and evidence panels",
