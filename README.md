@@ -139,6 +139,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Use a focused branch, re
 
 Reviewed October 26, 2026. NestQ is the final product name selected by the team, as confirmed by Ved. Production services remain separate work.
 
+## Design System V1 tokens — astra, November 9, 2026
+
+Colours, fonts and provisional material values live in `src/styles/tokens.css` (imported first in `src/main.tsx`) and every stylesheet reads them with `var(--color-…)`. Neighborhood-specific palettes are not approved, so the selected area never changes page colour. `tests/visual-smoke.spec.ts` screenshots all eight screens at 1440 and 390 px into `tests/__screenshots__/` and fails on serious or critical axe-core violations; run it alone with `npx playwright test tests/visual-smoke.spec.ts --project=desktop`.
+
 ## Neighborhood backend checkpoint — astra, November 2, 2026
 
 `astra` adds real Boston planning boundaries, geographically selected public-record addresses, MBTA station locations, persistent SQLite evidence, chart endpoints and connected neighborhood pages. See [backend setup, API and data limits](docs/backend.md). The existing fictional home cards stay labeled separately; real rental availability, asking rent and routed commute times remain unknown.
