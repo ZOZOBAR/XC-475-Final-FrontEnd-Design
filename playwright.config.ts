@@ -17,7 +17,14 @@ export default defineConfig({
         {
           origin: new URL(process.env.DEMO_BASE_URL || "http://127.0.0.1:4186/")
             .origin,
-          localStorage: [{ name: "nestq-home-source", value: "sample" }],
+          // Live feeds are off and the palette is pinned to day so ordinary specs never call
+          // third-party APIs or change with the weather or the hour; tests/live-city.spec.ts
+          // switches them on with every host mocked.
+          localStorage: [
+            { name: "nestq-home-source", value: "sample" },
+            { name: "nestq-live", value: "off" },
+            { name: "nestq-map-time", value: "day" },
+          ],
         },
       ],
     },

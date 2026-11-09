@@ -8,7 +8,7 @@
  *   Brigham Circle…). The points are approximate centres chosen by hand for label placement; they
  *   carry no data, define no boundary and are not from any official source. Clicking one drops the
  *   map to street level centred there.
- * Connection: CityMap.tsx renders them as HTML markers at level 1 and hides them at level 2. The
+ * Connection: CityMap.tsx renders them as pill markers at level 1 and hides them at level 2. The
  *   caveat above is repeated in docs/data-review.md.
  */
 export type SubArea = {
@@ -16,6 +16,12 @@ export type SubArea = {
   name: string;
   longitude: number;
   latitude: number;
+  /**
+   * Optional one-line character text shown when the pill is hovered or focused (brief 04 §B11).
+   * None is filled in yet: no reviewed, sourced description exists for these informal areas, and
+   * writing one here would be invented content. Add text only after the team has reviewed it.
+   */
+  character?: string;
 };
 export const subAreas: Record<string, SubArea[]> = {
   fenway: [

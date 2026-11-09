@@ -1,13 +1,33 @@
-/* Syntax: plain CSS on top of GeographyMap.css (shared pins, pills, preview card).
-   Logic: warm cream canvas, brown ink; overlays are absolutely positioned inside .city-stage so
-     the WebGL canvas can be any size. Fonts: DM Sans for display, IBM Plex Mono for eyebrows
-     (both already loaded in index.css).
-   Connection: CityMap.tsx class names; brief 03 may restyle via tokens without renaming. */
+/* Syntax: plain CSS on top of GeographyMap.css (shared pins, pills, preview card); custom
+     properties scoped to .city-panel name the three materials used by the map chrome.
+   Logic (Design System V2 §03, brief 04 §G29): the map canvas is a RECESSED region (inner
+     shadow frame); controls that can be pressed are RAISED (surface fill, hairline border, one
+     light from the top-left); labels, notes and attribution are FLAT. The shadow values reuse
+     the provisional tokens in tokens.css in a compact form that stays legible over a busy map;
+     they are provisional until measured in Figma (docs/design/TOKENS_PENDING.md).
+   Connection: CityMap.tsx class names; colours come from src/styles/tokens.css. */
+.city-panel {
+  --chrome-raised: 3px 3px 8px rgba(110, 85, 70, 0.24), -2px -2px 5px rgba(255, 255, 255, 0.75); /* provisional */
+  --chrome-raised-hover: 4px 4px 11px rgba(110, 85, 70, 0.3), -2px -2px 5px rgba(255, 255, 255, 0.75); /* provisional */
+  --chrome-pressed: inset 2px 2px 5px rgba(110, 85, 70, 0.22), inset -1px -1px 3px rgba(255, 255, 255, 0.7); /* provisional */
+  --chrome-contact: 2px 2px 5px rgba(46, 46, 46, 0.3); /* provisional: compact contact shadow for dark buttons */
+  --chrome-border: 1px solid var(--color-divider);
+}
 .city-stage {
   position: relative;
-  border-radius: 22px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: #efe6d9;
+}
+/* Recessed frame over the canvas edge; pointer-events none so it never blocks the map. */
+.city-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 3px 3px 9px rgba(110, 85, 70, 0.26), inset -2px -2px 6px rgba(255, 255, 255, 0.5); /* provisional */
+  pointer-events: none;
+  z-index: 4;
 }
 .city-map {
   height: 520px;
@@ -16,65 +36,217 @@
 }
 /* Keyboard users pan the canvas with arrows; keep the browser's focus ring visible on it. */
 .city-map canvas:focus-visible {
-  outline: 3px solid #567cbd;
+  outline: 3px solid var(--color-interactive);
   outline-offset: -3px;
 }
-/* Non-interactive overlays never block the map: drags, hovers and pin taps pass through them. */
+/* MapLibre's "blocked gesture" overlay (wheel without focus): flat, readable, brief. */
+.city-stage .maplibregl-cooperative-gesture-screen {
+  background: rgba(46, 46, 46, 0.45);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 16px;
+  text-align: center;
+}
+/* Overlays never block the map: drags, hovers and pin taps pass through their empty areas;
+   only the real controls inside them (buttons, selects, number chips) take pointer events. */
 .city-card,
-.city-legend,
-.city-hint,
-.city-footer-label {
+.city-legend-wrap,
+.city-legend {
   pointer-events: none;
 }
+.city-card button,
+.city-card select,
+.city-card label,
+.city-card .hud-stat,
+.city-legend-wrap button {
+  pointer-events: auto;
+}
+/* Purely decorative overlays take no pointer events at all. */
+.city-hint,
+.city-compass,
+.weather-particles,
+.walk-horizon {
+  pointer-events: none;
+}
+.weather-particles,
+.walk-horizon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+.walk-horizon {
+  height: 46%;
+  background: linear-gradient(to bottom, rgba(239, 230, 217, 0.92), rgba(239, 230, 217, 0));
+}
+.walk-horizon[data-weather="fog"] {
+  height: 62%;
+  background: linear-gradient(to bottom, rgba(226, 222, 216, 0.97), rgba(226, 222, 216, 0));
+}
+/* Header card: raised surface; collapses to one pill at street level and in walk mode. */
 .city-card {
   position: absolute;
   top: 14px;
   left: 14px;
-  z-index: 5;
-  max-width: min(300px, 70%);
-  background: #fbf7f2;
-  border: 2px solid #2e2e2e;
-  border-radius: 16px;
+  z-index: 6;
+  max-width: min(310px, 72%);
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  border-radius: var(--radius-control);
   padding: 12px 14px;
-  box-shadow: 0 6px 0 #2e2e2e;
+  box-shadow: var(--chrome-raised);
+  display: grid;
+  gap: 6px;
+}
+.city-card.is-pill {
+  padding: 6px;
+  border-radius: 20px;
+}
+.city-pill {
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  cursor: pointer;
+  box-shadow: var(--chrome-contact);
+  text-align: left;
+}
+.city-pill:active {
+  box-shadow: var(--chrome-pressed);
+}
+.city-card-body[hidden],
+.city-more[hidden] {
+  display: none;
 }
 .city-card .mono {
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: #8e3b2c;
+  color: var(--color-brand-ink);
 }
 .city-card h3 {
   margin: 2px 0 4px;
+  font-family: var(--font-display);
   font-size: clamp(20px, 2.6vw, 34px);
   letter-spacing: -0.04em;
   line-height: 1;
   text-transform: uppercase;
-  color: #2e2e2e;
+  color: var(--color-text);
 }
 .city-card p {
   margin: 0 0 8px;
   font-size: 12px;
-  color: #686868;
+  color: var(--color-text-muted);
   line-height: 1.35;
 }
-.city-chips {
+.city-chips,
+.city-hud,
+.city-settings,
+.city-street-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
+}
+.city-hud,
+.city-settings,
+.city-more-toggle {
+  margin-top: 8px;
 }
 .city-chip {
-  border: 1.5px solid #2e2e2e;
-  border-radius: 30px;
+  border: var(--chrome-border);
+  border-radius: var(--radius-pill);
   padding: 4px 9px;
   font-size: 11px;
   font-weight: 700;
-  background: #fff;
-  color: #2e2e2e;
+  background: var(--color-recessed); /* flat tag on the raised card */
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+button.city-chip {
+  background: var(--color-surface);
+  box-shadow: var(--chrome-raised);
+  cursor: pointer;
+}
+button.city-chip:hover {
+  box-shadow: var(--chrome-raised-hover);
+}
+button.city-chip:active {
+  box-shadow: var(--chrome-pressed);
 }
 .city-chip.is-brand {
-  background: #6e5546;
-  border-color: #6e5546;
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
   color: #fff;
+}
+button.city-chip.is-brand {
+  box-shadow: var(--chrome-contact);
+}
+.city-chip .status-label {
+  font-weight: 600;
+}
+.city-caveat {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--color-text);
+}
+/* HUD number + "as of" tooltip: visible on hover, keyboard focus and after a tap (is-open). */
+.hud-stat {
+  position: relative;
+  display: inline-flex;
+}
+.hud-stat [role="tooltip"] {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 8;
+  width: max-content;
+  max-width: 260px;
+  background: var(--color-text);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.hud-stat:hover [role="tooltip"],
+.hud-stat button:focus-visible + [role="tooltip"],
+.hud-stat [role="tooltip"].is-open {
+  display: block;
+}
+.city-settings label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+/* Recessed input, like the page search/select fields. */
+.city-panel .city-settings select {
+  display: inline-block;
+  width: auto;
+  max-width: 190px;
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 11px;
+  border: var(--chrome-border);
+  border-radius: 10px;
+  background: var(--color-recessed);
+  box-shadow: var(--chrome-pressed);
+}
+.city-weather {
+  font-size: 11px;
+  color: var(--color-text);
+  padding: 0 6px 2px;
 }
 .city-controls {
   position: absolute;
@@ -85,60 +257,159 @@
   align-items: flex-start;
   gap: 8px;
 }
+.city-street-actions {
+  justify-content: flex-end;
+  max-width: 190px;
+}
 .city-hint {
-  background: #fbf7f2;
-  border: 2px solid #2e2e2e;
-  border-radius: 12px;
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  border-radius: var(--radius-control);
   padding: 8px 10px;
   font-size: 11px;
   max-width: 180px;
-  color: #2e2e2e;
-  box-shadow: 0 4px 0 #2e2e2e;
+  color: var(--color-text);
 }
 .city-zoom {
   display: grid;
   gap: 6px;
 }
-.city-zoom button {
+.city-zoom button,
+.city-jump button,
+.city-legend-toggle,
+.building-panel-head button {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
-  border: 2px solid #2e2e2e;
-  background: #6e5546;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-brand-primary);
+  background: var(--color-brand-primary);
   color: #fff;
   font-size: 20px;
   font-weight: 800;
   line-height: 1;
-  box-shadow: 0 4px 0 #2e2e2e;
+  box-shadow: var(--chrome-contact);
   cursor: pointer;
 }
-.city-zoom button.is-quiet {
-  background: #fbf7f2;
-  color: #686868; /* 5.6:1 on the cream surface; it is the "other direction", not disabled */
+.city-zoom button:active,
+.city-jump button:active,
+.city-legend-toggle:active {
+  box-shadow: var(--chrome-pressed);
+}
+.city-zoom button.is-quiet,
+.city-legend-toggle,
+.building-panel-head button {
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  color: var(--color-text-muted); /* 5.7:1 on white; the "other direction", not disabled */
+  box-shadow: var(--chrome-raised);
 }
 .city-zoom button:focus-visible,
 .city-card button:focus-visible,
-.sub-area-label:focus-visible {
-  outline: 3px solid #567cbd;
+.city-card select:focus-visible,
+.sub-area-label:focus-visible,
+.city-minimap:focus-visible,
+.city-jump button:focus-visible,
+.city-legend button:focus-visible,
+.city-legend-toggle:focus-visible,
+.city-street-actions button:focus-visible,
+.building-panel button:focus-visible {
+  outline: 3px solid var(--color-interactive);
   outline-offset: 2px;
 }
-.city-legend {
+/* Compass: flat label plus a small raised dial, fixed on the right edge. */
+.city-compass {
+  position: absolute;
+  right: 14px;
+  top: 112px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  background: rgba(255, 255, 255, 0.94);
+  border: var(--chrome-border);
+  border-radius: var(--radius-control);
+  padding: 5px 8px 5px 5px;
+  font-size: 11px;
+  color: var(--color-text);
+  box-shadow: var(--chrome-raised);
+}
+.city-compass-arrow {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-recessed);
+  box-shadow: var(--chrome-pressed);
+  color: var(--color-interactive-ink);
+  font-size: 17px;
+  font-weight: 800;
+  transition: transform 180ms ease-out; /* provisional, same as .nestq-interactive */
+}
+.city-compass-label small {
+  display: block;
+  color: var(--color-text-muted);
+}
+.city-jump {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border: var(--chrome-border);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text);
+  box-shadow: var(--chrome-raised);
+}
+.city-jump button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 18px;
+}
+.city-legend-wrap {
   position: absolute;
   left: 14px;
   bottom: 14px;
   z-index: 5;
   display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(340px, calc(100% - 200px));
+}
+.city-legend-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 15px;
+}
+.city-legend {
+  display: flex;
   flex-wrap: wrap;
   gap: 6px 12px;
-  background: #fbf7f2;
-  border: 2px solid #2e2e2e;
-  border-radius: 12px;
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  border-radius: var(--radius-control);
   padding: 7px 10px;
   font-size: 11px;
   font-weight: 600;
-  color: #2e2e2e;
+  color: var(--color-text);
   list-style: none;
   margin: 0;
+  box-shadow: var(--chrome-raised);
+}
+.city-legend[hidden] {
+  display: none;
 }
 .city-legend li {
   display: flex;
@@ -149,56 +420,116 @@
   width: 11px;
   height: 11px;
   border-radius: 3px;
-  border: 1.5px solid #2e2e2e;
+  border: 1px solid var(--color-text);
   display: inline-block;
+}
+.city-legend-note {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  font-weight: 400;
+}
+.city-switch {
+  border: var(--chrome-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-recessed);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.city-switch[aria-checked="true"] {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: #fff;
 }
 .city-footer-label small {
   display: block;
-  font-size: 11px; /* the only OpenStreetMap/ODbL attribution on the page; keep it legible */
+  font-size: 11px; /* OpenStreetMap/ODbL attribution; keep it legible */
   letter-spacing: 0.04em;
   text-transform: none;
-  color: #686868;
+  color: var(--color-text-muted);
   margin-top: 2px;
 }
 .city-footer-label {
+  display: block;
+  margin: 8px 2px 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+/* Minimap: a recessed inset in a raised frame, bottom-right. */
+.city-minimap {
   position: absolute;
   right: 14px;
   bottom: 14px;
   z-index: 5;
-  background: #fbf7f2;
-  border: 1.5px solid #2e2e2e;
-  border-radius: 8px;
-  padding: 5px 8px;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #2e2e2e;
+  width: 160px;
+  height: 120px;
+  padding: 0;
+  border: 3px solid var(--color-surface);
+  border-radius: var(--radius-control);
+  background: var(--color-recessed);
+  box-shadow: var(--chrome-raised);
+  overflow: hidden;
+  cursor: pointer;
+}
+.city-minimap canvas {
+  display: block;
 }
 .city-recenter {
   position: absolute;
   right: 14px;
-  bottom: 46px;
+  bottom: 144px;
+  z-index: 5;
+  box-shadow: var(--chrome-raised);
+  cursor: pointer;
+}
+.city-simplified {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  transform: translateX(-50%);
   z-index: 5;
 }
+/* Sub-area pills: raised, brighten on hover/focus; the optional character line shows then. */
 .sub-area-label {
-  border: 0;
-  background: transparent;
-  font-family: "DM Sans", sans-serif;
+  border: var(--chrome-border);
+  border-radius: var(--radius-pill);
+  background: rgba(251, 247, 242, 0.92);
+  padding: 3px 10px;
+  font-family: var(--font-display);
   font-weight: 800;
-  font-size: 15px;
+  font-size: 13px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #2e2e2e;
-  text-shadow:
-    -2px -2px 0 #fbf7f2,
-    2px -2px 0 #fbf7f2,
-    -2px 2px 0 #fbf7f2,
-    2px 2px 0 #fbf7f2,
-    0 2px 0 #fbf7f2,
-    0 -2px 0 #fbf7f2;
+  color: var(--color-text);
+  box-shadow: var(--chrome-raised);
   cursor: pointer;
   white-space: nowrap;
+}
+.sub-area-label:hover,
+.sub-area-label:focus-visible {
+  background: #fff;
+  border-color: var(--color-brand-primary);
+  box-shadow: var(--chrome-raised-hover);
+  z-index: 2;
+}
+.sub-area-label small {
+  display: none;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+  max-width: 200px;
+}
+.sub-area-label:hover small,
+.sub-area-label:focus-visible small {
+  display: block;
 }
 .city-stage .home-price-pin {
   display: grid;
@@ -207,32 +538,51 @@
   min-width: 84px;
   height: auto;
   padding: 6px 10px;
-  border: 2px solid #2e2e2e;
-  color: #2e2e2e;
-  box-shadow: 0 3px 0 #2e2e2e;
+  border: 1px solid var(--color-brand-primary);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--chrome-raised);
+}
+.city-stage .home-price-pin:hover {
+  box-shadow: var(--chrome-raised-hover);
 }
 .city-stage .home-price-pin.is-active {
-  background: #6e5546;
+  background: var(--color-brand-primary);
   color: #fff;
-  border-color: #2e2e2e;
-  box-shadow: 0 3px 0 #2e2e2e;
-  transform: translateY(-3px);
+  border-color: var(--color-brand-primary);
+  box-shadow: var(--chrome-contact);
+  animation: pin-pulse 1.6s ease-out infinite; /* provisional timing */
+}
+/* Cluster badge: brand-soft fill, a count in words, never colour alone. */
+.city-stage .home-price-pin.is-cluster {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-primary);
+  white-space: nowrap;
+  font-size: 11px;
+}
+@keyframes pin-pulse {
+  0% {
+    box-shadow: var(--chrome-contact), 0 0 0 0 rgba(110, 85, 70, 0.55);
+  }
+  100% {
+    box-shadow: var(--chrome-contact), 0 0 0 12px rgba(110, 85, 70, 0);
+  }
 }
 .city-stage .home-price-pin small {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 8px;
   letter-spacing: 0.08em;
   font-weight: 600;
   opacity: 0.85;
 }
 .map-tooltip .maplibregl-popup-content {
-  background: #fbf7f2;
-  border: 1.5px solid #2e2e2e;
+  background: var(--color-surface);
+  border: var(--chrome-border);
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 12px;
   font-weight: 700;
-  color: #2e2e2e;
+  color: var(--color-text);
   box-shadow: none;
 }
 .map-tooltip .maplibregl-popup-tip {
@@ -247,12 +597,105 @@
   width: 16px;
   height: 22px;
 }
+.city-icon-marker.is-campus img {
+  width: 26px;
+  height: 26px;
+}
+/* Building focus panel: raised card with flat definition rows. */
+.building-panel {
+  position: absolute;
+  left: 14px;
+  bottom: 58px;
+  z-index: 6;
+  width: min(320px, calc(100% - 28px));
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  box-shadow: var(--chrome-raised);
+  font-size: 12px;
+  color: var(--color-text);
+}
+.building-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.building-panel-head button {
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+}
+.building-panel dl {
+  margin: 6px 0 0;
+  display: grid;
+  gap: 2px;
+}
+.building-panel dt {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+.building-panel dd {
+  margin: 0;
+}
+.map-home-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px !important;
+}
+/* Live strip: flat row of items on a recessed band above the map. */
+.live-strip {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--color-text);
+}
+.live-strip ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.live-item {
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  border-radius: var(--radius-pill);
+  padding: 5px 11px;
+}
+.live-label {
+  font-weight: 700;
+}
+.live-item small,
+.live-credits {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.live-missing {
+  color: var(--color-text-muted);
+}
+.live-alert {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--color-attention); /* attention, always with the alert text itself */
+  background: var(--color-surface);
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+}
+.live-credits {
+  margin: 6px 0 0;
+}
 @media (max-width: 600px) {
   .city-map {
-    height: 420px;
+    height: 460px;
   }
   .city-card {
-    max-width: calc(100% - 92px);
+    max-width: calc(100% - 82px);
     padding: 10px 12px;
   }
   .city-card h3 {
@@ -261,69 +704,84 @@
   .city-card p {
     display: none; /* keep the phone canvas visible; the description is on the page itself */
   }
-  .city-hint {
+  .city-hint,
+  .city-compass-label small {
     display: none;
+  }
+  .city-compass {
+    max-width: 150px;
+  }
+  .city-jump {
+    left: 56px;
+    transform: none;
+  }
+  .city-legend-wrap {
+    max-width: calc(100% - 150px);
   }
   .city-legend {
     font-size: 10px;
     gap: 4px 8px;
-    max-width: calc(100% - 28px);
   }
   .sub-area-label {
-    font-size: 12px;
+    font-size: 11px;
   }
-  /* Stack the bottom overlays on phones: legend at the foot, footer label above it, Recenter above that. */
-  .city-footer-label {
-    left: 14px;
-    right: 14px;
-    bottom: 64px;
-    text-align: left;
+  .city-minimap {
+    width: 112px;
+    height: 84px;
   }
   .city-recenter {
-    bottom: 118px;
+    bottom: 108px;
+  }
+  .city-street-actions {
+    max-width: 130px;
+  }
+  .building-panel {
+    bottom: 104px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .city-stage .home-price-pin {
+  .city-stage .home-price-pin,
+  .city-compass-arrow {
     transition: none;
+  }
+  .city-stage .home-price-pin.is-active {
+    animation: none;
   }
 }
 
-/* Walk mode (brief 02 §6a). Syntax: the HUD is an interactive overlay, so it keeps pointer events.
-   Logic: street name and status on top, big forward/back/exit buttons, named turn chips, then the
-     Street View link. Connection: CityMap.tsx walk state. */
-.city-card .walk-enter {
-  pointer-events: auto;
-  cursor: pointer;
-}
+/* Walk mode (brief 02 §6a, brief 04 §A5). Syntax: the HUD is an interactive overlay, so it keeps
+     pointer events. Logic: street name and status on top, what lies ahead, forward/back/exit,
+     direction chips, help line, Street View link. The minimap stays bottom-right, so the HUD
+     leaves room for it. Connection: CityMap.tsx walk state. */
 .walk-notice {
   position: absolute;
   left: 14px;
-  right: 14px;
+  right: 190px;
   bottom: 110px;
   z-index: 6;
   margin: 0;
-  background: #fbf7f2;
-  border: 1.5px solid #2e2e2e;
+  background: var(--color-surface);
+  border: var(--chrome-border);
   border-radius: 10px;
   padding: 8px 10px;
   font-size: 12px;
-  color: #2e2e2e;
+  color: var(--color-text);
+  box-shadow: var(--chrome-raised);
 }
 .walk-hud {
   position: absolute;
   left: 14px;
-  right: 14px;
+  right: 190px;
   bottom: 14px;
   z-index: 7;
-  background: #fbf7f2;
-  border: 2px solid #2e2e2e;
-  border-radius: 14px;
+  background: var(--color-surface);
+  border: var(--chrome-border);
+  border-radius: var(--radius-control);
   padding: 10px 12px;
   display: grid;
   gap: 8px;
-  box-shadow: 0 5px 0 #2e2e2e;
-  color: #2e2e2e;
+  box-shadow: var(--chrome-raised);
+  color: var(--color-text);
 }
 .walk-hud-head {
   display: flex;
@@ -335,15 +793,24 @@
 .walk-hud .mono {
   font-size: 10px;
   letter-spacing: 0.12em;
-  color: #8e3b2c;
+  color: var(--color-brand-ink);
+}
+.walk-ahead,
+.walk-help {
+  font-size: 12px;
+  color: var(--color-text);
+}
+.walk-help {
+  color: var(--color-text-muted);
 }
 .walk-banner {
   font-size: 11px;
   font-weight: 700;
-  border: 1.5px solid #2e2e2e;
+  border: var(--chrome-border);
   border-radius: 20px;
   padding: 2px 8px;
-  background: #e5d1c4;
+  background: var(--color-brand-soft);
+  color: var(--color-text);
 }
 .walk-controls {
   display: flex;
@@ -352,20 +819,28 @@
 }
 .walk-controls button,
 .walk-turns button {
-  border: 2px solid #2e2e2e;
+  border: var(--chrome-border);
   border-radius: 10px;
-  background: #fff;
-  color: #2e2e2e;
+  background: var(--color-surface);
+  color: var(--color-text);
   font-weight: 700;
   font-size: 13px;
   padding: 8px 12px;
   cursor: pointer;
-  box-shadow: 0 3px 0 #2e2e2e;
+  box-shadow: var(--chrome-raised);
+  touch-action: none; /* holding Forward must not scroll or select on touch */
+  user-select: none;
+}
+.walk-controls button:active,
+.walk-turns button:active {
+  box-shadow: var(--chrome-pressed);
 }
 .walk-controls .walk-exit {
   margin-left: auto;
-  background: #6e5546;
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
   color: #fff;
+  box-shadow: var(--chrome-contact);
 }
 .walk-turns {
   display: flex;
@@ -375,21 +850,33 @@
 .walk-turns button {
   font-size: 12px;
   padding: 6px 10px;
-  background: #f0e6df;
+  background: var(--color-recessed);
+  text-align: left;
 }
 .walk-hud a {
   font-size: 12px;
-  color: #567cbd;
+  color: var(--color-interactive-ink);
 }
 .walk-hud a small {
-  color: #686868;
+  color: var(--color-text-muted);
 }
 .walk-controls button:focus-visible,
 .walk-turns button:focus-visible,
 .walk-hud a:focus-visible {
-  outline: 3px solid #567cbd;
+  outline: 3px solid var(--color-interactive);
   outline-offset: 2px;
 }
-[data-level="2"] .city-legend {
-  display: none; /* street level and walk mode: the legend's overview symbols no longer apply */
+@media (max-width: 600px) {
+  .walk-hud,
+  .walk-notice {
+    right: 14px;
+  }
+  /* Phones: the HUD takes the full width, so the minimap moves up under the zoom buttons. */
+  .city-stage:has(.walk-hud) .city-minimap {
+    bottom: auto;
+    top: 104px;
+  }
+  .walk-help {
+    display: none;
+  }
 }
