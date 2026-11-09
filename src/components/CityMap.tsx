@@ -22,6 +22,20 @@ import { subAreas, type SubArea } from "../data/subAreas";
 import { publicAsset } from "../data/assets";
 import "./GeographyMap.css";
 import "./CityMap.css";
+import {
+  headingOf,
+  nameNear,
+  pointOf,
+  snapToRoad,
+  stepAlong,
+  toLines,
+  turnsAt,
+  type Coord,
+  type NamedLine,
+  type Pos,
+  type RoadLine,
+  type Turn,
+} from "./walkMode";
 
 /**
  * @summary Footprint GeoJSON files as hashed asset URLs.
@@ -192,6 +206,23 @@ const textNode = (text: string) => {
 };
 const noHomes: Home[] = [];
 /**
+ * @summary Walk-mode state (brief 02 §6a).
+ * Syntax: `Pos` comes from walkMode.ts (line + segment + fraction + direction).
+ * Logic: `steps` counts moves for the HUD and tests; `simplified` is the phone fallback (pitch 65);
+ *   `ended` is true when the current street segment ran out, so the HUD suggests a turn.
+ * Connection: CityMap renders the HUD from this and moves the camera on every change.
+ */
+type WalkState = {
+  pos: Pos;
+  heading: number;
+  street: string | null;
+  turns: Turn[];
+  steps: number;
+  simplified: boolean;
+  ended: boolean;
+};
+const WALK_STEP_METRES = 8;
+/**
  * @summary Frames a bounding box at the fixed isometric pitch/bearing, shrinking padding on small canvases.
  * Syntax: `cameraForBounds` returns undefined when padding leaves no room (MapLibre's own rule);
  *   the loop retries with smaller paddings, then falls back to the bounds' centre.
@@ -304,7 +335,14 @@ export function CityMap({
     [inView, setInView] = useState<string[] | null>(null),
     [records, setRecords] = useState(!onHomeSelect),
     [stations, setStations] = useState(true),
-    [loaded, setLoaded] = useState<Record<string, GeoJSON.FeatureCollection>>({});
+    [loaded, setLoaded] = useState<Record<string, GeoJSON.FeatureCollection>>({}),
+    [walk, setWalk] = useState<WalkState | null>(null),
+    [walkNotice, setWalkNotice] = useState("");
+  const roads = useRef<{ lines: RoadLine[]; names: NamedLine[] }>({ lines: [], names: [] }),
+    savedCamera = useRef<{ center: Coord; zoom: number; pitch: number; bearing: number } | null>(null),
+    walkRef = useRef<WalkState | null>(null),
+    zoomRef = useRef(14.5),
+    enterWalkRef = useRef<(point: Coord) => void>(() => {});
   const reduceMotion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
@@ -427,7 +465,15 @@ export function CityMap({
     });
     map.on("moveend", update);
     map.on("zoom", () => {
-      if (active) setZoom(map.getZoom());
+      if (active) {
+        zoomRef.current = map.getZoom();
+        setZoom(map.getZoom());
+      }
+    });
+    // Double-tap a road at street level to start walking from there (zoom buttons replace dblclick zoom).
+    map.doubleClickZoom.disable();
+    map.on("dblclick", (e) => {
+      if (zoomRef.current >= STREET_ZOOM) enterWalkRef.current([e.lngLat.lng, e.lngLat.lat]);
     });
     const observer = new ResizeObserver(() => {
       if (active) map.resize();
@@ -788,6 +834,174 @@ export function CityMap({
     }
     check();
   }, [home, ready, reduceMotion]);
+  /**
+   * @summary Walk mode: camera on the nearest road centreline, ~8 m steps, turns at crossings.
+   * Syntax: `map.querySourceFeatures("openmaptiles", { sourceLayer })` reads road and name lines
+   *   out of the already-loaded vector tiles; refs hold the latest handlers for map listeners.
+   * Logic: enter = snap the tapped point to a road, save the camera, raise maxPitch to 85, set a
+   *   cream sky and solid shaded walls, then ease to pitch 82 / zoom 19 facing along the street.
+   *   Step = move along the centreline (crossing vertices, stopping at the segment end); at every
+   *   position the HUD lists other roads within 8 m as turn chips. Exit = restore paint, maxPitch
+   *   and the saved camera. Phones: a large canvas (DPR × area) or under ~30 fps for two seconds
+   *   drops to pitch 65 with a "Simplified view" note; the core map never depends on this mode.
+   * Connection: brief 02 §6a. Roads come from OpenFreeMap tiles (OpenStreetMap data), the same
+   *   source the basemap draws, so no new data is fetched and nothing is invented.
+   */
+  const walkDuration = reduceMotion ? 0 : 250;
+  const readRoads = (map: MapLibreMap) => {
+    const lineFeatures = map.querySourceFeatures("openmaptiles", {
+      sourceLayer: "transportation",
+      filter: [
+        "all",
+        ["!=", ["get", "brunnel"], "tunnel"],
+        ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "residential", "living_street", "service", "pedestrian"]]],
+      ],
+    });
+    const nameFeatures = map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation_name" });
+    roads.current = {
+      lines: toLines(lineFeatures),
+      names: nameFeatures.flatMap((f) => {
+        const name = f.properties?.name;
+        if (!name) return [];
+        return toLines([f]).map((l) => ({ name: String(name), coords: l.coords }));
+      }),
+    };
+  };
+  const describe = (pos: Pos, steps: number, simplified: boolean, ended: boolean): WalkState => {
+    const point = pointOf(pos);
+    return {
+      pos,
+      heading: headingOf(pos),
+      street: nameNear(point, roads.current.names),
+      turns: turnsAt(point, pos.line, roads.current.lines, roads.current.names),
+      steps,
+      simplified,
+      ended,
+    };
+  };
+  const moveCamera = (state: WalkState, duration: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.easeTo({
+      center: pointOf(state.pos),
+      bearing: state.heading,
+      pitch: state.simplified ? 65 : 82,
+      zoom: state.simplified ? 18.5 : 19,
+      duration,
+    });
+  };
+  const applyWalk = (state: WalkState, duration = walkDuration) => {
+    walkRef.current = state;
+    setWalk(state);
+    moveCamera(state, duration);
+  };
+  const enterWalk = (point: Coord) => {
+    const map = mapRef.current;
+    if (!map || walkRef.current) return;
+    readRoads(map);
+    const pos = snapToRoad(point, roads.current.lines);
+    if (!pos) {
+      setWalkNotice("No street centreline within reach here; zoom to a street and try again.");
+      return;
+    }
+    setWalkNotice("");
+    const c = map.getCenter();
+    savedCamera.current = { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    map.setMaxPitch(85);
+    map.setSky({
+      "sky-color": "#F0E6DF",
+      "horizon-color": "#E5D1C4",
+      "fog-color": "#EFE6D9",
+      "sky-horizon-blend": 0.6,
+      "horizon-fog-blend": 0.8,
+      "fog-ground-blend": 0.9,
+      "atmosphere-blend": 1,
+    });
+    if (map.getLayer("blocks")) {
+      map.setPaintProperty("blocks", "fill-extrusion-opacity", 1);
+      map.setPaintProperty("blocks", "fill-extrusion-vertical-gradient", true);
+    }
+    const canvas = map.getCanvas();
+    const heavy = window.devicePixelRatio * canvas.clientWidth * canvas.clientHeight > 3.5e6;
+    applyWalk(describe(pos, 0, heavy, false), reduceMotion ? 0 : 600);
+    if (!heavy) {
+      // Two-second frame-rate probe; under ~30 fps the view simplifies itself.
+      let frames = 0;
+      const start = performance.now();
+      const tick = () => {
+        frames++;
+        if (performance.now() - start < 2000) requestAnimationFrame(tick);
+        else if (frames / 2 < 30 && walkRef.current && !walkRef.current.simplified)
+          applyWalk({ ...walkRef.current, simplified: true });
+      };
+      requestAnimationFrame(tick);
+    }
+  };
+  // Keep the map's dblclick listener pointing at the latest closure (refs are written in effects).
+  useEffect(() => {
+    enterWalkRef.current = enterWalk;
+  });
+  const exitWalk = () => {
+    const map = mapRef.current;
+    const saved = savedCamera.current;
+    walkRef.current = null;
+    setWalk(null);
+    if (!map) return;
+    if (map.getLayer("blocks")) {
+      map.setPaintProperty("blocks", "fill-extrusion-opacity", 0.95);
+      map.setPaintProperty("blocks", "fill-extrusion-vertical-gradient", false);
+    }
+    map.easeTo({ ...(saved ?? {}), pitch: Math.min(saved?.pitch ?? 55, 65), duration: reduceMotion ? 0 : 500 });
+    map.once("moveend", () => map.setMaxPitch(65));
+    if (reduceMotion) map.setMaxPitch(65);
+  };
+  const stepWalk = (direction: 1 | -1) => {
+    const state = walkRef.current;
+    if (!state) return;
+    const facing = state.pos.dir;
+    const moved = stepAlong({ ...state.pos, dir: direction === 1 ? facing : ((-facing) as 1 | -1) }, WALK_STEP_METRES);
+    const pos: Pos = { ...moved.pos, dir: facing }; // keep facing the same way when backing up
+    applyWalk(describe(pos, state.steps + 1, state.simplified, moved.ended && direction === 1));
+  };
+  const takeTurn = (turn: Turn) => {
+    const state = walkRef.current;
+    if (!state) return;
+    applyWalk(describe(turn.pos, state.steps + 1, state.simplified, false), reduceMotion ? 0 : 400);
+  };
+  useEffect(() => {
+    if (!walk) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exitWalk();
+      else if (e.key === "ArrowUp") stepWalk(1);
+      else if (e.key === "ArrowDown") stepWalk(-1);
+      else if (e.key === "ArrowLeft" && walk.turns[0]) takeTurn(walk.turns[0]);
+      else if (e.key === "ArrowRight" && walk.turns.length) takeTurn(walk.turns[walk.turns.length - 1]);
+      else return;
+      e.preventDefault();
+    };
+    let touchY: number | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? null;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const end = e.changedTouches[0]?.clientY;
+      if (touchY === null || end === undefined) return;
+      if (touchY - end > 30) stepWalk(1);
+      else if (end - touchY > 30) stepWalk(-1);
+      touchY = null;
+    };
+    const stage = node.current;
+    window.addEventListener("keydown", onKey);
+    stage?.addEventListener("touchstart", onTouchStart, { passive: true });
+    stage?.addEventListener("touchend", onTouchEnd);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stage?.removeEventListener("touchstart", onTouchStart);
+      stage?.removeEventListener("touchend", onTouchEnd);
+    };
+    // Handlers read the latest state through walkRef; `walk` is the re-subscription trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walk]);
   const property = data?.properties.find(
     (p) => p.id === selected && (area === "All areas" || p.neighborhoodId === id),
   );
@@ -876,6 +1090,17 @@ export function CityMap({
           {/* Only researched profiles have a one-liner; the generic fallback text is not shown. */}
           {areaProfiles.some((item) => item.name === area) && <p>{profile.vibe}</p>}
           <div className="city-chips">
+            {level === 2 && !walk && (
+              <button
+                className="city-chip is-brand walk-enter"
+                onClick={() => {
+                  const c = mapRef.current?.getCenter();
+                  if (c) enterWalk([c.lng, c.lat]);
+                }}
+              >
+                Walk this street
+              </button>
+            )}
             {onHomeSelect && <span className="city-chip">{homes.length} homes</span>}
             <span className="city-chip">
               {stationCount === null
@@ -928,6 +1153,59 @@ export function CityMap({
             <i style={{ background: "#2F6B3A" }} /> Ballpark
           </li>
         </ul>
+        {walkNotice && !walk && <p className="walk-notice">{walkNotice}</p>}
+        {/*
+          Syntax: data-steps / data-heading expose walk state for tests without parsing text.
+          Logic: street name, forward/back, named turn chips, end-of-street note, Street View link
+            and an always-visible "Back to map" (Escape also exits).
+          Connection: handlers above; the link reuses the §6b Street View URL at the current point.
+        */}
+        {walk && (
+          <div
+            className="walk-hud"
+            role="group"
+            aria-label="Walk mode"
+            data-steps={walk.steps}
+            data-heading={Math.round(walk.heading)}
+            data-simplified={walk.simplified}
+          >
+            <div className="walk-hud-head">
+              <span className="mono">
+                {area === "All areas" ? "BOSTON" : area.toUpperCase()} › STREET VIEW ·{" "}
+                {walk.street ?? "Unnamed street"}
+              </span>
+              {walk.simplified && <span className="walk-banner">Simplified view on this device</span>}
+            </div>
+            <div className="walk-controls">
+              <button onClick={() => stepWalk(-1)} aria-label="Step back">
+                ↓ Back
+              </button>
+              <button onClick={() => stepWalk(1)} aria-label="Step forward">
+                ↑ Forward
+              </button>
+              <button className="walk-exit" onClick={exitWalk}>
+                Back to map
+              </button>
+            </div>
+            {walk.turns.length > 0 && (
+              <div className="walk-turns" aria-label="Turns">
+                {walk.turns.map((t) => (
+                  <button key={t.pos.line.id + t.pos.dir} onClick={() => takeTurn(t)}>
+                    ↳ {t.name ?? "Unnamed road"} · {Math.round(t.heading)}°
+                  </button>
+                ))}
+              </div>
+            )}
+            {walk.ended && <span className="small">End of this street segment. Pick a turn or step back.</span>}
+            <a
+              href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pointOf(walk.pos)[1]},${pointOf(walk.pos)[0]}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              See the street ↗ <small>Opens Google Maps</small>
+            </a>
+          </div>
+        )}
         <button className="map-recenter city-recenter" aria-label="Recenter map" onClick={recenter}>
           ↗ <span>Recenter</span>
         </button>

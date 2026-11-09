@@ -46,3 +46,13 @@ Replace the flat Leaflet map with a tilted, warm 2.5D block map in Dhruv's style
 - Siyu's sprites and a design pass on the overlays; OpenFreeMap vs PMTiles decision; phone feel check on a real device.
 - Walk mode (Step 6a) is a follow-up commit on this branch after the PR is open.
 - MassGIS license is "not specified" on the service; confirm before redistribution.
+
+## Update 03:07 — Step 6a walk mode
+- Added `src/components/walkMode.ts` (pure geometry: flatten tile road lines, snap a point to the nearest centreline, step ~8 m along it across vertices, list turns within 8 m with names from `transportation_name`, headings) and the walk-mode state, camera, HUD and controls in `CityMap.tsx` / `CityMap.css`.
+- Entry: "Walk this street" on the header card at Level 2, or double-tap a road (dblclick zoom disabled; +/− remain). Exit: "Back to map" or Escape; camera, paint and maxPitch restored.
+- Rendering: maxPitch 85 for this mode only, pitch 82 / zoom 19, cream sky via `map.setSky`, `fill-extrusion-opacity` 1 with vertical gradient; legend hidden at Level 2; low-poly by design.
+- Movement: forward/back buttons, ArrowUp/ArrowDown, vertical swipe; ArrowLeft/ArrowRight pick the first/last turn chip. End of a segment shows a note suggesting a turn.
+- Phones: DPR × canvas area over 3.5 M px, or under ~30 fps for 2 s, drops to pitch 65 with "Simplified view on this device". The core map never depends on this mode.
+- HUD "See the street" link (§6b) at the current camera point.
+- Tests: `tests/walk-mode.spec.ts` on both viewports (enter, two steps, a turn or a further step, Street View link, Escape, state restored, no app console errors). `npm run verify` exit 0 at 03:07: 11 backend, lint, build, 62 Playwright runs.
+- Docs: `docs/backend.md`, `docs/data-review.md`, `README.md`.

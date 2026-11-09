@@ -141,7 +141,7 @@ Reviewed October 26, 2026. NestQ is the final product name selected by the team,
 
 ## City map v2 — astra, November 9, 2026
 
-The Explore, Property and Neighborhoods screens now render a tilted 2.5D city map (MapLibre GL, OpenFreeMap vector tiles, MassGIS building footprints) by default. The flat Leaflet map stays reachable for one release with `?map=v1` (or `localStorage["nestq-map"]="v1"`); browsers without WebGL fall back to it automatically. Footprints live in `backend/data/footprints/` and refresh with `npm run refresh:footprints`; they are shipped as hashed Vite assets, not through the API. Sub-area names on the map are informal labels, not boundaries; building heights are a uniform 10 m default because the source has none.
+The Explore, Property and Neighborhoods screens now render a tilted 2.5D city map (MapLibre GL, OpenFreeMap vector tiles, MassGIS building footprints) by default. The flat Leaflet map stays reachable for one release with `?map=v1` (or `localStorage["nestq-map"]="v1"`); browsers without WebGL fall back to it automatically. Footprints live in `backend/data/footprints/` and refresh with `npm run refresh:footprints`; they are shipped as hashed Vite assets, not through the API. Sub-area names on the map are informal labels, not boundaries; building heights are a uniform 10 m default because the source has none. At street level, "Walk this street" moves the camera along real road centrelines from the same tiles; Escape or "Back to map" returns.
 
 ## Neighborhood backend checkpoint — astra, November 2, 2026
 
