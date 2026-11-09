@@ -15,8 +15,9 @@ import { pointInGeometry, bboxOfGeometry, validPoint } from "../backend/geo.mjs"
  *   tag it with that area; 4) drop footprints under 20 m² and simplify lightly; 5) `height` is the
  *   source height if present, else stories × 3.2, else 10 m. MassGIS has neither field, so every
  *   block is 10 m and `heightSource` says "default" so nobody reads the skyline as data.
- * Connection: CityMap.tsx loads /api/footprints/:area (backend/api.mjs) which serves these files;
- *   .github/workflows/refresh-footprints.yml runs this for review. npm run refresh:footprints.
+ * Connection: CityMap.tsx imports these files as hashed Vite assets (no API route is needed because
+ *   they total ~5 MB); .github/workflows/refresh-footprints.yml runs this for review.
+ *   npm run refresh:footprints.
  */
 const services = [
   "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Building_Structures/FeatureServer/0",
@@ -64,6 +65,9 @@ async function fromService(base) {
     f: "geojson",
   };
   const count = (await fetchJson(base + "/query?" + new URLSearchParams({ ...params, f: "json", returnCountOnly: "true" }))).count;
+  // The layer's own last-edit timestamp is the closest thing to a publication date for the dataset.
+  const layerMeta = await fetchJson(base + "?f=json").catch(() => ({}));
+  const lastEdit = layerMeta.editingInfo?.lastEditDate ?? layerMeta.editingInfo?.dataLastEditDate ?? null;
   const features = [];
   for (let offset = 0; ; offset += 2000) {
     const page = await fetchJson(
@@ -73,7 +77,12 @@ async function fromService(base) {
     if (!page.features?.length || (!page.properties?.exceededTransferLimit && page.features.length < 2000)) break;
   }
   if (features.length !== count) throw new Error(`Downloaded ${features.length} of ${count} features`);
-  return { features, sourceUrl: base, method: "ArcGIS FeatureServer query, 2,000-row pages inside the pilot bounding box" };
+  return {
+    features,
+    sourceUrl: base,
+    method: "ArcGIS FeatureServer query, 2,000-row pages inside the pilot bounding box",
+    sourceLastEdited: lastEdit ? new Date(lastEdit).toISOString() : null,
+  };
 }
 /**
  * @summary Fallback: MassGIS per-town shapefile for Boston parsed with shpjs.
@@ -97,7 +106,7 @@ async function fromShapefile() {
     const p = f.properties;
     f.properties = { STRUCT_ID: p.STRUCT_ID ?? p.struct_id, AREA_SQ_FT: p.AREA_SQ_FT ?? p.area_sq_ft, SOURCEDATE: p.SOURCEDATE ?? p.sourcedate, SOURCETYPE: p.SOURCETYPE ?? p.sourcetype };
   }
-  return { features: collection.features, sourceUrl: zipUrl, method: "MassGIS Boston structures shapefile parsed with shpjs" };
+  return { features: collection.features, sourceUrl: zipUrl, method: "MassGIS Boston structures shapefile parsed with shpjs", sourceLastEdited: r.headers.get("last-modified") ? new Date(r.headers.get("last-modified")).toISOString() : null };
 }
 let result;
 if (process.argv.includes("--shapefile")) result = await fromShapefile();
@@ -166,6 +175,17 @@ for (const f of result.features) {
     },
   });
 }
+const dateValues = Object.values(perArea)
+  .flat()
+  .map((f) => f.properties.sourceDate)
+  .filter((d) => Number.isInteger(d) && d > 0);
+const sourceDates = {
+  earliest: dateValues.length ? Math.min(...dateValues) : null,
+  latest: dateValues.length ? Math.max(...dateValues) : null,
+  withDate: dateValues.length,
+  withoutDate: Object.values(perArea).flat().length - dateValues.length,
+  format: "YYYYMMDD from the MassGIS SOURCEDATE field",
+};
 await mkdir(outDir, { recursive: true });
 const files = {};
 for (const [id, features] of Object.entries(perArea)) {
@@ -180,11 +200,16 @@ const manifest = {
   source: "MassGIS Building Structures (2-D)",
   sourceUrl: result.sourceUrl,
   docsUrl,
-  license: "not specified on the service; MassGIS data are published for public use (see docsUrl)",
+  license: "not specified",
+  licenseNote: "The feature service states no license; MassGIS publishes its data for public use (see docsUrl). Confirm before redistribution.",
   attribution: "Building footprints: MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts",
   retrievedAt,
+  sourceLastEdited: result.sourceLastEdited,
   method: result.method + "; clipped to pilot planning polygons (vertex or centre inside); footprints under 20 m² dropped; @turf/simplify tolerance 0.000005; coordinates rounded to 6 decimals.",
   heights: "No height or storey field in the source; every feature has height 10 (metres) with heightSource 'default'.",
+  // Observation vintage, separate from the ingestion time above: the source's own SOURCEDATE
+  // (YYYYMMDD integers; 0/null when the imagery date is unknown).
+  observedAt: sourceDates,
   downloaded: result.features.length,
   droppedSmall: dropped,
   outsidePilot: outside,

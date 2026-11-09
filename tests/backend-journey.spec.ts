@@ -90,7 +90,9 @@ test("upstream map labels are text, never executable markup", async ({
   await page.goto("./#neighborhoods");
   // Works for both maps: the container carries data-zoom; the hover label is a MapLibre popup
   // (.map-tooltip) on v2 and a Leaflet tooltip on v1.
-  const map = page.locator("[data-zoom]");
+  const map = page
+    .getByRole("region", { name: "Real Boston neighborhood map" })
+    .locator("[data-zoom]");
   await expect(map.locator("canvas").first()).toBeVisible();
   const tooltip = page.locator(".map-tooltip, .leaflet-tooltip");
   // Hover the map centre (the v2 header card overlays the top-left corner) and nudge the pointer

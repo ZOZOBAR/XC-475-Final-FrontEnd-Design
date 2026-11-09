@@ -14,8 +14,17 @@
   width: 100%;
   background: #efe6d9;
 }
-.city-map canvas {
-  outline: none;
+/* Keyboard users pan the canvas with arrows; keep the browser's focus ring visible on it. */
+.city-map canvas:focus-visible {
+  outline: 3px solid #567cbd;
+  outline-offset: -3px;
+}
+/* Non-interactive overlays never block the map: drags, hovers and pin taps pass through them. */
+.city-card,
+.city-legend,
+.city-hint,
+.city-footer-label {
+  pointer-events: none;
 }
 .city-card {
   position: absolute;
@@ -105,7 +114,7 @@
 }
 .city-zoom button.is-quiet {
   background: #fbf7f2;
-  color: #8e9ca3;
+  color: #686868; /* 5.6:1 on the cream surface; it is the "other direction", not disabled */
 }
 .city-zoom button:focus-visible,
 .city-card button:focus-visible,
@@ -145,7 +154,7 @@
 }
 .city-footer-label small {
   display: block;
-  font-size: 8px;
+  font-size: 11px; /* the only OpenStreetMap/ODbL attribution on the page; keep it legible */
   letter-spacing: 0.04em;
   text-transform: none;
   color: #686868;
@@ -249,6 +258,9 @@
   .city-card h3 {
     font-size: 20px;
   }
+  .city-card p {
+    display: none; /* keep the phone canvas visible; the description is on the page itself */
+  }
   .city-hint {
     display: none;
   }
@@ -259,6 +271,16 @@
   }
   .sub-area-label {
     font-size: 12px;
+  }
+  /* Stack the bottom overlays on phones: legend at the foot, footer label above it, Recenter above that. */
+  .city-footer-label {
+    left: 14px;
+    right: 14px;
+    bottom: 64px;
+    text-align: left;
+  }
+  .city-recenter {
+    bottom: 118px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

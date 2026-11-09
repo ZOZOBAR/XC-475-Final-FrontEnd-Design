@@ -143,7 +143,7 @@ function Listing({
                 rel="noopener noreferrer"
                 title="Opens Google Maps Street View at the approximate source point"
               >
-                See the street ↗ <span className="sr-only">(Opens Google Maps)</span>
+                See the street ↗ <small>Opens Google Maps</small>
               </a>
             )}
             {onMapSelect && (

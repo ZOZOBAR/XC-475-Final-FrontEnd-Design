@@ -17,7 +17,7 @@ import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(mapWorkerUrl);
 import { apiGet, areaId, type MapData } from "../data/api";
 import { money, type Home } from "../data/demo";
-import { areaProfile } from "../data/evidence";
+import { areaProfile, areaProfiles } from "../data/evidence";
 import { subAreas, type SubArea } from "../data/subAreas";
 import { publicAsset } from "../data/assets";
 import "./GeographyMap.css";
@@ -200,8 +200,15 @@ const noHomes: Home[] = [];
  * Connection: used for area framing, "All areas" home framing and the Recenter button.
  */
 function frameBounds(map: MapLibreMap, bounds: LngLatBoundsLike, padding: number, maxZoom: number, duration: number) {
+  // The header card sits over the top-left of the canvas; extra top padding keeps pins below it.
+  const card = map.getContainer().parentElement?.querySelector<HTMLElement>(".city-card");
+  const top = card ? card.offsetHeight + 24 : 0;
   for (const pad of [padding, padding / 2, 16]) {
-    const camera = map.cameraForBounds(bounds, { padding: pad, maxZoom, bearing: -30 });
+    const camera = map.cameraForBounds(bounds, {
+      padding: { top: pad + top, bottom: pad, left: pad, right: pad },
+      maxZoom,
+      bearing: -30,
+    });
     if (camera) {
       map.easeTo({ ...camera, pitch: 55, bearing: -30, duration });
       return;
@@ -297,7 +304,7 @@ export function CityMap({
     [inView, setInView] = useState<string[] | null>(null),
     [records, setRecords] = useState(!onHomeSelect),
     [stations, setStations] = useState(true),
-    [loaded, setLoaded] = useState<{ id: string; fc: GeoJSON.FeatureCollection } | null>(null);
+    [loaded, setLoaded] = useState<Record<string, GeoJSON.FeatureCollection>>({});
   const reduceMotion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
@@ -327,28 +334,53 @@ export function CityMap({
       });
     return () => controller.abort();
   }, [retry]);
-  // Footprints for the selected pilot area only; other areas never download. The loaded set is
-  // keyed by area id so a stale area's blocks are never drawn under a new selection.
-  const footprints = loaded?.id === id ? loaded.fc : null;
+  /**
+   * Footprints: the selected pilot area's file, or every pilot file for the "All areas" overview
+   * (the Explore default), each downloaded once and cached by area id so switching back is free.
+   * Syntax: `Object.keys(footprintFiles)` lists the bundled files; `Promise` chains per file.
+   * Logic: needed ids = [id] or all pilot ids; fetch the ones not cached; merge into one
+   *   FeatureCollection for the single "footprints" source. Stale areas are never drawn because
+   *   the merge only includes the needed ids.
+   * Connection: scripts/download-footprints.mjs writes the files; the "blocks" layer renders them.
+   */
+  const allIds = Object.keys(footprintFiles).map((path) => path.split("/").pop()!.replace(".geojson", ""));
+  const neededIds = area === "All areas" ? allIds : footprintUrl(id) ? [id] : [];
+  const neededKey = neededIds.join(",");
+  // Memoised so the blocks source and marker effects only re-run when the merged set changes.
+  const footprints = useMemo<GeoJSON.FeatureCollection | null>(
+    () =>
+      neededKey
+        ? {
+            type: "FeatureCollection",
+            features: neededKey.split(",").flatMap((key) => loaded[key]?.features ?? []),
+          }
+        : null,
+    [neededKey, loaded],
+  );
   useEffect(() => {
-    const url = footprintUrl(id);
-    if (!url) return;
     const controller = new AbortController();
-    fetch(url, { signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("footprints"))))
-      .then((fc: GeoJSON.FeatureCollection) => {
-        for (const f of fc.features)
-          f.properties = {
-            ...f.properties,
-            color: palette[hashIndex(String(f.properties?.id ?? f.id))],
-          };
-        setLoaded({ id, fc });
-      })
-      .catch(() => {
-        /* Blocks are decoration; the map still works without them. */
-      });
+    for (const key of neededIds) {
+      if (loaded[key]) continue;
+      const url = footprintUrl(key);
+      if (!url) continue;
+      fetch(url, { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error("footprints"))))
+        .then((fc: GeoJSON.FeatureCollection) => {
+          for (const f of fc.features)
+            f.properties = {
+              ...f.properties,
+              color: palette[hashIndex(String(f.properties?.id ?? f.id))],
+            };
+          setLoaded((prev) => (prev[key] ? prev : { ...prev, [key]: fc }));
+        })
+        .catch(() => {
+          /* Blocks are decoration; the map still works without them. */
+        });
+    }
     return () => controller.abort();
-  }, [id]);
+    // neededIds is derived from `area`/`id`; listing them would re-run on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area, id, loaded]);
   /**
    * Map creation, once per mount. dragRotate off and touch rotation disabled keep the fixed
    * isometric bearing; maxPitch 65 keeps the camera above the roofs.
@@ -372,6 +404,7 @@ export function CityMap({
       attributionControl: false,
     });
     map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation(); // Shift+arrows would otherwise break the fixed isometric bearing.
     // MapLibre's AttributionControl renders a <details> element, which the demo specs forbid, so
     // attribution is a plain visible line in the footer label below instead.
     mapRef.current = map;
@@ -639,8 +672,14 @@ export function CityMap({
     if (!map || !ready || !footprints) return;
     const markers: maplibregl.Marker[] = [];
     const park = footprints.features.find((f) => f.properties?.id === fenwayParkFootprintId);
-    if (park && park.geometry.type === "Polygon") {
-      const ring = park.geometry.coordinates[0];
+    // The ballpark footprint is a MultiPolygon in the source; use the largest part's outer ring.
+    const ring =
+      park?.geometry.type === "Polygon"
+        ? park.geometry.coordinates[0]
+        : park?.geometry.type === "MultiPolygon"
+          ? [...park.geometry.coordinates].sort((a, b) => b[0].length - a[0].length)[0][0]
+          : null;
+    if (ring) {
       const [lng, lat] = ring
         .reduce(([x, y], [px, py]) => [x + px, y + py], [0, 0])
         .map((v) => v / ring.length);
@@ -725,20 +764,29 @@ export function CityMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !home) return;
-    // A new easeTo cancels the one in flight, so never interrupt an area/homes framing animation.
-    if (map.isMoving()) return;
-    const point = samplePosition(home);
-    const canvas = map.getCanvas();
-    const px = map.project(point);
-    const padX = canvas.clientWidth * 0.15,
-      padY = canvas.clientHeight * 0.15;
-    if (
-      px.x < padX ||
-      px.y < padY ||
-      px.x > canvas.clientWidth - padX ||
-      px.y > canvas.clientHeight - padY
-    )
-      map.easeTo({ center: point, duration: reduceMotion ? 0 : 500 });
+    const check = () => {
+      const point = samplePosition(home);
+      const canvas = map.getCanvas();
+      const px = map.project(point);
+      const padX = canvas.clientWidth * 0.15,
+        padY = canvas.clientHeight * 0.15;
+      if (
+        px.x < padX ||
+        px.y < padY ||
+        px.x > canvas.clientWidth - padX ||
+        px.y > canvas.clientHeight - padY
+      )
+        map.easeTo({ center: point, duration: reduceMotion ? 0 : 500 });
+    };
+    // A new easeTo cancels the one in flight, so wait for an area/homes framing animation to end,
+    // then check once; otherwise check now.
+    if (map.isMoving()) {
+      map.once("moveend", check);
+      return () => {
+        map.off("moveend", check);
+      };
+    }
+    check();
   }, [home, ready, reduceMotion]);
   const property = data?.properties.find(
     (p) => p.id === selected && (area === "All areas" || p.neighborhoodId === id),
@@ -749,8 +797,13 @@ export function CityMap({
         (area === "All areas" || p.neighborhoodId === id) &&
         (!inView || inView.includes(p.id)),
     ) ?? [];
+  // No planning polygon (Brookline) means the MBTA join never ran there: unknown, not zero.
   const stationCount = data
-    ? data.amenities.filter((s) => s.neighborhoodId === id).length
+    ? area === "All areas"
+      ? data.amenities.length
+      : feature
+        ? data.amenities.filter((s) => s.neighborhoodId === id).length
+        : null
     : null;
   const minRent = homes.length ? Math.min(...homes.map((h) => h.rent)) : null;
   const zoomTo = (direction: 1 | -1) => {
@@ -778,7 +831,8 @@ export function CityMap({
         new maplibregl.LngLatBounds(samplePosition(homes[0]), samplePosition(homes[0])),
       );
       frameBounds(map, bounds, 70, 14.5, duration);
-    } else zoomTo(-1);
+    } else if (feature?.bbox) frameBounds(map, feature.bbox as LngLatBoundsLike, 48, 14.5, duration);
+    else map.easeTo({ center: areaCenters[area] ?? [-71.12, 42.35], zoom: 12.5, pitch: 55, bearing: -30, duration });
   };
   const hintTarget = subAreas[id]?.[0]?.name;
   return (
@@ -819,11 +873,14 @@ export function CityMap({
         <article className="city-card" aria-label="Selected area summary">
           <span className="mono">NESTQ · YOU PICKED</span>
           <h3>{area === "All areas" ? "Boston" : area}</h3>
-          <p>{profile.vibe}</p>
+          {/* Only researched profiles have a one-liner; the generic fallback text is not shown. */}
+          {areaProfiles.some((item) => item.name === area) && <p>{profile.vibe}</p>}
           <div className="city-chips">
             {onHomeSelect && <span className="city-chip">{homes.length} homes</span>}
             <span className="city-chip">
-              {stationCount === null ? "T stops unknown" : stationCount + " T stops"}
+              {stationCount === null
+                ? "T stops unknown"
+                : stationCount + (area === "All areas" ? " T stops in Boston" : " T stops")}
             </span>
             {minRent !== null && (
               <span className="city-chip is-brand">From {money(minRent)}</span>
@@ -855,7 +912,8 @@ export function CityMap({
         </div>
         <ul className="city-legend" aria-label="Map legend">
           <li>
-            <i style={{ background: "#fff", borderRadius: "50%" }} /> Home for rent
+            <i style={{ background: "#fff", borderRadius: "50%" }} />{" "}
+            {homes.some((h) => h.listing) ? "Listing snapshot" : "Sample home"} · availability unverified
           </li>
           <li>
             <i style={{ background: "#6E5546" }} /> Selected
@@ -874,7 +932,7 @@ export function CityMap({
           ↗ <span>Recenter</span>
         </button>
         <span className="city-footer-label">
-          Stylized · real geometry · sample listings
+          Stylized · real geometry · {homes.some((h) => h.listing) ? "dated listing records" : "sample listings"}
           <small>© OpenFreeMap © OpenMapTiles Data from OpenStreetMap · Footprints: MassGIS</small>
         </span>
       </div>

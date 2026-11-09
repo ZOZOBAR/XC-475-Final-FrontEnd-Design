@@ -20,19 +20,19 @@ export function mapVersion(): MapVersion {
   }
   return defaultMapVersion;
 }
-let loggedFallback = false;
+let supported: boolean | null = null;
 export function webglSupported(): boolean {
+  // Probe once per page: every probe creates a GL context and browsers cap how many may exist.
+  if (supported !== null) return supported;
   try {
     const canvas = document.createElement("canvas");
-    const ok = Boolean(
-      canvas.getContext("webgl2") || canvas.getContext("webgl"),
-    );
-    if (!ok && !loggedFallback) {
-      loggedFallback = true;
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    supported = Boolean(gl);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    if (!supported)
       console.info("NestQ map: WebGL unavailable, showing the flat map instead.");
-    }
-    return ok;
   } catch {
-    return false;
+    supported = false;
   }
+  return supported;
 }
