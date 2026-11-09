@@ -6,6 +6,17 @@ import {
 } from "../backend/geo.mjs";
 const api = "https://data.boston.gov/api/3/action/";
 const areas = ["Allston", "Brighton", "Fenway", "Mission Hill"];
+export const rentSmartResourceId = "dc615ff7-2ff3-416a-922b-f0f334f085d0";
+/**
+ * @summary Source labels to download from RentSmart.
+ * Syntax: spread copies the pilot list and appends one more label.
+ * Logic: RentSmart never labels a row "Fenway"; Fenway, Back Bay, South End and the
+ *   downtown core all carry the label "Boston". Fetching "Boston" too and then keeping only
+ *   rows whose point falls inside a pilot polygon is what gives Fenway its evidence.
+ * Connection: used by the paging loop below; the rows are later assigned a planning
+ *   neighborhood by point-in-polygon, never by this label alone.
+ */
+const sourceLabels = [...areas, "Boston"];
 export const slug = (name) =>
   name
     .toLowerCase()
@@ -26,6 +37,27 @@ export async function get(url) {
 }
 const ckan = (action, params) =>
   get(api + action + "?" + new URLSearchParams(params));
+/**
+ * @summary Assigns one RentSmart row to a planning neighborhood.
+ * Syntax: `find` returns the first polygon containing the point or undefined; `?.` reads
+ *   a property only when a match exists; `??` falls through to the next rule.
+ * Logic: 1) a row with valid coordinates takes the polygon it falls in; 2) a row with no
+ *   coordinates falls back to its RentSmart label when that label names a planning area;
+ *   3) anything else is null and counted as unassigned. Coordinates win over labels because
+ *   the label is a coarse source field ("Boston" covers several planning areas).
+ * Connection: called once per row in importSnapshot; the result is `neighborhoodId`, the
+ *   field every /api/charts, /api/compare and /api/reports filter uses. Without it Fenway
+ *   would count zero rows again.
+ */
+export function assignNeighborhood(row, features) {
+  const point = [row.longitude, row.latitude];
+  if (validPoint(point)) {
+    const hit = features.find((f) => pointInGeometry(point, f.geometry));
+    return hit?.properties.id ?? null;
+  }
+  const byLabel = slug(row.sourceNeighborhood || "");
+  return features.some((f) => f.properties.id === byLabel) ? byLabel : null;
+}
 // Stable _id pagination and total checks prevent publishing a truncated import.
 export async function importSnapshot() {
   const capturedAt = new Date().toISOString();
@@ -53,12 +85,12 @@ export async function importSnapshot() {
   if (neighborhoods.features.length < 20)
     throw new Error("Boundary coverage unexpectedly small");
   const records = [];
-  for (const area of areas) {
+  for (const area of sourceLabels) {
     let total = Infinity,
       offset = 0;
     while (offset < total) {
       const page = await ckan("datastore_search", {
-        resource_id: "dc615ff7-2ff3-416a-922b-f0f334f085d0",
+        resource_id: rentSmartResourceId,
         filters: JSON.stringify({ neighborhood: area }),
         sort: "_id asc",
         limit: "5000",
@@ -76,7 +108,22 @@ export async function importSnapshot() {
       offset += page.records.length;
     }
   }
+  /**
+   * @summary Validates, deduplicates and spatially assigns every downloaded row.
+   * Syntax: `.filter` drops duplicates by `_id`; `.map` reshapes a CKAN row into the
+   *   snapshot's report shape; a second `.filter` decides what to keep. `Number(x)` turns the
+   *   CKAN text coordinate into a number; `?.trim()` guards empty strings.
+   * Logic: every row keeps its RentSmart label as `sourceNeighborhood` for audit, and gets
+   *   `neighborhoodId` from assignNeighborhood. Rows are retained when their label is a pilot
+   *   area (as before) or when their point lands in a pilot polygon (new: this is how
+   *   "Boston"-labelled Fenway rows arrive). "Boston" rows outside the pilot polygons are
+   *   dropped and counted so the snapshot stays bounded to the four pilot areas.
+   * Connection: `reports` is the array backing /api/charts, /api/compare, /api/reports and
+   *   the evaluation endpoint. `importStats` is shown in the evaluation `evidence` block.
+   */
+  const pilotIds = areas.map(slug);
   const seen = new Set();
+  const stats = { unassigned: 0, relabeled: 0, outsideCoverage: 0 };
   const reports = records
     .filter((r) => {
       if (
@@ -92,16 +139,33 @@ export async function importSnapshot() {
       seen.add(r._id);
       return true;
     })
-    .map((r) => ({
-      id: String(r._id),
-      date: r.date.slice(0, 10),
-      neighborhoodId: slug(r.neighborhood),
-      type: r.violation_type,
-      address: r.address,
-      parcelId: r.parcel || null,
-      longitude: r.longitude?.trim() ? Number(r.longitude) : null,
-      latitude: r.latitude?.trim() ? Number(r.latitude) : null,
-    }));
+    .map((r) => {
+      const row = {
+        id: String(r._id),
+        date: r.date.slice(0, 10),
+        neighborhoodId: null,
+        sourceNeighborhood: r.neighborhood,
+        type: r.violation_type,
+        address: r.address,
+        parcelId: r.parcel || null,
+        longitude: r.longitude?.trim() ? Number(r.longitude) : null,
+        latitude: r.latitude?.trim() ? Number(r.latitude) : null,
+      };
+      row.neighborhoodId = assignNeighborhood(row, neighborhoods.features);
+      return row;
+    })
+    .filter((row) => {
+      const pilotLabel = areas.includes(row.sourceNeighborhood);
+      const inPilot = pilotIds.includes(row.neighborhoodId);
+      if (!pilotLabel && !inPilot) {
+        stats.outsideCoverage++;
+        return false;
+      }
+      if (row.neighborhoodId === null) stats.unassigned++;
+      else if (row.neighborhoodId !== slug(row.sourceNeighborhood))
+        stats.relabeled++;
+      return true;
+    });
   const properties = new Map();
   for (const r of reports) {
     const point = [r.longitude, r.latitude];
@@ -156,6 +220,17 @@ export async function importSnapshot() {
         ]
       : [];
   });
+  /**
+   * @summary Per-area row counts kept in the snapshot for review.
+   * Syntax: reduce builds an object keyed by neighborhoodId; `?? "unassigned"` groups nulls.
+   * Logic: lets a reviewer compare counts between two imports without re-running SQL.
+   * Connection: printed by the CLI below and surfaced via evaluation.evidence.importStats.
+   */
+  const byArea = reports.reduce((acc, r) => {
+    const key = r.neighborhoodId ?? "unassigned";
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
   return {
     schemaVersion: 1,
     capturedAt,
@@ -167,7 +242,14 @@ export async function importSnapshot() {
     importStats: {
       rawRows: records.length,
       distinctRows: reports.length,
-      duplicatesRemoved: records.length - reports.length,
+      duplicatesRemoved: records.length - reports.length - stats.outsideCoverage,
+      outsideCoverage: stats.outsideCoverage,
+      unassigned: stats.unassigned,
+      relabeled: stats.relabeled,
+      sourceLabels,
+      assignment:
+        "neighborhoodId by point-in-polygon against planning boundaries; RentSmart label kept as sourceNeighborhood; label used only when coordinates are missing.",
+      byArea,
     },
     sources: [
       {
@@ -183,9 +265,10 @@ export async function importSnapshot() {
         id: "rentsmart",
         label: "Boston RentSmart",
         url: "https://data.boston.gov/dataset/rentsmart",
+        resourceId: rentSmartResourceId,
         capturedAt,
         coverage:
-          "Complete source rows for Allston, Brighton, Fenway and Mission Hill at capture. Properties are report-derived addresses, not rental listings or a housing inventory. RentSmart overlaps ISD/311; never add those feeds.",
+          "Complete source rows for Allston, Brighton, Fenway and Mission Hill at capture; Fenway rows come from RentSmart's 'Boston' label and are assigned by planning polygon. Properties are report-derived addresses, not rental listings or a housing inventory. RentSmart overlaps ISD/311; never add those feeds.",
       },
       {
         id: "mbta",
