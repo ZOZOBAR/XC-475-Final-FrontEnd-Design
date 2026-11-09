@@ -49,3 +49,7 @@ The dashboard calls `/api/neighborhoods/:id/evaluation`. That route exists in `b
 - `tests/city-map.spec.ts`: the "API is down" test now also blocks the snapshot file, like the journey spec, so it still proves the alert and retry path.
 - `npm run verify`: first full run had six timeouts while the laptop's load average was above 60 (other apps running); the two offline tests passed in that run. Rerun after the load settled: 22 backend tests pass, lint and build clean, 72 Playwright runs passed, 8 mobile smoke skipped by design. Exit 0.
 - Published to Pages from astra after merging (commit recorded in `changes/CHANGES.md`).
+
+## Update 15:00 — live result
+
+Merged as PR #15 (astra 6553c3c) and published with `npm run deploy:pages`; `build-info.json` on the public site reports 6553c3c. Checked the live Neighborhoods page at 1440 and 390 px: no alert, Rental market / Commute / Transit cards filled, snapshot badge 2026-11-09, map source links present; the snapshot file is served as `application/gzip` with no transport encoding and inflates in the browser. `npm run check:pages` passed all eight screens at 1440 px and reports one expected network error: the hosted Worker's 404 on the evaluation route, which the site now recovers from. PR #14 (docs: prompt 04, Living Map PRD, Design V2) was opened separately and was left untouched.
