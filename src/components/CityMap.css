@@ -709,8 +709,16 @@ button.city-chip.is-brand {
   .city-compass-label small {
     display: none;
   }
+  /* Phones: zoom stays top-right, street actions drop under it, and the compass moves to the
+     right edge above Recenter so nothing sits on top of the header pill. */
+  .city-controls {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
   .city-compass {
     max-width: 150px;
+    top: auto;
+    bottom: 150px;
   }
   .city-jump {
     left: 56px;

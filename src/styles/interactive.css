@@ -39,8 +39,10 @@
   .nestq-interactive {
     transition: none;
   }
-  .nestq-interactive:hover,
-  .nestq-interactive:active {
+  /* Same selectors as the rules above: the handoff's shorter `:hover, :active` override loses
+     on specificity and would leave the lift in place (caught by tests/state-contract.spec.ts). */
+  .nestq-interactive:hover:not(:disabled):not(.is-marker),
+  .nestq-interactive:active:not(:disabled):not(.is-marker) {
     transform: none;
   }
 }
