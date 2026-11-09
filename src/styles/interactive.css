@@ -1,0 +1,46 @@
+/*
+  Shared motion class for interactive controls (Handoff V2 §3.1; brief 04 §G28).
+  Syntax: one opt-in class. `@media (hover: hover) and (pointer: fine)` limits the lift to devices
+    with a real hover; `:focus-visible` shows the ring for keyboard focus only;
+    `prefers-reduced-motion` removes transitions and movement.
+  Logic: default → hover (slight lift) → pressed (down and fractionally smaller, quicker) →
+    focus-visible (blue outline, never shadow-only). Every duration, distance and the 3 px ring
+    below is PROVISIONAL: they are the handoff's engineering proposal, not Figma-measured or
+    approved tokens (see docs/design/TOKENS_PENDING.md). Component stylesheets supply their own
+    shadows; this class only defines how controls move, so the pages and the map move alike.
+  Connection: imported once in src/main.tsx. Used by page buttons, nav items, chips and the map's
+    controls, pins, direction chips and HUD items. Elements MapLibre positions with an inline
+    transform (markers) add `.is-marker` so the transform is neither animated nor overridden.
+*/
+.nestq-interactive {
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out; /* provisional */
+}
+@media (hover: hover) and (pointer: fine) {
+  .nestq-interactive:hover:not(:disabled):not(.is-marker) {
+    transform: translateY(-2px); /* provisional */
+  }
+}
+.nestq-interactive:active:not(:disabled):not(.is-marker) {
+  transform: translateY(1px) scale(0.985); /* provisional */
+  transition-duration: 90ms; /* provisional */
+}
+.nestq-interactive:focus-visible {
+  outline: 3px solid var(--color-interactive); /* provisional width */
+  outline-offset: 3px; /* provisional */
+}
+.nestq-interactive.is-marker {
+  transition-property: box-shadow, background-color, border-color;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nestq-interactive {
+    transition: none;
+  }
+  .nestq-interactive:hover,
+  .nestq-interactive:active {
+    transform: none;
+  }
+}
