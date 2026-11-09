@@ -102,10 +102,34 @@ export const areaId = (area: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/-$/, "");
+/**
+ * @summary Reads one API route: hosted API first, bundled snapshot second.
+ * Syntax: `try/catch` around the remote call; `signal?.aborted` tells a cancelled request apart
+ *   from a failed one; `import()` keeps the fallback code out of the first page load.
+ * Logic: call the configured API origin. If it answers 400 the filters are wrong and no fallback
+ *   helps. If it fails any other way (offline, 404 because the hosted Worker is older than this
+ *   site, 503, timeout, non-JSON) run the same route() over the snapshot shipped with the site.
+ *   Only when both fail does the caller see "service unavailable" and a retry button.
+ * Connection: every component fetches through here (maps, dashboard, compare, record explorer);
+ *   the fallback lives in src/data/localApi.ts and the asset is built by npm run build.
+ */
 export async function apiGet<T>(
   path: string,
   signal?: AbortSignal,
 ): Promise<T> {
+  try {
+    return await remoteGet<T>(path, signal);
+  } catch (error) {
+    if (signal?.aborted || (error as Error).message === "Check the selected filters.")
+      throw error;
+    const { localRoute } = await import("./localApi");
+    const local = await localRoute<T>(path).catch(() => null);
+    if (local === null) throw error;
+    return local;
+  }
+}
+
+async function remoteGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(
     (import.meta.env.VITE_API_BASE_URL || "") + path,
     {
