@@ -1,0 +1,97 @@
+{
+ "schemaVersion": 1,
+ "method": "grid-sampled polygon overlap (≈40 m grid) of Boston planning polygons against 2020 ZCTA polygons; weight = share of an area's sample points inside each ZCTA; shares under 1% dropped",
+ "source": "U.S. Census Bureau TIGERweb, 2020 ZIP Code Tabulation Areas",
+ "sourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/1/query",
+ "license": "not specified (U.S. Census Bureau public data)",
+ "retrievedAt": "2026-11-09T05:47:28.835Z",
+ "gridMetres": 40,
+ "zctaFeatures": 21,
+ "notes": [
+  "mission-hill: 2 of 886 sample points in ZCTAs under 1% share or outside any ZCTA",
+  "brighton: 6 of 4659 sample points in ZCTAs under 1% share or outside any ZCTA",
+  "allston: 2 of 2536 sample points in ZCTAs under 1% share or outside any ZCTA"
+ ],
+ "areas": {
+  "mission-hill": [
+   {
+    "zip": "02120",
+    "weight": 0.7325,
+    "points": 649,
+    "inSafmr": true
+   },
+   {
+    "zip": "02115",
+    "weight": 0.1975,
+    "points": 175,
+    "inSafmr": true
+   },
+   {
+    "zip": "02130",
+    "weight": 0.0677,
+    "points": 60,
+    "inSafmr": true
+   }
+  ],
+  "fenway": [
+   {
+    "zip": "02215",
+    "weight": 0.6926,
+    "points": 987,
+    "inSafmr": true
+   },
+   {
+    "zip": "02115",
+    "weight": 0.3074,
+    "points": 438,
+    "inSafmr": true
+   }
+  ],
+  "brighton": [
+   {
+    "zip": "02135",
+    "weight": 0.8796,
+    "points": 4098,
+    "inSafmr": true
+   },
+   {
+    "zip": "02467",
+    "weight": 0.1002,
+    "points": 467,
+    "inSafmr": true
+   },
+   {
+    "zip": "02134",
+    "weight": 0.0189,
+    "points": 88,
+    "inSafmr": true
+   }
+  ],
+  "allston": [
+   {
+    "zip": "02134",
+    "weight": 0.7516,
+    "points": 1906,
+    "inSafmr": true
+   },
+   {
+    "zip": "02163",
+    "weight": 0.1179,
+    "points": 299,
+    "inSafmr": true
+   },
+   {
+    "zip": "02215",
+    "weight": 0.0868,
+    "points": 220,
+    "inSafmr": true
+   },
+   {
+    "zip": "02135",
+    "weight": 0.043,
+    "points": 109,
+    "inSafmr": true
+   }
+  ]
+ }
+}

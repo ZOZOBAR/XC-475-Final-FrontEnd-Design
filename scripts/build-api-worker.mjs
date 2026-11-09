@@ -27,7 +27,6 @@ const propertyIds = new Set(data.properties.map((p) => p.id));
 data.reports = data.reports.map((r) => {
   const key = r.parcelId ? "parcel-" + r.parcelId : "address-" + slug(r.address);
   if (!propertyIds.has(key)) return r;
-  // eslint-disable-next-line no-unused-vars
   const { address, parcelId, longitude, latitude, ...rest } = r;
   return { ...rest, propertyId: key };
 });

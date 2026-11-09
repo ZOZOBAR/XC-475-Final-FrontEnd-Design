@@ -19,7 +19,11 @@
     "api": "node backend/server.mjs",
     "import:backend": "node backend/store.mjs",
     "refresh:neighborhoods": "node scripts/refresh-neighborhoods.mjs && npm run import:backend",
-    "test:backend": "node --test backend/*.test.mjs"
+    "test:backend": "node --test backend/*.test.mjs",
+    "refresh:destinations": "node scripts/import-destinations.mjs",
+    "refresh:safmr": "node scripts/import-safmr.mjs",
+    "refresh:buildings": "node scripts/import-buildings.mjs",
+    "refresh:acs": "node scripts/import-acs.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

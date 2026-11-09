@@ -1,0 +1,1 @@
+{"schemaVersion": 1, "coverage": ["fixture-area"], "neighborhoods": {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"id": "fixture-area", "name": "Fixture Area"}, "bbox": [-71.1, 42.3, -71.08, 42.31], "geometry": {"type": "Polygon", "coordinates": [[[-71.1, 42.3], [-71.08, 42.3], [-71.08, 42.31], [-71.1, 42.31], [-71.1, 42.3]]]}}]}}

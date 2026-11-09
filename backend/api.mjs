@@ -569,6 +569,27 @@ function acsContext(data, id) {
  *   report-derived addresses). /api/listings/:id attaches this block only when the listing has
  *   a street address, which MAPC rows do not, so there it is not_verified.
  */
+const buildingCaches = new WeakMap();
+/**
+ * @summary Decodes the tuple-encoded buildings file once per snapshot.
+ * Syntax: `columns.map((c, i) => [c, row[i]])` zips the header with one tuple; WeakMap caching
+ *   keyed on the rows array means the decode happens once per loaded snapshot.
+ * Logic: rebuild objects and add `normalized` (lower-case, punctuation-free address) so matching
+ *   is done on the same form the import used.
+ * Connection: scripts/import-buildings.mjs writes {columns, rows}; buildingMatches() reads this.
+ */
+function buildingRows(b) {
+  if (!buildingCaches.has(b.rows))
+    buildingCaches.set(
+      b.rows,
+      b.rows.map((row) => {
+        const o = Object.fromEntries(b.columns.map((c, i) => [c, row[i]]));
+        o.normalized = normalizeAddress(o.address);
+        return o;
+      }),
+    );
+  return buildingCaches.get(b.rows);
+}
 function buildingMatches(data, query) {
   const b = data.buildings;
   if (!b)
@@ -577,8 +598,9 @@ function buildingMatches(data, query) {
     });
   const q = normalizeAddress(query);
   const source = { id: "boston-str-eligibility", label: b.source, url: b.sourceUrl };
-  const exact = b.rows.filter((r) => r.normalized === q);
-  const prefix = b.rows.filter((r) => r.normalized.startsWith(q + " "));
+  const rows = buildingRows(b);
+  const exact = rows.filter((r) => r.normalized === q);
+  const prefix = rows.filter((r) => r.normalized.startsWith(q + " "));
   const items = [...exact, ...prefix].slice(0, 10);
   return block(
     items.length ? STATUS.found : STATUS.none,
