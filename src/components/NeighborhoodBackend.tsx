@@ -99,6 +99,21 @@ export function NeighborhoodBackend({
     commute = current?.commute,
     transit = current?.transit;
   const bedLabel = (b: number) => (b === 0 ? "Studio" : b + " bd");
+  /**
+   * @summary What a card shows before its Block arrives.
+   * Syntax: a JSX element stored in a const; `error` is the fetch error message state above.
+   * Logic: while the request is in flight say "Loading…"; once it has failed (service down, or a
+   *   published API that does not serve this route yet) say "Data unavailable" so no card is stuck
+   *   on a loading message. The alert above keeps the retry button.
+   * Connection: used by the three At-a-glance cards and the Belief review status row below.
+   */
+  const pending = error ? (
+    <p className="glance-status">
+      <StatusLabel status="data_unavailable" />
+    </p>
+  ) : (
+    <p className="muted">Loading…</p>
+  );
   return (
     <section className="neighborhood-live dashboard" aria-label="Connected neighborhood evidence">
       <header className="dashboard-head">
@@ -178,7 +193,7 @@ export function NeighborhoodBackend({
               )}
             </>
           ) : (
-            <p className="muted">Loading…</p>
+            pending
           )}
         </article>
         <article className="glance-card">
@@ -208,7 +223,7 @@ export function NeighborhoodBackend({
               )}
             </>
           ) : (
-            <p className="muted">Loading…</p>
+            pending
           )}
         </article>
         <article className="glance-card">
@@ -236,7 +251,7 @@ export function NeighborhoodBackend({
               )}
             </>
           ) : (
-            <p className="muted">Loading…</p>
+            pending
           )}
         </article>
       </div>
@@ -264,6 +279,8 @@ export function NeighborhoodBackend({
                   <StatusLabel status={evidence.status} />{" "}
                   {evidence.status === "records_found" ? "Source records available" : phrase[evidence.status]}
                 </>
+              ) : error ? (
+                <StatusLabel status="data_unavailable" />
               ) : (
                 "Loading…"
               )}

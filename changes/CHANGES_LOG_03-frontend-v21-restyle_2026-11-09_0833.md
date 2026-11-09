@@ -52,3 +52,14 @@ Not ticked anywhere: exact Figma-measured spacing, shadows and type scale (provi
 - Sprites/icons from Siyu; a real-device phone check.
 - When PR #11 lands, point the dashboard's map at `NeighborhoodMap`.
 - Brief 03 asked for an EXAMPLE tag; listing records intentionally do not get it.
+
+## Update 10:40 — release check before publishing the merged site
+
+Ved asked to merge the three PRs and republish the Pages demo. While checking the built site against the public API, two small gaps showed up and were fixed on branch `astra-release-check`:
+
+- `src/components/NeighborhoodBackend.tsx`: when the evaluation request fails (service down, or the published Worker not yet serving `/api/neighborhoods/:id/evaluation`), the three At-a-glance cards and the Belief review status row now show "Data unavailable" instead of staying on "Loading…". The alert with "Retry evidence" is unchanged. While a request is in flight the cards still say "Loading…".
+- `scripts/check-pages.mjs`: the post-publish check waited for Leaflet tiles only; it now also accepts the MapLibre canvas, which is the default map since the city-map release.
+
+Tests: `npm run verify` exit 0 (backend tests, lint, build, 70 Playwright runs, 8 mobile smoke skipped by design).
+
+Open item: the public API Worker on ChatGPT Sites was deployed from the Codex environment and cannot be redeployed from this laptop. Until it is rebuilt from current `astra` (`node scripts/build-api-worker.mjs <dir>` and the documented Sites archive layout), the published Neighborhoods page shows "Data unavailable" cards and the retry alert; Explore, Property, Compare and the maps keep working because they use routes the live Worker already serves.
