@@ -1,15 +1,205 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": "MassGIS Building Structures (2-D)",
   "sourceUrl": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Building_Structures/FeatureServer/0",
   "docsUrl": "https://www.mass.gov/info-details/massgis-data-building-structures-2-d",
   "license": "not specified",
   "licenseNote": "The feature service states no license; MassGIS publishes its data for public use (see docsUrl). Confirm before redistribution.",
   "attribution": "Building footprints: MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts",
-  "retrievedAt": "2026-11-09T07:41:40.655Z",
+  "retrievedAt": "2026-11-09T20:26:59.754Z",
   "sourceLastEdited": "2026-05-22T04:15:03.228Z",
   "method": "ArcGIS FeatureServer query, 2,000-row pages inside the pilot bounding box; clipped to pilot planning polygons (vertex or centre inside); footprints under 20 m² dropped; @turf/simplify tolerance 0.000005; coordinates rounded to 6 decimals.",
-  "heights": "No height or storey field in the source; every feature has height 10 (metres) with heightSource 'default'.",
+  "heights": "Metres, rounded to 0.1. Per footprint, the first source with a usable value wins: 'boston-roofprints' (City of Boston Planning roof-part Bld_Height_Ft), 'osm-height' (OSM height tag), 'osm-levels' (OSM building:levels × 3.2 m), else 'default' (10 m, not a measurement). Join: the largest source polygon whose centroid lies inside the footprint, else the largest source polygon containing the footprint centroid (an interior point is used when a centroid falls outside its own shape). Values ≤ 0 or > 300 m are discarded and counted under sources.*.discarded; nothing is clamped, averaged or interpolated.",
+  "sources": {
+    "bostonRoofprints": {
+      "status": "ok",
+      "source": "City of Boston Planning Department: Boston Buildings with Roof Breaks (Building Roofprints layer)",
+      "sourceUrl": "https://gis.bostonplans.org/hosting/rest/services/Boston_Building_Roofprints/FeatureServer/15",
+      "itemUrl": "https://www.arcgis.com/sharing/rest/content/items/08e73b746cac46efbf12a3ea37ad49cd",
+      "docsUrl": "https://data.boston.gov/dataset/boston-buildings-with-roof-breaks",
+      "field": "Bld_Height_Ft (alias Build_Height_Feet), feet converted to metres (× 0.3048), rounded to 0.1 m",
+      "license": "Open Data Commons Public Domain Dedication and License (PDDL).",
+      "attribution": "City of Boston Planning Department GIS, Infotech Enterprises, CyberCity3D, Nearmap.",
+      "publisherDescription": "This layer provides planimetric 2D polygon geometry representing building roofprints, internal roof breaks, and elevation/height attributes for structures throughout the City of Boston. Buildings Data Dictionary Data Sources Originally photogrammetrically interpreted by Infotech from 2011 orthoimagery. Updated using 3D building models from CyberCity3D and the Urban Design Division's in-house models. New buildings and updates generated using the Esri 3D Basemaps solution and Nearmap elevation data (latest integration: 2025). Maintained by the Planning Department GIS team. Updated periodically following major aerial survey releases and large development project completions.",
+      "retrievedAt": "2026-11-09T20:26:59.754Z",
+      "sourceLastEdited": "2026-11-08T23:17:06.000Z",
+      "itemModified": "2026-11-09T16:16:12.000Z",
+      "observedAt": null,
+      "observedAtNote": "The layer publishes no per-feature survey date. See publisherDescription for the publisher's own statement of data sources and years.",
+      "heightSource": "boston-roofprints",
+      "downloadedParts": 15837,
+      "usableParts": 15667,
+      "discarded": {
+        "noGeometry": 0,
+        "noHeight": 6,
+        "implausible": 164
+      },
+      "join": {
+        "sourceCentroidInFootprint": 10211,
+        "footprintCentroidInSource": 1044,
+        "unmatched": 265
+      }
+    },
+    "osmBuildings": {
+      "status": "ok",
+      "source": "OpenStreetMap buildings via the Overpass API",
+      "sourceUrl": "https://overpass-api.de/api/interpreter",
+      "query": "way/relation[building] with a height or building:levels tag inside the pilot bounding box",
+      "rule": "height tag (metres, or feet converted) when it parses, else building:levels × 3.2 m; rounded to 0.1 m",
+      "license": "Open Data Commons Open Database License (ODbL) 1.0",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "© OpenStreetMap contributors",
+      "retrievedAt": "2026-11-09T20:26:59.754Z",
+      "observedAt": "2026-11-09T20:27:22Z",
+      "observedAtNote": "OSM database timestamp reported by Overpass; individual tags may be older.",
+      "downloadedElements": 5052,
+      "usablePolygons": 5050,
+      "discarded": {
+        "noGeometry": 0,
+        "unparseable": 0,
+        "implausible": 2
+      },
+      "join": {
+        "sourceCentroidInFootprint": 24,
+        "footprintCentroidInSource": 6,
+        "unmatched": 235
+      }
+    }
+  },
+  "heightStats": {
+    "overall": {
+      "features": 11520,
+      "bySource": {
+        "boston-roofprints": {
+          "count": 11255,
+          "percent": 97.7
+        },
+        "osm-height": {
+          "count": 0,
+          "percent": 0
+        },
+        "osm-levels": {
+          "count": 30,
+          "percent": 0.3
+        },
+        "default": {
+          "count": 235,
+          "percent": 2
+        }
+      },
+      "measuredHeightM": {
+        "min": 0.1,
+        "median": 10.4,
+        "max": 128.9
+      }
+    },
+    "perArea": {
+      "mission-hill": {
+        "features": 1251,
+        "bySource": {
+          "boston-roofprints": {
+            "count": 1222,
+            "percent": 97.7
+          },
+          "osm-height": {
+            "count": 0,
+            "percent": 0
+          },
+          "osm-levels": {
+            "count": 2,
+            "percent": 0.2
+          },
+          "default": {
+            "count": 27,
+            "percent": 2.2
+          }
+        },
+        "measuredHeightM": {
+          "min": 0.3,
+          "median": 11.6,
+          "max": 80.7
+        }
+      },
+      "fenway": {
+        "features": 1144,
+        "bySource": {
+          "boston-roofprints": {
+            "count": 1086,
+            "percent": 94.9
+          },
+          "osm-height": {
+            "count": 0,
+            "percent": 0
+          },
+          "osm-levels": {
+            "count": 13,
+            "percent": 1.1
+          },
+          "default": {
+            "count": 45,
+            "percent": 3.9
+          }
+        },
+        "measuredHeightM": {
+          "min": 2.1,
+          "median": 16.9,
+          "max": 128.9
+        }
+      },
+      "brighton": {
+        "features": 6600,
+        "bySource": {
+          "boston-roofprints": {
+            "count": 6486,
+            "percent": 98.3
+          },
+          "osm-height": {
+            "count": 0,
+            "percent": 0
+          },
+          "osm-levels": {
+            "count": 1,
+            "percent": 0
+          },
+          "default": {
+            "count": 113,
+            "percent": 1.7
+          }
+        },
+        "measuredHeightM": {
+          "min": 0.1,
+          "median": 9.4,
+          "max": 67.3
+        }
+      },
+      "allston": {
+        "features": 2525,
+        "bySource": {
+          "boston-roofprints": {
+            "count": 2461,
+            "percent": 97.5
+          },
+          "osm-height": {
+            "count": 0,
+            "percent": 0
+          },
+          "osm-levels": {
+            "count": 14,
+            "percent": 0.6
+          },
+          "default": {
+            "count": 50,
+            "percent": 2
+          }
+        },
+        "measuredHeightM": {
+          "min": 0.1,
+          "median": 10.9,
+          "max": 97.5
+        }
+      }
+    }
+  },
   "observedAt": {
     "earliest": 20110000,
     "latest": 20210400,
@@ -24,26 +214,90 @@
     "mission-hill": {
       "file": "backend/data/footprints/mission-hill.geojson",
       "features": 1251,
-      "bytes": 593751,
-      "sha256": "7d5ffa295b21e07e55a47a76ccab54a36a8fb1fe093ce5bd0437fce031c37595"
+      "bytes": 607861,
+      "sha256": "29e2f93eef2a30b5ae3dcd7c08d85cb27ddc798128da12e423b30c8fa3c564ce"
     },
     "fenway": {
       "file": "backend/data/footprints/fenway.geojson",
       "features": 1144,
-      "bytes": 602123,
-      "sha256": "2409da9d01a233a8641eb3f9499d185ee4da203fb42d8af3be0e73efc3dfcb4f"
+      "bytes": 614949,
+      "sha256": "7e92444719fea4d6ac595a6f46938523d50230ae386222b275d491ea9d39a37d"
     },
     "brighton": {
       "file": "backend/data/footprints/brighton.geojson",
       "features": 6600,
-      "bytes": 2994298,
-      "sha256": "081496f58f1b30b7b4a4cd483c6995ea29a054cc260bf16447bf81db47fdc5da"
+      "bytes": 3067120,
+      "sha256": "3eaa95ce112a610790b3053247092c49dfc9a8e6689ef42264dff7b44a4350ee"
     },
     "allston": {
       "file": "backend/data/footprints/allston.geojson",
       "features": 2525,
-      "bytes": 1207810,
-      "sha256": "b3584fe8c2ed66b7d6973aa33195b3c1e9f23b3679fcee75d58546e3bd7f597e"
+      "bytes": 1236058,
+      "sha256": "bdb895f07bee311c42f14eb24a6873886a951b69a51f24530a2931bc7aa1cf48"
+    }
+  },
+  "amenities": {
+    "source": "OpenStreetMap points of interest via the Overpass API",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "query": "node/way with shop=supermarket|convenience or amenity=cafe inside the pilot bounding box (way centre used)",
+    "license": "Open Data Commons Open Database License (ODbL) 1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "© OpenStreetMap contributors",
+    "retrievedAt": "2026-11-09T20:26:59.754Z",
+    "observedAt": "2026-11-09T20:27:22Z",
+    "observedAtNote": "OSM database timestamp reported by Overpass; individual elements may be older.",
+    "downloadedElements": 264,
+    "outsidePilot": 133,
+    "kinds": [
+      "supermarket",
+      "convenience",
+      "cafe"
+    ],
+    "files": {
+      "mission-hill": {
+        "file": "backend/data/footprints/mission-hill-amenities.geojson",
+        "features": 8,
+        "byKind": {
+          "supermarket": 1,
+          "convenience": 3,
+          "cafe": 4
+        },
+        "bytes": 1721,
+        "sha256": "7770904f6959f163bec5874fcf23e77d7dcb9b230fe56dea305fed6a436afa1a"
+      },
+      "fenway": {
+        "file": "backend/data/footprints/fenway-amenities.geojson",
+        "features": 39,
+        "byKind": {
+          "supermarket": 4,
+          "convenience": 8,
+          "cafe": 27
+        },
+        "bytes": 7934,
+        "sha256": "cbe0ef684891328248014e08e85149d1b212804a17ffd60c4cbaf398c16bcf5d"
+      },
+      "brighton": {
+        "file": "backend/data/footprints/brighton-amenities.geojson",
+        "features": 37,
+        "byKind": {
+          "supermarket": 4,
+          "convenience": 13,
+          "cafe": 20
+        },
+        "bytes": 7705,
+        "sha256": "3ed17dda128677888b4ad2d516cefbc25d3cfee6e95111ad6ffd972f1c1ec0cb"
+      },
+      "allston": {
+        "file": "backend/data/footprints/allston-amenities.geojson",
+        "features": 47,
+        "byKind": {
+          "supermarket": 5,
+          "convenience": 19,
+          "cafe": 23
+        },
+        "bytes": 9662,
+        "sha256": "63249f79ebabf6c5791d9a7705fb475814599ffd352092c1ec6f54114fee6bc2"
+      }
     }
   }
 }
