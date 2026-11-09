@@ -1,10 +1,67 @@
-import { pointInBbox, haversineKm, validPoint } from "./geo.mjs";
+import { pointInBbox, haversineKm, validPoint, centroidOfGeometry } from "./geo.mjs";
 const unknowns = [
   "Current rent and listing availability unknown.",
   "Reports do not establish repair status, safety or landlord responsibility.",
   "Quietness and travel times unknown.",
 ];
 export class InputError extends Error {}
+export const rentSmartResourceId = "dc615ff7-2ff3-416a-922b-f0f334f085d0";
+/**
+ * @summary The five data statuses every evidence block can carry (Design System V1 §05).
+ * Syntax: a frozen object of string constants; callers write STATUS.found instead of a literal.
+ * Logic: records_found = a completed query returned rows; no_records_found = the source covers
+ *   the area and a completed query returned nothing; data_unavailable = the source does not cover
+ *   the area or is not connected; not_verified = a value exists but a required join/verification
+ *   is missing; coming_later = planned, not built.
+ * Connection: block() below stamps one of these on each response section. The frontend
+ *   StatusLabel component (src/components/StatusLabel.tsx) maps them to Siyu's four phrases.
+ */
+export const STATUS = Object.freeze({
+  found: "records_found",
+  none: "no_records_found",
+  unavailable: "data_unavailable",
+  unverified: "not_verified",
+  later: "coming_later",
+});
+/**
+ * @summary Wraps one data section in the shared status contract.
+ * Syntax: default parameter values (`= null`) and an options object with destructuring defaults,
+ *   so `block(STATUS.later)` is valid and fills every field with null.
+ * Logic: returns { status, asOf, source, note, data } in a fixed order. `asOf` is the observation
+ *   or capture date the data is valid for, `source` is {id,label,url} or null, `note` is a short
+ *   human caveat, `data` is the payload or null.
+ * Connection: used by the evaluation, reports, buildings and context routes. Existing routes
+ *   (/api/charts, /api/neighborhoods/:id, /api/compare, /api/listings) keep their flat shape and
+ *   only gain status/asOf/source at the top level so no caller breaks.
+ */
+export function block(status, data = null, { asOf = null, source = null, note = null } = {}) {
+  return { status, asOf, source, note, data };
+}
+const sourceRef = (s) => (s ? { id: s.id, label: s.label, url: s.url } : null);
+const namedSource = (data, id) => sourceRef(data.sources.find((s) => s.id === id));
+const listingSource = (snapshot) => ({
+  id: "mapc",
+  label: snapshot.source,
+  url: snapshot.sourceUrl,
+});
+export const areaSlug = (name) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-$/, "");
+/**
+ * @summary Normalizes a street address for exact matching across datasets.
+ * Syntax: regex `[^a-z0-9]+` replaces every run of punctuation/space with one space.
+ * Logic: lower-case, strip punctuation, collapse whitespace, trim. No abbreviation expansion, so
+ *   "St" and "Street" stay different: a conservative match that never over-joins.
+ * Connection: scripts/import-buildings.mjs stores this form as `normalized`; /api/buildings
+ *   normalizes the query the same way. A listing without a street address is never matched.
+ */
+export const normalizeAddress = (text) =>
+  String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 function filters(url, data) {
   const allowed = [
     "neighborhood",
@@ -21,6 +78,7 @@ function filters(url, data) {
     "beds",
     "limit",
     "offset",
+    "address",
   ];
   for (const key of url.searchParams.keys())
     if (!allowed.includes(key))
@@ -67,6 +125,23 @@ function filters(url, data) {
   }
   return { neighborhood, from, to, type, bbox };
 }
+/**
+ * @summary Reads one numeric query parameter with bounds.
+ * Syntax: `raw === null` means the key is absent (use the fallback); an empty or non-finite value
+ *   throws InputError, which the servers turn into HTTP 400.
+ * Logic: shared by /api/listings and /api/reports so both reject negatives and oversized values
+ *   the same way. Integer checks are done by the caller where they matter.
+ * Connection: hoisted out of the listings branch so the record explorer can reuse it.
+ */
+function numberParam(url, key, fallback, max) {
+  const raw = url.searchParams.get(key);
+  if (raw === null) return fallback;
+  if (!raw.trim()) throw new InputError("Invalid " + key);
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > max)
+    throw new InputError("Invalid " + key);
+  return n;
+}
 export function evidence(data, f) {
   const covered = !f.neighborhood || data.coverage.includes(f.neighborhood);
   const rows = data.reports.filter(
@@ -90,6 +165,14 @@ export function evidence(data, f) {
     .map((r) => r.date)
     .sort();
   return {
+    // Status contract (added fields; everything below is unchanged).
+    status: !covered
+      ? STATUS.unavailable
+      : rows.length
+        ? STATUS.found
+        : STATUS.none,
+    asOf: data.capturedAt,
+    source: namedSource(data, "rentsmart"),
     capturedAt: data.capturedAt,
     filters: f,
     coverage: covered
@@ -103,6 +186,409 @@ export function evidence(data, f) {
     sources: data.sources.filter((s) => s.id === "rentsmart"),
     unknowns,
   };
+}
+/**
+ * @summary Looks up a property by id, once per snapshot object.
+ * Syntax: WeakMap keys on the `data.properties` array itself, so a reloaded snapshot gets a fresh
+ *   index and the old one is garbage-collected.
+ * Logic: builds Map(id -> property) lazily on first use.
+ * Connection: the Worker bundle replaces each report's address/parcel/coordinates with a
+ *   `propertyId` (scripts/build-api-worker.mjs) to stay under the size limit; resolveReport()
+ *   reads them back through this index so /api/reports returns the same fields everywhere.
+ */
+const propertyIndexes = new WeakMap();
+function propertyIndex(data) {
+  if (!propertyIndexes.has(data.properties))
+    propertyIndexes.set(
+      data.properties,
+      new Map(data.properties.map((p) => [p.id, p])),
+    );
+  return propertyIndexes.get(data.properties);
+}
+function resolveReport(data, r) {
+  const p = r.propertyId ? propertyIndex(data).get(r.propertyId) : null;
+  return {
+    address: r.address ?? p?.address ?? null,
+    parcelId: r.parcelId ?? p?.parcelId ?? null,
+    longitude: r.longitude ?? p?.longitude ?? null,
+    latitude: r.latitude ?? p?.latitude ?? null,
+  };
+}
+/**
+ * @summary Record explorer query shared by /api/reports and the evaluation `records` block.
+ * Syntax: `Number(b.id) - Number(a.id)` is a numeric tiebreak so order is stable across pages;
+ *   `encodeURIComponent(JSON.stringify({_id}))` builds the CKAN filter exactly as the Landlord
+ *   lab's RecordCard does.
+ * Logic: apply the shared neighborhood/date/type filters plus an optional address substring `q`;
+ *   sort newest first; page with limit/offset; attach a per-record CKAN link. `owner` is never
+ *   included because backend/data has no verified FY2026 assessment join, so every row carries
+ *   ownerStatus "not_verified"; RentSmart has no repair field, so repairStatus is "not_provided".
+ * Connection: records come from backend/data/neighborhoods.json `reports`. Uncovered areas return
+ *   status data_unavailable with total null (unknown is not zero).
+ */
+export function reportItems(data, f, { q = null, limit = 25, offset = 0 } = {}) {
+  const covered = !f.neighborhood || data.coverage.includes(f.neighborhood);
+  const source = data.sources.find((s) => s.id === "rentsmart");
+  const resourceId = source?.resourceId ?? rentSmartResourceId;
+  const base = {
+    status: STATUS.unavailable,
+    asOf: data.capturedAt,
+    source: sourceRef(source),
+    unit: "RentSmart source records, not unique incidents or properties",
+    limit,
+    offset,
+  };
+  if (!covered) return { ...base, total: null, items: [], nextOffset: null };
+  const needle = q ? q.toLowerCase() : null;
+  const rows = data.reports
+    .filter(
+      (r) =>
+        (!f.neighborhood || r.neighborhoodId === f.neighborhood) &&
+        (!f.from || r.date >= f.from) &&
+        (!f.to || r.date <= f.to) &&
+        (!f.type || r.type === f.type) &&
+        (!needle ||
+          (resolveReport(data, r).address || "").toLowerCase().includes(needle)),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
+  const items = rows.slice(offset, offset + limit).map((r) => ({
+    id: r.id,
+    date: r.date,
+    type: r.type,
+    ...resolveReport(data, r),
+    neighborhoodId: r.neighborhoodId,
+    sourceNeighborhood: r.sourceNeighborhood ?? null,
+    sourceUrl:
+      "https://data.boston.gov/api/3/action/datastore_search?resource_id=" +
+      resourceId +
+      "&filters=" +
+      encodeURIComponent(JSON.stringify({ _id: Number(r.id) })),
+    ownerStatus: STATUS.unverified,
+    repairStatus: "not_provided",
+  }));
+  return {
+    ...base,
+    status: rows.length ? STATUS.found : STATUS.none,
+    total: rows.length,
+    items,
+    nextOffset: offset + limit < rows.length ? offset + limit : null,
+  };
+}
+const median = (sorted) =>
+  sorted.length
+    ? sorted.length % 2
+      ? sorted[(sorted.length - 1) / 2]
+      : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+    : null;
+/**
+ * @summary Fills missing months with zero between the first and last observed month.
+ * Syntax: Date.UTC avoids time-zone drift; `padStart(2, "0")` keeps "2025-03" format.
+ * Logic: the raw monthly series skips months with no rows, which makes a chart look like the
+ *   period is shorter than it is. Densifying makes gaps visible as zero bars.
+ * Connection: only the evaluation endpoint uses this; /api/charts keeps its sparse series.
+ */
+function densify(monthly, earliest, latest) {
+  if (!earliest || !latest) return monthly;
+  const have = new Map(monthly.map((m) => [m.label, m.value]));
+  const out = [];
+  let [y, m] = earliest.slice(0, 7).split("-").map(Number);
+  const end = latest.slice(0, 7);
+  for (;;) {
+    const label = y + "-" + String(m).padStart(2, "0");
+    out.push({ label, value: have.get(label) ?? 0 });
+    if (label >= end) break;
+    m++;
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return out;
+}
+/**
+ * @summary Rental-market block from the MAPC listing snapshot.
+ * Syntax: `Array.from({ length: 5 }, (_, beds) => ...)` builds the 0–4 bedroom buckets.
+ * Logic: filter the 70-example snapshot to this area, summarise each bedroom bucket (n, min,
+ *   median, max). The snapshot keeps at most four examples per area/bedroom count, so a bucket
+ *   under five rows is a sample and the block is `not_verified`. Areas outside the pilot are
+ *   `data_unavailable`. The HUD SAFMR benchmark is attached when backend/data/safmr.json and
+ *   zip-areas.json are loaded, otherwise benchmark is null with benchmarkStatus coming_later.
+ * Connection: feeds the "Rental market" at-a-glance card on the Neighborhoods page.
+ */
+function rentalMarket(data, id) {
+  const snapshot = data.listings;
+  if (!snapshot)
+    return block(STATUS.later, null, { note: "Listing snapshot not loaded." });
+  const source = listingSource(snapshot);
+  const areas = new Set(snapshot.homes.map((h) => areaSlug(h.area)));
+  if (!areas.has(id))
+    return block(STATUS.unavailable, null, {
+      asOf: snapshot.period,
+      source,
+      note:
+        "MAPC pilot snapshot covers " +
+        [...areas].sort().join(", ") +
+        " only; no listing examples for this area.",
+    });
+  const homes = snapshot.homes.filter((h) => areaSlug(h.area) === id);
+  const byBeds = Array.from({ length: 5 }, (_, beds) => {
+    const rents = homes
+      .filter((h) => h.beds === beds)
+      .map((h) => h.rent)
+      .sort((a, b) => a - b);
+    return {
+      beds,
+      n: rents.length,
+      min: rents[0] ?? null,
+      median: median(rents),
+      max: rents.at(-1) ?? null,
+    };
+  });
+  const benchmark = safmrBenchmark(data, id);
+  const sample = byBeds.some((b) => b.n < 5);
+  return block(
+    !homes.length ? STATUS.none : sample ? STATUS.unverified : STATUS.found,
+    {
+      byBeds,
+      period: snapshot.period,
+      examples: homes.length,
+      benchmark: benchmark.data,
+      benchmarkStatus: benchmark.status,
+      benchmarkNote: benchmark.note,
+    },
+    {
+      asOf: snapshot.period,
+      source,
+      note: sample
+        ? "Up to four latest-observed examples per bedroom count: a dated sample, not a market rate. Current availability unknown."
+        : "Dated listing examples; current availability unknown.",
+    },
+  );
+}
+/**
+ * @summary HUD FY2027 Small Area FMR benchmark for one planning area.
+ * Syntax: `Object.fromEntries` turns [beds, value] pairs back into {0: .., 4: ..}.
+ * Logic: zip-areas.json gives each pilot area the ZIPs that overlap it with a weight (share of
+ *   the area's sampled points in that ZIP). The benchmark is the weight-averaged SAFMR per
+ *   bedroom count, rounded to whole dollars, with every per-ZIP value kept for audit. A SAFMR is
+ *   a voucher payment standard, never an asking rent, and the note says so.
+ * Connection: safmr.json and zip-areas.json are produced by scripts/import-safmr.mjs. Missing
+ *   files mean coming_later; an area with no ZIP weights means data_unavailable.
+ */
+function safmrBenchmark(data, id) {
+  const { safmr, zipAreas } = data;
+  if (!safmr || !zipAreas)
+    return block(STATUS.later, null, {
+      note: "HUD SAFMR import not loaded yet.",
+    });
+  const weights = zipAreas.areas?.[id];
+  if (!weights?.length)
+    return block(STATUS.unavailable, null, {
+      asOf: safmr.effectiveDate,
+      note: "No ZIP crosswalk for this area.",
+    });
+  const rows = weights
+    .map((w) => ({ ...w, values: safmr.zips[w.zip] ?? null }))
+    .filter((w) => w.values);
+  if (!rows.length)
+    return block(STATUS.unavailable, null, { asOf: safmr.effectiveDate });
+  const total = rows.reduce((s, w) => s + w.weight, 0);
+  const values = Object.fromEntries(
+    [0, 1, 2, 3, 4].map((beds) => [
+      beds,
+      Math.round(
+        rows.reduce((s, w) => s + w.weight * w.values[beds], 0) / total,
+      ),
+    ]),
+  );
+  return block(
+    STATUS.found,
+    {
+      kind: safmr.kind,
+      area: safmr.areaName,
+      effectiveDate: safmr.effectiveDate,
+      zips: rows.map((w) => w.zip),
+      values,
+      byZip: rows.map((w) => ({
+        zip: w.zip,
+        weight: Number((w.weight / total).toFixed(3)),
+        values: w.values,
+      })),
+      method: zipAreas.method,
+    },
+    {
+      asOf: safmr.effectiveDate,
+      source: { id: "hud-safmr", label: safmr.source, url: safmr.sourceUrl },
+      note: "HUD voucher payment standard by ZIP, weighted by ZIP overlap with the planning area. Not an asking rent or market median.",
+    },
+  );
+}
+/**
+ * @summary Straight-line commute block.
+ * Syntax: `haversineKm(a, b)` is the existing great-circle helper; `toFixed(2)` then Number()
+ *   rounds to two decimals.
+ * Logic: distance from the planning-area centroid to each destination in destinations.json.
+ *   travelMinutes stays null because no routing source is approved, so the block is not_verified.
+ * Connection: destinations.json is written by scripts/import-destinations.mjs with OSM ids.
+ */
+function commute(data, centroid) {
+  const d = data.destinations;
+  if (!d)
+    return block(STATUS.later, null, { note: "Destinations file not loaded." });
+  const source = { id: "osm-nominatim", label: d.source, url: d.sourceUrl };
+  if (!centroid)
+    return block(STATUS.unavailable, null, {
+      asOf: d.retrievedAt,
+      source,
+      note: "No planning polygon for this area, so no centroid to measure from.",
+    });
+  return block(
+    STATUS.unverified,
+    {
+      from: { longitude: centroid[0], latitude: centroid[1], method: "planning-area centroid" },
+      destinations: d.items.map((x) => ({
+        id: x.id,
+        name: x.name,
+        km: Number(haversineKm(centroid, [x.longitude, x.latitude]).toFixed(2)),
+        travelMinutes: null,
+        osmUrl: x.osmUrl,
+      })),
+    },
+    {
+      asOf: d.retrievedAt,
+      source,
+      note: "Straight-line distance; routed travel time coming later.",
+    },
+  );
+}
+/**
+ * @summary Transit block: stations inside the polygon plus the three nearest to the centroid.
+ * Syntax: `.map(...).sort((a, b) => a.km - b.km).slice(0, 3)` ranks by distance.
+ * Logic: `count` is the MBTA stations whose point falls inside this planning polygon (the join
+ *   done at import). `nearest` ignores boundaries because the closest station can sit just
+ *   across the line. Zero stations inside is no_records_found, not unavailable, because the MBTA
+ *   source covers all of Boston.
+ * Connection: amenities come from backend/data/neighborhoods.json (MBTA V3 stations).
+ */
+function transit(data, id, centroid) {
+  const source = namedSource(data, "mbta");
+  if (!centroid)
+    return block(STATUS.unavailable, null, {
+      asOf: data.capturedAt,
+      source,
+      note: "Outside Boston planning boundaries; MBTA station join not available.",
+    });
+  const inside = data.amenities.filter((a) => a.neighborhoodId === id);
+  const nearest = data.amenities
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      neighborhoodId: a.neighborhoodId,
+      km: Number(haversineKm(centroid, [a.longitude, a.latitude]).toFixed(2)),
+    }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 3);
+  return block(
+    inside.length ? STATUS.found : STATUS.none,
+    {
+      count: inside.length,
+      stations: nearest,
+      inside: inside.map((a) => ({ id: a.id, name: a.name })),
+    },
+    {
+      asOf: data.capturedAt,
+      source,
+      note: "Stations only (not every bus stop); straight-line distance from the planning-area centroid.",
+    },
+  );
+}
+/**
+ * @summary Census ACS context blocks for one area (Step 6.3).
+ * Syntax: `Object.entries(area.measures).map(([key, measure]) => [key, block(...)])` rebuilds an
+ *   object with one Block per measure.
+ * Logic: acs-context.json (scripts/import-acs.mjs) stores, per planning area, the tract-weighted
+ *   values and `overlap` = the share of the area covered by tracts that were used. Under 60%
+ *   overlap the join is too loose, so every measure is not_verified. Without the file (the Census
+ *   API now requires a key) the response is coming_later, honestly.
+ * Connection: served at /api/neighborhoods/:id/context and embedded in the evaluation response.
+ */
+function acsContext(data, id) {
+  const acs = data.acs;
+  const asOf = "2020-2024 ACS 5-year";
+  if (!acs)
+    return {
+      status: STATUS.later,
+      asOf,
+      source: {
+        id: "census-acs",
+        label: "U.S. Census Bureau, American Community Survey 5-year",
+        url: "https://www.census.gov/programs-surveys/acs",
+      },
+      note: "Census API import not run yet (CENSUS_API_KEY required). Script and workflow are in place.",
+      measures: {},
+    };
+  const source = { id: "census-acs", label: acs.source, url: acs.sourceUrl };
+  const area = acs.areas?.[id];
+  if (!area)
+    return {
+      status: STATUS.unavailable,
+      asOf: acs.asOf ?? asOf,
+      source,
+      note: "No tract crosswalk for this area.",
+      measures: {},
+    };
+  const loose = area.overlap < 0.6;
+  return {
+    status: loose ? STATUS.unverified : STATUS.found,
+    asOf: acs.asOf ?? asOf,
+    source,
+    note: loose
+      ? "Tract overlap with the planning area is under 60%; values are indicative only."
+      : "Tract values area-weighted to the planning boundary (" + acs.method + ").",
+    overlap: area.overlap,
+    tracts: area.tracts,
+    measures: Object.fromEntries(
+      Object.entries(area.measures).map(([key, measure]) => [
+        key,
+        block(loose ? STATUS.unverified : STATUS.found, measure, {
+          asOf: acs.asOf ?? asOf,
+          source,
+          note: measure.note ?? null,
+        }),
+      ]),
+    ),
+  };
+}
+/**
+ * @summary Building facts from the City's Short-Term Rental Eligibility list.
+ * Syntax: `startsWith(q + " ")` lets "59 hopedale st" match unit rows like "59 hopedale st 2".
+ * Logic: exact normalized match first, then prefix matches, capped at ten rows. Fields are the
+ *   City's own flags (problem property, open violations, owner-occupied, units); nothing is
+ *   inferred. The dataset's license text is returned verbatim with the block.
+ * Connection: buildings.json comes from scripts/import-buildings.mjs (rows bounded to pilot
+ *   report-derived addresses). /api/listings/:id attaches this block only when the listing has
+ *   a street address, which MAPC rows do not, so there it is not_verified.
+ */
+function buildingMatches(data, query) {
+  const b = data.buildings;
+  if (!b)
+    return block(STATUS.later, null, {
+      note: "Short-Term Rental Eligibility import not loaded yet.",
+    });
+  const q = normalizeAddress(query);
+  const source = { id: "boston-str-eligibility", label: b.source, url: b.sourceUrl };
+  const exact = b.rows.filter((r) => r.normalized === q);
+  const prefix = b.rows.filter((r) => r.normalized.startsWith(q + " "));
+  const items = [...exact, ...prefix].slice(0, 10);
+  return block(
+    items.length ? STATUS.found : STATUS.none,
+    { query: q, items, license: b.license, attribution: b.attribution },
+    {
+      asOf: b.observedAt ?? b.retrievedAt,
+      source,
+      note: "City flags for the address as listed; a flag is not a repair status and an owner-of-record is not responsibility.",
+    },
+  );
 }
 export function route(url, data) {
   const f = filters(url, data),
@@ -122,29 +608,29 @@ export function route(url, data) {
     if (!snapshot) return null;
     if (path.startsWith("/api/listings/")) {
       const home = snapshot.homes.find((h) => h.id === path.slice(14));
-      return home
-        ? {
-            home,
-            source: snapshot.source,
-            sourceUrl: snapshot.sourceUrl,
-            period: snapshot.period,
-            coverage: snapshot.coverage,
-          }
-        : null;
+      if (!home) return null;
+      // Building join (Step 6.2): only an exact normalized street address may join. MAPC rows
+      // carry no street address, so the block stays not_verified rather than guessing.
+      const street = home.listing?.address ?? null;
+      return {
+        home,
+        source: snapshot.source,
+        sourceUrl: snapshot.sourceUrl,
+        period: snapshot.period,
+        coverage: snapshot.coverage,
+        status: STATUS.found,
+        asOf: snapshot.period,
+        building: street
+          ? buildingMatches(data, street)
+          : block(STATUS.unverified, null, {
+              note: "Listing has no verified street address; no building record was joined.",
+            }),
+      };
     }
-    const numeric = (key, fallback, max) => {
-      const raw = url.searchParams.get(key);
-      if (raw === null) return fallback;
-      if (!raw.trim()) throw new InputError("Invalid " + key);
-      const n = Number(raw);
-      if (!Number.isFinite(n) || n < 0 || n > max)
-        throw new InputError("Invalid " + key);
-      return n;
-    };
-    const budget = numeric("budget", 100000, 100000),
-      beds = numeric("beds", 0, 10),
-      limit = numeric("limit", 100, 100),
-      offset = numeric("offset", 0, 10000);
+    const budget = numberParam(url, "budget", 100000, 100000),
+      beds = numberParam(url, "beds", 0, 10),
+      limit = numberParam(url, "limit", 100, 100),
+      offset = numberParam(url, "offset", 0, 10000);
     if (
       !Number.isInteger(beds) ||
       !Number.isInteger(limit) ||
@@ -161,8 +647,18 @@ export function route(url, data) {
         (!f.bbox ||
           pointInBbox([h.listing.longitude, h.listing.latitude], f.bbox)),
     );
+    const covered =
+      !f.neighborhood ||
+      snapshot.homes.some((h) => areaSlug(h.area) === f.neighborhood);
     return {
       ...snapshot,
+      status: !covered
+        ? STATUS.unavailable
+        : matches.length
+          ? STATUS.found
+          : STATUS.none,
+      asOf: snapshot.period,
+      source: listingSource(snapshot),
       homes: matches.slice(offset, offset + limit),
       total: matches.length,
       offset,
@@ -176,6 +672,9 @@ export function route(url, data) {
       schemaVersion: data.schemaVersion,
       listingPeriod: data.listings?.period ?? null,
       listingExamples: data.listings?.homes.length ?? 0,
+      datasets: ["destinations", "safmr", "zipAreas", "buildings", "acs"].filter(
+        (k) => data[k],
+      ),
     };
   if (path === "/api/map")
     return {
@@ -196,6 +695,22 @@ export function route(url, data) {
       })),
     };
   if (path === "/api/charts") return evidence(data, f);
+  if (path === "/api/reports") {
+    const q = url.searchParams.get("q");
+    if (q !== null && (q.trim().length < 3 || q.length > 100))
+      throw new InputError("Address search needs 3–100 characters");
+    const limit = numberParam(url, "limit", 25, 50),
+      offset = numberParam(url, "offset", 0, 10000);
+    if (!Number.isInteger(limit) || !Number.isInteger(offset) || limit < 1)
+      throw new InputError("Invalid pagination");
+    return reportItems(data, f, { q: q?.trim() ?? null, limit, offset });
+  }
+  if (path === "/api/buildings") {
+    const address = url.searchParams.get("address") || "";
+    if (normalizeAddress(address).length < 3 || address.length > 120)
+      throw new InputError("Address lookup needs 3–120 characters");
+    return buildingMatches(data, address);
+  }
   if (path === "/api/geocode") {
     const q = (url.searchParams.get("q") || "").trim().toLowerCase();
     if (q.length < 3 || q.length > 100)
@@ -220,22 +735,114 @@ export function route(url, data) {
       route: null,
     };
   }
+  /**
+   * @summary /api/neighborhoods/:id/evaluation — every Dashboard V2.1 card from one call.
+   * Syntax: one regex with a capture group for the id; `?.` on the optional polygon.
+   * Logic: resolve the polygon (Brookline and non-pilot ids are allowed), compute its centroid,
+   *   then assemble Blocks: rentalMarket, commute, transit, evidence (densified, with
+   *   partialLatestMonth and importStats), records (first page of /api/reports), context (ACS),
+   *   comparisonCandidates (the pilot ids) and the standing unknowns.
+   * Connection: NeighborhoodBackend/Dashboard reads this instead of five separate calls. Date and
+   *   type filters from the URL apply to evidence and records exactly as on /api/charts.
+   */
+  const evaluation = path.match(/^\/api\/neighborhoods\/([a-z0-9-]+)\/evaluation$/);
+  if (evaluation) {
+    const id = evaluation[1];
+    const n = data.neighborhoods.features.find((n) => n.properties.id === id);
+    if (!n && id !== "brookline") return null;
+    const centroid = n ? centroidOfGeometry(n.geometry) : null;
+    const scoped = { ...f, neighborhood: id };
+    const ev = evidence(data, scoped);
+    const covered = data.coverage.includes(id);
+    const latestMonth = ev.period.latest?.slice(0, 7) ?? null;
+    const records = reportItems(data, scoped, { limit: 10, offset: 0 });
+    return {
+      id,
+      name: n?.properties.name ?? "Brookline",
+      pilot: covered,
+      bbox: n?.bbox ?? null,
+      centroid: centroid
+        ? { longitude: centroid[0], latitude: centroid[1] }
+        : null,
+      capturedAt: data.capturedAt,
+      rentalMarket: rentalMarket(data, id),
+      commute: commute(data, centroid),
+      transit: transit(data, id, centroid),
+      evidence: block(
+        ev.status,
+        {
+          ...ev,
+          monthly: covered
+            ? densify(ev.monthly, ev.period.earliest, ev.period.latest)
+            : [],
+          types: [...ev.types].sort((a, b) => b.value - a.value),
+          partialLatestMonth:
+            covered && latestMonth === data.capturedAt.slice(0, 7),
+          importStats: data.importStats,
+          propertiesCount: covered
+            ? data.properties.filter((p) => p.neighborhoodId === id).length
+            : null,
+        },
+        {
+          asOf: data.capturedAt,
+          source: ev.source,
+          note: covered
+            ? ev.unit
+            : "Outside imported RentSmart coverage; unknown is not zero.",
+        },
+      ),
+      records: block(
+        records.status,
+        { total: records.total, items: records.items, nextOffset: records.nextOffset },
+        { asOf: records.asOf, source: records.source, note: records.unit },
+      ),
+      context: acsContext(data, id),
+      comparisonCandidates: data.coverage,
+      unknowns,
+    };
+  }
+  const context = path.match(/^\/api\/neighborhoods\/([a-z0-9-]+)\/context$/);
+  if (context) {
+    const id = context[1];
+    if (
+      id !== "brookline" &&
+      !data.neighborhoods.features.some((n) => n.properties.id === id)
+    )
+      return null;
+    return { id, ...acsContext(data, id) };
+  }
   const match = path.match(/^\/api\/neighborhoods\/([a-z0-9-]+)$/);
   if (match) {
     const n = data.neighborhoods.features.find(
       (n) => n.properties.id === match[1],
     );
     if (!n && match[1] !== "brookline") return null;
+    const stations = data.amenities.filter((p) => p.neighborhoodId === match[1]);
     return {
       ...(n?.properties ?? { id: "brookline", name: "Brookline" }),
       bbox: n?.bbox ?? null,
       evidence: evidence(data, { ...f, neighborhood: match[1] }),
       properties: data.properties.filter((p) => p.neighborhoodId === match[1]),
-      amenities: data.amenities.filter((p) => p.neighborhoodId === match[1]),
+      amenities: stations,
       housing: {
+        status: STATUS.unavailable,
+        asOf: null,
+        source: null,
         availableListings: null,
         currentRent: null,
         coverage: "No approved live housing feed connected",
+      },
+      // Transit sub-block (added): the MBTA join covers every Boston polygon, so an empty list
+      // inside a real polygon is no_records_found; Brookline has no polygon, so unavailable.
+      transit: {
+        status: !n
+          ? STATUS.unavailable
+          : stations.length
+            ? STATUS.found
+            : STATUS.none,
+        asOf: data.capturedAt,
+        source: namedSource(data, "mbta"),
+        count: n ? stations.length : null,
       },
       sources: data.sources,
       unknowns,

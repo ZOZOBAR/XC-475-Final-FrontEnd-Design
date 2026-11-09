@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { openStore } from "./store.mjs";
 import { route, InputError } from "./api.mjs";
+import { loadDatasets } from "./datasets.mjs";
 const store = openStore();
 if (!store.load())
   store.save(
@@ -12,13 +13,12 @@ if (!store.load())
       ),
     ),
   );
-const listings = JSON.parse(
-  readFileSync(
-    new URL("../src/data/listings-snapshot.json", import.meta.url),
-    "utf8",
-  ),
-);
-let data = { ...store.load(), listings };
+// Syntax: loadDatasets() returns only the optional dataset files present on disk.
+// Logic: listings, destinations, SAFMR, buildings and ACS ride alongside the SQLite snapshot;
+//   a missing file leaves its block "coming_later" instead of crashing the server.
+// Connection: backend/datasets.mjs lists the files; the Worker builder embeds the same set.
+const datasets = loadDatasets();
+let data = { ...store.load(), ...datasets };
 const origins = (
   process.env.CORS_ORIGINS ||
   "https://vedantkejariwal.github.io,http://localhost:5173,http://127.0.0.1:4186"
@@ -46,7 +46,7 @@ const server = createServer((req, res) => {
     }
     if (req.url.length > 2048) throw new InputError("URL too long");
     if (store.version() !== data.capturedAt)
-      data = { ...store.load(), listings };
+      data = { ...store.load(), ...datasets };
     const body = route(new URL(req.url, "http://localhost"), data);
     res.writeHead(body ? 200 : 404, headers);
     res.end(JSON.stringify(body ?? { error: "Not found" }));

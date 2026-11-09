@@ -1,0 +1,12 @@
+{
+  "destinations": {
+    "label": "Commute destinations (OpenStreetMap/Nominatim)",
+    "sourceUrl": "https://nominatim.openstreetmap.org/",
+    "license": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "retrievedAt": "2026-11-09T05:38:44.179Z",
+    "observedAt": "2026-11-09T05:38:44.179Z",
+    "file": "backend/data/destinations.json",
+    "sha256": "986125b56705c660ab70fdab5c914868e6e24c75819d240720cb52d8597e7c46",
+    "bytes": 3881
+  }
+}
