@@ -75,11 +75,19 @@ try {
           ),
         "Broken marker asset on " + screen,
       );
+      // Syntax: waitForFunction polls in the page until the callback returns true.
+      // Logic: the map is ready when a Leaflet tile has decoded (v1) or the
+      //   MapLibre canvas has a size (v2 default since the city-map release).
+      // Connection: NeighborhoodMap.tsx picks v2 or the Leaflet fallback.
       if (["explore", "property", "neighborhoods"].includes(screen))
-        await page.waitForFunction(() =>
-          [...document.querySelectorAll(".leaflet-tile")].some(
-            (img) => img.complete && img.naturalWidth > 0,
-          ),
+        await page.waitForFunction(
+          () =>
+            [...document.querySelectorAll(".leaflet-tile")].some(
+              (img) => img.complete && img.naturalWidth > 0,
+            ) ||
+            [...document.querySelectorAll("canvas.maplibregl-canvas")].some(
+              (canvas) => canvas.width > 0,
+            ),
         );
       assert(
         await page.evaluate(
