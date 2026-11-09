@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 test("neighborhood dates, comparison and map use connected evidence", async ({
   page,
 }) => {
@@ -30,16 +30,41 @@ test("neighborhood dates, comparison and map use connected evidence", async ({
     panel.getByText(/Current housing availability and rent: unknown/),
   ).toBeVisible();
 });
-test("service errors show retry and never fabricated data", async ({
-  page,
-}) => {
-  await page.route("**/api/**", (r) =>
+// Syntax: page.route intercepts matching requests; r.fulfill answers them without a server.
+// Logic: with the hosted API down the site answers from the bundled snapshot (same route()
+//   code, same reviewed data), so the map and the dashboard still show dated records and no
+//   alert. Only when the snapshot file is also missing does the retry alert appear.
+// Connection: src/data/api.ts apiGet() → src/data/localApi.ts; the asset is written by
+//   scripts/build-snapshot-asset.mjs during npm run build.
+const offline = (page: Page) =>
+  page.route("**/api/**", (r) =>
     r.fulfill({
       status: 503,
       contentType: "application/json",
       body: '{"error":"offline"}',
     }),
   );
+test("hosted API down: the bundled snapshot answers the same routes", async ({
+  page,
+}) => {
+  await offline(page);
+  await page.goto("./#neighborhoods");
+  const live = page.getByRole("region", {
+    name: "Connected neighborhood evidence",
+  });
+  await expect(live.getByText("Snapshot 2026-")).toBeVisible();
+  await expect(live.getByRole("alert")).toHaveCount(0);
+  await expect(live.getByText("Transit access")).toBeVisible();
+  const map = page.getByRole("region", {
+    name: "Real Boston neighborhood map",
+  });
+  await expect(map.locator(".map-source-links a").first()).toBeAttached();
+});
+test("service errors show retry and never fabricated data", async ({
+  page,
+}) => {
+  await offline(page);
+  await page.route("**/data/snapshot.json.gz", (r) => r.fulfill({ status: 404 }));
   await page.goto("./#explore");
   const map = page.getByRole("region", {
     name: "Real Boston neighborhood map",

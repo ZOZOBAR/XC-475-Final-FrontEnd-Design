@@ -91,6 +91,9 @@ test("city map shows the alert and retry when the API is down, and recovers on r
       ? r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"offline"}' })
       : r.continue(),
   );
+  // The site falls back to the bundled snapshot when the API is down; block that file too so this
+  // test still exercises the "nothing available" alert and the retry path.
+  await page.route("**/data/snapshot.json.gz", (r) => r.fulfill({ status: 404 }));
   await page.goto("./?map=v2#explore");
   const map = mapRegion(page);
   await expect(map.getByRole("alert")).toContainText("unavailable");

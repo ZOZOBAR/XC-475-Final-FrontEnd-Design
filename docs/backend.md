@@ -115,6 +115,12 @@ The Census API now refuses keyless requests, so the ACS file has not been produc
 
 Environment variables added: `CENSUS_API_KEY` (server-side, import only), `HUD_API_TOKEN` (optional; the public XLSX is used when absent).
 
+## Bundled snapshot fallback — November 9
+
+The website no longer depends on the hosted API being current. `npm run build` first runs `scripts/build-snapshot-asset.mjs`, which writes the same compact reviewed snapshot the Worker embeds (built by `scripts/lib/snapshot.mjs`, shared with `scripts/build-api-worker.mjs`) to `public/data/snapshot.json.gz` (about 1.7 MB, generated on every build, not committed). In the browser `src/data/api.ts` `apiGet()` calls the configured API origin first; if that call fails for any reason other than a 400 (offline, 404 because the Worker is older than the site, 503, timeout, non-JSON) it lazily imports `src/data/localApi.ts`, which inflates the snapshot with `DecompressionStream` and runs the exact same `route()` from `backend/api.mjs`. Responses are therefore identical to what the API would return for that snapshot: same dates, same statuses, no client-side guessing. Only when both the API and the snapshot file fail does the user see "service unavailable" with a retry button (covered by `tests/backend-journey.spec.ts`).
+
+Freshness rule: the hosted Worker still wins whenever it answers, so redeploying it with newer data updates the live site without a Pages rebuild; a Pages rebuild updates the fallback copy. `backend/api.d.mts` holds the two type declarations the website needs from the backend module.
+
 ## Worker bundle — November 9
 
 `scripts/build-api-worker.mjs` no longer strips address, parcel and coordinates from report rows. To stay under the 3 MB Worker script limit each row stores a `propertyId` instead of the four duplicated fields and `backend/api.mjs` resolves them back through `properties`; rows with no property keep their inline fields. Buildings ride along as tuples. Bundle: 1,115,305 bytes before → about 2.3 MB after with every dataset embedded (the Worker test asserts < 3 MB and checks that `/api/reports` on the Worker returns full addresses). The brief's alternative (a separate lazily loaded Sites asset) was not needed.

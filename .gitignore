@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+# generated on every build by scripts/build-snapshot-asset.mjs
+public/data/
 dist-ssr
 test-results
 playwright-report
