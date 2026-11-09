@@ -3557,3 +3557,59 @@ p[role="status"] {
 .lab-record-review p {
   color: var(--color-text);
 }
+
+/* Explore / Compare / Landlords / Shortlist refinements (brief 03, Step 3.2–3.5). */
+.example-tag {
+  display: inline-block;
+  font: 600 10px/1.4 var(--font-mono);
+  letter-spacing: 0.1em;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
+  margin-bottom: 6px;
+}
+.comparison-facts dd .status-label {
+  margin-right: 6px;
+}
+.evidence-flow {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.evidence-flow li {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  font-size: 13px;
+}
+.evidence-flow li[aria-current="step"] {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  --color-text-muted: var(--color-text-muted-on-soft);
+}
+.evidence-flow .mono {
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+.evidence-flow small {
+  color: var(--color-text-muted);
+}
+.shortlist-page .status-row {
+  margin: 0 0 18px;
+}
+@media (max-width: 760px) {
+  .evidence-flow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .listing-actions {
+    flex-wrap: wrap;
+  }
+}

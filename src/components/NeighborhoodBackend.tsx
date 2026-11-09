@@ -138,7 +138,7 @@ export function NeighborhoodBackend({
             <>
               <p className="glance-status">
                 <StatusLabel status={rental.status} />
-                {rental.status === "records_found" ? null : <span>{phrase[rental.status]}</span>}
+                {rental.status === "records_found" ? <span>{phrase.records_found}</span> : null}
               </p>
               {rental.data ? (
                 <>
@@ -187,7 +187,7 @@ export function NeighborhoodBackend({
             <>
               <p className="glance-status">
                 <StatusLabel status={commute.status} />
-                <span>{phrase[commute.status]}</span>
+                {commute.status === "records_found" ? <span>{phrase.records_found}</span> : null}
               </p>
               {commute.data && (
                 <ul className="glance-list">
@@ -217,7 +217,7 @@ export function NeighborhoodBackend({
             <>
               <p className="glance-status">
                 <StatusLabel status={transit.status} />
-                {transit.status === "records_found" ? null : <span>{phrase[transit.status]}</span>}
+                {transit.status === "records_found" ? <span>{phrase.records_found}</span> : null}
               </p>
               <strong className="glance-number">
                 {transit.data ? transit.data.count : <StatusLabel status="data_unavailable" />}
