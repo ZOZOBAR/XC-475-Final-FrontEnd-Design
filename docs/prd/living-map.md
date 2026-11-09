@@ -109,7 +109,7 @@ Instrumentation is not built yet; these are the questions for the renter test se
 | When | What | Owner |
 |---|---|---|
 | Now | Worker redeploy; evaluation endpoint live | Ved |
-| Session 04 (one Claude Code run) | Sections A–F of prompt 04; draft PR with screenshots | Ved (agent) |
+| Session 04 (one Claude Code run) | Sections A–G of prompt 04; draft PR with screenshots and implementation matrix | Ved (agent) |
 | +1–2 days | Visual review vs V2.1 and Explore V1.1; approve measured tokens; sprite handoff list | Siyu |
 | +1–2 days | Pin accuracy, heights sanity, ZIP crosswalk check | Dhruv |
 | Before MVP2 demo | Phone test on two devices; release per `docs/backend.md` | Ved + team |
