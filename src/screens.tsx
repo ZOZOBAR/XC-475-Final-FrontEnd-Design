@@ -997,6 +997,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
           <p>Known facts / Open questions</p>
           <div
             className="readiness-segments"
+            role="img"
             aria-label={done + " of 4 review steps marked complete"}
           >
             {checked.map((value, i) => (
