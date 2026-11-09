@@ -11,6 +11,7 @@ import { NeighborhoodMap } from "./NeighborhoodMap";
 import { StatusLabel } from "./StatusLabel";
 import { RecordExplorer } from "./RecordExplorer";
 import { pilotAreas } from "../data/pilotAreas";
+import { useVisitedAreas } from "../data/shared";
 import { money } from "../data/demo";
 import "./Dashboard.css";
 
@@ -57,6 +58,8 @@ export function NeighborhoodBackend({
     scope: string;
   } | null>(null);
   const id = areaId(area);
+  // Opening a pilot area here counts toward Explore's "Explored n of 4" chip (browser-local).
+  useVisitedAreas(id, pilotAreas.map((a) => a.id));
   const scope = JSON.stringify({ id, from, to, type });
   const [dataScope, setDataScope] = useState("");
   useEffect(() => {
@@ -372,6 +375,25 @@ export function NeighborhoodBackend({
                   ))}
                 </select>
               </label>
+              {/*
+                Syntax: shown only while a filter is set; one click resets all three states.
+                Logic (Handoff V2 §3, filter contract): clearing reverses the real result set,
+                  because the same effect refetches the evaluation with no filters.
+                Connection: `from`, `to`, `type` feed the evaluation request above.
+              */}
+              {(from || to || type) && (
+                <button
+                  className="link-button"
+                  onClick={() => {
+                    setFrom("");
+                    setTo("");
+                    setType("");
+                    setCompare(null);
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
             {chart && (
               <>

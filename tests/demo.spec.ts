@@ -311,6 +311,8 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   );
   const canvas = map.locator("[data-zoom]");
   const before = Number(await canvas.getAttribute("data-zoom"));
+  // Brief 04 §A1: the wheel only zooms a focused map, so focus it the way a keyboard user would.
+  await map.locator("canvas").first().focus();
   await canvas.hover();
   await page.mouse.wheel(0, -180);
   await expect

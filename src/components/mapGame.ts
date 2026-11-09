@@ -132,7 +132,7 @@ export function metresToFootprint(point: Coord, geometry: GeoJSON.Geometry): num
 /**
  * @summary Share of footprints by height source, for the map footer and source strip.
  * Syntax: reads `properties.heightSource`; returns counts plus the percentage that is "default".
- * Logic: LiDAR and OSM heights are source values; "default" (10 m) is a drawing placeholder, so
+ * Logic: City roofprint and OSM heights are source values; "default" (10 m) is a drawing placeholder, so
  *   the footer states how much of the skyline is not data.
  * Connection: heights are written by scripts/download-footprints.mjs; text is shown under the map.
  */
@@ -146,7 +146,9 @@ export function heightStats(features: GeoJSON.Feature[]): { total: number; count
   return { total, counts, defaultPercent: total ? Math.round(((counts.default ?? 0) / total) * 100) : null };
 }
 const heightSourceNames: Record<string, string> = {
-  lidar: "LiDAR",
+  // The City layer mixes photogrammetry, 3D models and elevation data; its publisher does not
+  // call it LiDAR, so neither do we.
+  "boston-roofprints": "City of Boston roofprints (published roof height)",
   "osm-height": "OSM height tag",
   "osm-levels": "OSM levels × 3.2 m",
   default: "default 10 m (not measured)",

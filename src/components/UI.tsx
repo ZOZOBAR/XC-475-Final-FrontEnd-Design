@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 /** Syntax: extend native button props; spread forwards keyboard/disabled behavior.
- * Logic: one button has primary, outline and text variants.
+ * Logic: one button has primary, outline and text variants; `nestq-interactive` adds the shared
+ *   hover / pressed / focus-visible motion (src/styles/interactive.css, provisional values).
  * Connection: all screens inherit the CIVUE tokens in App.css. */
 export function Button({
   children,
@@ -14,7 +15,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={"button " + kind + " " + className}
+      className={"button nestq-interactive " + kind + " " + className}
       {...props}
     >
       {children}

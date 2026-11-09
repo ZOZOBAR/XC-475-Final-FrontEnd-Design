@@ -47,6 +47,16 @@ const screens: Screen[] = [
   "landlords",
   "neighborhoods",
 ];
+/**
+ * @summary How many homes the Compare screen lays out side by side today.
+ * Syntax: one constant read by every compare control; nothing else hard-codes the number.
+ * Logic: the existing Compare screen renders exactly two columns (Home A and Home B) and
+ *   `addCompare` has always kept two ids, so the current rule in code is "two". Handoff V2 §8
+ *   lists compare min/max as an open product question; this constant records present behaviour,
+ *   it does not decide the question. Change it here (and the Compare layout) if the team does.
+ * Connection: `toggleCompare`, the count and the "Compare selected" eligibility in screens.tsx.
+ */
+const COMPARE_SLOTS = 2;
 const subscribe = (callback: () => void) => {
   window.addEventListener("hashchange", callback);
   return () => window.removeEventListener("hashchange", callback);
@@ -130,6 +140,15 @@ export default function App() {
   const [compare, setCompare] = useState<string[]>(
     homes.slice(0, 2).map((h) => h.id),
   );
+  /**
+   * Syntax: a record from home id to "saving" or "error"; absent means settled (saved or not).
+   * Logic (Handoff V2 §3, save contract): saving is optimistic and reversible. The home shows as
+   *   saved at once, the write to this browser's localStorage is then attempted, and if that
+   *   write fails the change is rolled back and the button offers a retry. Persistence is this
+   *   browser only; nothing is synced and the UI says so.
+   * Connection: `toggleSave` below; the Save button in screens.tsx reads `saveStatus[home.id]`.
+   */
+  const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "error">>({});
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [optedIn, setOptedInState] = useState(false);
@@ -191,16 +210,52 @@ export default function App() {
       setSelectedId(id);
       setNotice("");
     },
+    saveStatus,
+    compareSlots: COMPARE_SLOTS,
     toggleSave: (id) => {
-      setSaved((old) =>
-        old.includes(id) ? old.filter((item) => item !== id) : [...old, id],
+      const previous = saved,
+        removing = saved.includes(id),
+        next = removing ? saved.filter((item) => item !== id) : [...saved, id];
+      setSaved(next);
+      setSaveStatus((old) => ({ ...old, [id]: "saving" }));
+      // The write is attempted after the optimistic paint; success is only announced once it held.
+      Promise.resolve().then(() => {
+        try {
+          localStorage.setItem("civue-demo-saved", JSON.stringify(next));
+          setSaveStatus((old) => {
+            const rest = { ...old };
+            delete rest[id];
+            return rest;
+          });
+          setNotice(
+            removing
+              ? "Home removed. You can save it again."
+              : selected.listing
+                ? "Listing snapshot saved; availability is unverified."
+                : "Sample home saved to your shortlist.",
+          );
+        } catch {
+          setSaved(previous);
+          setSaveStatus((old) => ({ ...old, [id]: "error" }));
+          setNotice("Could not save in this browser's storage. Nothing was changed; you can retry.");
+        }
+      });
+    },
+    toggleCompare: (id) => {
+      const selectedNow = compare.includes(id);
+      setCompare((old) =>
+        old.includes(id)
+          ? old.filter((item) => item !== id)
+          : old.length < COMPARE_SLOTS
+            ? [...old, id]
+            : [...old.slice(0, COMPARE_SLOTS - 1), id],
       );
       setNotice(
-        saved.includes(id)
-          ? "Home removed. You can save it again."
-          : selected.listing
-            ? "Listing snapshot saved; availability is unverified."
-            : "Sample home saved to your shortlist.",
+        selectedNow
+          ? "Removed from compare."
+          : compare.length < COMPARE_SLOTS
+            ? "Selected for compare."
+            : "Compare shows " + COMPARE_SLOTS + " homes side by side; the most recent selection was replaced.",
       );
     },
     addCompare: (id) => {

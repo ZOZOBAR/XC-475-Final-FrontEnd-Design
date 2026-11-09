@@ -323,6 +323,7 @@ export function CityMap({
   onHomeOpen?: (id: string) => void;
 }) {
   const node = useRef<HTMLDivElement>(null),
+    panel = useRef<HTMLElement>(null),
     stage = useRef<HTMLDivElement>(null),
     mapRef = useRef<MapLibreMap | null>(null),
     dataRef = useRef<MapData | null>(null),
@@ -786,8 +787,8 @@ export function CityMap({
   }, [data, ready, id, area, records, stations]);
   /**
    * Extruded blocks for the selected area at their real heights, coloured by a hash of the id.
-   * Syntax: `["get", "height"]` reads each footprint's own height (LiDAR, OSM or the 10 m
-   *   default); the "block-focus" line layer outlines one building chosen by a filter.
+   * Syntax: `["get", "height"]` reads each footprint's own height (City of Boston roofprints,
+   *   OSM or the 10 m default); the "block-focus" line layer outlines one building chosen by a filter.
    * Logic: one source, the extrusion layer under the planning outline, and an outline layer
    *   (#6E5546) that stays empty until a building is focused.
    * Connection: heights come from scripts/download-footprints.mjs; `focusBuilding` sets the filter.
@@ -852,8 +853,9 @@ export function CityMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, view && Math.round(view.center[0] * 500), view && Math.round(view.center[1] * 500)],
   );
+  // The whole panel (strip + map) counts as "on screen" for pausing the feeds.
   const live = useLiveCity(
-    stage,
+    panel,
     useMemo(() => areaStations.slice(0, 25).map((s) => s.id), [areaStations]),
     centreStop?.place.id ?? null,
   );
@@ -989,13 +991,18 @@ export function CityMap({
     const map = mapRef.current;
     if (!map || !ready || simplified) return;
     const markers: maplibregl.Marker[] = [];
+    // Sprites are CSS backgrounds on a labelled element (not <img>): they are map decoration,
+    // and the demo specs require every content image on a page to come from the photo folder.
     const sprite = (file: string, alt: string, className: string) => {
       const wrap = document.createElement("div");
       wrap.className = "city-icon-marker " + className;
-      const img = document.createElement("img");
-      img.src = publicAsset("map/" + file);
-      img.alt = alt;
-      wrap.append(img);
+      const icon = document.createElement("span");
+      icon.style.backgroundImage = `url("${publicAsset("map/" + file)}")`;
+      if (alt) {
+        icon.setAttribute("role", "img");
+        icon.setAttribute("aria-label", alt);
+      } else icon.setAttribute("aria-hidden", "true");
+      wrap.append(icon);
       return wrap;
     };
     const park = footprints?.features.find((f) => f.properties?.id === fenwayParkFootprintId);
@@ -1992,7 +1999,7 @@ export function CityMap({
   );
   const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
   return (
-    <section className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
+    <section ref={panel} className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
       <div className="map-layer-pills" aria-label="Map layers">
         {onHomeSelect && (
           <span className="home-layer-pill">
@@ -2540,7 +2547,7 @@ export function CityMap({
           <div className="map-source-strip">
             <span>Planning boundaries · captured {data.capturedAt.slice(0, 10)}</span>
             <span data-default-percent={heights.defaultPercent ?? ""}>
-              Heights: LiDAR / OSM levels / default
+              Heights: City of Boston roofprints / OSM levels / default
               {heights.defaultPercent === null ? "" : " (" + heights.defaultPercent + "% default)"}. Footprints: MassGIS.
             </span>
             <span>Rental availability and routed travel times unknown.</span>
@@ -2583,6 +2590,9 @@ export function CityMap({
             ))}
             <a href="https://www.mass.gov/info-details/massgis-data-building-structures-2-d" target="_blank" rel="noreferrer">
               MassGIS Building Structures ↗
+            </a>
+            <a href="https://data.boston.gov/dataset/boston-buildings-with-roof-breaks" target="_blank" rel="noreferrer">
+              City of Boston roof heights ↗
             </a>
             <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
               OpenFreeMap ↗

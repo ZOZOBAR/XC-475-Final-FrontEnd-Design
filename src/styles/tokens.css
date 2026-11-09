@@ -39,6 +39,8 @@
   --shadow-raised-hover: 8px 8px 18px rgba(110, 85, 70, 0.16), -4px -4px 10px rgba(255, 255, 255, 0.9); /* provisional until measured in Figma */
   --shadow-pressed: inset 3px 3px 8px rgba(110, 85, 70, 0.14), inset -2px -2px 6px rgba(255, 255, 255, 0.8); /* provisional until measured in Figma */
   --shadow-inset: inset 2px 2px 6px rgba(110, 85, 70, 0.1), inset -2px -2px 6px rgba(255, 255, 255, 0.7); /* provisional until measured in Figma */
+  --shadow-contact: 2px 3px 6px rgba(46, 46, 46, 0.28); /* provisional: compact contact shadow for dark primary/danger buttons (Handoff V2 §2.3) */
+  --shadow-contact-hover: 3px 4px 9px rgba(46, 46, 46, 0.34); /* provisional */
   --radius-card: 20px; /* provisional until measured in Figma */
   --radius-control: 12px; /* provisional until measured in Figma */
   --radius-pill: 999px; /* provisional until measured in Figma */

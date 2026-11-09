@@ -588,16 +588,17 @@ button.city-chip.is-brand {
 .map-tooltip .maplibregl-popup-tip {
   display: none;
 }
-.city-icon-marker img {
+.city-icon-marker span {
   display: block;
   width: 28px;
   height: 28px;
+  background: center / contain no-repeat;
 }
-.city-icon-marker.is-tree img {
+.city-icon-marker.is-tree span {
   width: 16px;
   height: 22px;
 }
-.city-icon-marker.is-campus img {
+.city-icon-marker.is-campus span {
   width: 26px;
   height: 26px;
 }

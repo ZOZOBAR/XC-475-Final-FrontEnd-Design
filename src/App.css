@@ -3613,3 +3613,113 @@ p[role="status"] {
     flex-wrap: wrap;
   }
 }
+
+/*
+  Component state contract (Handoff V2 §3; brief 04 §G27). All values provisional.
+  Syntax: attribute selectors ([aria-pressed], [data-save-state], :disabled) tie each visual state
+    to the real state in the DOM, so no style exists without matching behaviour.
+  Logic: dark primary buttons use a compact contact shadow that stays attached to the page and go
+    inset when pressed; selected chips add weight and an underline so selection is not carried by
+    colour alone; the compare toggle and save button state their status in words; saved is brand
+    brown, never coral; disabled controls stay readable but clearly unavailable.
+  Connection: Button (components/UI.tsx), Listing and CompareProgress (screens.tsx), the area and
+    lens chips, and tests/state-contract.spec.ts.
+*/
+.button.primary,
+.neighborhood-page .button.primary,
+.property-summary .button.primary,
+.preferences-dialog .button.primary,
+.map-home-preview button {
+  box-shadow: var(--shadow-contact);
+}
+.button.primary:hover:not(:disabled) {
+  box-shadow: var(--shadow-contact-hover);
+}
+.button.primary:active:not(:disabled) {
+  box-shadow: inset 2px 3px 7px rgba(36, 24, 16, 0.45); /* provisional */
+}
+.button:disabled {
+  opacity: 0.6;
+  color: var(--color-text);
+}
+.segmented button[aria-pressed="true"],
+.edit-lenses button[aria-pressed="true"],
+.landlord-lab .lab-tabs button[aria-pressed="true"],
+.area-tabs button[aria-pressed="true"],
+.map-layer-pills button[aria-pressed="true"] {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.compare-toggle {
+  border: 1px solid var(--color-taupe);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-interactive-ink);
+  font-size: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.compare-toggle[aria-pressed="true"] {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: var(--shadow-pressed);
+}
+.save-button[aria-pressed="true"],
+.save-button[data-save-state="saved"] {
+  color: var(--color-brand-primary);
+}
+.save-button[data-save-state="saving"] {
+  color: var(--color-text-muted);
+}
+.save-button[data-save-state="error"] {
+  color: var(--color-text);
+  text-decoration: underline;
+  font-weight: 700;
+}
+.compare-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+.compare-progress p {
+  margin: 0;
+}
+.listing-facts {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.listing-actions {
+  flex-wrap: wrap;
+}
+.explore-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.check-label small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.search-empty {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: var(--color-recessed);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}

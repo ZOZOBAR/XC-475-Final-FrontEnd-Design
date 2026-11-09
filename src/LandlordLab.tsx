@@ -296,6 +296,24 @@ export function LandlordLab({
               placeholder="e.g. Commonwealth"
             />
           </label>
+          {/*
+            Syntax: rendered only when a search is typed and nothing matched; `role="status"`
+              announces it; the button clears the query.
+            Logic (Handoff V2 §3, search contract): "no matches" is a completed search over the
+              loaded examples. It is worded differently from "Data unavailable", which means a
+              source is missing or did not answer, and it is never a statement about a property.
+            Connection: `found` is the same filtered list RecordBrowser renders; its own bounded-
+              selection note stays underneath.
+          */}
+          {search.trim() && !found.length && (
+            <p role="status" className="search-empty">
+              No matches for “{search.trim()}” in these examples. The search completed; the data is
+              available.{" "}
+              <button className="link-button" onClick={() => setSearch("")}>
+                Clear search
+              </button>
+            </p>
+          )}
           <RecordBrowser reports={found} />
         </section>
       )}

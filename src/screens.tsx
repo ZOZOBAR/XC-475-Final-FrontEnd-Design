@@ -19,6 +19,10 @@ import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 import { StatusLabel } from "./components/StatusLabel";
+import { useBuildingStatus, useDestination, useStations, useVisitedAreas } from "./data/shared";
+import { daysSince, kmLabel, nearestPlace } from "./components/mapGame";
+import { pilotAreas } from "./data/pilotAreas";
+import { areaId } from "./data/api";
 import brand from "./data/brand.json" with { type: "json" };
 
 /** Syntax: one contract passes state and actions from App to every screen.
@@ -48,6 +52,12 @@ export type DemoContext = {
   navigate: (screen: Screen) => void;
   select: (id: string) => void;
   toggleSave: (id: string) => void;
+  /** Per-home save state while a save is pending ("saving") or after it failed ("error"). */
+  saveStatus: Record<string, "saving" | "error">;
+  /** Adds or removes a home from the compare selection without leaving the page. */
+  toggleCompare: (id: string) => void;
+  /** How many homes Compare shows side by side today (read from App, not hard-coded here). */
+  compareSlots: number;
   addCompare: (id: string) => void;
   setCompare: (ids: string[]) => void;
   editPreferences: () => void;
@@ -74,8 +84,29 @@ function Listing({
   onMapSelect?: () => void;
 }) {
   const saved = context.saved.includes(home.id);
+  const inCompare = context.compare.includes(home.id);
+  const saveState = context.saveStatus[home.id] ?? (saved ? "saved" : "unsaved");
+  /**
+   * Syntax: three small hooks from src/data/shared.ts; `cardRef` lets the building lookup wait
+   *   until this card scrolls into view.
+   * Logic (brief 04 §C16): for real listing records only, show the nearest T stop and its
+   *   straight-line km, km to the chosen destination, days since the record was observed and
+   *   the building-record status the API returns. Sample homes have illustrative pins, so they
+   *   get none of these. Distances are straight-line and say so.
+   * Connection: stations come from the same /api/map payload the map uses; the destination is
+   *   the one picked on the map; the status comes from /api/listings/:id.
+   */
+  const stations = useStations();
+  const [destination] = useDestination();
+  const [cardRef, building] = useBuildingStatus(home);
+  const point: [number, number] | null = home.listing
+    ? [home.listing.longitude, home.listing.latitude]
+    : null;
+  const stop = point && stations ? nearestPlace(point, stations) : null;
+  const observedDays = home.listing ? daysSince(home.listing.observedAt) : null;
   return (
     <article
+      ref={cardRef}
       data-home-id={home.id}
       className={
         "listing-card " +
@@ -121,6 +152,27 @@ function Listing({
           <p className="listing-source-date">
             MAPC · observed {home.listing.observedAt} · availability unknown
           </p>
+        )}
+        {point && !compact && (
+          <ul className="listing-facts" aria-label="Location and record facts">
+            <li>
+              Nearest T:{" "}
+              {stop
+                ? stop.place.name + " · " + kmLabel(point, [stop.place.longitude, stop.place.latitude])
+                : stations
+                  ? "none found"
+                  : "loading…"}
+            </li>
+            <li>
+              {destination.name}: {kmLabel(point, [destination.longitude, destination.latitude])} straight line
+            </li>
+            <li>
+              {observedDays === null ? "Observation date unknown" : "Observed " + observedDays + " days ago"}
+            </li>
+            <li>
+              Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}
+            </li>
+          </ul>
         )}
         {!compact && (
           <div className="listing-actions">
@@ -168,18 +220,74 @@ function Listing({
             >
               View details →
             </button>
+            {/*
+              Syntax: a toggle button; `aria-pressed` states the persistent selection in words as
+                well ("✓ Selected for compare"), so it is not colour-only.
+              Logic (Handoff V2 §3, compare contract): selecting does not navigate. It stays
+                selected until clicked again; the count and the "Compare selected" button elsewhere
+                on the page are derived from the same `context.compare` list.
+              Connection: App.tsx `toggleCompare`; CompareProgress below shows the count.
+            */}
             <button
-              className="save-button"
+              className="compare-toggle nestq-interactive"
+              aria-label={(inCompare ? "Remove " : "Add ") + home.title + (inCompare ? " from compare" : " to compare")}
+              aria-pressed={inCompare}
+              onClick={() => context.toggleCompare(home.id)}
+            >
+              {inCompare ? "✓ Selected for compare" : "＋ Compare"}
+            </button>
+            {/*
+              Syntax: `data-save-state` exposes unsaved / saving / saved / error for tests and CSS;
+                `aria-busy` marks the pending moment.
+              Logic (save contract): text and icon carry the state; saved is brand brown, never
+                coral; a failed write rolls back and the same button becomes "Retry".
+              Connection: App.tsx `toggleSave` and `saveStatus`.
+            */}
+            <button
+              className="save-button nestq-interactive"
               aria-label={(saved ? "Remove " : "Save ") + home.title}
               aria-pressed={saved}
+              aria-busy={saveState === "saving"}
+              data-save-state={saveState}
               onClick={() => context.toggleSave(home.id)}
             >
-              {saved ? "♥ Saved" : "♡ Save"}
+              {saveState === "saving"
+                ? "Saving…"
+                : saveState === "error"
+                  ? "⚠ Couldn't save · Retry"
+                  : saved
+                    ? "♥ Saved"
+                    : "♡ Save"}
             </button>
           </div>
         )}
       </div>
     </article>
+  );
+}
+
+/**
+ * @summary Compare count and the "Compare selected" action (Handoff V2 §3, compare progress).
+ * Syntax: everything is derived from `context.compare` and `context.compareSlots`; the count sits
+ *   in a `role="status"` live region so a change is announced.
+ * Logic: shows how many homes are selected and what is needed next. The button is enabled only
+ *   when the selection fills the Compare screen's slots, and the reason is written out when it
+ *   is not, so a disabled button is never unexplained. The slot count is today's behaviour, not
+ *   an approved min/max (see COMPARE_SLOTS in App.tsx).
+ * Connection: used on Explore and Shortlist; the toggle buttons on Listing cards feed it.
+ */
+function CompareProgress({ context }: { context: DemoContext }) {
+  const count = context.compare.filter((id) => context.homes.some((h) => h.id === id)).length;
+  const ready = count === context.compareSlots;
+  return (
+    <div className="compare-progress">
+      <p role="status">
+        {count} selected for compare{ready ? " · ready" : " · select " + (context.compareSlots - count) + " more"}
+      </p>
+      <Button kind="outline" disabled={!ready} onClick={() => context.navigate("compare")}>
+        Compare selected →
+      </Button>
+    </div>
   );
 }
 
@@ -362,12 +470,31 @@ export function Explore(context: DemoContext) {
   const { visible, home, preferences, updatePreferences, navigate } = context;
   const changeWidth = (value: number) =>
     setMapPercent(Math.max(30, Math.min(70, value)));
+  /**
+   * Syntax: `useVisitedAreas(current, allowed)` returns the pilot ids opened in this browser and
+   *   marks the current one; everything else is derived from existing App state.
+   * Logic (brief 04 §C17): "Explored 3 of 4 neighborhoods · 6 saved · 2 compared". Visiting is
+   *   recorded when a pilot area is the active Explore filter. No account, no server state.
+   * Connection: localStorage["nestq-visited-areas"]; `saved` and `compare` come from App.tsx.
+   */
+  const pilotIds = pilotAreas.map((a) => a.id);
+  const visited = useVisitedAreas(
+    preferences.area === "All areas" ? null : areaId(preferences.area),
+    pilotIds,
+  );
   return (
     <main className="civue-page explore-page" data-node-id="202:205">
       <Heading
         title="Explore Boston rentals"
         subtitle="Find your area, compare a home, and know what to ask."
       />
+      <p className="status-row explore-progress" aria-label="Exploration progress">
+        <Status>
+          Explored {visited.length} of {pilotIds.length} neighborhoods ·{" "}
+          {context.saved.length} saved · {context.compare.length} compared
+        </Status>
+        <span className="small muted">Kept in this browser only.</span>
+      </p>
       {preferences.area !== "All areas" && (
         <AreaPersonality area={preferences.area} compact />
       )}
@@ -537,6 +664,7 @@ export function Explore(context: DemoContext) {
                 matches
               </Status>
             </div>
+            <CompareProgress context={context} />
             <div className="result-list">
               {visible.map((item) => (
                 <Listing
@@ -1199,6 +1327,7 @@ export function Shortlist(context: DemoContext) {
           <Status tone="unknown">Availability unverified</Status>
         </p>
       )}
+      {context.saved.length > 0 && <CompareProgress context={context} />}
       <div className="saved-grid">
         {context.homes
           .filter((home) => context.saved.includes(home.id))
@@ -1237,13 +1366,24 @@ export function Shortlist(context: DemoContext) {
               guarantee.
             </p>
           </div>
+          {/*
+            Syntax: a native checkbox given `role="switch"` and an explicit `aria-checked`, so it
+              is announced as a switch and still works with the keyboard and with labels.
+            Logic (Handoff V2 §3, toggle contract): the roommate demo stays OFF until the visitor
+              turns it on, and is labelled a future concept with fictional profiles; nothing is
+              matched or sent.
+            Connection: `optedIn` lives in App.tsx and resets on reload.
+          */}
           <label className="check-label">
             <input
               type="checkbox"
+              role="switch"
+              aria-checked={context.optedIn}
               checked={context.optedIn}
               onChange={(e) => context.setOptedIn(e.target.checked)}
             />
             Show demo roommate matches
+            <small>Future concept · fictional profiles · off by default</small>
           </label>
         </div>
         {context.optedIn && (
