@@ -48,3 +48,9 @@ The brief assumed the Worker had been redeployed. It had not: `/api/health` stil
 ## Notes
 - The Worker still needs redeploying for the hosted API to serve the November 9 routes.
 - Open for the team: compare min/max, card click target, save rollback, roommate toggle, records pulse, bike-share naming, heights under 2.5 m, nav colours, which Explore node id the docs should cite.
+
+## Update 16:08 — branch mvp2 and Pages release
+
+Ved asked for everything to live on a new branch `mvp2` and for the website to be deployed from it. `mvp2` was created at the head of `astra-map-game` (astra through PR #14 plus the brief 04 commits) and pushed. `scripts/deploy-pages.mjs` only allowed `astra` and `MVP1-Final`, so `mvp2` was added to its allowlist with the same checks and manifest fields as astra (commit 4836023). Published with `VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site npm run deploy:pages` from `mvp2`; the public `build-info.json` reports `sourceBranch: mvp2`, `sourceCommit: 4836023`.
+
+Checked on the public URL: the map loads; the live strip shows NWS weather, computed sun times, MBTA arrivals and bike-share counts; 77 train dots; heights footer reads "4% default" for Fenway; the At-a-glance cards are filled from the bundled snapshot. `npm run check:pages` fails on one thing only, the same as the previous release: the hosted Worker still returns 404 for `/api/neighborhoods/:id/evaluation` (now also requested with `?from=` by the map), which logs a console error before the snapshot fallback answers. It clears when the Worker is redeployed from current source. No draft PR has been opened; `astra` itself is unchanged.
