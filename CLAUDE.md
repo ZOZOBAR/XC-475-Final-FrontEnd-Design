@@ -17,6 +17,9 @@ NestQ helps someone new to Boston choose a neighborhood before an apartment. Rea
 - Never commit secrets, raw emails, interviews, or student addresses. `VITE_*` values are public.
 - A complaint is not a repair status; an owner-of-record is not responsibility. Keep real records separate from sample homes.
 
+## Design authority
+Siyu's `docs/design/NESTQ_DESIGN_SYSTEM_V2.md` and `docs/design/NESTQ_MVP2_DESIGN_DEVELOPMENT_HANDOFF_V2.md` govern the frontend (V1 is history). Approved Figma: Dashboard V2.1 `481:159`/`481:242`, Explore V1.1 `494:159`. Measure tokens from Figma nodes; label anything unmeasured `provisional`. Follow the component state contract in Handoff §3.
+
 ## Tasks live in `prompts/`
 Each `prompts/NN-<name>.md` is a complete, self-contained brief. `prompts/00-START.md` is the startup prompt that runs them in order. When a brief conflicts with the code's existing contract, follow the code and note the conflict in the PR body.
 

@@ -2,7 +2,7 @@
 
 **Owner:** Ved · **Status:** Draft for team review · **Date:** 2026-11-09
 **Implements:** `prompts/04-map-game-layer.md` · **Depends on:** Worker redeploy of the Nov 9 snapshot (evaluation endpoint live)
-**Design authority:** Siyu (Dashboard V2.1, Design System V1) · **Map vision:** Dhruv (Nov 8 mockups) · **Data:** Dhruv's source plan + `docs/mvp2-plan.md`
+**Design authority:** Siyu — Design System V2 and MVP2 Design-to-Development Handoff V2 (both 2026-11-08); Dashboard V2.1 `481:159`/`481:242` and Explore V1.1 `494:159` approved · **Map vision:** Dhruv (Nov 8 mockups) · **Data:** Dhruv's source plan + `docs/mvp2-plan.md`
 
 ## 1. Problem
 
@@ -63,6 +63,14 @@ Make the map the place where a student *explores* a neighborhood the way they'd 
 - **Records pulse (off by default):** last-30-day public records as fading rings on buildings at street level, labeled with asOf and caveat.
 - Each live item degrades independently: "feed unavailable" for that item, everything else keeps working.
 
+## 5.5 Design conformance (Design System V2 + Handoff V2)
+- Explore V1.1 `494:159` is the cross-page visual reference; Dashboard V2.1 is the token source; V1.0 is history.
+- Tokens are **measured from Figma nodes**, not guessed; unmeasured values stay labeled provisional and are listed in `docs/design/TOKENS_PENDING.md`.
+- Component state contract enforced and tested: nav `aria-current` persists on hover; pressed is transient; Selected ≠ Confirmed; save never coral; compare via `aria-pressed` with a single source of truth; roommate toggle OFF/future; search distinguishes no-matches from unavailable; disclosure keeps caveats visible.
+- One motion vocabulary (provisional `.nestq-interactive`) shared by page components and map controls; reduced-motion honored.
+- Map chrome (pill, minimap, compass, chips, HUD) uses the same raised/recessed/flat materials and light direction; the map canvas is a recessed region.
+- Every deliverable tagged Draft / Visual Direction Approved / Implementation Verified in `docs/design/IMPLEMENTATION_MATRIX.md`.
+
 ## 6. Data and licensing
 
 | Layer | Source | Terms | Join |
@@ -102,7 +110,7 @@ Instrumentation is not built yet; these are the questions for the renter test se
 |---|---|---|
 | Now | Worker redeploy; evaluation endpoint live | Ved |
 | Session 04 (one Claude Code run) | Sections A–F of prompt 04; draft PR with screenshots | Ved (agent) |
-| +1–2 days | Visual review vs V2.1; sprite handoff list | Siyu |
+| +1–2 days | Visual review vs V2.1 and Explore V1.1; approve measured tokens; sprite handoff list | Siyu |
 | +1–2 days | Pin accuracy, heights sanity, ZIP crosswalk check | Dhruv |
 | Before MVP2 demo | Phone test on two devices; release per `docs/backend.md` | Ved + team |
 | Later | Routed commutes (OTP2), Siyu's final sprites, MAPC terms → more listings | — |
@@ -117,6 +125,15 @@ Instrumentation is not built yet; these are the questions for the renter test se
 
 ## 11. Open questions
 
+From Handoff V2 §8 (answer from code in the PR; team decides where code is silent):
+- Canonical endpoints for each Explore filter and each Neighborhoods/Compare field — which are real-data-backed today?
+- Compare selection min/max (the Figma example shows 2 for illustration only).
+- Is the whole property card clickable, or only "View details"?
+- Save Home persistence: localStorage today — label it so; error/undo behavior?
+- Roommate toggle: remains a clearly marked nonfunctional concept in MVP2?
+- Which Figma components are authoritative for typography/shadow/radius, and who approves deviations (Siyu)?
+
+Living-map specific:
 - Which destinations ship in the picker by default (BU Charles River assumed)?
 - OpenFreeMap vs self-hosted PMTiles — decide before the amenities layer grows.
 - Does the team want the records pulse at all, even off by default?
@@ -124,6 +141,6 @@ Instrumentation is not built yet; these are the questions for the renter test se
 
 ## 12. References
 
-- Prompt: `prompts/04-map-game-layer.md` · Plan: `docs/mvp2-plan.md` · Design: `docs/design/NESTQ_DESIGN_SYSTEM_V1.md`, Figma V2.1 (481-159 / 481-242) · Map vision: `docs/design/map-vision-*.png`
+- Prompt: `prompts/04-map-game-layer.md` · Plan: `docs/mvp2-plan.md` · Design: `docs/design/NESTQ_DESIGN_SYSTEM_V2.md`, `docs/design/NESTQ_MVP2_DESIGN_DEVELOPMENT_HANDOFF_V2.md` (V1 kept for history) · Figma: Dashboard V2.1 `481:159`/`481:242`, Explore V1.1 `494:159`, interaction boards `531:159`, `544:183`, `539:171`, `542:183` · Map vision: `docs/design/map-vision-*.png`
 - Instant San Francisco (reference only): https://github.com/digitallawyer/instant-sf · Instant Gent: https://instantgent.be
 - NWS API: https://www.weather.gov/documentation/services-web-api · Open-Meteo: https://open-meteo.com · MBTA V3: https://www.mbta.com/developers/v3-api · MassDOT license: https://www.mass.gov/doc/developers-license-agreement-11132009/download · Bluebikes data: https://blog.bluebikes.com/system-data · OpenFreeMap: https://openfreemap.org · MassGIS structures: https://www.mass.gov/info-details/massgis-data-building-structures-2-d
