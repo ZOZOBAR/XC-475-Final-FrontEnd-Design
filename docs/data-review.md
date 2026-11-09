@@ -111,3 +111,40 @@ Not imported, as instructed: MAPC listing rows beyond the current 70, 311 (mid-m
 - **Placeholder icons.** `public/map/ballpark.svg`, `t.svg`, `tree.svg` are drawn for NestQ; the "T" is a plain circle with a letter, not the MBTA logo. Siyu may replace them.
 - **Walk mode roads.** Street centrelines and names come from the OpenFreeMap `transportation` / `transportation_name` tile layers (OpenStreetMap data, ODbL) already loaded for the basemap; nothing is fetched or inferred beyond snapping to the nearest line. Walls are flat colours by design (no textures, windows or doors).
 - **Street View links.** Listing cards (and the walk-mode HUD) link to Google Street View at the listing's source point (new tab, no key, nothing embedded). Sample homes have no link because their pins are illustrative.
+
+## Review — November 9, 2026: building heights, amenities and live layers (brief 04)
+
+### Building heights
+
+- **City of Boston Planning, "Boston Buildings with Roof Breaks".** Service `https://gis.bostonplans.org/hosting/rest/services/Boston_Building_Roofprints/FeatureServer/15`, field `Bld_Height_Ft` (alias `Build_Height_Feet`); in 25 sampled rows it equals `Roof_Elev_Ft − Gnd_Elev_Ft`. Dataset page: `https://data.boston.gov/dataset/boston-buildings-with-roof-breaks`. License as published: "Open Data Commons Public Domain Dedication and License (PDDL)." Credits as published: "City of Boston Planning Department GIS, Infotech Enterprises, CyberCity3D, Nearmap." Retrieved 2026-11-09T20:26:59Z; the layer's latest edit is 2026-11-08; there is no per-feature survey date, so `observedAt` is null. The publisher describes the layer as photogrammetry from 2011 orthoimagery updated from 3D models and Nearmap elevation data (2025); only the Analyze Boston page mentions LiDAR. It is therefore labelled `boston-roofprints`, not `lidar`. The linked data dictionary sheet returned HTTP 401, so the field meaning rests on the alias, the item description and the sampled arithmetic.
+- **OpenStreetMap via Overpass** (`https://overpass-api.de/api/interpreter`), ODbL 1.0, "© OpenStreetMap contributors", OSM base timestamp 2026-11-09T20:27:22Z: `height` tag if it parses, else `building:levels` × 3.2 m. Used only where the City layer has no polygon.
+- **Join.** The largest source polygon whose centroid lies inside the MassGIS footprint; failing that, the largest source polygon containing the footprint's centroid (an interior point is used for courtyard and L-shaped buildings). Heights are copied, never averaged. A tower on a podium therefore takes the height of whichever roof part is larger, not the maximum.
+- **Result.** 11,520 footprints: 97.7% City roofprints, 0.3% OSM levels, 2.0% default 10 m (Allston 2.0%, Brighton 1.7%, Fenway 3.9%, Mission Hill 2.2% default). Measured heights: min 0.1, median 10.4, max 128.9 m. Discarded as implausible (≤ 0 or > 300 m): 164 of 15,837 City roof parts and 2 of 5,052 OSM buildings. 268 footprints carry a published height under 2.5 m (the source has values like 0.42 ft); they are drawn as published, not clamped. Decide whether to treat those as defaults.
+- **What the map says.** The strip under the map reads "Heights: City of Boston roofprints / OSM levels / default (n% default)" for the area on screen, and the building panel names the source for the clicked building. The 10 m default is a drawing placeholder, not data.
+
+### Amenities (grocery and café sprites)
+
+OpenStreetMap `shop=supermarket|convenience` and `amenity=cafe` (nodes, and ways by their centre) from the same Overpass request, clipped to the pilot polygons: Allston 47, Brighton 37, Fenway 39, Mission Hill 8. ODbL 1.0, attribution "© OpenStreetMap contributors" (linked under the map). Names are shown as published in OSM from zoom 17. OSM coverage of shops is uneven; an empty block is not evidence that nothing is there. The basket and mortarboard markers are plain outlines drawn for NestQ, with no brand or university marks.
+
+### Sub-area character text
+
+Brief 04 asked for a one-line character text on each sub-area pill. No reviewed, sourced text exists for these informal areas, so none was written; `SubArea.character` is an optional field that renders when the team supplies reviewed copy.
+
+### Live layers
+
+All live calls go from the visitor's browser straight to the public API. No key or secret exists, nothing is proxied, and nothing live is written to the snapshot, SQLite or the Worker. Each item on the strip names its source and time, and degrades alone to "— · feed unavailable".
+
+| Layer | Host and endpoint | Poll | Terms | Notes |
+|---|---|---|---|---|
+| Weather | `api.weather.gov` `/stations/KBOS/observations/latest`; `/points/42.3601,-71.0589` → hourly forecast only when the observation lacks temperature or description | 10 min, cached 10 min in `localStorage["nestq-live-weather"]` | U.S. Government work, public domain | NWS asks API clients for a descriptive `User-Agent`; browsers do not let page scripts set that header, so the browser's own is sent. Shown as "NWS HH:MM" (observation time, Boston zone). |
+| Weather fallback | `api.open-meteo.com/v1/forecast` (current temperature, WMO code, gusts, visibility) | Only when NWS fails | CC BY 4.0; the strip credits "Open-Meteo (CC BY 4.0)" when used | Free tier, no key. |
+| Sun | none (computed in `src/live/sun.ts`) | recomputed each minute | n/a | Standard sunrise equation for Boston; labelled "computed". |
+| Trains | `api-v3.mbta.com` `/vehicles?filter[route_type]=0,1` | 12 s | MassDOT Developers License Agreement; the brief's summary is: attribute "Data provided by MassDOT/MBTA", no logos. The license PDF was not re-read in this session. | Dots in the published line colours; no roundel or logo artwork. |
+| Alerts | `api-v3.mbta.com` `/alerts?filter[stop]=<stations on the map>&filter[datetime]=NOW` | 60 s | same | Text shown as written by the MBTA. |
+| Arrivals | `api-v3.mbta.com` `/predictions?filter[stop]=<station nearest the map centre>` | 20 s | same | Next three; "no predicted arrivals right now" is a valid answer. |
+| Bike-share docks | `gbfs.lyft.com/gbfs/1.1/bos/en/station_information.json` (once) and `station_status.json` | 60 s (the feed's ttl) | Bluebikes Data License Agreement, `https://bluebikes.com/data-license-agreement`, read 2026-11-09 | See below. |
+
+- **Rate.** Keyless MBTA limit is 20 requests a minute; the three MBTA feeds together use about 9. All feeds share one queue that spaces requests at least 1.1 s apart (under one request a second per tab). `fetch(..., { cache: "no-cache" })` lets the browser revalidate with `If-Modified-Since` / `If-None-Match`, so an unchanged feed costs a 304. A failure doubles that feed's interval (up to 8×). Polling stops while the tab is hidden or the map panel is scrolled off screen.
+- **Bike-share license, as read.** The GBFS `system_information` has no `license_url` field (checked 2026-11-09); the code reads that field at run time and otherwise links the published agreement. The agreement grants "a non-exclusive, royalty-free, limited, perpetual license to access, reproduce, analyze, copy, modify, distribute in your product or service and use the Data for any lawful purpose". It prohibits, among other things, publishing the data "as a stand-alone dataset", stating or implying affiliation or endorsement, and using the operator's or municipalities' trademarks or trade names, "including, but not limited to Bluebikes, and the Bluebikes logo", without written permission. Because of that last clause the product UI says "bike-share" and links the license instead of printing the trade name; the source is named here. **Team decision needed:** keep the neutral wording, or ask for permission to name the system in the UI.
+- **Records pulse.** Not a live feed: it is `/api/reports` for the last 30 days of our own dated snapshot, off by default, labelled with its `asOf` and "Reports are not safety."
+- **What live data is not.** Weather, daylight, trains and bikes are context about the city at this moment. They are never used in Compare, Fit or any statement about a neighbourhood, and they are not stored.

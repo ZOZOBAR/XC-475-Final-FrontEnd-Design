@@ -16,7 +16,10 @@ import type { Dock } from "../live/bluebikes";
  *   it is never used in compare, fit or any neighbourhood judgement.
  * Connection: CityMap.tsx renders it with the result of useLiveCity(); attribution text follows
  *   the MassDOT developer license ("Data provided by MassDOT/MBTA", no logos), Open-Meteo's
- *   CC BY 4.0 and the Bluebikes data license link read from the feed.
+ *   CC BY 4.0 and the bike-share data license link. The operator's Data License Agreement
+ *   (read 2026-11-09) does not permit using its trade names without written permission, so the
+ *   product text says "bike-share" and links the license; the source is named in
+ *   docs/data-review.md. Change the two labels here if the team obtains permission.
  */
 function Item({ feed, status, label, children }: { feed: string; status: string; label: string; children: ReactNode }) {
   return (
@@ -96,10 +99,10 @@ export function LiveStrip({
           {body(live.docks, (docks) =>
             dock ? (
               <>
-                {dock.bikes} at {dock.name} {stamp("Bluebikes", docks.updatedAt)}
+                {dock.bikes} at {dock.name} {stamp("bike-share feed", docks.updatedAt)}
               </>
             ) : (
-              <>no dock near this view {stamp("Bluebikes", docks.updatedAt)}</>
+              <>no dock near this view {stamp("bike-share feed", docks.updatedAt)}</>
             ),
           )}
         </Item>
@@ -123,7 +126,7 @@ export function LiveStrip({
             </a>{" "}
             · {MBTA_ATTRIBUTION} ·{" "}
             <a href={live.bikeLicenseUrl} target="_blank" rel="noreferrer">
-              Bluebikes data license ↗
+              Bike-share data license ↗
             </a>
           </>
         ) : (

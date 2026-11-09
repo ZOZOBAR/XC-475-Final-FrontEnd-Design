@@ -2327,7 +2327,7 @@ export function CityMap({
               {live.enabled && (
                 <>
                   <li>
-                    <i style={{ background: "#577C8D", borderRadius: "50%" }} /> Bluebikes dock · bikes now
+                    <i style={{ background: "#577C8D", borderRadius: "50%" }} /> Bike-share dock · bikes now
                   </li>
                   <li>
                     <i style={{ background: "#00843D", borderRadius: "50%" }} /> Train, in its line colour

@@ -134,3 +134,39 @@ The files are below the 8 MB threshold, so they are not served by the API or the
 ### Walk mode (stretch, November 9)
 
 At street level the header card offers "Walk this street" (or double-tap a road). The camera snaps to the nearest road centreline read from the OpenFreeMap `transportation` tiles already on screen (no new data), rises to pitch 82 / zoom 19 under a cream sky, and steps ~8 m along the line with on-screen buttons, arrow keys or a vertical swipe; crossing roads within 8 m appear as named turn chips (names from `transportation_name`). "Back to map" or Escape restores the previous camera. Phones with a large canvas, or any device under ~30 fps for two seconds, drop to pitch 65 with a "Simplified view on this device" note. The HUD's "See the street" link opens Google Street View at the current point. Geometry helpers live in `src/components/walkMode.ts`.
+
+## Map game layer and live city — November 9 (brief 04)
+
+No API route, response field or Worker code changed in this work. Everything below is data files, the footprints script and browser-side code.
+
+### Footprints: real heights and amenities
+
+`scripts/download-footprints.mjs` (`npm run refresh:footprints`) still downloads and clips MassGIS Building Structures, then adds a height to every footprint in this order:
+
+1. City of Boston Planning "Boston Buildings with Roof Breaks" (`gis.bostonplans.org/hosting/rest/services/Boston_Building_Roofprints/FeatureServer/15`, field `Bld_Height_Ft` × 0.3048), joined by centroid. Label `heightSource: "boston-roofprints"`.
+2. OpenStreetMap via Overpass: the `height` tag (`"osm-height"`) or `building:levels` × 3.2 m (`"osm-levels"`).
+3. Otherwise `height: 10`, `heightSource: "default"`.
+
+2026-11-09 run: 11,520 footprints (counts per area unchanged): 11,255 boston-roofprints (97.7%), 30 osm-levels (0.3%), 0 osm-height, 235 default (2.0%). Heights are copied as published, rounded to 0.1 m, never averaged or interpolated; values ≤ 0 or > 300 m are discarded and counted in the manifest. The brief asked for "MassGIS LiDAR roof heights"; MassGIS publishes no height field, and the City layer's own description says photogrammetry, 3D models and elevation data rather than LiDAR, so the label names the layer instead of a method.
+
+The same run writes `backend/data/footprints/{area}-amenities.geojson`: OSM `shop=supermarket|convenience` and `amenity=cafe` points clipped to each pilot polygon (Allston 47, Brighton 37, Fenway 39, Mission Hill 8), properties `id`, `kind`, `name`, `area`. `manifest.json` is now `schemaVersion: 2`: the old fields are kept and `sources.bostonRoofprints`, `sources.osmBuildings`, `heightStats` (overall and per area) and `amenities` (source, license, per-file sha256) are added. If a height source fails the run continues and records `status: "failed"`; if the amenities fetch fails the run stops before writing anything. Footprint files total 5.5 MB, still under the 8 MB threshold, so they remain hashed Vite assets and are not served by the API or the Worker.
+
+### Browser-side data the map reads
+
+| What | Where from | Notes |
+|---|---|---|
+| HUD numbers | `/api/neighborhoods/:id/evaluation?from=<12 months ago>` | Existing route and filter; the evidence count is "public records, last 12 months". |
+| Building panel | `/api/buildings?address=` | Only called when a report-derived address point from `/api/map` falls inside the clicked footprint. |
+| Listing building badge | `/api/listings/:id` → `building.status` | Fetched when a card scrolls into view, cached per id. |
+| Records pulse | `/api/reports?neighborhood=&from=<30 days ago>&limit=50` | Off by default. |
+| Stations, polygons | `/api/map` | Now fetched once per page and shared by the map and the listing cards (`src/data/shared.ts`). |
+| Destinations | `backend/data/destinations.json` | Imported directly by the frontend (same file the commute block uses). |
+| Weather, trains, bikes | Public third-party feeds | Called by the browser; see `docs/data-review.md` → Live layers. Nothing is written to the snapshot or the API. |
+
+Environment: `VITE_MBTA_KEY` (optional, public rate-limit key for the MBTA V3 API; without it the map stays near 9 requests a minute, under the keyless limit of 20). No Content-Security-Policy is set by the site today (`index.html` has none and Pages sends none), so no `connect-src` change was needed; if one is added later it must allow `api.weather.gov`, `api.open-meteo.com`, `api-v3.mbta.com` and `gbfs.lyft.com`.
+
+Switches: `?live=off` or `localStorage["nestq-live"]="off"` disables every live feed (the Playwright suite sets it and mocks the hosts in `tests/live-city.spec.ts`); `localStorage["nestq-map-time"]` is `auto | day | dusk | night`; `localStorage["nestq-map-destination"]` holds the destination id; `localStorage["nestq-visited-areas"]` the pilot areas opened in this browser.
+
+### Walk mode (reworked)
+
+Walks start only on a named road whose tile class is primary, secondary, tertiary, minor (OpenStreetMap residential, unclassified and living streets) or a pedestrian path, never `service`, and, when listing pins are on the map, within 150 m of one. A tap of ↑/W or Forward is one eased 8 m stride; holding walks at about 1.4 m/s and eases up to three times that after three seconds. ←/A and →/D take the turn closest to 90° that way. Direction chips at junctions say what lies that way (nearest T stop, the destination, a park, homes), all straight-line from data already loaded. Reduced motion replaces continuous motion with instant strides. Under 30 fps for two seconds drops the map to pitch 45 without window dots, street lights, sprites or particles and shows "Simplified view on this device".

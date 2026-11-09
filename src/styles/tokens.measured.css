@@ -1,0 +1,360 @@
+/*
+  NestQ measured design tokens: values read from the approved Figma nodes on 2026-11-09.
+  Syntax: one :root block of CSS custom properties. Every name starts with --m- so it cannot collide
+    with the live names in tokens.css; a value is read with var(--m-name). Names starting --m-raw-
+    are lengths still in Figma board units. Each trailing comment names the node id and layer the
+    value was read from, the raw Figma number, and the old provisional value where one exists.
+  Logic: the three page frames are drawn about 4.48x larger than a 1440 px page (frame width 6449).
+    Lengths from those frames are the raw Figma number divided by k = 4.478770732879639 (the height of the
+    one-hairline divider 481:218), rounded to 0.01 px. With that k the type sizes land on whole
+    pixels (13, 14, 15, 16, 18, 20, 24, 26) and the Explore sizes on whole pixels (60, 1320, 55, 40).
+    The division is arithmetic on measured numbers, and "the frame stands for a 1440 px page" is an
+    assumption: check it before wiring anything up. The four interaction boards have no reference
+    for their scale, so their lengths are kept raw as --m-raw-* and only their colours and opacities
+    are given as usable values. Where frames disagree (card radius, card border, button font,
+    primary button shadow) each value is recorded with its node instead of one being picked.
+  Connection: NOT imported anywhere yet. Nothing in the app changes until a stylesheet or
+    src/main.tsx imports this file and tokens.css is pointed at these names. Sources: Figma file
+    8or8MacZe9zexbX5asF8x1, Dashboard V2.1 Default 481:159, Expanded 481:242, Explore V1.1 491:243
+    (the docs cite 494:159, which does not exist in the file), boards 531:159, 544:183, 539:171,
+    542:183. Status of every category is tracked in docs/design/TOKENS_PENDING.md.
+*/
+:root {
+  --m-scale-k: 4.478770732879639; /* 481:159 > map zoom divider (481:218) height: Figma units per CSS px assumed for 481:159, 481:242, 491:243 */
+
+  /* ---- Colour: fills read from nodes (scale-free). 'same' = identical to tokens.css ---- */
+  --m-color-canvas: #F8F4F0; /* 481:159 frame fill; also 481:242, 491:243, 531:159, 539:171, 542:183, 544:183 frame fills; same as --color-canvas */
+  --m-color-surface: #FFFFFF; /* 481:159 > commute card (481:185) fill; same as --color-surface */
+  --m-color-recessed: #F0E6DF; /* 481:159 > rent primary card (481:176) fill; 491:243 > Search / recessed field (491:257); same as --color-recessed */
+  --m-color-brand-primary: #6E5546; /* 481:159 > bottom button (481:237) fill; 531:180 Primary; same as --color-brand-primary */
+  --m-color-brand-soft: #E5D1C4; /* 481:159 > MVP2 Shared Nav / Profile avatar (514:174) fill; 491:243 > Category pill (491:269); same as --color-brand-soft */
+  --m-color-interactive: #567CBD; /* 481:159 > change label (481:173) text fill; active underline (514:173); same as --color-interactive */
+  --m-color-data: #577C8D; /* 481:159 > map point (481:212) fill; same as --color-data */
+  --m-color-attention: #E85A4F; /* 481:159 > belief chip (481:228) fill; 531:187 Danger; same as --color-attention */
+  --m-color-slate: #8E9CA3; /* 481:159 > rent main (481:178) text fill; same as --color-slate */
+  --m-color-text: #2E2E2E; /* 481:159 > title (481:170) text fill; same as --color-text */
+  --m-color-text-muted: #686868; /* 481:159 > subtitle (481:171) text fill; same as --color-text-muted */
+  --m-color-divider: #DEDEDC; /* 481:159 > belief line (481:225) fill; same as --color-divider */
+  --m-color-nav: #DAA275; /* 481:159 > MVP2 Shared Nav / Floating navigation / raised (514:167) fill; identical on 481:242 (514:175) and 491:243 (514:159); NOT in tokens.css (no nav colour token exists) */
+  --m-color-nav-text: #FFFFFF; /* 481:159 > MVP2 Shared Nav / Navigation / Explore (514:169) text fill; not in tokens.css */
+  --m-color-nav-text-active: #2E2E2E; /* 481:159 > MVP2 Shared Nav / Navigation / Neighborhoods (514:172) text fill (active item) */
+  --m-color-nav-brand: #FFFFFF; /* 481:159 > MVP2 Shared Nav / NestQ brand (514:168) text fill */
+  --m-color-text-tertiary: #8E8E8E; /* 481:159 > map caption text (481:221), belief finding label (481:226), footer caption (481:240) text fill; NOT in tokens.css */
+  --m-color-surface-caption: #FAF7F4; /* 481:159 > map caption (481:220) fill; 481:242 > record explorer empty row (481:429); NOT in tokens.css */
+  --m-color-well-neutral: #F7F7F6; /* 481:242 > chart empty background (481:261) fill; NOT in tokens.css */
+  --m-color-map-point-ring: #D7E2E5; /* 481:159 > map point ring (481:211) fill; NOT in tokens.css */
+  --m-color-shadow-ink: rgb(89, 69, 58); /* 481:159 > commute card (481:185) drop-shadow colour before opacity; tokens.css provisional shadows use rgb(110, 85, 70) */
+  --m-color-shadow-highlight: rgb(255, 253, 249); /* 481:159 > commute card (481:185) highlight-shadow colour before opacity; tokens.css provisional shadows use rgb(255, 255, 255) */
+  --m-color-card-border: rgba(222, 222, 220, 0.68); /* 481:159 > commute card (481:185) stroke colour */
+  --m-color-card-border-expanded: rgba(222, 222, 220, 0.7); /* 481:242 > public evidence overview card (481:381) stroke colour (0.68 on 481:258, 481:268, 481:274, 481:281, 481:311) */
+  --m-color-card-border-explore: #DEDEDC; /* 491:243 > Result card / Housing option 01 (491:268) stroke colour, opaque */
+  --m-color-track: rgba(222, 222, 220, 0.82); /* 481:159 > rent chart base (481:180) fill */
+  --m-color-track-fill: rgba(142, 156, 163, 0.62); /* 481:159 > rent chart darker (481:181) fill */
+  --m-color-map-district: rgba(142, 156, 163, 0.32); /* 481:159 > map district (481:210) fill */
+  --m-color-matrix-divider: rgba(222, 222, 220, 0.92); /* 481:242 > matrix row divider 0 (481:288) fill */
+
+  /* ---- Layout and component sizes (Dashboard Default unless suffixed) ---- */
+  --m-frame-width: 1439.9px; /* 481:159 frame width; raw 6449 / k */
+  --m-content-width: 1314px; /* 481:159 > bottom callout (481:234) width; raw 5885.1044921875 / k */
+  --m-gutter-left: 62px; /* 481:159 > bottom callout (481:234) x; raw 277.68377685546875 / k */
+  --m-gutter-right: 63.9px; /* 481:159: frame width 6449 minus bottom callout (481:234) right edge 6162.788; raw 286.21173095703125 / k */
+  --m-content-width-explore: 1319.98px; /* 491:243 > Search & preferences / raised surface (491:256) width; raw 5911.874 / k */
+  --m-gutter-explore: 60px; /* 491:243 > Search & preferences / raised surface (491:256) x (right side equal: 6449.317 - 6180.594); raw 268.72 / k */
+  --m-nav-height: 75.91px; /* 481:159 > MVP2 Shared Nav / Floating navigation / raised (514:167) height; same on 514:175, 514:159; raw 340 / k */
+  --m-nav-width: 1310.63px; /* 481:159 > 514:167 width; raw 5870 / k */
+  --m-nav-inset-x: 64.64px; /* 481:159 > 514:167 x (floating bar, inset from frame edge); raw 289.5 / k */
+  --m-nav-top: 40.19px; /* 481:159 > 514:167 y; raw 180 / k */
+  --m-nav-padding-left: 31.26px; /* 481:159: NestQ brand (514:168) x 429.5 minus nav x 289.5; raw 140.0 / k */
+  --m-nav-avatar-size: 23.44px; /* 481:159 > MVP2 Shared Nav / Profile avatar (514:174) size; raw 105 / k */
+  --m-nav-underline-height: 2.68px; /* 481:159 > MVP2 Shared Nav / Neighborhoods active underline (514:173) height; raw 12 / k */
+  --m-nav-to-title-gap: 43.71px; /* 481:159: title (481:170) y 715.77 minus nav bottom 520; raw 195.7734375 / k */
+  --m-grid-gap-column: 22.19px; /* 481:159: commute card (481:185) x minus rent primary card (481:176) right edge; raw 99.38720703125 / k */
+  --m-grid-gap-row: 20.61px; /* 481:159: transit card (481:189) y minus commute card (481:185) bottom; raw 92.28759765625 / k */
+  --m-grid-gap-column-explore: 26px; /* 491:243: Location context (491:292) x minus Results column (491:267) right edge; raw 116.45100000000002 / k */
+  --m-grid-gap-row-explore: 18px; /* 491:243: Result card 02 (491:276) top minus Result card 01 (491:268) height; raw 80.62199999999996 / k */
+  --m-section-gap: 49.93px; /* 481:159: section two (481:193) y minus rent primary card (481:176) bottom; raw 223.618408203125 / k; tokens.css provisional: --space-6 48px */
+  --m-card-padding-x: 30.27px; /* 481:159: commute eyebrow (481:186) x minus commute card (481:185) x; raw 135.5888671875 / k; tokens.css provisional: --space-3 24px */
+  --m-card-padding-top: 28.37px; /* 481:159: commute eyebrow (481:186) y minus commute card (481:185) y (to text box top); raw 127.0546875 / k */
+  --m-card-padding-x-expanded: 32.37px; /* 481:242: public evidence overview title (481:382) x 422.43 minus card (481:381) x 277.43; raw 145 / k */
+  --m-card-padding-top-expanded: 31.26px; /* 481:242: public evidence overview title (481:382) y 7075 minus card (481:381) y 6935; raw 140 / k */
+  --m-card-padding-x-explore: 19px; /* 491:243: Category pill (491:269) left offset inside Result card (491:268); raw 85.09 / k */
+  --m-card-padding-top-explore: 18px; /* 491:243: Category pill (491:269) top offset inside Result card (491:268); raw 80.62 / k */
+  --m-panel-padding-explore: 30px; /* 491:243: Neighborhood context title (491:293) left offset inside Location context / recessed panel (491:292); raw 134.36 / k */
+  --m-button-height: 46px; /* 481:159 > change neighborhood (481:172) height (neutral button); raw 206.0234375 / k */
+  --m-button-width-sample: 231px; /* 481:159 > change neighborhood (481:172) width (fixed rectangle, not auto layout); raw 1034.5960693359375 / k */
+  --m-button-primary-height: 53.89px; /* 481:159 > bottom button (481:237) height; raw 241.3655548095703 / k */
+  --m-button-height-explore: 55px; /* 491:243 > Preferences button (491:260) and Reset button (491:262) height; raw 246.328 / k */
+  --m-button-compact-height-explore: 40px; /* 491:243 > View details (491:274) height; raw 179.148 / k */
+  --m-chip-height: 32px; /* 481:159 > belief chip (481:228) height; raw 143.32066345214844 / k */
+  --m-chip-padding-x: 34.09px; /* 481:159: belief chip text (481:229) x minus belief chip (481:228) x; raw 152.65966796875 / k */
+  --m-pill-height-explore: 26px; /* 491:243 > Category pill (491:269) height; raw 116.446 / k */
+  --m-search-height-expanded: 42.42px; /* 481:242 > record explorer search (481:426) height; raw 190 / k */
+  --m-search-height-explore: 55px; /* 491:243 > Search / recessed field (491:257) height; raw 246.328 / k */
+  --m-search-padding-x-expanded: 25.23px; /* 481:242: record explorer search label (481:427) x 535.43 minus field (481:426) x 422.43; raw 113 / k */
+  --m-map-toolbar-height: 43px; /* 481:159 > map toolbar (481:214) height; raw 192.58712768554688 / k */
+  --m-map-zoom-width: 42px; /* 481:159 > map zoom bg (481:216) width; raw 188.10836791992188 / k */
+  --m-map-zoom-height: 90px; /* 481:159 > map zoom bg (481:216) height; raw 403.08935546875 / k */
+  --m-track-height: 7px; /* 481:159 > rent chart base (481:180) height; raw 31.35139274597168 / k */
+
+  /* ---- Radii ---- */
+  --m-radius-card: 16.17px; /* 481:159 > commute card (481:185) cornerRadius; same on 481:176, 481:189, 481:196, 481:222, 481:234; raw 72.404 / k; tokens.css provisional: --radius-card 20px */
+  --m-radius-card-expanded: 16.08px; /* 481:242 > public evidence overview card (481:381) cornerRadius; raw 72 / k; tokens.css provisional: --radius-card 20px */
+  --m-radius-card-explore: 14.5px; /* 491:243 > Result card / Housing option 01 (491:268) cornerRadius; same on 491:256, 491:292, 491:295; raw 64.923 / k; tokens.css provisional: --radius-card 20px */
+  --m-radius-nav: 16.52px; /* 481:159 > MVP2 Shared Nav / Floating navigation / raised (514:167) cornerRadius; raw 74 / k */
+  --m-radius-button: 21.55px; /* 481:159 > change neighborhood (481:172) and bottom button (481:237) cornerRadius (less than half height, so not a full pill); raw 96.539 / k; tokens.css provisional: --radius-control 12px / --radius-pill 999px */
+  --m-radius-button-explore: 19.33px; /* 491:243 > Preferences button (491:260), Reset button (491:262), View details (491:274) cornerRadius; raw 86.564 / k; tokens.css provisional: --radius-control 12px */
+  --m-radius-button-board: 999px; /* 531:166 NestQ / Button / Neumorphic interaction states: cornerRadius 102.167 = exactly half of height 204.334 (full pill); same ratio on 541:193 (149.981 / 299.963); tokens.css --radius-pill 999px */
+  --m-radius-chip: 16px; /* 481:159 > belief chip (481:228) cornerRadius (half of height: pill); raw 71.66 / k; tokens.css provisional: --radius-pill 999px */
+  --m-radius-pill-explore: 8.05px; /* 491:243 > Category pill (491:269) cornerRadius (NOT a full pill; height 116.446); raw 36.068 / k */
+  --m-radius-input-expanded: 8.93px; /* 481:242 > record explorer search (481:426) cornerRadius; raw 40 / k; tokens.css provisional: --radius-control 12px */
+  --m-radius-input-explore: 8.05px; /* 491:243 > Search / recessed field (491:257) cornerRadius; raw 36.068 / k; tokens.css provisional: --radius-control 12px */
+  --m-radius-toolbar: 16px; /* 481:159 > map toolbar (481:214) cornerRadius; raw 71.66 / k */
+  --m-radius-control-small: 14px; /* 481:159 > map zoom bg (481:216) and map caption (481:220) cornerRadius; raw 62.703 / k; tokens.css provisional: --radius-control 12px */
+  --m-radius-well: 9.51px; /* 481:242 > chart empty background (481:261) and filter disabled (481:277) cornerRadius; raw 42.591 / k */
+  --m-radius-tab: 8.93px; /* 481:242 > chart tab active (481:396) and month selector (481:399) cornerRadius; raw 40 / k */
+  --m-radius-row: 7.14px; /* 481:242 > record explorer empty row (481:429) cornerRadius; raw 32 / k */
+  --m-radius-inner-panel: 10.72px; /* 481:242 > scripted preview panel (481:431) cornerRadius; raw 48 / k */
+  --m-radius-track: 3px; /* 481:159 > rent chart base (481:180) cornerRadius; raw 13.436 / k */
+  --m-radius-nav-underline: 1.34px; /* 481:159 > active underline (514:173) cornerRadius; raw 6 / k */
+
+  /* ---- Borders ---- */
+  --m-border-card-width: 0.8px; /* 481:159 > commute card (481:185) stroke weight, colour --m-color-card-border; raw 3.57 / k */
+  --m-border-card-width-expanded: 0.79px; /* 481:242 > public evidence overview card (481:381) stroke weight. Note: 481:242 commute card (481:328), transit card (481:332), belief surface (481:365) have NO stroke; raw 3.55 / k */
+  --m-border-card-width-explore: 1px; /* 491:243 > Result card / Housing option 01 (491:268) stroke weight, colour #DEDEDC; raw 4.479 / k */
+  --m-border-hairline: 1px; /* 481:159 > belief line (481:225) height (divider drawn as a rectangle); this node defines k; raw 4.478770732879639 / k */
+  --m-border-hairline-expanded: 0.79px; /* 481:242 > coverage divider (481:272) height; upper half of 481:242 uses 4.454 (481:368); raw 3.5492570400238037 / k */
+  --m-border-caption-width: 1px; /* 481:159 > map caption (481:220) stroke weight, colour #DEDEDC; raw 4.479 / k */
+  --m-border-raised-neutral: none; /* 481:159 > bottom callout (481:234) and change neighborhood (481:172): no stroke on canvas-coloured raised surfaces */
+
+  /* ---- Shadow stacks: Dashboard and Explore (offset-x offset-y blur spread colour) ---- */
+  --m-shadow-raised: 4.04px 4.04px 8.98px 0 rgba(89, 69, 58, 0.22), -3.59px -3.59px 7.19px 0 rgba(255, 253, 249, 0.48); /* 481:159 > commute card (481:185) effects; same on 481:189, 481:222, 481:234; raw: drop x 18.101 y 18.101 blur 40.225 spread 0 rgba(89, 69, 58, 0.22); drop x -16.09 y -16.09 blur 32.18 spread 0 rgba(255, 253, 249, 0.48); tokens.css provisional: --shadow-raised 6px 6px 14px rgba(110,85,70,0.12), -4px -4px 10px rgba(255,255,255,0.9) */
+  --m-shadow-raised-expanded: 4.02px 4.02px 8.93px 0 rgba(89, 69, 58, 0.22), -3.57px -3.57px 7.14px 0 rgba(255, 253, 249, 0.48); /* 481:242 > public evidence overview card (481:381) effects; same on 481:328, 481:332, 481:365, 481:409, 481:423; raw: drop x 18 y 18 blur 40 spread 0 rgba(89, 69, 58, 0.22); drop x -16 y -16 blur 32 spread 0 rgba(255, 253, 249, 0.48) */
+  --m-shadow-raised-explore: -3.22px -3.22px 6.44px 0 rgba(255, 253, 249, 0.48), 3.62px 3.62px 8.05px 0 rgba(89, 69, 58, 0.22); /* 491:243 > Result card / Housing option 01 (491:268) effects; same on 491:256 and on buttons 491:260, 491:262, 491:274; raw: drop x -14.427 y -14.427 blur 28.855 spread 0 rgba(255, 253, 249, 0.48); drop x 16.231 y 16.231 blur 36.068 spread 0 rgba(89, 69, 58, 0.22) */
+  --m-shadow-flat-soft: 0 2.68px 6.7px 0 rgba(139, 123, 112, 0.1); /* 481:242 > monthly trends card (481:393) effects; same on 481:281, 481:311 (a second, flatter elevation not present in tokens.css); raw: drop x 0 y 12 blur 30 spread 0 rgba(139, 123, 112, 0.1) */
+  --m-shadow-nav: 4.02px 4.02px 8.48px 0 rgba(89, 69, 58, 0.22), -3.57px -3.57px 7.59px 0 rgba(255, 253, 249, 0.48); /* 481:159 > MVP2 Shared Nav / Floating navigation / raised (514:167) effects; same on 514:175, 514:159; raw: drop x 18 y 18 blur 38 spread 0 rgba(89, 69, 58, 0.22); drop x -16 y -16 blur 34 spread 0 rgba(255, 253, 249, 0.48) */
+  --m-shadow-button: 4.94px 4.94px 10.33px 0 rgba(89, 69, 58, 0.22), -4.49px -4.49px 8.53px 0 rgba(255, 253, 249, 0.48); /* 481:159 > change neighborhood (481:172) effects (neutral button, default state); raw: drop x 22.123 y 22.123 blur 46.258 spread 0 rgba(89, 69, 58, 0.22); drop x -20.112 y -20.112 blur 38.213 spread 0 rgba(255, 253, 249, 0.48); tokens.css provisional: --shadow-raised */
+  --m-shadow-button-primary-dashboard: 4.94px 4.94px 10.33px 0 rgba(89, 69, 58, 0.22), -4.49px -4.49px 8.53px 0 rgba(255, 253, 249, 0.48); /* 481:159 > bottom button (481:237) effects (primary, default). Same halo stack as neutral; conflicts with board 531:180 compact stack below; raw: drop x 22.123 y 22.123 blur 46.258 spread 0 rgba(89, 69, 58, 0.22); drop x -20.112 y -20.112 blur 38.213 spread 0 rgba(255, 253, 249, 0.48) */
+  --m-shadow-recessed: inset -3.37px -3.37px 7.63px 0 rgba(255, 253, 249, 0.54), inset 3.37px 3.37px 7.63px 0 rgba(89, 69, 58, 0.28); /* 481:159 > rent primary card (481:176) effects; same on map surface (481:196); raw: inner x -15.084 y -15.084 blur 34.191 spread 0 rgba(255, 253, 249, 0.54); inner x 15.084 y 15.084 blur 34.191 spread 0 rgba(89, 69, 58, 0.28); tokens.css provisional: --shadow-inset inset 2px 2px 6px rgba(110,85,70,0.1), inset -2px -2px 6px rgba(255,255,255,0.7) */
+  --m-shadow-recessed-expanded: inset -3.35px -3.35px 7.59px 0 rgba(255, 253, 249, 0.54), inset 3.35px 3.35px 7.59px 0 rgba(89, 69, 58, 0.28); /* 481:242 > record explorer search (481:426) effects; same on 481:319, 481:339, 481:401; raw: inner x -15 y -15 blur 34 spread 0 rgba(255, 253, 249, 0.54); inner x 15 y 15 blur 34 spread 0 rgba(89, 69, 58, 0.28) */
+  --m-shadow-recessed-explore: inset -3.02px -3.02px 6.85px 0 rgba(255, 253, 249, 0.54), inset 3.02px 3.02px 6.85px 0 rgba(89, 69, 58, 0.28); /* 491:243 > Search / recessed field (491:257) effects; same on 491:292, 491:295; raw: inner x -13.526 y -13.526 blur 30.658 spread 0 rgba(255, 253, 249, 0.54); inner x 13.526 y 13.526 blur 30.658 spread 0 rgba(89, 69, 58, 0.28) */
+  --m-shadow-well-neutral: inset -1.79px -1.79px 4.91px 0 rgba(255, 255, 255, 0.54), inset 2.01px 2.01px 4.91px 0 rgba(139, 123, 112, 0.17); /* 481:242 > chart empty background (481:261) effects; raw: inner x -8 y -8 blur 22 spread 0 rgba(255, 255, 255, 0.54); inner x 9 y 9 blur 22 spread 0 rgba(139, 123, 112, 0.17) */
+  --m-shadow-flat: none; /* 481:159 > map toolbar (481:214), map zoom bg (481:216), belief chip (481:228): no effects */
+
+  /* ---- Type: family / weight / size / line-height / letter-spacing per role (Dashboard Default unless suffixed) ---- */
+  --m-type-display-family: "DM Sans"; /* 481:159 > title (481:170), fontName family */
+  --m-type-display-weight: 900; /* 481:159 > title (481:170), fontName style */
+  --m-type-display-size: 62.87px; /* 481:159 > title (481:170), fontSize; raw 281.572 / k */
+  --m-type-display-line-height: 54px; /* 481:159 > title (481:170), lineHeight; raw 241.854 / k (ratio 0.859) */
+  --m-type-display-letter-spacing: -0.02em; /* 481:159 > title (481:170), letterSpacing; raw -5.6314 on fontSize 281.572 */
+  --m-type-display-expanded-family: "DM Sans"; /* 481:242 > title (481:437), fontName family */
+  --m-type-display-expanded-weight: 900; /* 481:242 > title (481:437), fontName style */
+  --m-type-display-expanded-size: 62.52px; /* 481:242 > title (481:437), fontSize; raw 280 / k */
+  --m-type-display-expanded-line-height: 53.7px; /* 481:242 > title (481:437), lineHeight; raw 240.504 / k (ratio 0.859) */
+  --m-type-display-expanded-letter-spacing: -0.02em; /* 481:242 > title (481:437), letterSpacing; raw -5.6 on fontSize 280 */
+  --m-type-display-explore-family: "DM Sans"; /* 491:243 > Explore your next place (491:254), fontName family */
+  --m-type-display-explore-weight: 900; /* 491:243 > Explore your next place (491:254), fontName style */
+  --m-type-display-explore-size: 39px; /* 491:243 > Explore your next place (491:254), fontSize; raw 174.669 / k */
+  --m-type-display-explore-line-height: normal; /* 491:243 > Explore your next place (491:254), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-h2-family: "DM Sans"; /* 481:159 > map header (481:194), fontName family */
+  --m-type-h2-weight: 600; /* 481:159 > map header (481:194), fontName style */
+  --m-type-h2-size: 26px; /* 481:159 > map header (481:194), fontSize; raw 116.448 / k */
+  --m-type-h2-line-height: 32px; /* 481:159 > map header (481:194), lineHeight; raw 143.321 / k (ratio 1.231) */
+  --m-type-h2-letter-spacing: -0.01em; /* 481:159 > map header (481:194), letterSpacing; raw -1.1645 on fontSize 116.448 */
+  --m-type-h2-expanded-family: "DM Sans"; /* 481:242 > detailed analysis label (481:378), fontName family */
+  --m-type-h2-expanded-weight: 500; /* 481:242 > detailed analysis label (481:378), fontName style */
+  --m-type-h2-expanded-size: 31.93px; /* 481:242 > detailed analysis label (481:378), fontSize; raw 143 / k */
+  --m-type-h2-expanded-line-height: 43.09px; /* 481:242 > detailed analysis label (481:378), lineHeight; raw 193 / k (ratio 1.350) */
+  --m-type-h2-expanded-secondary-family: "DM Sans"; /* 481:242 > rental section (481:256), fontName family */
+  --m-type-h2-expanded-secondary-weight: 500; /* 481:242 > rental section (481:256), fontName style */
+  --m-type-h2-expanded-secondary-size: 24.57px; /* 481:242 > rental section (481:256), fontSize; raw 110.027 / k */
+  --m-type-h2-expanded-secondary-line-height: normal; /* 481:242 > rental section (481:256), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-h2-explore-family: "DM Sans"; /* 491:243 > Explore results (491:265), fontName family */
+  --m-type-h2-explore-weight: 500; /* 491:243 > Explore results (491:265), fontName style */
+  --m-type-h2-explore-size: 23px; /* 491:243 > Explore results (491:265), fontSize; raw 103.01 / k */
+  --m-type-h2-explore-line-height: normal; /* 491:243 > Explore results (491:265), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-card-title-family: "DM Sans"; /* 481:159 > rent label (481:177); same on 481:186, 481:190, fontName family */
+  --m-type-card-title-weight: 500; /* 481:159 > rent label (481:177); same on 481:186, 481:190, fontName style */
+  --m-type-card-title-size: 20px; /* 481:159 > rent label (481:177); same on 481:186, 481:190, fontSize; raw 89.575 / k */
+  --m-type-card-title-line-height: 28px; /* 481:159 > rent label (481:177); same on 481:186, 481:190, lineHeight; raw 125.406 / k (ratio 1.400) */
+  --m-type-card-title-letter-spacing: -0.01em; /* 481:159 > rent label (481:177); same on 481:186, 481:190, letterSpacing; raw -0.8958 on fontSize 89.575 */
+  --m-type-card-title-small-family: "DM Sans"; /* 481:159 > belief eyebrow (481:223); same on 481:227, fontName family */
+  --m-type-card-title-small-weight: 500; /* 481:159 > belief eyebrow (481:223); same on 481:227, fontName style */
+  --m-type-card-title-small-size: 18px; /* 481:159 > belief eyebrow (481:223); same on 481:227, fontSize; raw 80.618 / k */
+  --m-type-card-title-small-line-height: 26px; /* 481:159 > belief eyebrow (481:223); same on 481:227, lineHeight; raw 116.448 / k (ratio 1.444) */
+  --m-type-card-title-small-letter-spacing: -0.01em; /* 481:159 > belief eyebrow (481:223); same on 481:227, letterSpacing; raw -0.8062 on fontSize 80.618 */
+  --m-type-card-title-expanded-family: "DM Sans"; /* 481:242 > public evidence overview title (481:382), fontName family */
+  --m-type-card-title-expanded-weight: 500; /* 481:242 > public evidence overview title (481:382), fontName style */
+  --m-type-card-title-expanded-size: 27.91px; /* 481:242 > public evidence overview title (481:382), fontSize; raw 125 / k */
+  --m-type-card-title-expanded-line-height: 37.73px; /* 481:242 > public evidence overview title (481:382), lineHeight; raw 169 / k (ratio 1.352) */
+  --m-type-card-title-expanded-plex-family: "IBM Plex Sans"; /* 481:242 > rental heading (481:259) (IBM Plex Sans, not DM Sans), fontName family */
+  --m-type-card-title-expanded-plex-weight: 500; /* 481:242 > rental heading (481:259) (IBM Plex Sans, not DM Sans), fontName style */
+  --m-type-card-title-expanded-plex-size: 21.4px; /* 481:242 > rental heading (481:259) (IBM Plex Sans, not DM Sans), fontSize; raw 95.83 / k */
+  --m-type-card-title-expanded-plex-line-height: normal; /* 481:242 > rental heading (481:259) (IBM Plex Sans, not DM Sans), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-card-title-explore-family: "DM Sans"; /* 491:243 > Housing option 01 (491:271), fontName family */
+  --m-type-card-title-explore-weight: 700; /* 491:243 > Housing option 01 (491:271), fontName style */
+  --m-type-card-title-explore-size: 21px; /* 491:243 > Housing option 01 (491:271), fontSize; raw 94.053 / k */
+  --m-type-card-title-explore-line-height: normal; /* 491:243 > Housing option 01 (491:271), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-callout-title-family: "DM Sans"; /* 481:159 > bottom title (481:235), fontName family */
+  --m-type-callout-title-weight: 500; /* 481:159 > bottom title (481:235), fontName style */
+  --m-type-callout-title-size: 24px; /* 481:159 > bottom title (481:235), fontSize; raw 107.49 / k */
+  --m-type-callout-title-line-height: 30px; /* 481:159 > bottom title (481:235), lineHeight; raw 134.363 / k (ratio 1.250) */
+  --m-type-callout-title-letter-spacing: -0.01em; /* 481:159 > bottom title (481:235), letterSpacing; raw -1.0749 on fontSize 107.49 */
+  --m-type-metric-family: "IBM Plex Sans"; /* 481:159 > rent main (481:178); same on 481:187, fontName family */
+  --m-type-metric-weight: 500; /* 481:159 > rent main (481:178); same on 481:187, fontName style */
+  --m-type-metric-size: 24px; /* 481:159 > rent main (481:178); same on 481:187, fontSize; raw 107.49 / k */
+  --m-type-metric-line-height: 32px; /* 481:159 > rent main (481:178); same on 481:187, lineHeight; raw 143.321 / k (ratio 1.333) */
+  --m-type-metric-letter-spacing: -0.01em; /* 481:159 > rent main (481:178); same on 481:187, letterSpacing; raw -1.0749 on fontSize 107.49 */
+  --m-type-stat-expanded-family: "DM Sans"; /* 481:242 > evidence stat rows (481:384), fontName family */
+  --m-type-stat-expanded-weight: 500; /* 481:242 > evidence stat rows (481:384), fontName style */
+  --m-type-stat-expanded-size: 35.95px; /* 481:242 > evidence stat rows (481:384), fontSize; raw 161 / k */
+  --m-type-stat-expanded-line-height: 48.45px; /* 481:242 > evidence stat rows (481:384), lineHeight; raw 217 / k (ratio 1.348) */
+  --m-type-body-family: "IBM Plex Sans"; /* 481:159 > subtitle (481:171); same on 481:175, 481:179, 481:195, 481:224, 481:236, fontName family */
+  --m-type-body-weight: 400; /* 481:159 > subtitle (481:171); same on 481:175, 481:179, 481:195, 481:224, 481:236, fontName style */
+  --m-type-body-size: 16px; /* 481:159 > subtitle (481:171); same on 481:175, 481:179, 481:195, 481:224, 481:236, fontSize; raw 71.66 / k */
+  --m-type-body-line-height: 24px; /* 481:159 > subtitle (481:171); same on 481:175, 481:179, 481:195, 481:224, 481:236, lineHeight; raw 107.49 / k (ratio 1.500) */
+  --m-type-body-strong-family: "IBM Plex Sans"; /* 481:159 > transit title (481:191), fontName family */
+  --m-type-body-strong-weight: 500; /* 481:159 > transit title (481:191), fontName style */
+  --m-type-body-strong-size: 16px; /* 481:159 > transit title (481:191), fontSize; raw 71.66 / k */
+  --m-type-body-strong-line-height: 24px; /* 481:159 > transit title (481:191), lineHeight; raw 107.49 / k (ratio 1.500) */
+  --m-type-body-small-family: "IBM Plex Sans"; /* 481:159 > commute detail (481:188); same on 481:192, 481:232, fontName family */
+  --m-type-body-small-weight: 400; /* 481:159 > commute detail (481:188); same on 481:192, 481:232, fontName style */
+  --m-type-body-small-size: 15px; /* 481:159 > commute detail (481:188); same on 481:192, 481:232, fontSize; raw 67.182 / k */
+  --m-type-body-small-line-height: 22px; /* 481:159 > commute detail (481:188); same on 481:192, 481:232, lineHeight; raw 98.533 / k (ratio 1.467) */
+  --m-type-body-expanded-family: "IBM Plex Sans"; /* 481:242 > report category 0 (481:412), fontName family */
+  --m-type-body-expanded-weight: 400; /* 481:242 > report category 0 (481:412), fontName style */
+  --m-type-body-expanded-size: 15.63px; /* 481:242 > report category 0 (481:412), fontSize; raw 70 / k */
+  --m-type-body-expanded-line-height: 21.21px; /* 481:242 > report category 0 (481:412), lineHeight; raw 95 / k (ratio 1.357) */
+  --m-type-eyebrow-family: "DM Sans"; /* 481:159 > section one (481:174); same on 481:193, fontName family */
+  --m-type-eyebrow-weight: 500; /* 481:159 > section one (481:174); same on 481:193, fontName style */
+  --m-type-eyebrow-size: 14px; /* 481:159 > section one (481:174); same on 481:193, fontSize; raw 62.703 / k */
+  --m-type-eyebrow-line-height: 20px; /* 481:159 > section one (481:174); same on 481:193, lineHeight; raw 89.575 / k (ratio 1.429) */
+  --m-type-label-family: "IBM Plex Sans"; /* 481:159 > belief finding label (481:226); same on 481:231, fontName family */
+  --m-type-label-weight: 400; /* 481:159 > belief finding label (481:226); same on 481:231, fontName style */
+  --m-type-label-size: 14px; /* 481:159 > belief finding label (481:226); same on 481:231, fontSize; raw 62.703 / k */
+  --m-type-label-line-height: 20px; /* 481:159 > belief finding label (481:226); same on 481:231, lineHeight; raw 89.575 / k (ratio 1.429) */
+  --m-type-label-strong-family: "IBM Plex Sans"; /* 481:159 > map toolbar text (481:215); same on 481:213, fontName family */
+  --m-type-label-strong-weight: 500; /* 481:159 > map toolbar text (481:215); same on 481:213, fontName style */
+  --m-type-label-strong-size: 14px; /* 481:159 > map toolbar text (481:215); same on 481:213, fontSize; raw 62.703 / k */
+  --m-type-label-strong-line-height: 20px; /* 481:159 > map toolbar text (481:215); same on 481:213, lineHeight; raw 89.575 / k (ratio 1.429) */
+  --m-type-caption-family: "IBM Plex Sans"; /* 481:159 > rent low (481:183); same on 481:184, 481:221, 481:240, 481:241, fontName family */
+  --m-type-caption-weight: 400; /* 481:159 > rent low (481:183); same on 481:184, 481:221, 481:240, 481:241, fontName style */
+  --m-type-caption-size: 13px; /* 481:159 > rent low (481:183); same on 481:184, 481:221, 481:240, 481:241, fontSize; raw 58.224 / k */
+  --m-type-caption-line-height: 18px; /* 481:159 > rent low (481:183); same on 481:184, 481:221, 481:240, 481:241, lineHeight; raw 80.618 / k (ratio 1.385) */
+  --m-type-chip-family: "IBM Plex Sans"; /* 481:159 > belief chip text (481:229), fontName family */
+  --m-type-chip-weight: 500; /* 481:159 > belief chip text (481:229), fontName style */
+  --m-type-chip-size: 13px; /* 481:159 > belief chip text (481:229), fontSize; raw 58.224 / k */
+  --m-type-chip-line-height: 18px; /* 481:159 > belief chip text (481:229), lineHeight; raw 80.618 / k (ratio 1.385) */
+  --m-type-button-family: "DM Sans"; /* 481:159 > change label (481:173) (neutral button label), fontName family */
+  --m-type-button-weight: 500; /* 481:159 > change label (481:173) (neutral button label), fontName style */
+  --m-type-button-size: 15px; /* 481:159 > change label (481:173) (neutral button label), fontSize; raw 67.182 / k */
+  --m-type-button-line-height: 20px; /* 481:159 > change label (481:173) (neutral button label), lineHeight; raw 89.575 / k (ratio 1.333) */
+  --m-type-button-primary-family: "DM Sans"; /* 481:159 > bottom button text (481:238), fontName family */
+  --m-type-button-primary-weight: 600; /* 481:159 > bottom button text (481:238), fontName style */
+  --m-type-button-primary-size: 15px; /* 481:159 > bottom button text (481:238), fontSize; raw 67.182 / k */
+  --m-type-button-primary-line-height: 20px; /* 481:159 > bottom button text (481:238), lineHeight; raw 89.575 / k (ratio 1.333) */
+  --m-type-button-expanded-family: "IBM Plex Sans"; /* 481:242 > view sources label (481:436) (IBM Plex Sans here; DM Sans on 481:159); 481:255 uses 60.337, fontName family */
+  --m-type-button-expanded-weight: 500; /* 481:242 > view sources label (481:436) (IBM Plex Sans here; DM Sans on 481:159); 481:255 uses 60.337, fontName style */
+  --m-type-button-expanded-size: 14.26px; /* 481:242 > view sources label (481:436) (IBM Plex Sans here; DM Sans on 481:159); 481:255 uses 60.337, fontSize; raw 63.887 / k */
+  --m-type-button-expanded-line-height: normal; /* 481:242 > view sources label (481:436) (IBM Plex Sans here; DM Sans on 481:159); 481:255 uses 60.337, lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-button-explore-family: "DM Sans"; /* 491:243 > Preferences (491:261), fontName family */
+  --m-type-button-explore-weight: 500; /* 491:243 > Preferences (491:261), fontName style */
+  --m-type-button-explore-size: 15px; /* 491:243 > Preferences (491:261), fontSize; raw 67.18 / k */
+  --m-type-button-explore-line-height: normal; /* 491:243 > Preferences (491:261), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-link-family: "DM Sans"; /* 481:159 > belief action (481:233), fill #567CBD, fontName family */
+  --m-type-link-weight: 500; /* 481:159 > belief action (481:233), fill #567CBD, fontName style */
+  --m-type-link-size: 15px; /* 481:159 > belief action (481:233), fill #567CBD, fontSize; raw 67.182 / k */
+  --m-type-link-line-height: 20px; /* 481:159 > belief action (481:233), fill #567CBD, lineHeight; raw 89.575 / k (ratio 1.333) */
+  --m-type-nav-item-family: "DM Sans"; /* 481:159 > MVP2 Shared Nav / Navigation / Explore (514:169), fontName family */
+  --m-type-nav-item-weight: 400; /* 481:159 > MVP2 Shared Nav / Navigation / Explore (514:169), fontName style */
+  --m-type-nav-item-size: 12.28px; /* 481:159 > MVP2 Shared Nav / Navigation / Explore (514:169), fontSize; raw 55 / k */
+  --m-type-nav-item-line-height: normal; /* 481:159 > MVP2 Shared Nav / Navigation / Explore (514:169), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-nav-item-active-family: "DM Sans"; /* 481:159 > MVP2 Shared Nav / Navigation / Neighborhoods (514:172), fontName family */
+  --m-type-nav-item-active-weight: 700; /* 481:159 > MVP2 Shared Nav / Navigation / Neighborhoods (514:172), fontName style */
+  --m-type-nav-item-active-size: 12.28px; /* 481:159 > MVP2 Shared Nav / Navigation / Neighborhoods (514:172), fontSize; raw 55 / k */
+  --m-type-nav-item-active-line-height: normal; /* 481:159 > MVP2 Shared Nav / Navigation / Neighborhoods (514:172), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-nav-brand-family: "DM Sans"; /* 481:159 > MVP2 Shared Nav / NestQ brand (514:168), fontName family */
+  --m-type-nav-brand-weight: 700; /* 481:159 > MVP2 Shared Nav / NestQ brand (514:168), fontName style */
+  --m-type-nav-brand-size: 25.9px; /* 481:159 > MVP2 Shared Nav / NestQ brand (514:168), fontSize; raw 116 / k */
+  --m-type-nav-brand-line-height: normal; /* 481:159 > MVP2 Shared Nav / NestQ brand (514:168), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-pill-explore-family: "DM Sans"; /* 491:243 > EXAMPLE (491:270), fontName family */
+  --m-type-pill-explore-weight: 500; /* 491:243 > EXAMPLE (491:270), fontName style */
+  --m-type-pill-explore-size: 11px; /* 491:243 > EXAMPLE (491:270), fontSize; raw 49.266 / k */
+  --m-type-pill-explore-line-height: normal; /* 491:243 > EXAMPLE (491:270), lineHeight AUTO (no fixed value set in Figma) */
+  --m-type-caption-explore-family: "IBM Plex Sans"; /* 491:243 > Demo entry (491:273), fontName family */
+  --m-type-caption-explore-weight: 400; /* 491:243 > Demo entry (491:273), fontName style */
+  --m-type-caption-explore-size: 12px; /* 491:243 > Demo entry (491:273), fontSize; raw 53.744 / k */
+  --m-type-caption-explore-line-height: normal; /* 491:243 > Demo entry (491:273), lineHeight AUTO (no fixed value set in Figma) */
+
+  /* ---- Interaction boards: colours and opacities (scale-free, usable as-is) ---- */
+  --m-button-neutral-fill: #F8F4F0; /* 531:166 NestQ / Button / Neumorphic interaction states (Neutral, Default) fill */
+  --m-button-neutral-text: #567CBD; /* 531:166 > Change Neighborhood (I531:166;530:160) text fill */
+  --m-button-recessed-fill: #F0E6DF; /* 531:173 (Recessed, Default) fill */
+  --m-button-recessed-text: #6E5546; /* 531:173 > Select to compare (I531:173;530:166) text fill */
+  --m-button-primary-fill: #6E5546; /* 531:180 (Primary, Default) fill; unchanged on hover 531:182 and pressed 531:184 */
+  --m-button-danger-fill: #E85A4F; /* 531:187 (Danger, Default) fill; unchanged on hover 531:189 and pressed 531:191 */
+  --m-button-solid-text: #FFFFFF; /* 531:180 > Continue (I531:180;530:172) text fill */
+  --m-button-label-family: "DM Sans"; /* 531:166 > I531:166;530:160 fontName family */
+  --m-button-label-weight: 500; /* 531:166 > I531:166;530:160 fontName style Medium */
+  --m-button-disabled-opacity: 0.42; /* 544:183 > 541:197 (Neutral, Disabled) layer opacity; same on 541:204, 541:211, 541:218. Drop shadows are kept */
+  --m-focus-ring-color: #567CBD; /* 544:183 > 541:195 (Neutral, Focus Visible) stroke colour; same on 541:202, 541:209, 541:216; Handoff 3.1 proposal also uses --color-interactive */
+  --m-search-focus-ring-opacity: 0.22; /* 542:183 > Rectangle (542:199) layer opacity (focus halo behind search field) */
+  --m-search-focus-text: #567CBD; /* 542:183 > Search neighborhoods... (542:198) text fill in FOCUS / HOVER column (default 542:195 is #6E5546) */
+  --m-nav-item-active-text-board: #567CBD; /* 539:171 > Explore (539:182) text fill, active item. Board shows the nav on #F0E6DF (539:181), not the #DAA275 bar used on all three page frames */
+  --m-nav-item-text-board: #6E5546; /* 539:171 > Shortlist (539:183) text fill, inactive item */
+  --m-compare-selected-fill: #6E5546; /* 539:171 > Rectangle (539:214) fill, under text '✓ Selected for compare' (539:215, white) */
+  --m-compare-unselected-fill: #F0E6DF; /* 539:171 > Rectangle (539:210) fill, under 'Select to compare' (539:211, #6E5546) */
+  --m-save-unsaved-fill: #FFFFFF; /* 539:171 > Rectangle (539:216) fill, under '♡ Save home' (539:217, #567CBD) */
+  --m-save-saved-fill: #F0E6DF; /* 539:171 > Rectangle (539:226) fill, under '✓ Saved' (539:227, #6E5546) */
+  --m-toggle-track-off: #F0E6DF; /* 539:171 > Rectangle (539:218) fill, OFF */
+  --m-toggle-track-on: #6E5546; /* 539:171 > Rectangle (539:228) fill, ON */
+  --m-toggle-thumb: #FFFFFF; /* 539:171 > Rectangle (539:219) fill */
+  --m-chip-fill: #F0E6DF; /* 542:183 > Rectangle (542:207) fill, 'Under $2,000' not selected (text 542:208 #6E5546) */
+  --m-chip-selected-fill: #6E5546; /* 542:183 > Rectangle (542:213) fill, '✓ Under $2,000' (text 542:214 white) */
+  --m-disclosure-fill: #FFFFFF; /* 542:183 > Rectangle (542:219) fill */
+  --m-disclosure-chevron: #567CBD; /* 542:183 > chevron glyph (542:221) text fill */
+  --m-card-hover-shadow-opacity: 0.24; /* 539:171 > Rectangle (539:198) property card HOVER: dark drop-shadow opacity (default 539:192 is 0.12); offsets and blur unchanged */
+
+  /* ---- Interaction boards: lengths in RAW BOARD UNITS (board-to-CSS-px scale not established; do not wire up until scaled) ---- */
+  --m-raw-button-height: 204.33px; /* 531:166 instance height; instance width 825.197 (board units) */
+  --m-raw-button-label-size: 56.98px; /* 531:166 > I531:166;530:160 fontSize; lineHeight AUTO (board units) */
+  --m-raw-button-neutral-shadow: 15.72px 15.72px 35.37px 0 rgba(89, 69, 58, 0.19), -13.75px -13.75px 31.44px 0 rgba(255, 253, 249, 0.45); /* 531:159 > 531:166 Neutral Default; identical on Recessed Default 531:173; raw: drop x 15.718 y 15.718 blur 35.366 spread 0 rgba(89, 69, 58, 0.19); drop x -13.753 y -13.753 blur 31.436 spread 0 rgba(255, 253, 249, 0.45) (board units, NOT divided) */
+  --m-raw-button-neutral-hover-shadow: 22px 22px 42.44px 0 rgba(89, 69, 58, 0.31), -19.25px -19.25px 37.72px 0 rgba(255, 253, 249, 0.58); /* 531:159 > 531:168 Neutral Hover; identical on Recessed Hover 531:175; raw: drop x 22.005 y 22.005 blur 42.439 spread 0 rgba(89, 69, 58, 0.31); drop x -19.255 y -19.255 blur 37.723 spread 0 rgba(255, 253, 249, 0.58) (board units, NOT divided) */
+  --m-raw-button-neutral-pressed-shadow: inset -7.86px -7.86px 23.58px 0 rgba(255, 253, 249, 0.44), inset 9.82px 9.82px 23.58px 0 rgba(89, 69, 58, 0.24); /* 531:159 > 531:170 Neutral Pressed (drop shadows removed); identical on Recessed Pressed 531:177; raw: inner x -7.859 y -7.859 blur 23.577 spread 0 rgba(255, 253, 249, 0.44); inner x 9.824 y 9.824 blur 23.577 spread 0 rgba(89, 69, 58, 0.24) (board units, NOT divided) */
+  --m-raw-button-primary-shadow: 7.86px 9.82px 17.68px 0 rgba(89, 69, 58, 0.2), -5.89px -5.89px 17.68px 0 rgba(255, 247, 239, 0.29), inset -1.97px -1.97px 7.86px 0 rgba(255, 237, 225, 0.1); /* 531:159 > 531:180 Primary Default; identical on Danger Default 531:187; raw: drop x 7.859 y 9.824 blur 17.683 spread 0 rgba(89, 69, 58, 0.2); drop x -5.894 y -5.894 blur 17.683 spread 0 rgba(255, 247, 239, 0.29); inner x -1.965 y -1.965 blur 7.859 spread 0 rgba(255, 237, 225, 0.1) (board units, NOT divided) */
+  --m-raw-button-primary-hover-shadow: 11.79px 13.75px 23.58px 0 rgba(89, 69, 58, 0.27), -5.89px -5.89px 17.68px 0 rgba(255, 247, 239, 0.34), inset -1.97px -1.97px 7.86px 0 rgba(255, 237, 225, 0.13); /* 531:159 > 531:182 Primary Hover; identical on Danger Hover 531:189; raw: drop x 11.789 y 13.753 blur 23.577 spread 0 rgba(89, 69, 58, 0.27); drop x -5.894 y -5.894 blur 17.683 spread 0 rgba(255, 247, 239, 0.34); inner x -1.965 y -1.965 blur 7.859 spread 0 rgba(255, 237, 225, 0.13) (board units, NOT divided) */
+  --m-raw-button-primary-pressed-shadow: inset -7.86px -7.86px 19.65px 0 rgba(255, 232, 217, 0.37), inset 9.82px 11.79px 21.61px 0 rgba(36, 24, 16, 0.49); /* 531:159 > 531:184 Primary Pressed (drop shadows removed); identical on Danger Pressed 531:191; raw: inner x -7.859 y -7.859 blur 19.648 spread 0 rgba(255, 232, 217, 0.37); inner x 9.824 y 11.789 blur 21.612 spread 0 rgba(36, 24, 16, 0.49) (board units, NOT divided) */
+  --m-raw-button-height-board544: 299.96px; /* 544:183 > 541:193 instance height (same component as 531, drawn 1.468x larger); width 1211.389; label 83.64 (board units) */
+  --m-raw-button-selected-shadow-board544: inset 11.54px 14.42px 28.84px 0 rgba(110, 85, 70, 0.27); /* 544:183 > 541:193 Neutral Selected / Confirmed; identical on 541:200, 541:207, 541:214 (all four colours); raw: inner x 11.537 y 14.421 blur 28.843 spread 0 rgba(110, 85, 70, 0.27) (board units, NOT divided) */
+  --m-raw-focus-ring-width-board544: 11.54px; /* 544:183 > 541:195 Neutral Focus Visible stroke weight on a 299.963-high button (3.85% of height); no offset: stroke sits on the button edge (board units) */
+  --m-raw-button-focus-shadow-board544: 23.07px 23.07px 51.92px 0 rgba(89, 69, 58, 0.19), -20.19px -20.19px 46.15px 0 rgba(255, 253, 249, 0.45); /* 544:183 > 541:195 Neutral Focus Visible keeps the default drop stack (same as 531:166 x 1.468); raw: drop x 23.074 y 23.074 blur 51.917 spread 0 rgba(89, 69, 58, 0.19); drop x -20.19 y -20.19 blur 46.148 spread 0 rgba(255, 253, 249, 0.45) (board units, NOT divided) */
+  --m-raw-nav-pill-height: 180px; /* 539:171 > Rectangle (539:181) height; width 850; cornerRadius 36 (board units) */
+  --m-raw-nav-label-size: 43px; /* 539:171 > Explore (539:182) fontSize, DM Sans Medium (board units) */
+  --m-raw-nav-underline-height: 6px; /* 539:171 > Rectangle (541:182) active underline height, cornerRadius 3, width 180; hover-column copy 539:187 is 5 high (board units) */
+  --m-raw-nav-hover-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.2); /* 539:171 > Rectangle (539:184) HOVER column; default 539:181 has no effects; raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.2) (board units, NOT divided) */
+  --m-raw-property-card-radius: 30px; /* 539:171 > Rectangle (539:192) cornerRadius; card 850 x 300; thumbnail 539:193 210 x 210 radius 18 (board units) */
+  --m-raw-property-card-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.12); /* 539:171 > Rectangle (539:192) DEFAULT; raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.12) (board units, NOT divided) */
+  --m-raw-property-card-hover-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.24); /* 539:171 > Rectangle (539:198) HOVER; raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.24) (board units, NOT divided) */
+  --m-raw-compare-height: 190px; /* 539:171 > Rectangle (539:210) height; width 850; cornerRadius 65; label 539:211 fontSize 37 (board units) */
+  --m-raw-compare-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.13); /* 539:171 > Rectangle (539:210) DEFAULT; hover 539:212 changes only the dark opacity to 0.23; raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.13) (board units, NOT divided) */
+  --m-raw-compare-selected-shadow: inset -4px -4px 12px 0 rgba(255, 255, 255, 0.5), inset 5px 6px 13px 0 rgba(110, 85, 70, 0.18); /* 539:171 > Rectangle (539:214) RESULT / PERSISTENT (selected); raw: inner x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); inner x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.18) (board units, NOT divided) */
+  --m-raw-save-height: 145px; /* 539:171 > Rectangle (539:216) height; width 390; cornerRadius 65; label 539:217 fontSize 33 (board units) */
+  --m-raw-save-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.13); /* 539:171 > Rectangle (539:216) DEFAULT; hover 539:221 changes only the dark opacity to 0.24; raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.13) (board units, NOT divided) */
+  --m-raw-save-saved-shadow: inset -4px -4px 12px 0 rgba(255, 255, 255, 0.5), inset 5px 6px 13px 0 rgba(110, 85, 70, 0.16); /* 539:171 > Rectangle (539:226) Saved; raw: inner x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); inner x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.16) (board units, NOT divided) */
+  --m-raw-toggle-track-width: 310px; /* 539:171 > Rectangle (539:218) width (board units) */
+  --m-raw-toggle-track-height: 125px; /* 539:171 > Rectangle (539:218) height; cornerRadius 65 (board units) */
+  --m-raw-toggle-thumb-size: 100px; /* 539:171 > Rectangle (539:219) size; cornerRadius 50; OFF x offset 27 (539:219), ON x offset 188 (539:229), y offset 13 (board units) */
+  --m-raw-toggle-track-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.15); /* 539:171 > Rectangle (539:218) OFF track; hover 539:223 identical; raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.15) (board units, NOT divided) */
+  --m-raw-toggle-track-on-shadow: inset -4px -4px 12px 0 rgba(255, 255, 255, 0.5), inset 5px 6px 13px 0 rgba(110, 85, 70, 0.15); /* 539:171 > Rectangle (539:228) ON track; raw: inner x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); inner x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.15) (board units, NOT divided) */
+  --m-raw-toggle-thumb-shadow: -4px -4px 12px 0 rgba(255, 255, 255, 0.5), 5px 6px 13px 0 rgba(110, 85, 70, 0.1); /* 539:171 > Rectangle (539:219) thumb; same ON (539:229); raw: drop x -4 y -4 blur 12 spread 0 rgba(255, 255, 255, 0.5); drop x 5 y 6 blur 13 spread 0 rgba(110, 85, 70, 0.1) (board units, NOT divided) */
+  --m-raw-search-height: 135px; /* 542:183 > Rectangle (542:194) height; width 690; cornerRadius 26; text inset 35; label 542:195 fontSize 31 DM Sans Medium (board units) */
+  --m-raw-search-shadow: inset 4px 5px 12px 0 rgba(110, 85, 70, 0.14); /* 542:183 > Rectangle (542:194) DEFAULT; unchanged in all four columns; raw: inner x 4 y 5 blur 12 spread 0 rgba(110, 85, 70, 0.14) (board units, NOT divided) */
+  --m-raw-search-focus-ring-width: 4px; /* 542:183 > Rectangle (542:199) stroke weight, colour #567CBD at layer opacity 0.22 (board units) */
+  --m-raw-search-focus-ring-offset: 6px; /* 542:183 > Rectangle (542:199) is 702 x 147 around the 690 x 135 field (6 per side); cornerRadius 30 (board units) */
+  --m-raw-chip-height: 125px; /* 542:183 > Rectangle (542:207) height; width 690; cornerRadius 55; label 542:208 fontSize 30 (board units) */
+  --m-raw-chip-shadow: 4px 5px 12px 0 rgba(110, 85, 70, 0.14); /* 542:183 > Rectangle (542:207) DEFAULT; 'Hover feedback' column 542:210 has identical fill and effects (no hover delta in the data); raw: drop x 4 y 5 blur 12 spread 0 rgba(110, 85, 70, 0.14) (board units, NOT divided) */
+  --m-raw-chip-selected-shadow: inset 4px 5px 12px 0 rgba(110, 85, 70, 0.14); /* 542:183 > Rectangle (542:213) Filter applied; raw: inner x 4 y 5 blur 12 spread 0 rgba(110, 85, 70, 0.14) (board units, NOT divided) */
+  --m-raw-disclosure-radius: 28px; /* 542:183 > Rectangle (542:219) cornerRadius; 690 x 170 collapsed, 690 x 285 expanded (542:229); padding-left 30; title fontSize 28 (board units) */
+  --m-raw-disclosure-shadow: 4px 5px 12px 0 rgba(110, 85, 70, 0.14); /* 542:183 > Rectangle (542:219); hover 542:224 and expanded 542:229 identical; raw: drop x 4 y 5 blur 12 spread 0 rgba(110, 85, 70, 0.14) (board units, NOT divided) */
+  --m-raw-compare-progress-radius: 25px; /* 542:183 > Rectangle (542:241) cornerRadius; 690 x 165; fill #F0E6DF; title fontSize 30, status fontSize 24 (board units) */
+  --m-raw-compare-progress-shadow: 4px 5px 12px 0 rgba(110, 85, 70, 0.14); /* 542:183 > Rectangle (542:241); identical for 0, 1, 2 selected and action columns; raw: drop x 4 y 5 blur 12 spread 0 rgba(110, 85, 70, 0.14) (board units, NOT divided) */
+}
