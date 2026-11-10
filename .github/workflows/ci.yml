@@ -1,9 +1,16 @@
 name: CI
+
+# Syntax: `on.push.branches` / `on.pull_request.branches` are glob filters; "feat/**" matches any
+#   branch under feat/. A pull_request run uses the workflow file from the PR's merge commit.
+# Logic: every working branch and every PR into a long-lived branch (main, mvp2, astra,
+#   MVP1-Final) runs the same checks as `npm run verify`, so reviewers see a result on the PR.
+# Connection: CONTRIBUTING.md and the README's "Testing" section describe these checks; the PR
+#   template asks authors to link this run. Removing a branch here means its PRs show no checks.
 on:
   push:
-    branches: [astra, main, mvp1Demo, MVP1-Final, "docs/**", "fix/**", "feat/**", "chore/**", "test/**"]
+    branches: [main, mvp2, astra, "feat/**", "fix/**", "docs/**", "chore/**", "test/**"]
   pull_request:
-    branches: [main, MVP1-Final]
+    branches: [main, mvp2, astra, MVP1-Final]
 permissions:
   contents: read
 concurrency:
@@ -12,7 +19,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,18 +27,49 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run test:backend
-      - run: npm run lint
-      - run: npm run build
-      # Main is still a starter. App PRs include Playwright and run the full suite.
-      - if: hashFiles('playwright.config.ts') != ''
+      - name: Backend tests (node --test)
+        run: npm run test:backend
+      - name: Lint (eslint)
+        run: npm run lint
+      - name: Typecheck (tsc -b)
+        run: npm run typecheck
+      - name: Build (snapshot asset + vite)
+        run: npm run build
+
+      # Syntax: steps.<id>.outputs.<name> reads a value a previous step wrote to $GITHUB_OUTPUT;
+      #   actions/cache restores ~/.cache/ms-playwright when the key matches.
+      # Logic: browsers are keyed by the installed Playwright version, so a cache hit skips the
+      #   ~150 MB download and only installs the Linux system libraries Chromium needs.
+      # Connection: the version comes from package-lock.json via npm ci; bumping
+      #   @playwright/test changes the key and forces a fresh download.
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
-      - if: hashFiles('playwright.config.ts') != ''
-        run: npm run test:demo
-      - if: always() && hashFiles('playwright.config.ts') != ''
+      - name: Install Chromium system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      # Syntax: --grep / --grep-invert filter tests by title (a regular expression).
+      # Logic: the browser suite runs once, split in two named steps so an accessibility failure
+      #   is visible by name in the checks list; together they equal `npm run test:demo`.
+      # Connection: "visual smoke and axe scan" is the test title in tests/visual-smoke.spec.ts.
+      - name: Browser tests (Playwright, 1440 and 390)
+        run: npm run test:demo -- --grep-invert "visual smoke and axe scan"
+      - name: Accessibility scan (axe) and visual smoke
+        run: npm run test:demo -- --grep "visual smoke and axe scan"
+      - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-results
+          name: playwright-report
           path: |
             playwright-report/
             test-results/

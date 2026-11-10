@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node scripts/build-snapshot-asset.mjs && tsc -b && vite build",
     "lint": "eslint .",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "format": "prettier --write src tests playwright.config.ts index.html",
     "test:demo": "playwright test",
