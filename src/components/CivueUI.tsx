@@ -20,6 +20,12 @@ export function Heading({
     </header>
   );
 }
+/**
+ * @summary A bento-grid card: a `<section>` with an optional h2 title around any content.
+ * Syntax: `className = ""` is a default prop; `{title && <h2>}` renders the heading only if given.
+ * Logic: adds the shared "bento" class plus any caller class so grids size cards from CSS.
+ * Connection: used throughout src/screens.tsx (Property, Compare, Decision...); styled in App.css.
+ */
 export function Bento({
   children,
   className = "",
@@ -36,6 +42,13 @@ export function Bento({
     </section>
   );
 }
+/**
+ * @summary Small evidence badge with a tone symbol (● supported, ! verify, ~ estimated, ? unknown).
+ * Syntax: the `tone` prop is a string-literal union with default "supported"; nested ternaries
+ *   choose the leading symbol.
+ * Logic: the symbol plus text means the trust level never relies on colour alone.
+ * Connection: used in src/screens.tsx; `.evidence-badge` styles live in App.css and feedback.css.
+ */
 export function Status({
   children,
   tone = "supported",
@@ -108,6 +121,13 @@ const photoForArea = (area: string, alternate = false) =>
               : "allston-homes"),
   ) ?? photos[0];
 
+/**
+ * @summary Illustrative photo for an area, captioned as a demo image with place and year.
+ * Syntax: photoForArea() (above) picks the catalog entry from src/data/photos.json; publicAsset()
+ *   prefixes the deployed base path.
+ * Logic: one photo per pilot area (Allston by default); the caption keeps it clearly illustrative.
+ * Connection: rendered by AreaPersonality.tsx (and imported by screens.tsx); credits in the footer.
+ */
 export function NeighborhoodPhoto({ area }: { area: string }) {
   const photo = photoForArea(area);
   return (

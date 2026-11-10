@@ -23,6 +23,14 @@ type Status = {
   data: { stations: { station_id: string; num_bikes_available: number; num_docks_available?: number; is_installed?: number; is_renting?: number }[] };
 };
 let info: Promise<Info> | null = null;
+/**
+ * @summary Loads every installed dock with its live bike count and the feed's update time.
+ * Syntax: `AbortSignal` lets the poller cancel the request; `??=` caches station_information;
+ *   `flatMap` returning `[]` drops a station in the same pass that maps the rest.
+ * Logic: await the cached station list, fetch station_status, join on station_id, skip docks
+ *   with no status or `is_installed === 0`, and convert `last_updated` seconds to ISO time.
+ * Connection: polled every 60 s by useLiveCity.ts via pollFeed; consumed by CityMap and LiveStrip.
+ */
 export async function loadDocks(signal: AbortSignal): Promise<Docks> {
   info ??= getJson<Info>(FEED + "station_information.json", signal).catch((error) => {
     info = null; // a failed first load must not poison later polls

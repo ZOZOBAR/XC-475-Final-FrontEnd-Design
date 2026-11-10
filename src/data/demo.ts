@@ -175,10 +175,23 @@ export const roommates: Roommate[] = [
 export const getDemoHomes = (): Home[] => homes;
 export const getListingHomes = (): Home[] => listings.homes;
 export const listingSnapshot = listings;
+/**
+ * @summary Commute text for a home card: "unknown" for real listings, labelled estimate for samples.
+ * Syntax: arrow function with a ternary on `home.commute === null`.
+ * Logic: never shows a routed time; sample minutes are marked "illustrative estimate".
+ * Connection: used in src/screens.tsx (listing card, Property, Compare, Decision) and by
+ *   downloadSummary() below.
+ */
 export const commuteLabel = (home: Home) =>
   home.commute === null
     ? "Commute unknown · routing not connected"
     : home.commute + " min → BU · illustrative estimate";
+/**
+ * @summary Formats a number as whole US dollars ("$2,450").
+ * Syntax: `Intl.NumberFormat` with `style: "currency"` and `maximumFractionDigits: 0`.
+ * Logic: one formatter so every rent and budget reads the same.
+ * Connection: screens.tsx, GeographyMap, CityMap, NeighborhoodBackend and NeighborhoodForYou.
+ */
 export const money = (amount: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",

@@ -4,6 +4,14 @@ const unknowns = [
   "Reports do not establish repair status, safety or landlord responsibility.",
   "Quietness and travel times unknown.",
 ];
+/**
+ * @summary Error type for bad client input (unknown area, invalid dates, bbox, pagination...).
+ * Syntax: `class InputError extends Error {}` is an empty subclass; `instanceof InputError` tells
+ *   it apart from unexpected failures.
+ * Logic: route() and its helpers throw it with a human-readable message for the caller.
+ * Connection: backend/server.mjs and backend/worker.mjs turn it into HTTP 400 (other errors become
+ *   500/503); src/data/localApi.ts rewraps it as "Check the selected filters." Tests assert on it.
+ */
 export class InputError extends Error {}
 export const rentSmartResourceId = "dc615ff7-2ff3-416a-922b-f0f334f085d0";
 /**
@@ -44,6 +52,13 @@ const listingSource = (snapshot) => ({
   label: snapshot.source,
   url: snapshot.sourceUrl,
 });
+/**
+ * @summary Turns an area name ("South End") into its URL id ("south-end").
+ * Syntax: regex `[^a-z0-9]+` with the `g` flag replaces every run of other characters with "-";
+ *   `-$` strips one trailing dash.
+ * Logic: lower-case, dash-join, trim the end, so listing areas compare to neighborhood ids.
+ * Connection: used inside this file by rentalMarket() and the /api/listings coverage check.
+ */
 export const areaSlug = (name) =>
   name
     .toLowerCase()
@@ -142,6 +157,15 @@ function numberParam(url, key, fallback, max) {
     throw new InputError("Invalid " + key);
   return n;
 }
+/**
+ * @summary Summarizes RentSmart reports for the parsed filters: count, monthly and type breakdowns.
+ * Syntax: `counts(key)` groups rows into a Map keyed by `key(r)` and returns sorted
+ *   `{ label, value }` pairs; `dates.at(-1)` is the last item; `??` defaults to null.
+ * Logic: check the area is in data.coverage, filter by area/date range/type, then return status
+ *   (unavailable / found / none), the source period and counts. Outside coverage, counts are null/[].
+ * Connection: route() serves it as /api/charts and inside /api/neighborhoods/:id, /api/compare and
+ *   the evaluation response; the frontend charts read `monthly` and `types`.
+ */
 export function evidence(data, f) {
   const covered = !f.neighborhood || data.coverage.includes(f.neighborhood);
   const rows = data.reports.filter(
@@ -612,6 +636,15 @@ function buildingMatches(data, query) {
     },
   );
 }
+/**
+ * @summary The one pure API router: maps a URL plus the loaded snapshot to a JSON-ready body.
+ * Syntax: `url` is a WHATWG `URL`; `path.match(/^\/api\/...$/)` captures ids from the path.
+ * Logic: parse shared filters (may throw InputError), pre-filter properties/amenities by area and
+ *   bbox, then branch on the path (/api/listings, health, map, neighborhoods, charts, reports,
+ *   buildings, geocode, distance, compare, fit, properties...). Unknown paths or ids return null.
+ * Connection: backend/server.mjs (local), backend/worker.mjs (production) and src/data/localApi.ts
+ *   (static site) all call it, so every runtime answers identically; null means 404.
+ */
 export function route(url, data) {
   const f = filters(url, data),
     path = url.pathname;

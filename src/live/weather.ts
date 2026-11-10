@@ -107,6 +107,14 @@ async function fromOpenMeteo(signal: AbortSignal): Promise<Weather> {
     sourceUrl: "https://open-meteo.com/",
   };
 }
+/**
+ * @summary Current Boston weather: 10-minute browser cache, then NWS, then Open-Meteo as fallback.
+ * Syntax: `localStorage` reads/writes are wrapped in try/catch; `.catch` on fromNws() switches
+ *   source unless the request was aborted.
+ * Logic: return a cached reading younger than CACHE_MS, else fetch NWS (KBOS observation) and
+ *   fall back to Open-Meteo on failure, then cache the result for the next tab or reload.
+ * Connection: polled every 10 min by useLiveCity.ts; CityMap's weather layer and LiveStrip read it.
+ */
 export async function loadWeather(signal: AbortSignal): Promise<Weather> {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null") as { at: number; weather: Weather } | null;

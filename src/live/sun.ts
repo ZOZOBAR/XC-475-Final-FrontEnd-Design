@@ -37,6 +37,13 @@ function eventUtcHour(dayOfYear: number, latitude: number, longitude: number, ri
   const hourAngle = (rising ? 360 - Math.acos(cosHour) / rad : Math.acos(cosHour) / rad) / 15;
   return norm(hourAngle + ascension - 0.06571 * t - 6.622 - lngHour, 24);
 }
+/**
+ * @summary Sunrise and sunset (as Date objects) for the place's local calendar day.
+ * Syntax: default parameter `place = BOSTON`; `Date.UTC` builds UTC timestamps from date parts.
+ * Logic: get the local date, compute day of year, ask eventUtcHour() for each event, and push a
+ *   sunset past midnight UTC onto the next UTC day. Null when the sun does not rise/set.
+ * Connection: CityMap.tsx memoizes it per clock tick for dayPhase() and LiveStrip.tsx's sun item.
+ */
 export function sunTimes(now: Date, place = BOSTON): SunTimes {
   const [year, month, day] = localDate(now, place.timeZone);
   const dayOfYear = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 86400000);

@@ -1,6 +1,22 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
+/**
+ * @summary Local persistent snapshot store: one SQLite row holding the reviewed public snapshot.
+ * Syntax: `node:sqlite`'s DatabaseSync is Node's built-in synchronous SQLite driver; the
+ *   `process.argv[1]?.endsWith("store.mjs")` check runs the import block only when executed directly.
+ * Logic: openStore() wraps the table; run as a script, it imports backend/data/neighborhoods.json.
+ * Connection: backend/server.mjs opens it on start (seeding from the JSON if empty) and
+ *   backend/api.test.mjs tests it. The Cloudflare Worker does not use it (it embeds the snapshot).
+ */
+/**
+ * @summary Opens (or creates) the SQLite file and returns version/load/save/close helpers.
+ * Syntax: a default parameter reads NESTQ_DB_PATH; `?.captured_at` yields undefined when no row.
+ * Logic: create the folder and table (WAL mode), then expose methods that read or upsert the
+ *   single id=1 row; save() rejects a snapshot without schemaVersion 1, reports or neighborhoods.
+ * Connection: backend/server.mjs calls load()/save() on start and version() per request to pick
+ *   up a re-import; the CLI block below seeds the file.
+ */
 export function openStore(
   path = process.env.NESTQ_DB_PATH || "backend/data/nestq.sqlite",
 ) {

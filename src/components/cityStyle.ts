@@ -77,7 +77,7 @@ const setPaint = (map: MapLibreMap, layer: string, property: string, value: unkn
  *   to `map.addImage`; `fill-extrusion-pattern` then tiles it over the walls.
  * Logic: dark wall colour plus two small warm dots, so lit windows appear only at dusk/night.
  *   The dots are decoration: they do not show which homes are occupied or lit.
- * Connection: `applyAtmosphere` points the "blocks" layer at "nq-win-<index>"; the index is the
+ * Connection: `applyAtmosphere` points the "blocks" layer at "nq-win-<phase>-<index>"; the index is the
  *   footprint's `ci` property set in CityMap.tsx.
  */
 export function ensureWindowImages(map: MapLibreMap, colors: string[]) {
@@ -98,6 +98,14 @@ export function ensureWindowImages(map: MapLibreMap, colors: string[]) {
     }
   });
 }
+/**
+ * @summary Restyles the live map for a day phase, weather preset, walk mode and simplified view.
+ * Syntax: `setPaint` wraps `map.setPaintProperty` (skipping missing layers); arrays like
+ *   `["coalesce", ["get", colorKey], ...]` are MapLibre expressions evaluated per feature.
+ * Logic: pick the phase palette, tint it for weather, repaint ground/water/roads/labels, switch
+ *   building colours and window patterns, toggle street lights at night, then set the sky and fog.
+ * Connection: CityMap.tsx calls it whenever phase, weather, walking or simplified changes.
+ */
 export function applyAtmosphere(map: MapLibreMap, a: Atmosphere) {
   const p = weathered(palettes[a.phase], a.weather);
   setPaint(map, "bg", "background-color", p.bg);

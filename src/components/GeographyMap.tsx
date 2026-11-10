@@ -6,6 +6,15 @@ import { money, type Home } from "../data/demo";
 import { isPilotId } from "../data/pilotAreas";
 import "./GeographyMap.css";
 
+/**
+ * @summary The v1 flat neighborhood map (Leaflet + OpenStreetMap tiles) and its side panel.
+ * Syntax: `L` is the Leaflet namespace; the map lives in a `useRef` and is created once in an
+ *   effect, while separate effects redraw layers when data, area, toggles or homes change.
+ * Logic: fetch /api/map for the selected area, draw planning polygons, public-record points,
+ *   transit stations and home price pins, and list the records in view without inventing data.
+ * Connection: rendered only through NeighborhoodMap.tsx (v1, or when WebGL is missing); CityMap.tsx
+ *   reuses GeographyMap.css and the same props. Data comes from src/data/api.ts apiGet().
+ */
 // Fictional homes have illustrative area pins, never public-record coordinates.
 const areaCenters: Record<string, [number, number]> = {
   Allston: [42.355, -71.13],
@@ -25,6 +34,14 @@ const textNode = (text: string) => {
   return element;
 };
 const noHomes: Home[] = [];
+/**
+ * @summary Leaflet map of Boston planning areas with optional record, station and home-pin layers.
+ * Syntax: optional props (`onHomeSelect?`) switch features on; `actions` is a ref so Leaflet click
+ *   handlers always call the latest callbacks without rebuilding the map.
+ * Logic: one fetch per area (with retry), camera flies to the area, pins pan into view on select;
+ *   clicking a polygon calls onAreaChange, a pin calls onHomeSelect, "View home" calls onHomeOpen.
+ * Connection: props come from screens.tsx / NeighborhoodBackend.tsx via NeighborhoodMap.tsx.
+ */
 export function GeographyMap({
   area,
   onAreaChange,

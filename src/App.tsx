@@ -29,6 +29,15 @@ import { publicAsset } from "./data/assets";
 import brand from "./data/brand.json" with { type: "json" };
 import "./App.css";
 import "./feedback.css";
+/**
+ * @summary App shell: hash-based screen switcher plus the shared state every screen reads.
+ * Syntax: `useSyncExternalStore` subscribes to `hashchange` so the URL hash is the current screen;
+ *   `lazy()` + `<Suspense>` load the evidence screens (landlords, neighborhoods) on demand.
+ * Logic: hold preferences, saved and compare ids, the home source (live listings vs samples) and
+ *   notices; fetch /api/listings once; build one DemoContext and render the screen for the hash.
+ * Connection: rendered by src/main.tsx; screens come from src/screens.tsx and
+ *   src/evidenceScreens.tsx, data from src/data/api.ts and src/data/demo.ts.
+ */
 const Landlords = lazy(() =>
   import("./evidenceScreens").then((module) => ({ default: module.Landlords })),
 );

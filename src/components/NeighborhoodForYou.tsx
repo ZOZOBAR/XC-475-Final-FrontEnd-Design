@@ -3,6 +3,14 @@ import { areaProfile } from "../data/evidence";
 import { filterHomes, money, type Home, type Preferences } from "../data/demo";
 import { AreaPersonality } from "./AreaPersonality";
 import "./NeighborhoodForYou.css";
+/**
+ * @summary "Your neighborhood edit": the editorial, preference-aware section of the Neighborhoods page.
+ * Syntax: a `Record<string, string[]>` holds hand-written viewing questions per area, with a
+ *   generic fallback list via `??`.
+ * Logic: everything here is illustrative copy plus the user's own preferences; it shows no
+ *   measured fit score, live rent or availability, and says so on screen.
+ * Connection: imported by src/evidenceScreens.tsx (Neighborhoods screen), below NeighborhoodBackend.
+ */
 const questions: Record<string, string[]> = {
   Allston: [
     "What does this street sound like after 10 pm?",
@@ -25,6 +33,14 @@ const questions: Record<string, string[]> = {
     "How far are my everyday errands from this door?",
   ],
 };
+/**
+ * @summary Renders area tags, preference tiles and three tabbed "lenses" for one area.
+ * Syntax: `useState` holds the active lens; a nested ternary picks which notebook panel renders.
+ * Logic: read the area profile (src/data/evidence.ts), count homes passing filterHomes() for this
+ *   area, and show routine / budget / viewing-question panels. "See your matches" calls onExplore.
+ * Connection: evidenceScreens.tsx passes area, preferences, homes and an onExplore that navigates
+ *   to Explore; it is keyed by area so the lens resets when the area changes.
+ */
 export function NeighborhoodForYou({
   area,
   preferences,

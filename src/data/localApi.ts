@@ -26,6 +26,14 @@ async function loadSnapshot(): Promise<unknown> {
   return body.json();
 }
 
+/**
+ * @summary Runs one /api path against the bundled snapshot and returns route()'s answer.
+ * Syntax: generic `<T>` lets apiGet's caller type the result; `??=` starts the snapshot load once
+ *   and the `.catch` clears it so a failed load can be retried.
+ * Logic: await the snapshot, call route() with a dummy origin; null means "not found". An
+ *   InputError becomes the same "Check the selected filters." message the hosted API path uses.
+ * Connection: dynamically imported and called by apiGet() in src/data/api.ts as the fallback.
+ */
 export async function localRoute<T>(path: string): Promise<T | null> {
   snapshot ??= loadSnapshot().catch((error) => {
     snapshot = null;

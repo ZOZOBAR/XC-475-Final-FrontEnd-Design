@@ -1,4 +1,13 @@
 import type { FeatureCollection, Geometry } from "geojson";
+/**
+ * @summary Frontend API client and response types for the NestQ read-only API.
+ * Syntax: `import type` pulls GeoJSON types only at compile time; generics like `apiGet<T>` and
+ *   `Block<T>` let each caller name the response shape it expects.
+ * Logic: types mirror backend/api.mjs responses; apiGet() tries the hosted API, then falls back to
+ *   the bundled snapshot via src/data/localApi.ts. areaId() converts area names to route ids.
+ * Connection: imported by App.tsx, screens.tsx, data/shared.ts and the CityMap, GeographyMap,
+ *   NeighborhoodBackend, RecordExplorer and StatusLabel components.
+ */
 export type Source = {
   id: string;
   label: string;
@@ -97,6 +106,13 @@ export type NeighborhoodData = {
   sources: Source[];
   unknowns: string[];
 };
+/**
+ * @summary Turns an area name ("South End") into its API id ("south-end").
+ * Syntax: regex `[^a-z0-9]+` with `g` replaces each run of other characters with "-".
+ * Logic: lower-case, dash-join, drop a trailing dash; same rule as areaSlug() in backend/api.mjs.
+ * Connection: GeographyMap, CityMap, NeighborhoodBackend and the Explore screen use it to match an
+ *   area name to API ids and map features; if it drifts from areaSlug(), lookups miss.
+ */
 export const areaId = (area: string) =>
   area
     .toLowerCase()

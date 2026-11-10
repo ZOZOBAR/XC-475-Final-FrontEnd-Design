@@ -28,6 +28,12 @@ export const destinationsAsOf: string = destinationsFile.retrievedAt;
 export const DEFAULT_DESTINATION = "bu-charles-river";
 
 let mapData: Promise<MapData> | null = null;
+/**
+ * @summary Fetches /api/map once per page and shares the same promise with every caller.
+ * Syntax: `??=` assigns only when `mapData` is null; the `.catch` resets it and rethrows.
+ * Logic: success stays cached; failure is not cached, so the next call (Retry) refetches.
+ * Connection: CityMap.tsx and useStations() below; resetSharedMapData() clears it for Retry.
+ */
 export function sharedMapData(): Promise<MapData> {
   mapData ??= apiGet<MapData>("/api/map").catch((error) => {
     mapData = null;
@@ -93,6 +99,14 @@ function stored(key: string, fallback: string) {
   };
 }
 const destinationStore = stored("nestq-map-destination", DEFAULT_DESTINATION);
+/**
+ * @summary React hook for the browser-local commute destination, shared across components.
+ * Syntax: returns a `[value, setter]` tuple like useState; `useEffect` subscribes to the store and
+ *   returns its unsubscribe function as cleanup.
+ * Logic: unknown stored ids fall back to the first destination; setting writes localStorage and
+ *   updates every subscribed component at once.
+ * Connection: CityMap.tsx (picker and commute line) and the listing card in screens.tsx.
+ */
 export function useDestination(): [Destination, (id: string) => void] {
   const [id, setId] = useState(destinationStore.get);
   useEffect(() => destinationStore.subscribe(setId), []);
