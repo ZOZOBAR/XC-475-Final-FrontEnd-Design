@@ -8,6 +8,20 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
+  /**
+   * @summary CI-only time limits and one retry for the map specs on slow GitHub runners.
+   * Syntax: `process.env.CI` is "true" on GitHub Actions and unset locally; `90_000` is 90,000 ms
+   *   (numeric separators). `timeout` is per test, `expect.timeout` is per assertion/poll.
+   * Logic: CI renders WebGL in software and runs the suite ~2.5× slower (≈18 min vs ≈7 min), so
+   *   map tests that chain several zoom transitions ran past the 30 s / 5 s defaults. CI gets 3×
+   *   the time and one retry; a test that passes only on retry is still reported as "flaky".
+   *   Local runs keep the defaults, so a genuinely slow test still shows up on a laptop.
+   * Connection: .github/workflows/ci.yml runs `npm run test:demo`; the affected specs were
+   *   city-map.spec.ts:60, map-personalization.spec.ts:2, demo.spec.ts:295, map-game.spec.ts:41.
+   */
+  timeout: process.env.CI ? 90_000 : 30_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
+  retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: process.env.DEMO_BASE_URL || "http://127.0.0.1:4186/",
     browserName: "chromium",
