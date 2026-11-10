@@ -46,7 +46,7 @@ npm run dev   # terminal 2: website on http://localhost:5173
 
 Open http://localhost:5173. No API keys are needed. Stop either one with Ctrl+C.
 
-**No API running?** `npm run dev` on its own still works for every page after one `npm run build`: the build writes the reviewed data snapshot to `public/data/snapshot.json.gz`, and when `/api` does not answer, the browser runs the same API code over that file. Optional settings are listed in [`.env.example`](.env.example).
+**No API running?** `npm run dev` on its own still works for every page after one `npm run build`: the build writes the reviewed data snapshot to `public/data/snapshot.json.gz`, and when `/api` does not answer, the browser runs the same API code over that file. (The browser console then lists the proxy's 502 responses for `/api`; that is expected.) Optional settings are listed in [`.env.example`](.env.example).
 
 **Run the checks** (optional, about 8 minutes):
 
