@@ -1,0 +1,17 @@
+# Syntax: each line is `<path pattern> <owners>`; the LAST matching line wins, so the catch-all
+#   comes first and narrower paths follow.
+# Logic: GitHub requests a review from the owner of every path a PR touches.
+# Connection: CONTRIBUTING.md → "Review rule"; roles match README → "Team and roles".
+#   Ved (VedantKejariwal): backend, map, release; Siyu (ZOZOBAR): UX and design system;
+#   Dhruv (dhruv-ar): data and research.
+
+*                       @VedantKejariwal
+
+# Design system: tokens, shared interaction styles and the design docs
+/src/styles/            @ZOZOBAR
+/docs/design/           @ZOZOBAR
+
+# Data: import scripts, data review notes and the source inventory
+/scripts/               @dhruv-ar
+/docs/data-review.md    @dhruv-ar
+/docs/inventory.md      @dhruv-ar

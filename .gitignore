@@ -37,5 +37,16 @@ coverage/
 *.pem
 *.key
 
+test-results/
+playwright-report/
+.pages-publish-*/
+
+# Local databases, scratch folders and OS files (any folder, not only backend/data)
 backend/data/*.sqlite*
 backend/data/*.tmp
+*.sqlite
+*.sqlite-*
+*.sqlite3
+/tmp/
+/scratch/
+.cache/
