@@ -17,6 +17,14 @@ export const typeOptions = [
   "All types",
   ...new Set(lab.rentSmart.monthly.map((row) => row.type)),
 ];
+/**
+ * @summary RentSmart monthly count rows matching a scope (area, year, type, month).
+ * Syntax: default parameters `ignoreType = false` / `ignoreMonth = false` let callers drop a filter.
+ * Logic: keep rows for the area and year, then the type unless "All types"/ignored, then the month
+ *   if one is set and not ignored. Pure: never changes the snapshot.
+ * Connection: LandlordLab.tsx totals, neighborhoodEvidence.ts, monthlyRows/typeRows/demoReview
+ *   below, and tests/data.spec.ts.
+ */
 export function scopedRows(
   scope: Scope,
   ignoreType = false,
@@ -30,6 +38,13 @@ export function scopedRows(
       (ignoreMonth || !scope.month || row.month === scope.month),
   );
 }
+/**
+ * @summary Twelve-month chart series for the scope's year, cut off at the snapshot's latest month.
+ * Syntax: `Array.from({ length: 12 }, (_, i) => ...)` builds "YYYY-MM" keys; `padStart` zero-pads.
+ * Logic: each month's value sums scopedRows for that month (the scope's own month is replaced),
+ *   so months with no records show 0 instead of disappearing.
+ * Connection: LandlordLab.tsx and NeighborhoodEvidencePanel.tsx charts; checked in tests/data.spec.ts.
+ */
 export function monthlyRows(scope: Scope) {
   const currentMonth = lab.rentSmart.latest.slice(0, 7);
   return Array.from(
@@ -45,6 +60,12 @@ export function monthlyRows(scope: Scope) {
       ),
     }));
 }
+/**
+ * @summary Report-type totals for the scope, largest first, as chart rows.
+ * Syntax: a `Map<string, number>` accumulates counts; `[...totals]` spreads it to [key, value] pairs.
+ * Logic: uses scopedRows(scope, true) so the type filter is ignored and every type is compared.
+ * Connection: LandlordLab.tsx and NeighborhoodEvidencePanel.tsx charts; checked in tests/data.spec.ts.
+ */
 export function typeRows(scope: Scope) {
   const totals = new Map<string, number>();
   for (const row of scopedRows(scope, true))
@@ -53,6 +74,13 @@ export function typeRows(scope: Scope) {
     .map(([label, value]) => ({ label, value }))
     .sort((a, b) => b.value - a.value);
 }
+/**
+ * @summary Public example reports for a scope, filtered by a case-insensitive address/owner search.
+ * Syntax: a template literal joins address and owner so one `.includes` covers both fields.
+ * Logic: match area, year, type (unless "All types"), month prefix, then the search text.
+ * Connection: LandlordLab.tsx and NeighborhoodEvidencePanel.tsx pass it to RecordBrowser;
+ *   RecordExplorer.tsx shows 10 of them when the /api/reports request fails.
+ */
 export function examples(scope: Scope, search: string) {
   return lab.rentSmart.reports.filter(
     (row) =>
@@ -129,6 +157,13 @@ export function demoReview(
           : `Source: RentSmart snapshot ${lab.capturedAt.slice(0, 10)}. ${peak ? `Peak recorded month for this type/year: ${peak.label}, ${number(peak.value)} rows.` : "No matched month."} No legal designation or repair outcome inferred.`,
   };
 }
+/**
+ * @summary Scripted (not AI-generated) review text for one record, rotating three openings.
+ * Syntax: `variant % 3` cycles the opening; a template literal inserts description and date.
+ * Logic: restates what the source recorded and lists what it cannot establish (current state,
+ *   responsibility), so the preview never judges the landlord.
+ * Connection: RecordCard in src/components/RecordBrowser.tsx ("Another record scenario" button).
+ */
 export function recordReview(report: LabReport, variant: number) {
   const starts = [
     "You are about to book a tour.",

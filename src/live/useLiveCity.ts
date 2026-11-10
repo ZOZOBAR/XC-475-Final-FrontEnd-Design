@@ -28,6 +28,14 @@ export type LiveCity = {
   docks: FeedState<Docks>;
   bikeLicenseUrl: string;
 };
+/**
+ * @summary Hook body: per-feed state, an on-screen observer and one pollFeed loop per feed.
+ * Syntax: `stage` is a ref to the map element; `useState(liveEnabled)` reads the on/off flag once;
+ *   each `useEffect` returns the poller's cleanup so unmounting stops it.
+ * Logic: weather 10 min, vehicles 12 s, docks 60 s, alerts 60 s (map stations), arrivals 20 s
+ *   (nearest station); the bike license URL is read once. Returns the LiveCity snapshot.
+ * Connection: called by CityMap.tsx with the map stage, station ids and nearest station id.
+ */
 export function useLiveCity(stage: RefObject<HTMLElement | null>, stopIds: string[], nearestStopId: string | null): LiveCity {
   const [enabled] = useState(liveEnabled);
   const onScreen = useRef(true);

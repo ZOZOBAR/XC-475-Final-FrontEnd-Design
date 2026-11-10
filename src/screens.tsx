@@ -25,6 +25,15 @@ import { pilotAreas } from "./data/pilotAreas";
 import { areaId } from "./data/api";
 import brand from "./data/brand.json" with { type: "json" };
 
+/**
+ * @summary The six main journey screens: Landing, Explore, Property, Compare, Decision, Shortlist.
+ * Syntax: each screen is a function component taking the whole `DemoContext` as props; the
+ *   `Screen` union type lists every valid hash route.
+ * Logic: screens hold only local UI state (sliders, notes, open panels); shared state and actions
+ *   come from App, and evidence comes from src/data adapters and the shared components.
+ * Connection: src/App.tsx maps the URL hash to these exports; src/evidenceScreens.tsx reuses the
+ *   `DemoContext` type for the lazy Landlords and Neighborhoods screens.
+ */
 /** Syntax: one contract passes state and actions from App to every screen.
  * Logic: IDs, preferences and saves have one owner, not a store per page.
  * Connection: a future validated API can replace the demo adapter separately. */

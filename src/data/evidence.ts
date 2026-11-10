@@ -9,6 +9,13 @@ export type PublicReport = (typeof evidence.rentSmart.reports)[number];
 export const sourceDate = (date: string) =>
   date ? date.slice(0, 10) : "Not provided";
 export const countLabel = (count: number) => count.toLocaleString("en-US");
+/**
+ * @summary Finds an area's row in the historic (Spring 2023) case snapshot.
+ * Syntax: `.find` returns the first match or undefined; the ternary maps "Fenway" to the source's
+ *   "Fenway / Kenmore" label.
+ * Logic: returns undefined for areas the snapshot does not cover; callers fall back to 0 / [].
+ * Connection: the Neighborhoods screen (src/evidenceScreens.tsx) charts its `status` counts.
+ */
 export const historicalArea = (area: string) =>
   evidence.historical.areas.find(
     (row) => row.area === (area === "Fenway" ? "Fenway / Kenmore" : area),
@@ -57,6 +64,13 @@ export const areaProfiles = [
     caution: "Compare your real door-to-campus time, not just distance.",
   },
 ];
+/**
+ * @summary Lifestyle profile (theme, copy, tags, caution) for an area, with a generic fallback.
+ * Syntax: `.find(...) ?? { ... }` returns the matching entry or a neutral default object.
+ * Logic: unknown areas get honest "not researched here" copy instead of invented traits.
+ * Connection: App.tsx (theme), screens.tsx, evidenceScreens.tsx, NeighborhoodForYou,
+ *   AreaPersonality and CityMap.
+ */
 export const areaProfile = (area: string) =>
   areaProfiles.find((profile) => profile.name === area) ?? {
     name: area,
@@ -76,6 +90,12 @@ export const rentSmartMix = (area: string) =>
   evidence.rentSmart.counts
     .filter((row) => row.area === area)
     .map((row) => ({ label: row.label, value: row.value }));
+/**
+ * @summary Top five 311 request topics for an area, largest first, as chart rows.
+ * Syntax: filter → sort descending → `slice(0, 5)` → map to `{ label, value }`.
+ * Logic: raw counts only; no population adjustment and no merge with other feeds.
+ * Connection: the "311 topics" EvidenceChart on the Neighborhoods screen (src/evidenceScreens.tsx).
+ */
 export const requestMix = (area: string) =>
   evidence.requests311.counts
     .filter((row) => row.area === area)

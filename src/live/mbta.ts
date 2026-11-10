@@ -30,6 +30,13 @@ export const lineName = (route: string) => {
   return line + " Line" + (branch ? " " + branch : "");
 };
 type Resource<A> = { id: string; attributes: A; relationships?: { route?: { data?: { id?: string } | null } } };
+/**
+ * @summary Current positions of every MBTA light- and heavy-rail vehicle (route types 0 and 1).
+ * Syntax: `getJson<{ data: Resource<...>[] }>` types the JSON:API body; `?.` walks the optional
+ *   route relationship; `flatMap` drops vehicles without a position.
+ * Logic: request only latitude, longitude, bearing and updated_at; map to the small Vehicle shape.
+ * Connection: polled every 12 s by useLiveCity.ts; CityMap.tsx draws the vehicle dots.
+ */
 export async function loadVehicles(signal: AbortSignal): Promise<Vehicle[]> {
   const body = await getJson<{ data: Resource<{ latitude: number | null; longitude: number | null; bearing: number | null; updated_at: string | null }>[] }>(
     url("/vehicles", { "filter[route_type]": "0,1", "fields[vehicle]": "latitude,longitude,bearing,updated_at" }),
@@ -50,6 +57,13 @@ export async function loadVehicles(signal: AbortSignal): Promise<Vehicle[]> {
         ],
   );
 }
+/**
+ * @summary Active rail service alerts for the stations on the map (up to 5).
+ * Syntax: bracketed JSON:API filters (`filter[stop]`, `filter[datetime]=NOW`) via URLSearchParams.
+ * Logic: no stations → empty list without a request; otherwise ask for at most 25 stop ids and
+ *   keep alerts that have a short header or header, shown as the MBTA wrote them.
+ * Connection: polled every 60 s by useLiveCity.ts; LiveStrip.tsx shows the first two.
+ */
 export async function loadAlerts(stopIds: string[], signal: AbortSignal): Promise<TransitAlert[]> {
   if (!stopIds.length) return [];
   const body = await getJson<{ data: Resource<{ header: string | null; short_header: string | null; effect: string | null; updated_at: string | null }>[] }>(
@@ -67,6 +81,14 @@ export async function loadAlerts(stopIds: string[], signal: AbortSignal): Promis
     return text ? [{ id: a.id, text, effect: a.attributes.effect, updatedAt: a.attributes.updated_at }] : [];
   });
 }
+/**
+ * @summary Next three predicted rail arrivals at one station.
+ * Syntax: `arrival_time ?? departure_time` covers terminal stops that only report departures;
+ *   `Date.parse` turns the ISO time into milliseconds for the freshness check.
+ * Logic: request up to 8 predictions sorted by time, drop ones more than 30 s in the past, keep 3.
+ * Connection: polled every 20 s by useLiveCity.ts for the station nearest the map centre;
+ *   LiveStrip.tsx turns `at` into "n min".
+ */
 export async function loadArrivals(stopId: string, signal: AbortSignal): Promise<Arrival[]> {
   const body = await getJson<{ data: Resource<{ arrival_time: string | null; departure_time: string | null; direction_id: number | null }>[] }>(
     url("/predictions", {

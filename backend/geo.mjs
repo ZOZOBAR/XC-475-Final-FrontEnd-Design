@@ -1,3 +1,12 @@
+/**
+ * @summary Small dependency-free geometry helpers for the NestQ API (points, polygons, boxes).
+ * Syntax: plain ES module of pure functions; array destructuring like `([x, y], [w, s, e, n])`
+ *   unpacks coordinates and bounding boxes. No imports, so the Worker builder can inline it.
+ * Logic: validate points, test point-in-polygon (with holes), compute bounding boxes, straight-line
+ *   distance and centroids. Nothing here routes, geocodes or estimates travel time.
+ * Connection: imported by backend/api.mjs and the backend tests; scripts/build-api-worker.mjs
+ *   concatenates this file ahead of api.mjs and worker.mjs into the Worker bundle.
+ */
 // All coordinates use GeoJSON order: [longitude, latitude], WGS84 degrees.
 export function validPoint(point) {
   return (
@@ -29,6 +38,14 @@ function ringContains([x, y], ring) {
   return inside;
 }
 
+/**
+ * @summary True when a [lon, lat] point lies inside a Polygon or MultiPolygon (holes excluded).
+ * Syntax: `([outer, ...holes]) =>` splits each polygon into its outer ring and the rest (holes);
+ *   `.some` returns true as soon as one polygon matches.
+ * Logic: reject invalid points, normalize Polygon to a one-item list, then require the point to
+ *   be in the outer ring and in no hole. Points on an edge count as inside (see ringContains).
+ * Connection: used by the backend tests (geo, api, listings) to check records sit in their area.
+ */
 export function pointInGeometry(point, geometry) {
   if (!validPoint(point)) return false;
   const polygons =
@@ -44,6 +61,13 @@ export function pointInGeometry(point, geometry) {
   );
 }
 
+/**
+ * @summary Bounding box [west, south, east, north] of a Polygon or MultiPolygon.
+ * Syntax: `.flat()` / `.flat(2)` collapses nested rings into one point list; `reduce` folds every
+ *   point into running min/max values, starting from an inverted world box.
+ * Logic: collect all vertices, throw on an empty list or any invalid point, return the extent.
+ * Connection: centroidOfGeometry below falls back to its center; tested in backend/geo.test.mjs.
+ */
 export function bboxOfGeometry(geometry) {
   const points =
     geometry.type === "Polygon"
@@ -64,6 +88,13 @@ export function bboxOfGeometry(geometry) {
   );
 }
 
+/**
+ * @summary True when a [lon, lat] point is inside (or on the edge of) a [w, s, e, n] box.
+ * Syntax: parameter destructuring names the four box edges directly in the signature.
+ * Logic: inclusive range check on both axes; no antimeridian handling (Boston never needs it).
+ * Connection: backend/api.mjs route() uses it for the `bbox` filter on properties, amenities and
+ *   listings; removing it breaks every bbox-filtered /api request.
+ */
 export function pointInBbox([x, y], [w, s, e, n]) {
   return x >= w && x <= e && y >= s && y <= n;
 }

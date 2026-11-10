@@ -37,6 +37,14 @@ function slot(): Promise<void> {
   nextSlot = at + MIN_GAP_MS;
   return new Promise((resolve) => setTimeout(resolve, at - now));
 }
+/**
+ * @summary Starts one polite polling loop for a feed and returns `{ stop, wake }`.
+ * Syntax: generic `<T>` is the feed's data type; `2 ** failures` is exponential backoff;
+ *   `ReturnType<typeof setTimeout>` types the timer in both browser and Node typings.
+ * Logic: each run skips while hidden/inactive, waits for a tab-wide slot, loads, then reschedules
+ *   at everyMs × 2^failures (failures capped at 3, so ≤ 8×). `wake` reruns early once overdue.
+ * Connection: useLiveCity.ts `run()` wraps every feed in this; stop() aborts in-flight requests.
+ */
 export function pollFeed<T>(options: {
   load: (signal: AbortSignal) => Promise<T>;
   everyMs: number;

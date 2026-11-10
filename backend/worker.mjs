@@ -1,3 +1,12 @@
+/**
+ * @summary Production read-only API handler: the Worker `fetch` entry around the shared route().
+ * Syntax: `export default { async fetch(request) }` is the Worker module format; `??=` decodes the
+ *   gzip snapshot once per isolate; `route`, `InputError` and `SNAPSHOT_GZIP` are not imported here
+ *   because scripts/build-api-worker.mjs concatenates geo.mjs + api.mjs + this file into one bundle.
+ * Logic: answer CORS preflight, refuse non-GET (405), reject long URLs, then run route() and map
+ *   null to 404, InputError to 400 and anything else to 503 (no-store). Responses cache 5 minutes.
+ * Connection: built and smoke-tested by backend/worker.test.mjs; the local twin is backend/server.mjs.
+ */
 // Generated hosting bundles contain only these handlers, shared pure API code,
 // and a compressed reviewed public snapshot. No credentials or write endpoints.
 let snapshot;

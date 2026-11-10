@@ -42,6 +42,13 @@ function body<T>(feed: FeedState<T>, render: (data: T) => ReactNode): ReactNode 
   if (feed.status === "unavailable" || feed.data === null) return unavailable;
   return render(feed.data);
 }
+/**
+ * @summary Renders the weather, sun, nearest-T arrivals and nearest-dock items plus alerts/credits.
+ * Syntax: props are destructured in the signature; `body(feed, render)` handles each feed's
+ *   off/loading/unavailable states so each `<Item>` only describes the success case.
+ * Logic: arrival minutes are computed from the `now` prop, so rendering stays pure.
+ * Connection: CityMap.tsx passes useLiveCity() output, sunTimes(), the centre stop name and dock.
+ */
 export function LiveStrip({
   live,
   sun,

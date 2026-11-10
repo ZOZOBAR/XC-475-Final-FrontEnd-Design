@@ -40,6 +40,14 @@ export function RecordBrowser({ reports }: { reports: LabReport[] }) {
     </div>
   );
 }
+/**
+ * @summary Inspector for one public RentSmart example: "The record" or "Parcel connection" view.
+ * Syntax: two `useState`s hold the tab and the scripted-review version; a template literal builds
+ *   the data.boston.gov datastore_search link for the original row.
+ * Logic: the parcel view compares owner names with FY2026 assessment rows and checks the captured
+ *   City designation list, stating plainly when a match is not established (never clearance).
+ * Connection: rendered by RecordBrowser above (keyed by report id); data from src/data/landlordLab.ts.
+ */
 export function RecordCard({ report }: { report: LabReport }) {
   const [view, setView] = useState("The record");
   const [version, setVersion] = useState(0);

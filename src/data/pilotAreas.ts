@@ -27,6 +27,18 @@ export const outsideCoverage: PilotArea = {
   name: "Brookline",
   coverage: "outside-boston",
 };
+/**
+ * @summary Display name for an area id ("mission-hill" → "Mission Hill"), Brookline included.
+ * Syntax: `?.name ?? id` returns the id itself when no entry matches, instead of undefined.
+ * Logic: searches pilotAreas plus outsideCoverage, so names are defined in one place.
+ * Connection: src/data/evidence.ts builds the areaProfiles names with it.
+ */
 export const areaName = (id: string) =>
   [...pilotAreas, outsideCoverage].find((a) => a.id === id)?.name ?? id;
+/**
+ * @summary True for the four pilot planning-area ids (not Brookline, not "all-areas").
+ * Syntax: `.some` returns true on the first matching id.
+ * Logic: only pilot areas have a Boston polygon and imported evidence to filter by.
+ * Connection: GeographyMap.tsx uses it to request `/api/map?neighborhood=<id>` vs a bbox.
+ */
 export const isPilotId = (id: string) => pilotAreas.some((a) => a.id === id);
