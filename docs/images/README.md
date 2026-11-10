@@ -11,3 +11,7 @@ Captured October 26, 2026 for the repository README.
 Inspired by the supplied [Hada example's](https://github.com/Project-Hada/Hada-App-Client) demo-first README structure. No Hada code, imagery or branding copied.
 
 October 26 update: the two app screenshots now show NestQ. The three original Figma references retain their historic CIVUE branding.
+
+## `readme/` — README screenshots (November 9, 2026)
+
+Captured from a local production build (`npm run build`, `npm run api`, `npm run preview -- --host 127.0.0.1 --port 4186`) by `node scripts/capture-readme.mjs`, with the real listing snapshot, live feeds on and the day palette. Re-run the script to refresh them; it replaces the old `app-explore.png` / `app-landlords.png` capture, which are kept only for history. The live strip shows whatever the public feeds returned at capture time.

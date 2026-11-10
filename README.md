@@ -1,156 +1,186 @@
 # NestQ · Where is your nest?
-Boston off-campus housing guidance for students, especially first-time and international renters. Explore dated listing records, understand public evidence, compare options and prepare better questions before signing.
 
-**Current live backend/frontend release: [astra](https://github.com/VedantKejariwal/xc475Codebase/tree/astra).** `MVP1-Final` remains the unchanged November 2 baseline; `main` remains the integration branch. Draft PR #8 records review comments and release changes; no merge has been performed.
+[![CI (mvp2)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml/badge.svg?branch=mvp2)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml?query=branch%3Amvp2)
+[![CI (main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml?query=branch%3Amain)
+[![Live demo](https://img.shields.io/badge/live%20demo-GitHub%20Pages-6E5546)](https://vedantkejariwal.github.io/xc475-mvp1-demo/)
+[![Node 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 
-[Open the demo](https://vedantkejariwal.github.io/xc475-mvp1-demo/) · [Figma designs](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-159) · [Merged baseline PR #4](https://github.com/VedantKejariwal/xc475Codebase/pull/4)
+NestQ helps students who are new to Boston choose a **neighborhood first and a home second**. Before anyone signs a lease, it shows dated public evidence for each area (rent examples against the HUD benchmark, public-record reports, transit, building records) on a 3D map of the real streets, and it says plainly when something is unknown. Evidence comes before judgment: NestQ never ranks landlords, scores safety or invents a missing number.
 
-## Quick start — current app
+![NestQ 3D map of Fenway at street level, with the area pill, live weather, destination compass and minimap](docs/images/readme/hero-fenway-street-1440.png)
 
-Requires Git, **Node.js 24 LTS** (Node 22.12+ also supported) and npm. The source repo is private: sign in with a GitHub account that has access.
+## What you can do
+
+| | |
+| --- | --- |
+| **Explore Boston on a 3D map.** Go from the whole city down to street level in Allston, Brighton, Fenway or Mission Hill. Buildings use real heights (97.7% City of Boston roofprints). Listing pins cluster when zoomed out; a minimap and a compass to your campus keep you oriented. | ![Explore map overview of Fenway with clustered listing pins](docs/images/readme/map-overview-1440.png) |
+| **Walk a street.** At street level, "Walk this street" moves along real road centrelines with turn chips that say what is that way (nearest T, homes). Escape returns to the map. | ![Walk mode on a Fenway street](docs/images/readme/walk-mode-1440.png) |
+| **See Boston right now.** A live strip and map atmosphere from the National Weather Service, computed sunrise and sunset, MBTA train positions and arrivals, and bike-share dock counts. Each item names its source and says "feed unavailable" if that feed fails. | ![Live strip with weather, sun, trains and bike-share](docs/images/readme/live-strip-1440.png) |
+| **Compare neighborhoods.** The Neighborhoods dashboard (Design V2.1) shows At-a-glance cards with honest status labels (records found, no records found, data unavailable, not verified, coming later) and a "View details & sources" expansion. | ![Neighborhoods dashboard at 1440](docs/images/readme/neighborhoods-1440.png) |
+| **Check landlord and property evidence.** Filter dated public records by year and type, open the source rows behind a chart, and read building records with their limits. A complaint is not a repair status. | ![Landlords evidence page](docs/images/readme/landlords-1440.png) |
+| **Shortlist and compare homes.** Save homes (kept in this browser only), pick two and compare them side by side, with missing fields shown as missing. | ![Compare two homes side by side](docs/images/readme/compare-1440.png) |
+
+On a phone the same pages stack into one column:
+
+| Neighborhoods, 1440 px | Neighborhoods, 390 px | Explore, 390 px |
+| --- | --- | --- |
+| ![Neighborhoods at 1440](docs/images/readme/neighborhoods-1440.png) | ![Neighborhoods at 390](docs/images/readme/neighborhoods-390.png) | ![Explore at 390](docs/images/readme/explore-390.png) |
+
+## Quick start
+
+**You need** [Node.js 24](https://nodejs.org/) (see `.nvmrc`; 22.12+ also works), npm (comes with Node) and git. The repository is private: sign in to GitHub with an account that has access.
 
 ```bash
-git clone --branch astra https://github.com/VedantKejariwal/xc475Codebase.git
+git clone https://github.com/VedantKejariwal/xc475Codebase.git
 cd xc475Codebase
+git checkout mvp2
 npm ci
-npm run api # separate terminal: npm run dev
 ```
 
-Open the local URL printed by Vite, usually http://localhost:5173. Stop with Ctrl+C. No API key is needed for map/data features. The astra backend seeds its local SQLite store automatically; run the API alongside Vite (see backend guide). `.env.example` contains placeholders for future services.
-
-Already cloned? Commit or stash your own changes, then use `git fetch origin`, `git switch astra`, `git pull --ff-only` and `npm ci`.
-
-## Try the journey
-
-1. Set a budget and neighborhood on Home, then choose **Explore homes**.
-2. Select a map dot or home card; inspect the property and its neighborhood evidence.
-3. Save homes and compare two choices side by side.
-4. Open **Decision Check**, mark your own checks, write notes and download questions.
-5. Try **Landlords**: change the year/type, click a graph and inspect its source records.
-6. Try **Neighborhoods** for different area themes; **Shortlist** has an opt-in roommate preview.
-
-The default home dataset is a bounded MAPC September 2026 listing snapshot; current availability is unknown. Five fictional homes remain a separate optional dataset. Commutes and roommate profiles in that demo dataset are illustrative; real listing commutes remain unknown. Reviews use scripts and preference parsing uses rules. The map is schematic. Real public records are dated snapshots shown separately; a report does not establish current conditions, repair status or landlord responsibility.
-
-## Interface preview
-
-These are our running demo screens; the Figma reference designs are below. Housing photos have credits and visible demo labels.
-
-| Explore homes | Read public evidence |
-| --- | --- |
-| ![Running NestQ Explore page with sample housing results and schematic map](docs/images/app-explore.png) | ![Running NestQ Landlords page with public-record charts and scripted review](docs/images/app-landlords.png) |
-
-### Figma design references
-
-Siyu's Hi-Fi V2 informed the interface. These earlier CIVUE mockups retain their original branding as design references.
-
-| Home · [Figma](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-160) | Explore · [Figma](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-205) | Compare · [Figma](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=202-292) |
-| --- | --- | --- |
-| ![CIVUE Home Figma reference](docs/images/figma-home.png) | ![CIVUE Explore Figma reference](docs/images/figma-explore.png) | ![CIVUE Compare Figma reference](docs/images/figma-compare.png) |
-
-[Image sources and capture notes](docs/images/README.md)
-
-## Branch guide
-
-Contributors below describe the work/history, not exclusive editing permissions. Everyone can contribute through a focused PR.
-
-| Branch | Purpose | Contributors / coordination |
-| --- | --- | --- |
-| [astra](https://github.com/VedantKejariwal/xc475Codebase/tree/astra) | **Current live release.** Real geographic/evidence backend and connected frontend; PR #8. | Ved + Codex; human review pending, no merge. |
-| [MVP1-Final](https://github.com/VedantKejariwal/xc475Codebase/tree/MVP1-Final) | **Preserved baseline.** NestQ branding and the existing design, evidence charts, demo flows and tests. | Ved implements/code/data; Siyu supplies UI/design; Dhruv contributes product/research. Coordinate shared changes here. |
-| [main](https://github.com/VedantKejariwal/xc475Codebase/tree/main) | Reviewed integration target; includes the merged demo baseline. | Team; starter/risks by Siyu, technical documentation by Ved. |
-| [mvp1Demo](https://github.com/VedantKejariwal/xc475Codebase/tree/mvp1Demo) | Earlier mentor/Pitchfest demo; base of MVP1-Final. Kept as history. | Ved implementation, based on team design/research. |
-| [dhruvDemo](https://github.com/VedantKejariwal/xc475Codebase/tree/dhruvDemo) | Dhruv's alternative RAIA housing demo. Separate exploration. | Dhruv. |
-| [chore/sprint-zero-setup](https://github.com/VedantKejariwal/xc475Codebase/tree/chore/sprint-zero-setup) | Initial React/Vite, npm and CI setup; merged through PR #1. | Siyu. Historical branch. |
-| [docs/sprint-zero-risks](https://github.com/VedantKejariwal/xc475Codebase/tree/docs/sprint-zero-risks) | Initial technical risks; merged through PR #2. | Siyu. Historical branch. |
-| [docs/repository-review](https://github.com/VedantKejariwal/xc475Codebase/tree/docs/repository-review) | This README/conventions update for main. | Ved; teammate review before merge. |
-
-To run the reviewed baseline: switch to `main`, run `npm ci`, then `npm run dev`. The latest branding and future work continue on MVP1-Final.
-
-## Current stack and structure
-
-| Tool | Job in this demo |
-| --- | --- |
-| React + TypeScript | Reusable screens and shared data contracts |
-| Vite + plain CSS | Local server, production build and responsive NestQ styling |
-| Recharts | Interactive public-record graphs |
-| Node.js import scripts | Manually download, clean and aggregate source records |
-| Playwright | Renter-flow, data-adapter and desktop/phone checks |
-| GitHub Actions + Pages | CI checks; a separate public repo serves compiled assets |
-
-On **MVP1-Final**:
-
-```text
-src/App.tsx            shared state and hash-based navigation
-src/screens.tsx        core renter screens
-src/components/        reusable UI, map and evidence cards
-src/data/              demo facts, public snapshots and pure adapters
-scripts/               data refresh, built-site checks and publishing
-tests/                 user journeys and data consistency checks
-docs/                  design/data notes, screenshots and review
-public/civue/          map artwork, fonts and credited demo photos
-```
-
-[Short code guide](https://github.com/VedantKejariwal/xc475Codebase/blob/MVP1-Final/documentationMVP1-Final.md) · [Implementation plan](https://github.com/VedantKejariwal/xc475Codebase/blob/MVP1-Final/READMEMVP1-Final.md) · [Change log](https://github.com/VedantKejariwal/xc475Codebase/blob/MVP1-Final/MemoryMVP1-Final.md)
-
-The proposed future Next.js/Supabase/MapLibre/Cloud Run stack is documented in [the architecture reference](docs/architecture-proposal.md). Those services are not deployed by this demo.
-
-## Checks — MVP1-Final
+Then run the API and the website in two terminals:
 
 ```bash
-npx playwright install chromium
+npm run api   # terminal 1: read-only API on http://127.0.0.1:8787 (seeds a local SQLite file on first run)
+npm run dev   # terminal 2: website on http://localhost:5173
+```
+
+Open http://localhost:5173. No API keys are needed. Stop either one with Ctrl+C.
+
+**No API running?** `npm run dev` on its own still works for every page after one `npm run build`: the build writes the reviewed data snapshot to `public/data/snapshot.json.gz`, and when `/api` does not answer, the browser runs the same API code over that file. Optional settings are listed in [`.env.example`](.env.example).
+
+**Run the checks** (optional, about 8 minutes):
+
+```bash
+npx playwright install chromium   # once
 npm run verify
 ```
 
-`verify` runs lint, a production build, data checks and browser tests. Tests open a headless browser, not your current browser window. On Linux CI, use `npx playwright install --with-deps chromium`.
+## Follow Alice
 
-| Command | Use |
+Alice is starting a master's at BU and has never been to Boston. She opens NestQ.
+
+| Step | What she does | |
+| --- | --- | --- |
+| 1 | On **Explore**, picks **Fenway** in the Neighborhood filter. The map frames the area and clusters the listing examples by price. | ![Step 1](docs/images/readme/alice-1-pick-fenway.png) |
+| 2 | Zooms in (＋ or click the map, then scroll) to **street level**. The header shrinks to a pill; the compass points to her campus. | ![Step 2](docs/images/readme/alice-2-street-level.png) |
+| 3 | **Taps a price pin.** A card shows the rent, bedrooms, when it was observed and a "See the street" link. | ![Step 3](docs/images/readme/alice-3-tap-pin.png) |
+| 4 | Reads the **listing facts** on each result card: nearest T stop, distance to campus (straight line), days since observed and the **building record** badge (here "Not verified": no City record matched). | ![Step 4](docs/images/readme/alice-4-building-badge.png) |
+| 5 | **Saves** a home. It turns "♥ Saved" and the Shortlist count goes up; saved homes stay in this browser only. | ![Step 5](docs/images/readme/alice-5-save.png) |
+| 6 | Marks two homes "＋ Compare" and opens **Compare selected**: rent side by side, unknowns labelled "Not verified". | ![Step 6](docs/images/readme/alice-6-compare.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Sources["Public sources"]
+    S1["Analyze Boston<br/>RentSmart, boundaries, building flags, roofprints"]
+    S2["MassGIS footprints<br/>OSM / OpenFreeMap"]
+    S3["HUD SAFMR<br/>Census ZCTA, MBTA stations, MAPC"]
+  end
+  Sources --> I["Import scripts<br/>scripts/*.mjs, npm run refresh:*"]
+  I --> R["Reviewed snapshot<br/>backend/data/*.json + manifests"]
+  R --> L["Local API<br/>backend/server.mjs + SQLite"]
+  R --> W["Production API<br/>Cloudflare Worker"]
+  R --> B["Bundled fallback<br/>public/data/snapshot.json.gz"]
+  L --> APP["React app<br/>src/"]
+  W --> APP
+  B --> APP
+  APP --> MAP["MapLibre 3D map<br/>CityMap.tsx"]
+  subgraph Live["Live feeds (browser only)"]
+    NWS["NWS weather"]
+    MBTA["MBTA V3"]
+    BB["Bluebikes GBFS"]
+  end
+  Live --> MAP
+```
+
+Public data is downloaded by scripts, reviewed, and committed as a dated snapshot with a manifest (source URL, license, retrieval time, sha256). One pure `route()` in `backend/api.mjs` answers every `/api` request, whether it runs in the local Node server, the Cloudflare Worker or, as a fallback, the browser. Live weather, trains and bikes go straight from the browser to the public APIs and are never stored. Details: [docs/backend.md](docs/backend.md).
+
+## Data sources
+
+| Source | What NestQ uses | Freshness | License |
+| --- | --- | --- | --- |
+| [Analyze Boston](https://data.boston.gov/): RentSmart, planning boundaries, Short-Term Rental Eligibility, roofprints | Public-record reports, area polygons, building flags, building heights | Captured Nov 2–9, 2026 | PDDL |
+| MassGIS Building Structures | Building footprints | Retrieved Nov 9, 2026 | Not stated on the service (follow-up open) |
+| MAPC rental listings export | 70 dated asking-rent examples | Sept 2026 period | No public terms found (examples only) |
+| HUD FY2027 Small Area Fair Market Rents | Rent benchmark by ZIP | Effective Oct 1, 2026 | U.S. Government work |
+| MBTA V3 (stations, live vehicles) | T stations; live trains and arrivals | Stations Nov 2; live every 12 s | MassDOT Developers License |
+| OpenStreetMap / OpenFreeMap | Basemap, road names, destinations, amenities | Live tiles | ODbL |
+| National Weather Service, Open-Meteo (fallback) | Live weather | Live, cached 10 min | Public domain; CC BY 4.0 |
+| Bluebikes GBFS | Live dock counts | Live, every 60 s | Bluebikes Data License |
+
+Full list, counts and the "researched and not used" sources: [docs/inventory.md](docs/inventory.md). Join methods and caveats: [docs/data-review.md](docs/data-review.md).
+
+**What NestQ does not know**, and says so in the app: whether a home is available now; routed commute times (distances are straight lines); bathrooms, heating or the unit behind a listing; which landlord is responsible for a unit (an owner of record is not the manager); and whether a reported problem was fixed. Census ACS context is scripted but waits for an API key.
+
+## Project structure
+
+```text
+src/                 React + TypeScript app (App.tsx routes, screens.tsx, evidenceScreens.tsx)
+src/components/      Map (CityMap, MiniMap, walk mode), dashboard, evidence and UI components
+src/data/            API client, bundled snapshots, shared adapters and the browser fallback
+src/live/            Live feeds: weather, sun, MBTA, bike-share, shared poller
+src/styles/          Design tokens and the shared interaction (motion) class
+backend/             Pure API (api.mjs), local server, SQLite store, Cloudflare Worker, tests
+backend/data/        Reviewed data snapshot and manifests (footprints, buildings, SAFMR, ...)
+scripts/             Data import/refresh, snapshot and Worker builders, Pages publish and checks
+tests/               Playwright journeys, state contract, live city (mocked), visual smoke + axe
+docs/                Backend, data review, inventory, design system, releases, PR records
+prompts/             Task briefs for coding agents (00-START runs them in order)
+changes/             Change log: CHANGES.md plus one detail file per task
+.github/             CI and data-refresh workflows, PR template, CODEOWNERS
+```
+
+## Scripts
+
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Edit with hot reload |
-| `npm run build` | Type-check and create `dist/` |
-| `npm run preview` | Serve the build locally |
-| `npm run lint` | Code checks |
-| `npm run test:demo` | Tests against an existing build; build first |
-| `npm run test:data` | Fast pure-data checks, no browser required |
-| `npm run format` | Format maintained source/tests |
-| `npm audit` | Check dependency advisories |
+| `npm run dev` | Vite dev server with hot reload; proxies `/api` to port 8787 |
+| `npm run api` | Local read-only API (`backend/server.mjs`) on port 8787 |
+| `npm run build` | Writes the snapshot asset, type-checks (`tsc -b`) and builds `dist/` |
+| `npm run preview` | Serves the built `dist/` |
+| `npm run lint` | ESLint over the repo |
+| `npm run typecheck` | TypeScript project check (`tsc -b`) |
+| `npm run format` | Prettier over `src`, `tests` and config |
+| `npm run test:backend` | Node tests for the API, datasets, geo, listings and Worker |
+| `npm run test:demo` | All Playwright specs (starts the API and preview servers) |
+| `npm run test:data` | Fast data-consistency spec, desktop only |
+| `npm run verify` | `test:backend` → `lint` → `build` → `test:demo` (what CI runs) |
+| `npm run import:backend` | Loads the JSON snapshot into the local SQLite store |
+| `npm run refresh:neighborhoods` | Boundaries, RentSmart and MBTA stations, then `import:backend` |
+| `npm run refresh:footprints` | MassGIS footprints, roofprint heights, OSM amenities |
+| `npm run refresh:buildings` | City building flags (Short-Term Rental Eligibility) |
+| `npm run refresh:safmr` | HUD SAFMR benchmark and ZIP crosswalk |
+| `npm run refresh:destinations` | Campus and downtown destination points (OSM Nominatim) |
+| `npm run refresh:acs` | Census ACS context (needs `CENSUS_API_KEY`) |
+| `npm run refresh:data` | October evidence snapshot used by the bundled views |
+| `npm run refresh:landlords` | Landlords lab snapshot |
+| `npm run deploy:pages` | Publishes a verified build to the Pages repo (release only, Ved) |
+| `npm run check:pages` | Smoke-checks a published site URL |
 
-If tests cannot find Chromium, run the install command above. An existing local Chrome can also be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. If a port is busy, stop the old process or use a different dev-server port. Decision notes are session-only; download them to keep a copy.
+## Testing
 
-## Data and deployment
+`npm run verify` runs, in order: backend tests (`node --test backend/*.test.mjs`), ESLint, the production build (which includes `tsc -b`), and every Playwright spec in `tests/` at two viewports, **desktop 1440×960** and **mobile 390×844**. `tests/visual-smoke.spec.ts` screenshots all eight screens at both widths and fails on any serious or critical **axe-core** accessibility violation. Specs never call third-party APIs: live feeds are off by default in tests, and `tests/live-city.spec.ts` mocks every host.
 
-Current source snapshots are dated **October 13/14, 2026**. A renter opening the website does not trigger a fresh API import.
+GitHub Actions: **CI** (`ci.yml`) runs the same steps on pushes to `main`, `mvp2`, `astra` and `feat/**`, `fix/**`, `docs/**`, `chore/**`, `test/**`, and on PRs into `main`, `mvp2`, `astra` and `MVP1-Final`; the Playwright report is uploaded when a run fails. **Verify Pages build** checks the legacy `MVP1-Final` demo build. The **Refresh … for review** workflows run data imports by hand and upload the result for review, never committing it.
 
-[RentSmart](https://data.boston.gov/dataset/rentsmart), [building/property violations](https://data.boston.gov/dataset/building-and-property-violations1), [property assessment](https://data.boston.gov/dataset/property-assessment), historical BU Spark files and aggregate student context feed separate evidence views. Do not add overlapping 311/RentSmart counts or treat assessment ownership as managing-landlord responsibility.
+## Branches and contributing
 
-On MVP1-Final, `npm run refresh:data` refreshes the general snapshot; `npm run refresh:landlords` refreshes the evidence lab. Review the diff, source dates and matching limitations before committing.
-[Data notes](https://github.com/VedantKejariwal/xc475Codebase/blob/MVP1-Final/docs/data-review.md) · [Design/evidence boundaries](https://github.com/VedantKejariwal/xc475Codebase/blob/MVP1-Final/docs/civue-design.md)
+- `main`: reviewed release. Updated only by a reviewed integration PR from `mvp2`.
+- `mvp2`: integration branch for current work. Branch from here.
+- Feature branches: `<type>/<short-kebab-name>` (`feat/`, `fix/`, `docs/`, `chore/`, `test/`), one task each, PR into `mvp2`.
+- Older branches (`astra`, `astra-*`, `MVP1-Final`, `mvp1Demo`, `dhruvDemo`) keep their names for history.
 
-The public [hosting repo](https://github.com/VedantKejariwal/xc475-mvp1-demo/tree/gh-pages) contains built files only. Source pushes run CI; they **do not automatically publish**. After checks and an authorized release, a maintainer on MVP1-Final runs `npm run deploy:pages`, waits for Pages, then `npm run check:pages -- https://vedantkejariwal.github.io/xc475-mvp1-demo/`. Do not publish source history or raw private files.
+Every PR uses the [PR template](.github/pull_request_template.md) and needs **one teammate approval** and green CI before merge. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `test:`). Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Release history: [docs/RELEASES.md](docs/RELEASES.md).
 
-## Team and contributing
+## Team and credits
 
-- **Vedant Kejariwal:** frontend implementation, data pipeline, tests and demo releases.
-- **Siyu Yang:** UX/UI, Figma, design system and presentation design; initial repo setup.
-- **Dhruv Arora:** product/research, discovery, market analysis and alternative demo.
+| Person | Role |
+| --- | --- |
+| Vedant (Ved) Kejariwal | Backend, map, data pipeline, release |
+| Siyu Yang | UX, Figma, design system |
+| Dhruv Arora | Data, product research |
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Use a focused branch, record the user story/acceptance criteria, run relevant checks and open a PR. Get a teammate or mentor review before merging. Do not rewrite old commits just to standardize their names.
+Built for **BU Spark! XC475, Fall 2026**. Figma: [Dashboard V2.1](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=481-159) (`481:159`, `481:242`) and [Explore V1.1](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=491-243) (the briefs cite `494:159`, which does not exist in the file; the "Explore V1.1 / Visual aligned" frame is `491:243`, see [the implementation matrix](docs/design/IMPLEMENTATION_MATRIX.md)). Design docs: [docs/design/](docs/design/).
 
-[Repository review and remaining gaps](docs/repository-review.md) · [Team research folder](https://drive.google.com/drive/folders/1n6H6sKCO3nacRmVwzMBR_DziDhRFWfXN)
-
-Reviewed October 26, 2026. NestQ is the final product name selected by the team, as confirmed by Ved. Production services remain separate work.
-
-## Design System V1 tokens — astra, November 9, 2026
-
-Colours, fonts and provisional material values live in `src/styles/tokens.css` (imported first in `src/main.tsx`) and every stylesheet reads them with `var(--color-…)`. Neighborhood-specific palettes are not approved, so the selected area never changes page colour. `tests/visual-smoke.spec.ts` screenshots all eight screens at 1440 and 390 px into `tests/__screenshots__/` and fails on serious or critical axe-core violations; run it alone with `npx playwright test tests/visual-smoke.spec.ts --project=desktop`.
-
-## City map v2 — astra, November 9, 2026
-
-The Explore, Property and Neighborhoods screens now render a tilted 2.5D city map (MapLibre GL, OpenFreeMap vector tiles, MassGIS building footprints) by default. The flat Leaflet map stays reachable for one release with `?map=v1` (or `localStorage["nestq-map"]="v1"`); browsers without WebGL fall back to it automatically. Footprints live in `backend/data/footprints/` and refresh with `npm run refresh:footprints`; they are shipped as hashed Vite assets, not through the API. Sub-area names on the map are informal labels, not boundaries; building heights are the City of Boston's published roof heights where a roofprint matches (97.7%), OpenStreetMap levels × 3.2 m (0.3%) or a 10 m default (2.0%), and the strip under the map states the default share. The map also reflects Boston right now (weather, daylight, trains, bike-share docks) from public feeds called directly by the browser; see `docs/data-review.md` → Live layers. At street level, "Walk this street" moves the camera along real road centrelines from the same tiles; Escape or "Back to map" returns.
-
-## Neighborhood backend checkpoint — astra, November 2, 2026
-
-`astra` adds real Boston planning boundaries, geographically selected public-record addresses, MBTA station locations, persistent SQLite evidence, chart endpoints and connected neighborhood pages. See [backend setup, API and data limits](docs/backend.md). The existing fictional home cards stay labeled separately; real rental availability, asking rent and routed commute times remain unknown.
-
-Run `npm run api` alongside `npm run dev`; no API key is needed for this checkpoint. Refresh with `NODE_USE_ENV_PROXY=1 npm run refresh:neighborhoods` in the managed cloud runner. `npm run verify` includes backend invariants and desktop/phone browser checks. Public API hosting now uses a read-only Cloudflare Worker with a reviewed versioned snapshot; SQLite remains the local development/import store. See the release section in the backend guide for deployment and freshness behavior. AI work is paused at the user's request.
-
-The Explore map now links each sample price pin to its home card and details. Use the mouse wheel/trackpad or pinch to zoom, drag to move, and Recenter to return to the matches. Transit and public-record layers are optional. Sample locations indicate approximate areas; they are not verified rental addresses. Neighborhood edits use your budget, bedroom, routine and move-in preferences and offer area-specific viewing questions, without claiming measured lifestyle fit.
+**Data and map credits:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org/); MassGIS (Bureau of Geographic Information); MBTA / MassDOT ("Data provided by MassDOT/MBTA"); National Weather Service; Open-Meteo (CC BY 4.0); Bluebikes; City of Boston (Analyze Boston, Planning Department GIS); MAPC; HUD USER; U.S. Census Bureau. **Fonts:** DM Sans, IBM Plex Sans and IBM Plex Mono, Inter, Azeret and Barlow, each under the Open Font License (`public/fonts/LICENSE-*.txt`). Demo photos are credited in `src/data/photos.json`.
