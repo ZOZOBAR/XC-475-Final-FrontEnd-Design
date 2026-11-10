@@ -69,3 +69,11 @@ No missing dependency, absent script file, postinstall surprise or undocumented 
 ## Notes
 - PR B was based on `chore/repo-review-readiness` because PR A had no approval yet.
 - Follow-ups: unused `.housing-map` CSS and `public/civue/*.svg` (Siyu); MassGIS and MAPC license confirmations (Dhruv); Worker redeploy for the evaluation route (Ved); the compare default under an area filter (team).
+
+## Update 00:40 (2026-11-10) — CI time limits, review and merge instructions
+
+- **CI failures on PR #17.** Four CI runs of the same tree failed on desktop/mobile map specs (`city-map.spec.ts:60`, `map-personalization.spec.ts:2`, `demo.spec.ts:295`, `map-game.spec.ts:41`); one run of the identical tree (PR #18) passed. The CI error was "Test timeout of 30000ms exceeded" (and the 5 s `expect.poll` default): GitHub runners render WebGL in software and take ~18 min for the suite versus ~7 min locally. The first two specs failed the same way on `astra` on Nov 9, before this task. Fix (Ved approved): `playwright.config.ts` gives CI only 90 s per test, 15 s per expect and one retry (still reported as flaky); local limits unchanged. Commit `f0e36cf`.
+- **Local check after the fix:** `npm run verify` exit 0: 22/22 backend, lint, build, Playwright 132 passed, 8 skipped (7.0 min). Six visual-smoke screenshots the run rewrote were discarded (render noise, not committed).
+- **Reviews.** Ved asked that no reviews be requested from Siyu or Dhruv for now; he reviews himself. The PR #17 body first contained an @-mention of both in its checklist; that line was replaced with "Reviewer: Ved". CODEOWNERS is read from the base branch, and neither `mvp2` nor `main` has one yet, so marking the PRs ready requests nobody.
+- **Merges.** Ved instructed: once CI is green, merge #17 into `mvp2`, update #18 from `mvp2`, and merge #18 into `main`, both with merge commits. Neither PR has a GitHub approval (GitHub does not let an author approve their own PR); the merge is on Ved's explicit instruction.
+- **Monitoring note.** One of my CI watch scripts exited silently and missed two failed reruns; I found them by checking the runs directly.
