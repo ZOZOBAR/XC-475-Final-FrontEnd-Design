@@ -1,5 +1,6 @@
+import { safeHttpUrl } from "../data/safe";
 import { useEffect, useState } from "react";
-import { apiGet, type ReportsPage } from "../data/api";
+import { apiGet, isReportsPage, type ReportsPage } from "../data/api";
 import { examples } from "../data/landlordLab";
 import { StatusLabel } from "./StatusLabel";
 /**
@@ -36,7 +37,7 @@ export function RecordExplorer({
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     if (type) params.set("type", type);
-    apiGet<ReportsPage>("/api/reports?" + params, c.signal)
+    apiGet<ReportsPage>("/api/reports?" + params, c.signal, isReportsPage)
       .then((d) => {
         setPage(d);
         setFailed(false);
@@ -76,7 +77,7 @@ export function RecordExplorer({
                   {r.date} · {r.type} · Parcel {r.parcelId ?? "unknown"}
                 </span>
                 <span>Owner: not verified · Repair status: not provided</span>
-                <a href={r.sourceUrl} target="_blank" rel="noreferrer">
+                <a href={safeHttpUrl(r.sourceUrl)} target="_blank" rel="noopener noreferrer">
                   Read original record ↗
                 </a>
               </li>

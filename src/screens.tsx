@@ -1,3 +1,4 @@
+import { safeHttpUrl, streetViewUrl } from "./data/safe";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Home, Preferences } from "./data/demo";
 import {
@@ -188,16 +189,18 @@ function Listing({
             {home.listing && (
               <a
                 className="link-button"
-                href={home.listing.url}
+                href={safeHttpUrl(home.listing.url)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 title="Recorded source link; may have expired"
               >
                 Source post ↗
               </a>
             )}
             {/*
-              Syntax: a plain anchor; `rel="noopener"` stops the new tab reaching this window.
+              Syntax: a plain anchor; `rel="noopener noreferrer"` stops the new tab reaching this
+                window or learning where it came from; `streetViewUrl()` (src/data/safe.ts) returns
+                the link only when both coordinates are real numbers.
               Logic: "See the street" opens Google Street View at the listing's source point in a
                 new tab. No API key, nothing embedded. Only real listing coordinates qualify; sample
                 homes have illustrative pins, so they get no link.
@@ -207,7 +210,7 @@ function Listing({
             {home.listing && (
               <a
                 className="link-button"
-                href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${home.listing.latitude},${home.listing.longitude}`}
+                href={streetViewUrl(home.listing.latitude, home.listing.longitude)}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Opens Google Maps Street View at the approximate source point"
@@ -457,9 +460,9 @@ export function Landing(context: DemoContext) {
             today's population.
           </p>
           <a
-            href={publicContext.student.source}
+            href={safeHttpUrl(publicContext.student.source)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             Read source ↗
           </a>
@@ -533,7 +536,7 @@ export function Explore(context: DemoContext) {
           </select>
         </label>
         {!context.examples && (
-          <a href={listingSnapshot.sourceUrl} target="_blank" rel="noreferrer">
+          <a href={safeHttpUrl(listingSnapshot.sourceUrl)} target="_blank" rel="noopener noreferrer">
             MAPC source ↗
           </a>
         )}
@@ -769,7 +772,7 @@ function EducationalReview({ home }: { home: Home }) {
             utilities, bathroom count and commute remain unverified. Public
             complaints are not matched to this home.
           </p>
-          <a href={home.listing.url} target="_blank" rel="noreferrer">
+          <a href={safeHttpUrl(home.listing.url)} target="_blank" rel="noopener noreferrer">
             Recorded listing link ↗ (may have expired)
           </a>
           <p className="small">
@@ -1268,7 +1271,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
               <a
                 href="https://www.boston.gov/departments/inspectional-services/inspecting-housing-boston"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 Boston housing inspection information ↗
               </a>
@@ -1302,7 +1305,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
         className="external-link"
         href="https://www.zillow.com/boston-ma/rentals/"
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
       >
         Continue to external rental search ↗
       </a>

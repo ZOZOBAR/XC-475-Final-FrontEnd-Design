@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
  * answers the National Weather Service, Open-Meteo, MBTA and Bluebikes URLs from fixtures
  * defined here; an init script switches live feeds on (the suite default is off). Logic: the
  * map must apply the weather preset from the feed, drop particles under reduced motion, show
- * "feed unavailable" for one failed item while the others keep working, and draw one dot per
+ * "Data unavailable" for one failed item while the others keep working, and draw one dot per
  * mocked train. No request ever leaves the machine. Connection: src/live/*, LiveStrip.tsx,
  * WeatherLayer.tsx and the `data-weather` / `data-vehicles` attributes on `.city-stage`.
  */
@@ -118,10 +118,10 @@ test("reduced motion keeps the snow preset but draws no particles", async ({ pag
   await expect(map.locator(".weather-particles")).toHaveCount(0);
 });
 
-test("a failed feed shows 'feed unavailable' for that item only", async ({ page }) => {
+test("a failed feed shows 'Data unavailable' for that item only", async ({ page }) => {
   await mockLive(page, { weather: "down", vehicles: [{ id: "G-1", route: "Green-B", latitude: 42.349, longitude: -71.1 }] });
   const map = await openFenway(page);
-  await expect(map.locator('[data-feed="weather"]')).toContainText("— · feed unavailable", { timeout: 20000 });
+  await expect(map.locator('[data-feed="weather"]')).toContainText("Data unavailable", { timeout: 20000 });
   await expect(map.locator('[data-feed="weather"]')).toHaveAttribute("data-status", "unavailable");
   // The map still renders with the default clear preset, and the other feeds keep working.
   await expect(map.locator(".city-stage")).toHaveAttribute("data-weather", "clear");

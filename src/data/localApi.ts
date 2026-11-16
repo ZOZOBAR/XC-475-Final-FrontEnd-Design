@@ -11,19 +11,40 @@
  *   serve a route yet; scripts/build-snapshot-asset.mjs writes the file on every `npm run build`.
  */
 import { InputError, route } from "../../backend/api.mjs";
+import { isRecord } from "./safe";
 
 let snapshot: Promise<unknown> | null = null;
 export const snapshotUrl = import.meta.env.BASE_URL + "data/snapshot.json.gz";
 
+/**
+ * @summary Downloads and inflates the bundled snapshot, then checks it is the snapshot.
+ * Syntax: `AbortSignal.timeout(30000)` cancels a stalled download; the first two bytes
+ *   0x1f 0x8b mark gzip; `body.json()` rejects when the bytes are not JSON.
+ * Logic: fetch the file, inflate it unless the host already did, parse it, and require the
+ *   four collections route() reads (neighborhood features, properties, reports, amenities). A
+ *   truncated or replaced file is an error here rather than a crash inside route().
+ * Connection: localRoute() below caches the promise; scripts/build-snapshot-asset.mjs writes
+ *   the file. security review F9.
+ */
 async function loadSnapshot(): Promise<unknown> {
-  const response = await fetch(snapshotUrl);
+  const response = await fetch(snapshotUrl, { signal: AbortSignal.timeout(30000) });
   if (!response.ok || !response.body) throw new Error("Bundled snapshot missing");
   const bytes = new Uint8Array(await response.arrayBuffer());
   const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
   const body = gzipped
     ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")))
     : new Response(bytes);
-  return body.json();
+  const data: unknown = await body.json();
+  if (
+    !isRecord(data) ||
+    !isRecord(data.neighborhoods) ||
+    !Array.isArray(data.neighborhoods.features) ||
+    !Array.isArray(data.properties) ||
+    !Array.isArray(data.reports) ||
+    !Array.isArray(data.amenities)
+  )
+    throw new Error("Bundled snapshot is not valid");
+  return data;
 }
 
 /**

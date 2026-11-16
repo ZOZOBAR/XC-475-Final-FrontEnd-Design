@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "../data/safe";
 import type { ReactNode } from "react";
 import type { FeedState, LiveCity } from "../live/useLiveCity";
 import { bostonClock, type SunTimes } from "../live/sun";
@@ -10,8 +11,8 @@ import type { Dock } from "../live/bluebikes";
  *   one feed; `Item` is a small local component; `bostonClock` formats times in Boston's zone.
  * Logic: weather and temperature, computed sunrise and sunset, the next three rail arrivals at
  *   the station nearest the map centre, and bikes at the nearest dock. Every item names its
- *   source and when it was last updated. A feed that failed shows "— · feed unavailable" for
- *   that item only. When live data is switched off the strip keeps the computed sun times and
+ *   source and when it was last updated. A feed that failed or returned junk shows "Data
+ *   unavailable" for that item only. When live data is switched off the strip keeps the computed sun times and
  *   says the feeds are off, so nothing looks broken. This strip is context about the city now;
  *   it is never used in compare, fit or any neighbourhood judgement.
  * Connection: CityMap.tsx renders it with the result of useLiveCity(); attribution text follows
@@ -28,7 +29,9 @@ function Item({ feed, status, label, children }: { feed: string; status: string;
     </li>
   );
 }
-const unavailable = <span className="live-missing">— · feed unavailable</span>;
+// Same phrase as StatusLabel's "data_unavailable", so a failed or junk feed reads like every other
+// missing source in the app (security review F11). The item's layer on the map is hidden too.
+const unavailable = <span className="live-missing">Data unavailable</span>;
 const stamp = (source: string, iso: string | null) => (
   <small>
     {source}
@@ -128,11 +131,11 @@ export function LiveStrip({
         {live.enabled ? (
           <>
             Live context, not a neighbourhood judgement. Weather:{" "}
-            <a href={live.weather.data?.sourceUrl ?? "https://www.weather.gov/documentation/services-web-api"} target="_blank" rel="noreferrer">
+            <a href={safeHttpUrl(live.weather.data?.sourceUrl ?? "https://www.weather.gov/documentation/services-web-api")} target="_blank" rel="noopener noreferrer">
               {live.weather.data?.source === "Open-Meteo" ? "Open-Meteo (CC BY 4.0)" : "National Weather Service"} ↗
             </a>{" "}
             · {MBTA_ATTRIBUTION} ·{" "}
-            <a href={live.bikeLicenseUrl} target="_blank" rel="noreferrer">
+            <a href={safeHttpUrl(live.bikeLicenseUrl)} target="_blank" rel="noopener noreferrer">
               Bike-share data license ↗
             </a>
           </>

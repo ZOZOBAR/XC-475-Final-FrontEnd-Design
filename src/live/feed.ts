@@ -10,6 +10,7 @@
  * Connection: weather.ts, mbta.ts and bluebikes.ts supply `load`; useLiveCity.ts owns the
  *   pollers. Nothing here writes to the NestQ API or the snapshot.
  */
+import { isRecord } from "../data/safe";
 export class HttpError extends Error {
   status: number;
   constructor(status: number) {
@@ -17,8 +18,17 @@ export class HttpError extends Error {
     this.status = status;
   }
 }
-/** Fetches JSON from a public feed; `cache: "no-cache"` makes the browser revalidate with
- *  If-Modified-Since / If-None-Match itself, so an unchanged feed costs a 304 and no body. */
+/**
+ * @summary Fetches JSON from a public feed with a timeout and basic checks.
+ * Syntax: `cache: "no-cache"` makes the browser revalidate with If-Modified-Since /
+ *   If-None-Match itself, so an unchanged feed costs a 304 and no body; `AbortSignal.any` stops
+ *   on the 12 s timeout or the poller's own signal; `response.json()` rejects on bad JSON.
+ * Logic: a non-2xx status throws HttpError; a body that is not JSON, or is JSON but not an
+ *   object (a bare string, number, array or null), throws too. Each loader then checks the
+ *   fields it needs. Every throw is caught by pollFeed below and shown as "Data unavailable"
+ *   for that feed only (security review F6).
+ * Connection: weather.ts, mbta.ts and bluebikes.ts call this for every request.
+ */
 export async function getJson<T>(url: string, signal: AbortSignal, headers?: Record<string, string>): Promise<T> {
   const response = await fetch(url, {
     cache: "no-cache",
@@ -26,7 +36,9 @@ export async function getJson<T>(url: string, signal: AbortSignal, headers?: Rec
     signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
   });
   if (!response.ok) throw new HttpError(response.status);
-  return response.json();
+  const body: unknown = await response.json();
+  if (!isRecord(body)) throw new Error("Feed did not return a JSON object");
+  return body as T;
 }
 const MIN_GAP_MS = 1100;
 let nextSlot = 0;

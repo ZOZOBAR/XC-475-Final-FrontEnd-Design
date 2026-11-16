@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "../data/safe";
 import { LandlordPlot } from "./LandlordPlot";
 
 /** Syntax: a small adapter accepts the existing area chart contract.
@@ -34,7 +35,7 @@ export function EvidenceChart({
             No matched data in this snapshot. This is an unknown, not a zero.
           </p>
           <p className="small muted">{note}</p>
-          <a href={source} target="_blank" rel="noreferrer">
+          <a href={safeHttpUrl(source)} target="_blank" rel="noopener noreferrer">
             Source ↗
           </a>
         </section>

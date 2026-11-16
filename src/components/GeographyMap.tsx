@@ -1,7 +1,8 @@
+import { safeHttpUrl } from "../data/safe";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { apiGet, areaId, type MapData } from "../data/api";
+import { apiGet, areaId, isMapData, type MapData } from "../data/api";
 import { money, type Home } from "../data/demo";
 import { isPilotId } from "../data/pilotAreas";
 import "./GeographyMap.css";
@@ -92,7 +93,7 @@ export function GeographyMap({
           : center
             ? `?bbox=${center[1] - 0.03},${center[0] - 0.02},${center[1] + 0.03},${center[0] + 0.02}`
             : "";
-    apiGet<MapData>("/api/map" + query, controller.signal)
+    apiGet<MapData>("/api/map" + query, controller.signal, isMapData)
       .then((d) => {
         setData(d);
         setError("");
@@ -421,7 +422,7 @@ export function GeographyMap({
           )}
           <p className="map-source-links">
             {data.sources.map((s) => (
-              <a key={s.id} href={s.url} target="_blank" rel="noreferrer">
+              <a key={s.id} href={safeHttpUrl(s.url)} target="_blank" rel="noopener noreferrer">
                 {s.label} ↗
               </a>
             ))}

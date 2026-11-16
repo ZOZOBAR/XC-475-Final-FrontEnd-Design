@@ -170,3 +170,43 @@ Switches: `?live=off` or `localStorage["nestq-live"]="off"` disables every live 
 ### Walk mode (reworked)
 
 Walks start only on a named road whose tile class is primary, secondary, tertiary, minor (OpenStreetMap residential, unclassified and living streets) or a pedestrian path, never `service`, and, when listing pins are on the map, within 150 m of one. A tap of ↑/W or Forward is one eased 8 m stride; holding walks at about 1.4 m/s and eases up to three times that after three seconds. ←/A and →/D take the turn closest to 90° that way. Direction chips at junctions say what lies that way (nearest T stop, the destination, a park, homes), all straight-line from data already loaded. Reduced motion replaces continuous motion with instant strides. Under 30 fps for two seconds drops the map to pitch 45 without window dots, street lights, sprites or particles and shows "Simplified view on this device".
+
+## Security hardening — November 16 (brief 05)
+
+Full findings and their status: [security-review.md](security-review.md). No route, URL or response field was removed or renamed.
+
+### Input rules (all routes)
+
+`backend/api.mjs` validates before any route runs, and both servers and the browser fallback share it:
+
+- Unknown query keys, repeated keys, values over 200 characters and control characters (NUL, tab, newline) → 400. The error text no longer repeats the key.
+- Numbers (`limit`, `offset`, `budget`, `beds`) and coordinates (`bbox`, `point`, `destination`) must be plain decimals. `0x10`, `1e1`, padded and empty values → 400. `point=,` is no longer read as 0,0.
+- Ids are allow-listed: `neighborhood`, `areas` and now `/api/fit?area=` must be one of the 26 planning ids or `brookline`. Path ids over 120 characters and paths over 256 characters → 404/400.
+- `/api/properties/<id>` with a malformed percent-escape (`%`, `%E0%A4%A`) → 400. It used to throw and answer 500 locally and 503 on the Worker.
+- Result sizes: listings ≤ 100, reports ≤ 50, geocode ≤ 20, buildings ≤ 10 per call (unchanged). `/api/map` without a filter still returns every imported point (about 3.3 MB) because the map draws them; this is the one large response and it is cached.
+
+Errors are always `{"error": "<short message>"}`. Unknown routes answer 404 JSON. The local server logs an unexpected error's message to its own console and answers a fixed `Request failed`; no stack trace or file path is sent. `backend/server.mjs` also refuses request targets that are not a plain path (absolute-form or `//host/...`) with 400. No request path is ever used as a file path.
+
+### Response headers
+
+Every answer from both servers carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `X-Frame-Options: DENY` (`SECURITY_HEADERS` in `backend/api.mjs`). The Worker adds `Strict-Transport-Security: max-age=31536000`. The Worker stays GET/OPTIONS only (405 otherwise) and its CORS origin stays fixed to `https://vedantkejariwal.github.io`.
+
+### `/api/health` → `routes` (added field)
+
+`/api/health` now also returns `routes`: the route families this build serves (`health, map, neighborhoods, evaluation, context, charts, reports, buildings, geocode, distance, compare, fit, properties, listings`; `ROUTES` in `backend/api.mjs`).
+
+The website asks for it once per page (`hostedRoutes()` in `src/data/api.ts`) and only sends a request to the hosted API when its route family is listed. Everything else is answered by the same `route()` over the bundled snapshot. This replaces "call it and fall back on 404", which logged a console error on every Property and Neighborhoods visit while the hosted Worker was older than the site, and left `/api/buildings` broken there (the old Worker answered 400, which is not a fallback case).
+
+Freshness rule, restated: a hosted API **that lists a route** still wins for that route, so redeploying the Worker with newer data updates the live site without a Pages rebuild. A hosted API with no `routes` field (any Worker built before this change), or one that is down, is not called at all beyond the one health request; the site then runs entirely on the snapshot it was built with. Responses are also shape-checked in the browser (`isMapData`, `isEvaluation`, `isReportsPage`, `isBlock` …); an answer of the wrong shape is treated as a failed request.
+
+### Website policy
+
+`index.html` now carries a Content-Security-Policy meta tag. If a new host is ever called from the browser it must be added there, or the request is blocked: `connect-src` lists this site, the hosted API origin, `tiles.openfreemap.org`, `api.weather.gov`, `api.open-meteo.com`, `api-v3.mbta.com` and `gbfs.lyft.com`; `img-src` adds `tile.openstreetmap.org` for the flat map. `vite.config.ts` loosens the policy for `npm run dev` only and adds the origin of `VITE_API_BASE_URL` at build time when it differs from the one written in the file. This supersedes the "No Content-Security-Policy is set by the site today" note in the November 9 section above.
+
+### Tests
+
+`backend/security.test.mjs` sends 92 hostile requests (missing, huge, negative, wrong-type, encoded traversal, script tags, NUL, emoji, prototype names) to the real local server over raw HTTP and to the built Worker bundle: each must answer 400 or 404 with a short JSON error, the security headers, no echo of the input and no stack trace; one valid request per route family must still answer 200. `tests/security.spec.ts` covers the browser side (console-clean on every screen in three modes, CSP, abuse input, junk feeds, error boundaries).
+
+### Redeploying the Worker
+
+The Worker must be rebuilt and redeployed for the API changes to reach production: `node scripts/build-api-worker.mjs <output directory>` writes `<output directory>/server/index.js` (about 2.3 MB) and `<output directory>/.openai/hosting.json`. Deployment goes through the Sites project named in `backend/hosting.json`; it has not been done from a laptop before (see "Public release — November 2"). Until then the live API keeps its 2 November behaviour and the website does not depend on it.

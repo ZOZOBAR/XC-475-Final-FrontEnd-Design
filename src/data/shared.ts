@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { apiGet, type Block, type DataStatus, type MapData } from "./api";
+import { apiGet, isListingDetail, isMapData, type Block, type DataStatus, type MapData } from "./api";
 import type { Home } from "./demo";
 import destinationsFile from "../../backend/data/destinations.json" with { type: "json" };
 
@@ -35,7 +35,7 @@ let mapData: Promise<MapData> | null = null;
  * Connection: CityMap.tsx and useStations() below; resetSharedMapData() clears it for Retry.
  */
 export function sharedMapData(): Promise<MapData> {
-  mapData ??= apiGet<MapData>("/api/map").catch((error) => {
+  mapData ??= apiGet<MapData>("/api/map", undefined, isMapData).catch((error) => {
     mapData = null;
     throw error;
   });
@@ -152,7 +152,7 @@ export function useBuildingStatus(home: Home): [React.RefObject<HTMLElement | nu
       if (!buildingCache.has(id))
         buildingCache.set(
           id,
-          apiGet<{ building: Block<unknown> }>("/api/listings/" + encodeURIComponent(id))
+          apiGet<{ building: Block<unknown> }>("/api/listings/" + encodeURIComponent(id), undefined, isListingDetail)
             .then((r) => ({ status: r.building.status, note: r.building.note }))
             .catch(() => {
               buildingCache.delete(id);

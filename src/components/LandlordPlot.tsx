@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "../data/safe";
 import { useState } from "react";
 import { Segmented } from "./Segmented";
 import {
@@ -188,7 +189,7 @@ export function LandlordPlot({
         </div>
       )}
       <p className="chart-note">{note}</p>
-      <a className="source-link" href={source} target="_blank" rel="noreferrer">
+      <a className="source-link" href={safeHttpUrl(source)} target="_blank" rel="noopener noreferrer">
         Original source ↗
       </a>
     </section>

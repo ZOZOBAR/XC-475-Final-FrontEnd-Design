@@ -390,7 +390,7 @@ export default function App() {
         <a
           href={publicAsset("civue/photos/credits.html")}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
         >
           Photo credits ↗
         </a>

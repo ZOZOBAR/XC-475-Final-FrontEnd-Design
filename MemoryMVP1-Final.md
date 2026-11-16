@@ -73,7 +73,7 @@ Public NestQ release verified: compiled hosting commit 54510da, app source 5c75f
 
 - Final cloud-runner verification: 8 backend checks passed; lint/type/build passed; all 40 production-preview desktop/phone/data checks passed. Inspected the real map visually. Rapid navigation exposed a Leaflet move-end callback after teardown; removed the listener and guarded observer callbacks, then the full browser suite passed.
 - Source checkpoints: 0d157f7 (persistent geographic/evidence API) and 9359f77 (connected maps/pages/CI). Both pushed to origin/astra; no changes to main or MVP1-Final. AI remains paused. No public backend deployment or live-site update claimed.
-- Cloud daily digest configured to send from/to vedkej@bu.edu only when work progresses; actual milestone email delivery is recorded separately in chat/Drive. GitHub scheduled imports are not enabled: the branch contains a review-artifact workflow, with its default-branch limitation documented.
+- Cloud daily digest configured to send from/to the owner's university address only when work progresses; actual milestone email delivery is recorded separately in chat/Drive. GitHub scheduled imports are not enabled: the branch contains a review-artifact workflow, with its default-branch limitation documented.
 
 ## November 2 — reviewed deployment
 

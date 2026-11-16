@@ -81,7 +81,7 @@ export function NeighborhoodEvidence({
                     : "https://data.boston.gov/dataset/rentsmart"
               }
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               {data ? "RentSmart source ↗" : "Check source coverage ↗"}
             </a>

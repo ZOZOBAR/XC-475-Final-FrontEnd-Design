@@ -14,15 +14,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Syntax: `uses: owner/repo@<40-character commit SHA>` runs exactly that commit; the trailing
+      #   comment records which release the SHA is. `persist-credentials: false` stops checkout
+      #   from leaving the job token in .git/config for later steps.
+      # Logic: a version tag such as @v4 can be moved to different code; a commit SHA cannot, so
+      #   every action in this file is pinned (docs/security-review.md C1, C3). No step pushes.
+      # Connection: to update an action, look up the new release's commit SHA and change both the
+      #   SHA and the comment in every workflow.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: node scripts/download-footprints.mjs
       - run: node --test backend/*.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reviewed-footprints
           path: backend/data/footprints/

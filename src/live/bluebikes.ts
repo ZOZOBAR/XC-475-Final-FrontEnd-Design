@@ -1,4 +1,5 @@
 import { getJson } from "./feed";
+import { isFiniteNumber, isLngLat, isRecord, safeHttpUrl } from "../data/safe";
 
 /**
  * @summary Bluebikes dock locations and live bike counts from the public GBFS feed (brief 04 §F21).
@@ -36,31 +37,49 @@ export async function loadDocks(signal: AbortSignal): Promise<Docks> {
     info = null; // a failed first load must not poison later polls
     throw error;
   });
-  const stations = (await info).data.stations;
+  // Syntax: `?.` reaches into the feed without assuming its shape; `Array.isArray` is the gate.
+  // Logic: both station lists must be arrays and `last_updated` a sane Unix time, otherwise the
+  //   feed is junk and this throws (shown as "Data unavailable" for bikes only). Each dock is
+  //   kept only with a string id and name, real coordinates and a non-negative bike count.
+  // Connection: security review F6; `new Date(NaN).toISOString()` would otherwise throw here.
+  const stations = (await info).data?.stations;
   const status = await getJson<Status>(FEED + "station_status.json", signal);
-  const live = new Map(status.data.stations.map((s) => [s.station_id, s]));
+  const current = status.data?.stations;
+  if (!Array.isArray(stations) || !Array.isArray(current)) throw new Error("Bike-share feed has no station list");
+  if (!isFiniteNumber(status.last_updated) || status.last_updated <= 0 || status.last_updated > 4102444800)
+    throw new Error("Bike-share feed has no update time");
+  const live = new Map(current.filter((s) => isRecord(s) && typeof s.station_id === "string").map((s) => [s.station_id, s]));
   return {
     updatedAt: new Date(status.last_updated * 1000).toISOString(),
     docks: stations.flatMap((s) => {
+      if (!isRecord(s) || typeof s.station_id !== "string" || typeof s.name !== "string" || !isLngLat(s.lon, s.lat)) return [];
       const now = live.get(s.station_id);
-      if (!now || now.is_installed === 0) return [];
+      if (!now || now.is_installed === 0 || !isFiniteNumber(now.num_bikes_available) || now.num_bikes_available < 0) return [];
       return [
         {
           id: s.station_id,
-          name: s.name,
+          name: s.name.slice(0, 120),
           longitude: s.lon,
           latitude: s.lat,
-          capacity: s.capacity ?? null,
+          capacity: isFiniteNumber(s.capacity) ? s.capacity : null,
           bikes: now.num_bikes_available,
-          docksFree: now.num_docks_available ?? null,
+          docksFree: isFiniteNumber(now.num_docks_available) ? now.num_docks_available : null,
           renting: now.is_renting !== 0,
         },
       ];
     }),
   };
 }
-/** License link read from the feed at run time, else the published Bluebikes license page. */
+/**
+ * @summary License link read from the feed at run time, else the published license page.
+ * Syntax: `.catch(() => null)` turns any failure into "no answer"; `safeHttpUrl` returns the
+ *   value only when it is an http(s) URL; `??` supplies the fixed page otherwise.
+ * Logic: the feed is a third party, so its `license_url` becomes a link only if it is a real
+ *   web address. Anything else (missing, a `javascript:` or `data:` URL, junk) uses the page
+ *   we chose ourselves (security review F4).
+ * Connection: useLiveCity.ts reads it once; LiveStrip.tsx renders the link.
+ */
 export async function loadBikeLicense(signal: AbortSignal): Promise<string> {
-  const body = await getJson<{ data?: { license_url?: string } }>(FEED + "system_information.json", signal).catch(() => null);
-  return body?.data?.license_url || BLUEBIKES_LICENSE_PAGE;
+  const body = await getJson<{ data?: { license_url?: unknown } }>(FEED + "system_information.json", signal).catch(() => null);
+  return safeHttpUrl(body?.data?.license_url) ?? BLUEBIKES_LICENSE_PAGE;
 }

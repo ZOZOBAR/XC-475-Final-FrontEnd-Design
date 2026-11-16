@@ -77,6 +77,87 @@ export const normalizeAddress = (text) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+/**
+ * @summary Input limits and small parsers shared by every route (security review A1, A3–A7).
+ * Syntax: `MAX_VALUE` / `MAX_ID` are length caps; `CONTROL` is a regex class for ASCII control
+ *   characters (NUL, tab, newline, DEL); `DECIMAL` and `COORDINATE` accept plain decimal digits
+ *   only, so "0x10", "1e1" and " 5 " are rejected even though `Number()` would convert them.
+ *   `ROUTES` is a frozen list of the route families this build serves.
+ * Logic: reject anything oversized or oddly encoded up front with InputError (HTTP 400), so no
+ *   route ever works on a value it did not expect. `knownArea()` is the one allow-list check for
+ *   neighborhood ids (26 planning polygons plus Brookline). `coordinatePair()` parses
+ *   "longitude,latitude" strictly. `decodeId()` turns a malformed percent-escape into a 400
+ *   instead of the URIError that used to surface as a 500/503.
+ * Connection: used by filters(), numberParam() and route() below. /api/health returns ROUTES so
+ *   the website (src/data/api.ts) can tell which routes a hosted API serves before calling it;
+ *   an older Worker without the field is answered from the bundled snapshot instead.
+ */
+const MAX_VALUE = 200;
+const MAX_ID = 120;
+const MAX_PATH = 256;
+const CONTROL = /[\u0000-\u001f\u007f]/;
+const DECIMAL = /^\d{1,9}(\.\d{1,6})?$/;
+const COORDINATE = /^-?\d{1,3}(\.\d{1,20})?$/;
+export const ROUTES = Object.freeze([
+  "health",
+  "map",
+  "neighborhoods",
+  "evaluation",
+  "context",
+  "charts",
+  "reports",
+  "buildings",
+  "geocode",
+  "distance",
+  "compare",
+  "fit",
+  "properties",
+  "listings",
+]);
+/**
+ * @summary Response headers every API answer carries, in one place for both servers.
+ * Syntax: a frozen plain object, spread into each server's own header object with `...`.
+ * Logic: `nosniff` stops a browser guessing a different content type; `Referrer-Policy` keeps
+ *   the request URL out of any onward request; the CSP says a JSON answer may load nothing and
+ *   may not be framed, and `X-Frame-Options` says the same to older browsers. None of these
+ *   change a response body.
+ * Connection: backend/server.mjs imports it; backend/worker.mjs reads it by name because
+ *   scripts/build-api-worker.mjs concatenates this file ahead of worker.mjs.
+ */
+export const SECURITY_HEADERS = Object.freeze({
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+});
+const knownArea = (data, id) =>
+  id === "brookline" ||
+  data.neighborhoods.features.some((n) => n.properties.id === id);
+function coordinatePair(raw) {
+  const parts = String(raw ?? "").split(",");
+  if (parts.length !== 2 || !parts.every((v) => COORDINATE.test(v.trim())))
+    return null;
+  return parts.map(Number);
+}
+function decodeId(raw) {
+  if (raw.length > MAX_ID) throw new InputError("Invalid id");
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    throw new InputError("Invalid id");
+  }
+}
+/**
+ * @summary Parses and validates the query-string filters shared by every route.
+ * Syntax: `for (const [key, value] of url.searchParams)` walks every key/value pair, including
+ *   repeats; a `Set` remembers keys already seen; regexes do the format checks.
+ * Logic: unknown keys, repeated keys, values over 200 characters and control characters are
+ *   rejected first (the message never echoes the input back). Then neighborhood is checked
+ *   against the allow-list, dates must be real YYYY-MM-DD days in order, type must exist in the
+ *   data, and bbox must be four plain decimals forming a valid west,south,east,north box.
+ * Connection: called first by route(), so every route (and the Worker, the local server and the
+ *   browser fallback, which all run route()) rejects bad input the same way with InputError.
+ */
 function filters(url, data) {
   const allowed = [
     "neighborhood",
@@ -95,15 +176,16 @@ function filters(url, data) {
     "offset",
     "address",
   ];
-  for (const key of url.searchParams.keys())
-    if (!allowed.includes(key))
-      throw new InputError("Unsupported filter: " + key);
+  const seen = new Set();
+  for (const [key, value] of url.searchParams) {
+    if (!allowed.includes(key)) throw new InputError("Unsupported filter");
+    if (seen.has(key)) throw new InputError("Repeated filter");
+    seen.add(key);
+    if (value.length > MAX_VALUE || CONTROL.test(value))
+      throw new InputError("Invalid filter value");
+  }
   const neighborhood = url.searchParams.get("neighborhood");
-  if (
-    neighborhood &&
-    neighborhood !== "brookline" &&
-    !data.neighborhoods.features.some((n) => n.properties.id === neighborhood)
-  )
+  if (neighborhood && !knownArea(data, neighborhood))
     throw new InputError("Unknown neighborhood");
   const from = url.searchParams.get("from") || null,
     to = url.searchParams.get("to") || null;
@@ -125,7 +207,7 @@ function filters(url, data) {
       url.searchParams
         .get("bbox")
         .split(",")
-        .some((v) => !v.trim())
+        .some((v) => !COORDINATE.test(v.trim()))
     )
       throw new InputError("Invalid bbox");
     bbox = url.searchParams.get("bbox").split(",").map(Number);
@@ -142,8 +224,9 @@ function filters(url, data) {
 }
 /**
  * @summary Reads one numeric query parameter with bounds.
- * Syntax: `raw === null` means the key is absent (use the fallback); an empty or non-finite value
- *   throws InputError, which the servers turn into HTTP 400.
+ * Syntax: `raw === null` means the key is absent (use the fallback); `DECIMAL.test()` accepts
+ *   plain decimal digits only, so empty, negative, hex ("0x10"), exponent ("1e1") and padded
+ *   values throw InputError, which the servers turn into HTTP 400.
  * Logic: shared by /api/listings and /api/reports so both reject negatives and oversized values
  *   the same way. Integer checks are done by the caller where they matter.
  * Connection: hoisted out of the listings branch so the record explorer can reuse it.
@@ -151,7 +234,7 @@ function filters(url, data) {
 function numberParam(url, key, fallback, max) {
   const raw = url.searchParams.get(key);
   if (raw === null) return fallback;
-  if (!raw.trim()) throw new InputError("Invalid " + key);
+  if (!DECIMAL.test(raw)) throw new InputError("Invalid " + key);
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0 || n > max)
     throw new InputError("Invalid " + key);
@@ -648,6 +731,8 @@ function buildingMatches(data, query) {
 export function route(url, data) {
   const f = filters(url, data),
     path = url.pathname;
+  // No real route is this long; answer "not found" before any matching work (review A7).
+  if (path.length > MAX_PATH) return null;
   const props = data.properties.filter(
     (p) =>
       (!f.neighborhood || p.neighborhoodId === f.neighborhood) &&
@@ -662,7 +747,9 @@ export function route(url, data) {
     const snapshot = data.listings;
     if (!snapshot) return null;
     if (path.startsWith("/api/listings/")) {
-      const home = snapshot.homes.find((h) => h.id === path.slice(14));
+      const listingId = path.slice(14);
+      if (listingId.length > MAX_ID) return null;
+      const home = snapshot.homes.find((h) => h.id === listingId);
       if (!home) return null;
       // Building join (Step 6.2): only an exact normalized street address may join. MAPC rows
       // carry no street address, so the block stays not_verified rather than guessing.
@@ -730,6 +817,8 @@ export function route(url, data) {
       datasets: ["destinations", "safmr", "zipAreas", "buildings", "acs"].filter(
         (k) => data[k],
       ),
+      // Added field: the route families this build serves, read by src/data/api.ts.
+      routes: ROUTES,
     };
   if (path === "/api/map")
     return {
@@ -779,8 +868,9 @@ export function route(url, data) {
     };
   }
   if (path === "/api/distance") {
-    const a = (url.searchParams.get("point") || "").split(",").map(Number),
-      b = (url.searchParams.get("destination") || "").split(",").map(Number);
+    // coordinatePair() returns null for anything but two plain decimals ("," used to read as 0,0).
+    const a = coordinatePair(url.searchParams.get("point")),
+      b = coordinatePair(url.searchParams.get("destination"));
     if (!validPoint(a) || !validPoint(b))
       throw new InputError("Use longitude,latitude pairs");
     return {
@@ -925,22 +1015,26 @@ export function route(url, data) {
         "Different coverage and exposure: raw counts do not rank neighborhood quality.",
     };
   }
-  if (path === "/api/fit")
+  if (path === "/api/fit") {
+    // Allow-list the one id parameter that was only compared before (review A5).
+    const area = url.searchParams.get("area");
+    if (area && !knownArea(data, area)) throw new InputError("Unknown neighborhood");
     return {
       items: data.neighborhoods.features.map((n) => ({
         id: n.properties.id,
         name: n.properties.name,
-        selected: n.properties.id === url.searchParams.get("area"),
+        selected: n.properties.id === area,
         basis:
           "Explicit neighborhood preference only; no inferred safety, rent, quietness or commute score.",
         unknowns,
       })),
     };
+  }
   const property = path.match(/^\/api\/properties\/(.+)$/);
   if (property) {
-    const p = data.properties.find(
-      (p) => p.id === decodeURIComponent(property[1]),
-    );
+    // decodeId() answers 400 for a malformed percent-escape or an oversized id (review A1).
+    const propertyId = decodeId(property[1]);
+    const p = data.properties.find((p) => p.id === propertyId);
     return p
       ? {
           ...p,

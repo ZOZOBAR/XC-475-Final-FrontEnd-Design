@@ -1,3 +1,4 @@
+import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
@@ -11,7 +12,7 @@ import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
  * Connection: without this the production build logs "Worker failed to load" and draws nothing.
  */
 maplibregl.setWorkerUrl(mapWorkerUrl);
-import { apiGet, areaId, type Block, type Evaluation, type MapData, type ReportsPage } from "../data/api";
+import { apiGet, areaId, isBlock, isEvaluation, isReportsPage, type Block, type Evaluation, type MapData, type ReportsPage } from "../data/api";
 import { money, type Home } from "../data/demo";
 import { areaProfile, areaProfiles } from "../data/evidence";
 import { subAreas, type SubArea } from "../data/subAreas";
@@ -454,9 +455,14 @@ export function CityMap({
         if (loaded[key + suffix]) continue;
         const url = assetUrl(key, suffix);
         if (!url) continue;
-        fetch(url, { signal: controller.signal })
+        // Syntax: AbortSignal.any stops on unmount or after 30 s; Array.isArray gates the shape.
+        // Logic: a stalled download or a file that is not a FeatureCollection is dropped; the
+        //   map then draws without those blocks instead of waiting or crashing (review F9).
+        // Connection: files are hashed Vite assets from backend/data/footprints/.
+        fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
           .then((r) => (r.ok ? r.json() : Promise.reject(new Error("footprints"))))
           .then((fc: GeoJSON.FeatureCollection) => {
+            if (!Array.isArray(fc?.features)) throw new Error("footprints");
             if (!suffix)
               for (const f of fc.features) {
                 const ci = hashIndex(String(f.properties?.id ?? f.id));
@@ -1340,7 +1346,7 @@ export function CityMap({
       record: address ? "loading" : null,
     });
     if (address)
-      apiGet<Block<{ items: unknown[] }>>("/api/buildings?address=" + encodeURIComponent(address))
+      apiGet<Block<{ items: unknown[] }>>("/api/buildings?address=" + encodeURIComponent(address), undefined, isBlock)
         .then((record) => setBuilding((b) => (b?.id === buildingId ? { ...b, record } : b)))
         .catch(() => setBuilding((b) => (b?.id === buildingId ? { ...b, record: "failed" } : b)));
   };
@@ -1378,7 +1384,7 @@ export function CityMap({
   useEffect(() => {
     if (area === "All areas") return;
     const controller = new AbortController();
-    apiGet<Evaluation>("/api/neighborhoods/" + id + "/evaluation?from=" + recordsFrom, controller.signal)
+    apiGet<Evaluation>("/api/neighborhoods/" + id + "/evaluation?from=" + recordsFrom, controller.signal, isEvaluation)
       .then((e) => setEvaluation(e))
       .catch(() => {
         if (!controller.signal.aborted) setEvaluation("failed");
@@ -1401,7 +1407,7 @@ export function CityMap({
   useEffect(() => {
     if (!pulse || area === "All areas") return;
     const controller = new AbortController();
-    apiGet<ReportsPage>("/api/reports?neighborhood=" + id + "&from=" + pulseFrom + "&limit=50", controller.signal)
+    apiGet<ReportsPage>("/api/reports?neighborhood=" + id + "&from=" + pulseFrom + "&limit=50", controller.signal, isReportsPage)
       .then(setPulseData)
       .catch(() => {
         if (!controller.signal.aborted) setPulseData("failed");
@@ -1989,7 +1995,7 @@ export function CityMap({
       " " +
       bostonClock(new Date(live.weather.data.observedAt))
     : live.weather.status === "unavailable"
-      ? "Boston weather — · feed unavailable"
+      ? "Boston weather · Data unavailable"
       : live.weather.status === "off"
         ? "Boston weather · live feed off"
         : "Boston weather · loading…";
@@ -2478,7 +2484,7 @@ export function CityMap({
             {walk.ended && <span className="small">End of this street segment. Pick a turn or step back.</span>}
             <span className="small walk-help">Hold ↑ or W to walk · ← → or A D to turn · Esc to leave</span>
             <a
-              href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pointOf(walk.pos)[1]},${pointOf(walk.pos)[0]}`}
+              href={streetViewUrl(pointOf(walk.pos)[1], pointOf(walk.pos)[0])}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -2524,7 +2530,7 @@ export function CityMap({
             {home.listing && (
               <a
                 className="link-button"
-                href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${home.listing.latitude},${home.listing.longitude}`}
+                href={streetViewUrl(home.listing.latitude, home.listing.longitude)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -2584,20 +2590,20 @@ export function CityMap({
           )}
           <p className="map-source-links">
             {data.sources.map((s) => (
-              <a key={s.id} href={s.url} target="_blank" rel="noreferrer">
+              <a key={s.id} href={safeHttpUrl(s.url)} target="_blank" rel="noopener noreferrer">
                 {s.label} ↗
               </a>
             ))}
-            <a href="https://www.mass.gov/info-details/massgis-data-building-structures-2-d" target="_blank" rel="noreferrer">
+            <a href="https://www.mass.gov/info-details/massgis-data-building-structures-2-d" target="_blank" rel="noopener noreferrer">
               MassGIS Building Structures ↗
             </a>
-            <a href="https://data.boston.gov/dataset/boston-buildings-with-roof-breaks" target="_blank" rel="noreferrer">
+            <a href="https://data.boston.gov/dataset/boston-buildings-with-roof-breaks" target="_blank" rel="noopener noreferrer">
               City of Boston roof heights ↗
             </a>
-            <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
+            <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">
               OpenFreeMap ↗
             </a>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
               © OpenStreetMap contributors ↗
             </a>
           </p>

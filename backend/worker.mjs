@@ -5,7 +5,10 @@
  *   because scripts/build-api-worker.mjs concatenates geo.mjs + api.mjs + this file into one bundle.
  * Logic: answer CORS preflight, refuse non-GET (405), reject long URLs, then run route() and map
  *   null to 404, InputError to 400 and anything else to 503 (no-store). Responses cache 5 minutes.
+ *   Every answer carries SECURITY_HEADERS (nosniff, no-referrer, a deny-all CSP, no framing) plus
+ *   HSTS, since the Worker is only ever reached over HTTPS. CORS stays fixed to the Pages origin.
  * Connection: built and smoke-tested by backend/worker.test.mjs; the local twin is backend/server.mjs.
+ *   SECURITY_HEADERS is defined in backend/api.mjs, which the builder inlines above this file.
  */
 // Generated hosting bundles contain only these handlers, shared pure API code,
 // and a compressed reviewed public snapshot. No credentials or write endpoints.
@@ -17,7 +20,8 @@ export default {
       "Access-Control-Allow-Origin": "https://vedantkejariwal.github.io",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       Vary: "Origin",
-      "X-Content-Type-Options": "nosniff",
+      ...SECURITY_HEADERS,
+      "Strict-Transport-Security": "max-age=31536000",
       "Cache-Control": "public, max-age=300",
     };
     if (request.method === "OPTIONS")

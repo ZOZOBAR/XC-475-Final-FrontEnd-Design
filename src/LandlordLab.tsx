@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "./data/safe";
 import { useState } from "react";
 import { PageHeading } from "./components/UI";
 import { LandlordPlot } from "./components/LandlordPlot";
@@ -353,9 +354,9 @@ export function LandlordLab({
                 further checks.
               </p>
               <a
-                href={publicContext.problemProperties.source}
+                href={safeHttpUrl(publicContext.problemProperties.source)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
                 Check the official designation page ↗
               </a>
@@ -469,19 +470,19 @@ function SourceGuide() {
             university addresses are not published.
           </p>
           <div className="source-links">
-            <a href={lab.rentSmart.source} target="_blank" rel="noreferrer">
+            <a href={safeHttpUrl(lab.rentSmart.source)} target="_blank" rel="noopener noreferrer">
               RentSmart ↗
             </a>
-            <a href={lab.bpv.source} target="_blank" rel="noreferrer">
+            <a href={safeHttpUrl(lab.bpv.source)} target="_blank" rel="noopener noreferrer">
               Building / property violations ↗
             </a>
-            <a href={lab.assessments.source} target="_blank" rel="noreferrer">
+            <a href={safeHttpUrl(lab.assessments.source)} target="_blank" rel="noopener noreferrer">
               FY2026 assessment ↗
             </a>
             <a
-              href={publicContext.student.source}
+              href={safeHttpUrl(publicContext.student.source)}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               2023 student report ↗
             </a>
@@ -497,7 +498,7 @@ function SourceGuide() {
           <a
             href="https://boston.legistar.com/LegislationDetail.aspx?ID=6073254&GUID=1A80328A-1AA4-4528-A5B5-46E1C06ECFB7"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             Read historical docket ↗
           </a>
@@ -509,9 +510,9 @@ function SourceGuide() {
           Reviewed {publicContext.problemProperties.reviewed} · not verified
           repair status. Check the{" "}
           <a
-            href={publicContext.problemProperties.source}
+            href={safeHttpUrl(publicContext.problemProperties.source)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             official page ↗
           </a>{" "}

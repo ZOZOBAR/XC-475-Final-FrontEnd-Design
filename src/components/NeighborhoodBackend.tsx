@@ -1,7 +1,10 @@
+import { safeHttpUrl } from "../data/safe";
 import { useEffect, useState } from "react";
 import {
   apiGet,
   areaId,
+  isCompare,
+  isEvaluation,
   type Evaluation,
   type ChartData,
   type DataStatus,
@@ -69,7 +72,7 @@ export function NeighborhoodBackend({
     if (to) params.set("to", to);
     if (type) params.set("type", type);
     const query = params.toString() ? "?" + params : "";
-    apiGet<Evaluation>("/api/neighborhoods/" + id + "/evaluation" + query, c.signal)
+    apiGet<Evaluation>("/api/neighborhoods/" + id + "/evaluation" + query, c.signal, isEvaluation)
       .then((d) => {
         setData(d);
         setDataScope(JSON.stringify({ id, from, to, type }));
@@ -88,6 +91,8 @@ export function NeighborhoodBackend({
       if (type) p.set("type", type);
       const result = await apiGet<{ items: ({ id: string } & ChartData)[]; warning: string }>(
         "/api/compare?" + p,
+        undefined,
+        isCompare,
       );
       setCompare({ ...result, scope });
     } catch (e) {
@@ -190,7 +195,7 @@ export function NeighborhoodBackend({
               ) : null}
               <p className="small muted">{rental.note}</p>
               {rental.source && (
-                <a href={rental.source.url} target="_blank" rel="noreferrer">
+                <a href={safeHttpUrl(rental.source.url)} target="_blank" rel="noopener noreferrer">
                   Source: {rental.source.label} ↗ {rental.asOf ? "· " + rental.asOf : ""}
                 </a>
               )}
@@ -220,7 +225,7 @@ export function NeighborhoodBackend({
               )}
               <p className="small muted">{commute.note}</p>
               {commute.source && (
-                <a href={commute.source.url} target="_blank" rel="noreferrer">
+                <a href={safeHttpUrl(commute.source.url)} target="_blank" rel="noopener noreferrer">
                   Source: {commute.source.label} ↗
                 </a>
               )}
@@ -248,7 +253,7 @@ export function NeighborhoodBackend({
               )}
               <p className="small muted">{transit.note}</p>
               {transit.source && (
-                <a href={transit.source.url} target="_blank" rel="noreferrer">
+                <a href={safeHttpUrl(transit.source.url)} target="_blank" rel="noopener noreferrer">
                   Source: {transit.source.label} ↗
                 </a>
               )}
@@ -299,7 +304,7 @@ export function NeighborhoodBackend({
             <dt>Source</dt>
             <dd>
               {evidence?.source ? (
-                <a href={evidence.source.url} target="_blank" rel="noreferrer">
+                <a href={safeHttpUrl(evidence.source.url)} target="_blank" rel="noopener noreferrer">
                   {evidence.source.label} ↗
                 </a>
               ) : (
@@ -549,7 +554,7 @@ export function NeighborhoodBackend({
                     .filter((s): s is NonNullable<typeof s> => !!s)
                     .map((s) => (
                       <li key={s.id}>
-                        <a href={s.url} target="_blank" rel="noreferrer">
+                        <a href={safeHttpUrl(s.url)} target="_blank" rel="noopener noreferrer">
                           {s.label} ↗
                         </a>
                       </li>

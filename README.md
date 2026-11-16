@@ -15,7 +15,7 @@ NestQ helps students who are new to Boston choose a **neighborhood first and a h
 | --- | --- |
 | **Explore Boston on a 3D map.** Go from the whole city down to street level in Allston, Brighton, Fenway or Mission Hill. Buildings use real heights (97.7% City of Boston roofprints). Listing pins cluster when zoomed out; a minimap and a compass to your campus keep you oriented. | ![Explore map overview of Fenway with clustered listing pins](docs/images/readme/map-overview-1440.png) |
 | **Walk a street.** At street level, "Walk this street" moves along real road centrelines with turn chips that say what is that way (nearest T, homes). Escape returns to the map. | ![Walk mode on a Fenway street](docs/images/readme/walk-mode-1440.png) |
-| **See Boston right now.** A live strip and map atmosphere from the National Weather Service, computed sunrise and sunset, MBTA train positions and arrivals, and bike-share dock counts. Each item names its source and says "feed unavailable" if that feed fails. | ![Live strip with weather, sun, trains and bike-share](docs/images/readme/live-strip-1440.png) |
+| **See Boston right now.** A live strip and map atmosphere from the National Weather Service, computed sunrise and sunset, MBTA train positions and arrivals, and bike-share dock counts. Each item names its source and says "Data unavailable" if that feed fails. | ![Live strip with weather, sun, trains and bike-share](docs/images/readme/live-strip-1440.png) |
 | **Compare neighborhoods.** The Neighborhoods dashboard (Design V2.1) shows At-a-glance cards with honest status labels (records found, no records found, data unavailable, not verified, coming later) and a "View details & sources" expansion. | ![Neighborhoods dashboard at 1440](docs/images/readme/neighborhoods-1440.png) |
 | **Check landlord and property evidence.** Filter dated public records by year and type, open the source rows behind a chart, and read building records with their limits. A complaint is not a repair status. | ![Landlords evidence page](docs/images/readme/landlords-1440.png) |
 | **Shortlist and compare homes.** Save homes (kept in this browser only), pick two and compare them side by side, with missing fields shown as missing. | ![Compare two homes side by side](docs/images/readme/compare-1440.png) |
@@ -124,7 +124,7 @@ src/styles/          Design tokens and the shared interaction (motion) class
 backend/             Pure API (api.mjs), local server, SQLite store, Cloudflare Worker, tests
 backend/data/        Reviewed data snapshot and manifests (footprints, buildings, SAFMR, ...)
 scripts/             Data import/refresh, snapshot and Worker builders, Pages publish and checks
-tests/               Playwright journeys, state contract, live city (mocked), visual smoke + axe
+tests/               Playwright journeys, state contract, live city (mocked), security, visual smoke + axe
 docs/                Backend, data review, inventory, design system, releases, PR records
 prompts/             Task briefs for coding agents (00-START runs them in order)
 changes/             Change log: CHANGES.md plus one detail file per task
@@ -161,6 +161,8 @@ changes/             Change log: CHANGES.md plus one detail file per task
 ## Testing
 
 `npm run verify` runs, in order: backend tests (`node --test backend/*.test.mjs`), ESLint, the production build (which includes `tsc -b`), and every Playwright spec in `tests/` at two viewports, **desktop 1440×960** and **mobile 390×844**. `tests/visual-smoke.spec.ts` screenshots all eight screens at both widths and fails on any serious or critical **axe-core** accessibility violation. Specs never call third-party APIs: live feeds are off by default in tests, and `tests/live-city.spec.ts` mocks every host.
+
+Security checks are part of the same run. `backend/security.test.mjs` sends 92 hostile requests to the local server and to the built Worker and requires 400 or 404 with no stack trace. `tests/security.spec.ts` visits every screen three ways (normal, hosted API blocked, live feeds blocked) and fails on any console error, page error, Content-Security-Policy violation or failed first-party request; it also types script tags and 5,000-character strings into every text box and URL parameter, feeds the app junk data, and checks the two error screens. What was audited, fixed and left open is in [docs/security-review.md](docs/security-review.md).
 
 GitHub Actions: **CI** (`ci.yml`) runs the same steps on pushes to `main`, `mvp2`, `astra` and `feat/**`, `fix/**`, `docs/**`, `chore/**`, `test/**`, and on PRs into `main`, `mvp2`, `astra` and `MVP1-Final`; the Playwright report is uploaded when a run fails. **Verify Pages build** checks the legacy `MVP1-Final` demo build. The **Refresh … for review** workflows run data imports by hand and upload the result for review, never committing it.
 

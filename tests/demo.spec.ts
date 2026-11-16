@@ -310,14 +310,24 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
     "Current rent: unknown",
   );
   const canvas = map.locator("[data-zoom]");
-  const before = Number(await canvas.getAttribute("data-zoom"));
   // Brief 04 §A1: the wheel only zooms a focused map, so focus it the way a keyboard user would.
-  await map.locator("canvas").first().focus();
-  await canvas.hover();
-  await page.mouse.wheel(0, -180);
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-zoom")))
-    .toBeGreaterThan(before);
+  // Syntax: `expect(async () => {...}).toPass()` re-runs the whole block until it succeeds; the
+  //   inner poll has a short timeout so a failed attempt is retried quickly.
+  // Logic: the map opens with a ~1.7 s framing animation from zoom 14.5 down to the homes'
+  //   bounds. Reading `before` during it and then wheeling made the final zoom lower than
+  //   `before`, so this step failed 4 runs in 6 on an untouched mvp2 build (2026-11-16). Each
+  //   attempt now reads the zoom, wheels, and expects a higher zoom; an attempt that raced the
+  //   opening animation is simply retried once the camera has settled.
+  // Connection: CityMap.tsx framing effect (`frameBounds`) and the focus-gated wheel handler.
+  await expect(async () => {
+    const before = Number(await canvas.getAttribute("data-zoom"));
+    await map.locator("canvas").first().focus();
+    await canvas.hover();
+    await page.mouse.wheel(0, -180);
+    await expect
+      .poll(async () => Number(await canvas.getAttribute("data-zoom")), { timeout: 2500 })
+      .toBeGreaterThan(before);
+  }).toPass({ timeout: 20000 });
   await expect(map.locator("canvas").first()).toBeVisible();
   if (info.project.name === "desktop") {
     const divider = page.getByRole("separator", {

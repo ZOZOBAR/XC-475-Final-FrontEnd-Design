@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "../data/safe";
 import { useState } from "react";
 import {
   lab,
@@ -120,7 +121,7 @@ export function RecordCard({ report }: { report: LabReport }) {
           </p>
         </>
       )}
-      <a href={href} target="_blank" rel="noreferrer">
+      <a href={safeHttpUrl(href)} target="_blank" rel="noopener noreferrer">
         Read original record ↗
       </a>
     </article>

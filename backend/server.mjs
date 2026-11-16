@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { openStore } from "./store.mjs";
-import { route, InputError } from "./api.mjs";
+import { route, InputError, SECURITY_HEADERS } from "./api.mjs";
 import { loadDatasets } from "./datasets.mjs";
 const store = openStore();
 if (!store.load())
@@ -23,10 +23,24 @@ const origins = (
   process.env.CORS_ORIGINS ||
   "https://vedantkejariwal.github.io,http://localhost:5173,http://127.0.0.1:4186"
 ).split(",");
+/**
+ * @summary Local read-only API server: one request handler around the shared route().
+ * Syntax: `createServer((req, res) => …)` runs the callback per request; `...SECURITY_HEADERS`
+ *   spreads the shared header set; `req.url` is the raw request target ("/api/map?x=1").
+ * Logic: answer CORS preflight, refuse every method but GET with 405, then validate the request
+ *   target before parsing it: it must be a plain path starting with one "/" and at most 2,048
+ *   characters, otherwise 400 (an absolute or "//host" target used to replace the URL base, and
+ *   a malformed one threw and became a 500). route() null means 404 JSON; InputError means 400
+ *   with its short message; anything else is logged here and answered with a fixed
+ *   "Request failed", so no stack trace or file path ever reaches a client.
+ * Connection: `npm run api` and the Playwright web server start this file; backend/worker.mjs is
+ *   the production twin. No request path is ever used as a file path: the only file reads are
+ *   the fixed snapshot files at startup above.
+ */
 const server = createServer((req, res) => {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
-    "X-Content-Type-Options": "nosniff",
+    ...SECURITY_HEADERS,
     "Cache-Control": "public, max-age=60",
     Vary: "Origin",
   };
@@ -45,6 +59,8 @@ const server = createServer((req, res) => {
       return res.end(JSON.stringify({ error: "Read-only API" }));
     }
     if (req.url.length > 2048) throw new InputError("URL too long");
+    if (!req.url.startsWith("/") || req.url.startsWith("//"))
+      throw new InputError("Invalid request target");
     if (store.version() !== data.capturedAt)
       data = { ...store.load(), ...datasets };
     const body = route(new URL(req.url, "http://localhost"), data);
@@ -52,6 +68,8 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify(body ?? { error: "Not found" }));
   } catch (e) {
     const status = e instanceof InputError ? 400 : 500;
+    // Unexpected errors are logged on the server only; the client gets a fixed message.
+    if (status === 500) console.error("NestQ API error:", e?.message);
     res.writeHead(status, { ...headers, "Cache-Control": "no-store" });
     res.end(
       JSON.stringify({ error: status === 400 ? e.message : "Request failed" }),

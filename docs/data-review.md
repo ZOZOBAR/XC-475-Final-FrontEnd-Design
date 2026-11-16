@@ -132,7 +132,7 @@ Brief 04 asked for a one-line character text on each sub-area pill. No reviewed,
 
 ### Live layers
 
-All live calls go from the visitor's browser straight to the public API. No key or secret exists, nothing is proxied, and nothing live is written to the snapshot, SQLite or the Worker. Each item on the strip names its source and time, and degrades alone to "— · feed unavailable".
+All live calls go from the visitor's browser straight to the public API. No key or secret exists, nothing is proxied, and nothing live is written to the snapshot, SQLite or the Worker. Each item on the strip names its source and time, and degrades alone to "Data unavailable" when its feed fails or returns something that is not the expected shape (each feed is checked field by field in `src/live/`; see [security-review.md](security-review.md) F6).
 
 | Layer | Host and endpoint | Poll | Terms | Notes |
 |---|---|---|---|---|

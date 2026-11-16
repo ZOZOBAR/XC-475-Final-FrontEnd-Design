@@ -1,4 +1,5 @@
 import { getJson } from "./feed";
+import { isDateText, isFiniteNumber, isRecord, safeHttpUrl } from "../data/safe";
 
 /**
  * @summary Current Boston weather mapped to one of five map presets (brief 04 §F18).
@@ -31,6 +32,33 @@ const OPEN_METEO =
 const CACHE_KEY = "nestq-live-weather";
 const CACHE_MS = 10 * 60000;
 const nwsHeaders = { Accept: "application/geo+json" };
+/** Number from a feed field, or null when it is missing or not a finite number. */
+const numberOrNull = (value: unknown) => (isFiniteNumber(value) ? value : null);
+/** Short text from a feed field, or null when it is missing, empty or not a string. */
+const textOrNull = (value: unknown) => (typeof value === "string" && value.trim() ? value.slice(0, 120) : null);
+const presets: WeatherPreset[] = ["clear", "cloudy", "rain", "snow", "fog"];
+const sources: Weather["source"][] = ["NWS", "NWS forecast", "Open-Meteo"];
+/**
+ * @summary True when a value read back from storage (or built from a feed) is a usable Weather.
+ * Syntax: a type predicate; every field is checked for its exact kind and allowed values.
+ * Logic: preset and source must be from the fixed lists, windy a boolean, temperature a finite
+ *   number or null, description a string or null, observedAt a parseable time, and sourceUrl an
+ *   http(s) link. Anything else is rejected, so junk in localStorage["nestq-live-weather"] or
+ *   from a feed can never reach render (security review F3, F4).
+ * Connection: loadWeather() checks the cached reading and the freshly fetched one with this.
+ */
+export function isWeather(value: unknown): value is Weather {
+  return (
+    isRecord(value) &&
+    presets.includes(value.preset as WeatherPreset) &&
+    typeof value.windy === "boolean" &&
+    (value.temperatureC === null || isFiniteNumber(value.temperatureC)) &&
+    (value.description === null || typeof value.description === "string") &&
+    isDateText(value.observedAt) &&
+    sources.includes(value.source as Weather["source"]) &&
+    safeHttpUrl(value.sourceUrl) !== undefined
+  );
+}
 /**
  * @summary Chooses the preset from what the feed reported.
  * Syntax: regular expressions over the lower-cased description; numbers compared only when present.
@@ -68,24 +96,32 @@ type NwsObservation = {
 type NwsHourly = { properties?: { periods?: { startTime: string; temperature: number | null; temperatureUnit: string; shortForecast: string | null }[] } };
 async function fromNws(signal: AbortSignal): Promise<Weather> {
   const observation = (await getJson<NwsObservation>(KBOS, signal, nwsHeaders)).properties;
-  if (!observation?.timestamp) throw new Error("NWS observation missing");
-  let temperatureC = observation.temperature?.value ?? null,
-    description = observation.textDescription || null,
+  // Syntax: isDateText() is "a string Date.parse understands"; numberOrNull/textOrNull coerce a
+  //   field of the wrong kind to null instead of trusting it.
+  // Logic: without a real timestamp the observation is junk and the feed counts as failed.
+  // Connection: security review F6; a null field shows as "not reported" in LiveStrip.tsx.
+  if (!isRecord(observation) || !isDateText(observation.timestamp)) throw new Error("NWS observation missing");
+  let temperatureC = numberOrNull(observation.temperature?.value),
+    description = textOrNull(observation.textDescription),
     source: Weather["source"] = "NWS";
   if (temperatureC === null || description === null) {
     // Sensor gap: read the current hour of the gridded forecast instead of leaving a blank.
     const point = await getJson<{ properties?: { forecastHourly?: string } }>(POINT, signal, nwsHeaders);
-    const hourly = point.properties?.forecastHourly;
-    const period = hourly ? (await getJson<NwsHourly>(hourly, signal, nwsHeaders)).properties?.periods?.[0] : undefined;
+    // Only follow the forecast link when it stays on the NWS API host (security review F7).
+    const link = point.properties?.forecastHourly;
+    const hourly = typeof link === "string" && link.startsWith("https://api.weather.gov/") ? link : null;
+    const first = hourly ? (await getJson<NwsHourly>(hourly, signal, nwsHeaders)).properties?.periods : undefined;
+    const period = Array.isArray(first) && isRecord(first[0]) ? first[0] : undefined;
     if (period) {
-      if (temperatureC === null && period.temperature !== null)
-        temperatureC = period.temperatureUnit === "F" ? ((period.temperature - 32) * 5) / 9 : period.temperature;
-      description = description ?? period.shortForecast;
+      const forecast = numberOrNull(period.temperature);
+      if (temperatureC === null && forecast !== null)
+        temperatureC = period.temperatureUnit === "F" ? ((forecast - 32) * 5) / 9 : forecast;
+      description = description ?? textOrNull(period.shortForecast);
       source = "NWS forecast";
     }
   }
   return {
-    ...presetFrom({ text: description, visibilityM: observation.visibility?.value ?? null, gustKmh: observation.windGust?.value ?? null }),
+    ...presetFrom({ text: description, visibilityM: numberOrNull(observation.visibility?.value), gustKmh: numberOrNull(observation.windGust?.value) }),
     temperatureC: temperatureC === null ? null : Math.round(temperatureC),
     description,
     observedAt: observation.timestamp,
@@ -96,11 +132,13 @@ async function fromNws(signal: AbortSignal): Promise<Weather> {
 type OpenMeteo = { current?: { time?: string; temperature_2m?: number | null; weather_code?: number | null; wind_gusts_10m?: number | null; visibility?: number | null } };
 async function fromOpenMeteo(signal: AbortSignal): Promise<Weather> {
   const current = (await getJson<OpenMeteo>(OPEN_METEO, signal)).current;
-  if (!current?.time) throw new Error("Open-Meteo reading missing");
-  const description = wmoText(current.weather_code ?? null);
+  // Same rule as the NWS path: a reading without a real time is junk; odd fields become null.
+  if (!isRecord(current) || !isDateText(current.time + "Z")) throw new Error("Open-Meteo reading missing");
+  const description = wmoText(numberOrNull(current.weather_code));
+  const temperature = numberOrNull(current.temperature_2m);
   return {
-    ...presetFrom({ text: description, visibilityM: current.visibility ?? null, gustKmh: current.wind_gusts_10m ?? null }),
-    temperatureC: current.temperature_2m == null ? null : Math.round(current.temperature_2m),
+    ...presetFrom({ text: description, visibilityM: numberOrNull(current.visibility), gustKmh: numberOrNull(current.wind_gusts_10m) }),
+    temperatureC: temperature === null ? null : Math.round(temperature),
     description,
     observedAt: current.time + "Z", // the request uses the API's default GMT timestamps
     source: "Open-Meteo",
@@ -117,15 +155,23 @@ async function fromOpenMeteo(signal: AbortSignal): Promise<Weather> {
  */
 export async function loadWeather(signal: AbortSignal): Promise<Weather> {
   try {
-    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null") as { at: number; weather: Weather } | null;
-    if (cached && Date.now() - cached.at < CACHE_MS) return cached.weather;
+    // Syntax: JSON.parse result is `unknown` until isRecord/isWeather prove its shape.
+    // Logic: a cached reading is used only when it is younger than CACHE_MS, not from the
+    //   future, and a complete Weather; anything else is ignored and refetched.
+    // Connection: written a few lines below; security review F3.
+    const cached: unknown = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
+    if (isRecord(cached) && isFiniteNumber(cached.at) && isWeather(cached.weather)) {
+      const age = Date.now() - cached.at;
+      if (age >= 0 && age < CACHE_MS) return cached.weather;
+    }
   } catch {
-    /* Optional storage: fall through to the network. */
+    /* Optional storage or unreadable cache: fall through to the network. */
   }
   const weather = await fromNws(signal).catch((error) => {
     if (signal.aborted) throw error;
     return fromOpenMeteo(signal);
   });
+  if (!isWeather(weather)) throw new Error("Weather reading is not valid");
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), weather }));
   } catch {

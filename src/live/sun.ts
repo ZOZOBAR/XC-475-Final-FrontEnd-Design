@@ -72,6 +72,16 @@ export function dayPhase(now: Date, times: SunTimes): DayPhase {
   if (Math.abs(t - rise) <= TWILIGHT || Math.abs(t - set) <= TWILIGHT) return "dusk";
   return t < rise || t > set ? "night" : "day";
 }
-/** "06:27" style clock time in Boston's zone. */
+/**
+ * @summary "06:27" style clock time in Boston's zone; "—" when the date is not a real time.
+ * Syntax: `Number.isNaN(date.getTime())` is the test for an invalid Date; `Intl.DateTimeFormat`
+ *   with `timeZone` formats in Boston's zone whatever the viewer's zone is.
+ * Logic: `format()` throws RangeError on an invalid Date, and this runs during render, so a
+ *   feed timestamp that is not a date used to take the whole page down (security review F3).
+ *   An invalid date now prints a dash.
+ * Connection: LiveStrip.tsx (update stamps, sun times) and CityMap.tsx (weather line).
+ */
 export const bostonClock = (date: Date) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: BOSTON.timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+  Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("en-GB", { timeZone: BOSTON.timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
