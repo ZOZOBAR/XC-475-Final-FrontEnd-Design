@@ -53,3 +53,10 @@ Audit the live site, the repo and its history, the API and the workflows; fix wh
 ## Notes
 - Worker bundle built from this branch: 2,328,682 bytes, sha256 `45e9d4c37f691d19bedbc234bbc9e7c83fcc163cbe0c6a85b67d608d6e4a1f3d` (`node scripts/build-api-worker.mjs <dir>`). The live API keeps findings A1, A3–A8 until it is redeployed.
 - This file is numbered 05 like `05-repo-review-readiness` because the brief named it so.
+
+## Update 16:22
+- Released at Ved's request without waiting for the second verify run: PR #19 squash-merged into `mvp2` (`7efd970`); `mvp2` merged into `main` with a merge commit (`0060817`, no conflicts, tree identical to `mvp2`); `VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site npm run deploy:pages` from `mvp2`.
+- `npm run check:pages -- https://vedantkejariwal.github.io/xc475-mvp1-demo/`: passed at 1440 and 390 (it failed on the Worker 404 before).
+- Live Playwright sweep after release (both widths, 8 screens, map modes, `?map=v1`, `?live=off`, credits page): 0 console errors, 0 CSP violations, 0 responses ≥ 400, 0 page errors; 40 requests cancelled by the map itself; 4 headless WebGL driver warnings. Before: 14 console errors.
+- No revert was needed.
+- `docs/security-review.md` (After release table) and `docs/RELEASES.md` updated on branch `docs/security-release-notes`.

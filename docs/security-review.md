@@ -115,6 +115,22 @@ Sweep of 16 November 2026, 15:10 ET: 2 viewports × (8 screens + 3 map screens �
 | Dependencies (D1) | `npm audit fix`; `npm audit` reports 0 vulnerabilities. No major version changed. | `package-lock.json` |
 | Tests | 92 hostile API requests on both runtimes; 12 browser tests at two widths. Run against the untouched `mvp2` build, 9 of those 12 fail (no CSP, white screens on junk data, unsafe links), which is the evidence that they test the fixes. | `backend/security.test.mjs`, `tests/security.spec.ts` |
 
+## After release (16 November 2026, 16:10 ET)
+
+Merged as PR #19 into `mvp2` (`7efd970`), merged into `main` (`0060817`, no conflicts, same tree) and published to GitHub Pages from `mvp2`; the public `build-info.json` reports `7efd970`.
+
+| Check on the live site | Before | After |
+| --- | --- | --- |
+| `npm run check:pages -- <public URL>` | failed on the Worker 404 | passed at 1440 and 390 |
+| Console errors (same Playwright sweep, both widths, every screen and map mode) | 14 | 0 |
+| CSP violations | no policy | 0 |
+| HTTP responses ≥ 400 | 14 | 0 |
+| Page errors / uncaught rejections | 0 | 0 |
+| Requests the map cancelled itself (`ERR_ABORTED`) | 128 | 40 |
+| Console warnings (headless WebGL driver note, L4) | 4 | 4 |
+
+The complete `npm run verify` before the merge had one failure, a pre-existing flaky map test that was then fixed; the confirming second run was stopped at 87 passed, 0 failed because Ved asked to release immediately. The CI runs on `mvp2` and `main` are the full check of the final tree.
+
 ## Left open, and why
 
 - **The live API still has A1, A3–A8 and L3** until the Worker is rebuilt from this branch and redeployed. That deployment goes through the Sites project and was not possible from this laptop. The website no longer calls the old Worker beyond one `/api/health` request, so visitors are not affected.

@@ -4,6 +4,10 @@ Newest first. Each entry says what shipped, from which branch, and what was stil
 
 Live demo: https://vedantkejariwal.github.io/xc475-mvp1-demo/ (compiled files only, published by `npm run deploy:pages`).
 
+## Security hardening release from `mvp2` — November 16, 2026 (PR #19)
+
+Published from `mvp2` @ `7efd970` and merged into `main` (`0060817`). The site now ships a Content-Security-Policy and referrer policy, error screens instead of a blank page, checks on every value that comes from the API, the live feeds, the URL or browser storage, and `rel="noopener noreferrer"` on every new-tab link. It asks the hosted API which routes it serves and uses the bundled snapshot for the rest, so the console 404 from the older Worker is gone; `check:pages` passes on the public URL for the first time since November 9 and a full Playwright sweep shows no console errors and no CSP violations. The API code rejects malformed input with 400 and sends safe headers, but **the hosted Worker has not been redeployed**, so the live API still behaves as on November 2. Audit, fixes, open items and limits: [docs/security-review.md](security-review.md).
+
 ## MVP2 Pages release from `mvp2` — November 9, 2026
 
 `mvp2` was created at the head of the brief 04 work (`astra` plus the map game layer) and published from commit `4836023`; the public `build-info.json` reports `sourceBranch: mvp2`. On the public URL the map loads, the live strip shows NWS weather, computed sun times, MBTA arrivals and bike-share counts, and the At-a-glance cards are filled from the bundled snapshot. Known issue: the hosted Worker still returns 404 for `/api/neighborhoods/:id/evaluation`, so the browser logs one error before the bundled snapshot answers. These ten commits were pushed without a PR; their retroactive spec is [docs/prs/mvp2-game-layer.md](prs/mvp2-game-layer.md).
