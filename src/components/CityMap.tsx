@@ -110,6 +110,8 @@ const samplePosition = (home: Home): [number, number] => {
 const streetToken = (home: Home) =>
   home.listing ? null : home.title.split(/[·,]/)[0].trim().split(" ")[0];
 const STREET_ZOOM = 16.2;
+// MapLibre hides its "click the map to zoom" hint 100 ms after a blocked gesture; see liftGuard.
+const GESTURE_HINT_MS = 150;
 const SCROLL_HINT = "Click the map to zoom · use two fingers on touch";
 const textNode = (text: string) => {
   const element = document.createElement("span");
@@ -327,6 +329,8 @@ export function CityMap({
     panel = useRef<HTMLElement>(null),
     stage = useRef<HTMLDivElement>(null),
     mapRef = useRef<MapLibreMap | null>(null),
+    // When MapLibre's wheel/touch guard last blocked a gesture (ms clock); see liftGuard below.
+    gestureBlockedAt = useRef(0),
     dataRef = useRef<MapData | null>(null),
     actions = useRef({ onAreaChange, onHomeSelect });
   const [data, setData] = useState<MapData | null>(null),
@@ -522,6 +526,14 @@ export function CityMap({
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation(); // Shift+arrows would otherwise break the isometric bearing.
+    // Syntax: MapLibre fires "cooperativegestureprevented" each time its wheel/touch guard blocks a
+    //   gesture; `performance.now()` is a millisecond clock.
+    // Logic: remember when the guard last blocked something, so the guard effect below knows
+    //   whether MapLibre's 100 ms hint timer may still be pending.
+    // Connection: read by `liftGuard` in the cooperative-gestures effect.
+    map.on("cooperativegestureprevented", () => {
+      gestureBlockedAt.current = performance.now();
+    });
     // MapLibre's AttributionControl renders a <details> element, which the demo specs forbid, so
     // attribution is a plain visible line in the footer label below instead.
     mapRef.current = map;
@@ -604,23 +616,55 @@ export function CityMap({
    *   `mapActive`; brief 04 §A1.
    */
   const walking = Boolean(walk);
+  /**
+   * @summary Switches MapLibre's wheel/touch guard on and off without tripping its hint timer.
+   * Syntax: `liftGuard(then)` calls itself through `setTimeout` until it is safe; `timer` is
+   *   cleared in every cleanup; `GESTURE_HINT_MS` is a little longer than MapLibre's 100 ms.
+   * Logic: when MapLibre blocks a gesture it shows a hint and, 100 ms later, removes a class
+   *   from the hint element inside a timer. `cooperativeGestures.disable()` deletes that element,
+   *   so disabling within those 100 ms made the timer throw "Cannot read properties of undefined
+   *   (reading 'classList')": scroll the page over the map, then click or focus the map straight
+   *   away. The guard is therefore lifted only once 150 ms have passed since the last blocked
+   *   gesture. While waiting, wheel zoom is switched off so no new hint timer can start, then
+   *   switched back on. With no recent blocked gesture everything happens at once, as before.
+   * Connection: `gestureBlockedAt` is stamped by the "cooperativegestureprevented" listener
+   *   where the map is created; tests/map-game.spec.ts reproduces the wheel-then-focus sequence.
+   */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    if (walking) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const liftGuard = (then?: () => void) => {
+      const wait = GESTURE_HINT_MS - (performance.now() - gestureBlockedAt.current);
+      if (wait > 0) {
+        timer = setTimeout(() => liftGuard(then), wait);
+        return;
+      }
       map.cooperativeGestures.disable();
+      then?.();
+    };
+    if (walking) {
       map.dragPan.disable();
       map.scrollZoom.disable();
       map.touchZoomRotate.disable();
+      liftGuard();
       return () => {
+        clearTimeout(timer);
         map.dragPan.enable();
         map.scrollZoom.enable();
         map.touchZoomRotate.enable();
         map.touchZoomRotate.disableRotation();
       };
     }
-    if (mapActive && !coarsePointer) map.cooperativeGestures.disable();
-    else map.cooperativeGestures.enable();
+    if (mapActive && !coarsePointer) {
+      map.scrollZoom.disable();
+      liftGuard(() => map.scrollZoom.enable());
+      return () => {
+        clearTimeout(timer);
+        map.scrollZoom.enable();
+      };
+    }
+    map.cooperativeGestures.enable();
   }, [mapActive, walking, ready, coarsePointer]);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -2037,6 +2081,11 @@ export function CityMap({
       <div
         ref={stage}
         className="city-stage"
+        // Syntax: a data attribute that is "true" once the map style has loaded and /api/map
+        //   has answered. Logic: the opening framing animation starts at that moment, not
+        //   before, so anything that must wait for the camera to settle waits for this.
+        //   Connection: read by the Playwright helpers (tests/map-game.spec.ts `mapSettled`).
+        data-ready={ready && data !== null}
         data-level={level}
         data-active={mapActive}
         data-phase={phase}

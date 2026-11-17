@@ -16,6 +16,10 @@ test("walk mode enters, steps, turns and exits restoring the street-level map", 
   await page.goto("./?map=v2#neighborhoods");
   const map = mapRegion(page);
   await expect(map.locator(".city-map canvas")).toBeVisible();
+  // The map frames its area only once it is ready (CityMap sets data-ready); a zoom made before
+  // that is overtaken by the late framing, so wait for it and for the 900 ms animation to end.
+  await expect(map.locator(".city-stage")).toHaveAttribute("data-ready", "true", { timeout: 25000 });
+  await page.waitForTimeout(1300);
   await page.getByRole("button", { name: "Fenway", exact: true }).first().click();
   await map.getByRole("button", { name: /Drop to street level at/ }).first().click();
   await expect(map.locator(".city-stage")).toHaveAttribute("data-level", "2", { timeout: 10000 });

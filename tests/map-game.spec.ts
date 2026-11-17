@@ -25,16 +25,40 @@ async function exploreArea(page: Page, area: string) {
   await page.goto("./?map=v2#explore");
   const map = mapRegion(page);
   await expect(map.locator(".city-map canvas")).toBeVisible();
+  await mapSettled(page);
   await page.getByLabel("Neighborhood", { exact: true }).selectOption(area);
   await expect(map.getByRole("article", { name: "Selected area summary" })).toContainText(area === "All areas" ? "Boston" : area);
   await map.locator(".city-stage").scrollIntoViewIfNeeded();
   await page.waitForTimeout(2500);
   return map;
 }
+/**
+ * @summary Waits until the map has loaded and its opening camera animation has finished.
+ * Syntax: `data-ready` is set by CityMap once the style has loaded and /api/map has answered;
+ *   the fixed pause that follows is longer than the 900 ms framing animation.
+ * Logic: the map frames its area only when it is ready, which depends on the tile host and can
+ *   take several seconds. Tests that slept a fixed time and then zoomed or read the zoom were
+ *   overtaken by that late framing and failed now and then (1 to 2 runs in 90, 2026-11-16).
+ * Connection: `data-ready` in src/components/CityMap.tsx; used by the helpers and tests below.
+ */
+async function mapSettled(page: Page) {
+  await expect(mapRegion(page).locator(".city-stage")).toHaveAttribute("data-ready", "true", { timeout: 25000 });
+  await page.waitForTimeout(1300);
+}
 async function toStreetLevel(page: Page) {
   const map = mapRegion(page);
-  await map.getByRole("button", { name: "Zoom in" }).click();
-  await expect(map.locator(".city-stage")).toHaveAttribute("data-level", "2", { timeout: 10000 });
+  // Syntax: `expect(async () => {...}).toPass()` re-runs the block until it succeeds; the level
+  //   check stops a second click once street level is reached (another click would zoom further).
+  // Logic: "Zoom in" eases to street level, but the map's opening framing animation starts only
+  //   when its tiles have loaded. When that happened after the click (slow tile host or a busy
+  //   runner) the framing cancelled the zoom and the map stayed at overview, which failed about
+  //   1 run in 16 (2026-11-16). The click is repeated until the map is at street level.
+  // Connection: CityMap.tsx `zoomTo` and the framing effect; used by every street-level test.
+  const stage = map.locator(".city-stage");
+  await expect(async () => {
+    if ((await stage.getAttribute("data-level")) !== "2") await map.getByRole("button", { name: "Zoom in" }).click();
+    await expect(stage).toHaveAttribute("data-level", "2", { timeout: 4000 });
+  }).toPass({ timeout: 25000 });
   await page.waitForTimeout(2500); // street tiles must be in before roads or buildings are read
 }
 
@@ -44,7 +68,7 @@ test("page scrolls when the wheel is over an unfocused map; a focused map zooms"
   const map = mapRegion(page);
   await expect(map.locator(".city-map canvas")).toBeVisible();
   await map.locator(".city-stage").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1500);
+  await mapSettled(page);
   await expect(map.locator(".city-stage")).toHaveAttribute("data-active", "false");
   const zoom = await zoomOf(page);
   const scrollBefore = await page.evaluate(() => window.scrollY);
@@ -56,6 +80,50 @@ test("page scrolls when the wheel is over an unfocused map; a focused map zooms"
   await expect(map.locator(".maplibregl-cooperative-gesture-screen")).toContainText("Click the map to zoom · use two fingers on touch");
   await map.locator(".city-map canvas").focus();
   await expect(map.locator(".city-stage")).toHaveAttribute("data-active", "true");
+  await map.locator("[data-zoom]").hover();
+  await page.mouse.wheel(0, -240);
+  await expect.poll(() => zoomOf(page)).toBeGreaterThan(zoom);
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+/**
+ * Syntax: `page.evaluate` runs one function inside the page, so the wheel event and the focus
+ *   call happen in the same task with no gap between them; `collectErrors` records page errors.
+ * Logic: MapLibre shows its "click the map to zoom" hint for 100 ms after it blocks a wheel and
+ *   then touches the hint element from a timer. Focusing the map inside that window used to
+ *   remove the element first, and the timer threw "Cannot read properties of undefined (reading
+ *   'classList')" (seen as a flaky failure of the test above on CI, 2026-11-16). The sequence is
+ *   forced here ten times; no page error may occur, and the focused map must still zoom.
+ * Connection: `liftGuard` in src/components/CityMap.tsx delays lifting the guard until the
+ *   hint timer has run.
+ */
+test("focusing the map right after a blocked wheel raises no error and still zooms", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("./?map=v2#explore");
+  const map = mapRegion(page);
+  await expect(map.locator(".city-map canvas")).toBeVisible();
+  await map.locator(".city-stage").scrollIntoViewIfNeeded();
+  await mapSettled(page);
+  for (let round = 0; round < 10; round++) {
+    await expect(map.locator(".city-stage")).toHaveAttribute("data-active", "false");
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(".city-map canvas.maplibregl-canvas")!;
+      const box = canvas.getBoundingClientRect();
+      canvas.dispatchEvent(
+        new WheelEvent("wheel", { deltaY: 240, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true, cancelable: true }),
+      );
+      canvas.focus();
+    });
+    await expect(map.locator(".city-stage")).toHaveAttribute("data-active", "true");
+    // Longer than MapLibre's 100 ms hint timer, so a late throw would be recorded.
+    await page.waitForTimeout(300);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  }
+  expect(errors, errors.join("\n")).toEqual([]);
+  // The guard was really lifted each time: a focused map zooms on wheel.
+  await map.locator(".city-map canvas").focus();
+  await expect(map.locator(".city-stage")).toHaveAttribute("data-active", "true");
+  const zoom = await zoomOf(page);
   await map.locator("[data-zoom]").hover();
   await page.mouse.wheel(0, -240);
   await expect.poll(() => zoomOf(page)).toBeGreaterThan(zoom);
@@ -174,6 +242,7 @@ test("building panel shows height source and status labels, nothing invented", a
   await page.goto("./?map=v2#neighborhoods");
   const map = mapRegion(page);
   await expect(map.locator(".city-map canvas")).toBeVisible();
+  await mapSettled(page);
   await page.getByRole("button", { name: "Fenway", exact: true }).first().click();
   await page.waitForTimeout(2500);
   await toStreetLevel(page);

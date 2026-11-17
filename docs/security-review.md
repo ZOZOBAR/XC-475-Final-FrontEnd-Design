@@ -100,6 +100,17 @@ Sweep of 16 November 2026, 15:10 ET: 2 viewports × (8 screens + 3 map screens �
 | --- | --- | --- | --- | --- | --- |
 | F15 | The first run with the new CSP showed that Vite inlined the smallest map file (Mission Hill amenities, 1.7 kB) into the JavaScript as a `data:` URL. `fetch("data:…")` is refused by `connect-src`, so that layer would have gone missing with a console error. | `vite.config.ts`, `src/components/CityMap.tsx` (`import.meta.glob`) | medium | GeoJSON is never inlined (`build.assetsInlineLimit`), so it is fetched from this site like the other files. `data:` was not added to `connect-src`. | fixed |
 
+### Found after the release (CI on 16 November)
+
+Two of five CI runs of the released code failed in the browser tests. Both causes were found and fixed on `fix/map-gesture-race`.
+
+| # | Issue | Where | Severity | Fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| L7 | An intermittent uncaught exception on the map: `Cannot read properties of undefined (reading 'classList')`. When MapLibre blocks a wheel over an unfocused map it shows its "click the map to zoom" hint and, 100 ms later, touches the hint element from a timer. Our code removed that element as soon as the map got focus, so scrolling over the map and clicking it straight away made the timer throw. Nothing visible broke, and the live sweep did not hit it; it existed before this work. | `src/components/CityMap.tsx` (cooperative-gestures effect), MapLibre `CooperativeGesturesHandler` | low | The guard is lifted only once 150 ms have passed since the last blocked gesture; wheel zoom is held off for that moment so no new timer can start. `tests/map-game.spec.ts` forces the sequence ten times: it fails on the old build and passes on the new one. | fixed |
+| T1 | `tests/demo.spec.ts:295` (wheel zoom on the map) still failed on slow CI runners after the first repair. The zoom did work each time; the retry I had added allowed only 2.5 s per attempt, and a wheel step takes longer than that to show on a software-rendered runner. | `tests/demo.spec.ts` | none (test only) | Each attempt now uses the suite's normal timeout (15 s on CI) and the block is retried within the test's own time limit. Passed 12 of 12 locally and 16 of 16 under load with CI timeouts. | fixed |
+| T2 | Several map tests slept a fixed 1.5 to 2.5 s and then zoomed or read the zoom. The map frames its area only when its style and tiles have loaded, which depends on the third-party tile host; when that happened later than the sleep, the framing overtook the test (three different tests failed this way, 1 to 2 runs in 90). | `tests/map-game.spec.ts`, `tests/walk-mode.spec.ts`, `tests/city-map.spec.ts`, `tests/demo.spec.ts` | none (tests) | The map now sets `data-ready` when it is loaded, and the helpers wait for it. | fixed |
+| U1 | The same late framing can affect a visitor: zooming in before the map has finished loading is undone when the opening framing arrives. Cosmetic, and only on a slow connection. | `src/components/CityMap.tsx` framing effect | low | Would need the framing to yield to user input; not changed in this release. | left open |
+
 ## What changed, by finding
 
 | Area | Change | Files |

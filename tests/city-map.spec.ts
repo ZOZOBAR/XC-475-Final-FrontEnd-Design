@@ -18,8 +18,11 @@ const collectErrors = (page: Page) => {
 };
 const mapRegion = (page: Page) =>
   page.getByRole("region", { name: "Real Boston neighborhood map" });
-/** Waits until the camera stops moving (data-zoom stable across two reads 400 ms apart). */
+/** Waits until the map is ready (CityMap sets data-ready when its opening framing can start)
+ *  and the camera has stopped moving (data-zoom stable across two reads 400 ms apart). Without
+ *  the first wait, a map still loading its tiles looks "stable" at its starting zoom. */
 const settled = async (page: Page) => {
+  await expect(mapRegion(page).locator(".city-stage")).toHaveAttribute("data-ready", "true", { timeout: 25000 });
   const stage = mapRegion(page).locator("[data-zoom]");
   await expect.poll(async () => {
     const a = await stage.getAttribute("data-zoom");
