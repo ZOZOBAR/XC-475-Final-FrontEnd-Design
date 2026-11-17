@@ -42,7 +42,7 @@ export function LandlordPlot({
     <section className="lab-plot">
       <div className="lab-chart-head">
         <h2>{title}</h2>
-        <span className="mono">{unit.toUpperCase()}</span>
+        <span className="mono">{unit}</span>
       </div>
       <Segmented
         label={title + " view"}

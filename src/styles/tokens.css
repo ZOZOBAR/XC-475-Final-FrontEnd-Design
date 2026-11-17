@@ -25,7 +25,7 @@
   --color-text-muted: #686868;
   --color-divider: #DEDEDC;
   --font-display: "DM Sans", sans-serif;
-  --font-body: "IBM Plex Sans", sans-serif;
+  --font-body: "DM Sans", sans-serif; /* trial 2026-11-16: one sans for titles and text. To go back: "IBM Plex Sans", sans-serif */
   --font-mono: "IBM Plex Mono", monospace;
 
   /* Derived, used for accessible link/focus colour on warm surfaces. */
@@ -73,9 +73,6 @@
   --lime: var(--color-brand-primary);
   --olive: var(--color-brand-primary);
   --map: var(--color-recessed);
-  --sans: var(--font-display);
-  --mono: var(--font-mono);
-  --condensed: var(--font-display);
   --radius: var(--radius-control);
   --area-accent: var(--color-brand-primary);
   --area-light: var(--color-recessed);

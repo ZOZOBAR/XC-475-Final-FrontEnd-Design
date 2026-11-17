@@ -1,0 +1,1102 @@
+/*
+  NestQ page layout for the clean demo (branch design/clean-demo, 2026-11-16).
+  Syntax: page-level rules on the classes the screens already render, plus a few new ones added
+    with this pass (.section-head, .search-card, .saved-list, .narrow-panel, .closing-card,
+    .more-evidence, .map-sources). Every rule is prefixed with #main-view so it outranks the
+    component stylesheets, which load after this file when their screen is opened.
+  Logic: Siyu asked for clear, simple screens that follow her Figma frames (Explore 491:243,
+    Dashboard 481:159, Compare 505:159, Shortlist 520:206, Landlords 513:159) and borrow the
+    Neighborhood pages PDF for the neighbourhood story. The pattern in every frame is the same:
+    a section title with one caption line, then a card that holds a title, one or two lines and
+    one action. This file gives the screens that rhythm; the text that was cut or folded away is
+    described next to each component in the .tsx files.
+  Connection: imported last in src/main.tsx. Colours, radii, shadows and motion come from
+    neumorphic.css; type roles from typography.css. Remove the import to return to the previous
+    layout (the markup changes stay).
+*/
+
+/* ---------- Section rhythm: title + one caption line, then the card ---------- */
+#main-view .section-head,
+#main-view .glance-head {
+  margin: 48px 0 24px;
+}
+#main-view .dashboard-head {
+  margin: 8px 0 24px;
+}
+#main-view :is(.section-head, .glance-head, .dashboard-head) h2 {
+  margin: 0;
+}
+#main-view :is(.section-head, .glance-head, .dashboard-head) p {
+  margin: 4px 0 0;
+  max-width: none;
+  font: var(--type-body);
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+/* Neighborhoods: the sentence under the page title is a Lead, not a mono eyebrow. */
+#main-view .mono.heading-subtitle {
+  font: var(--type-lead);
+  letter-spacing: 0;
+  text-transform: none;
+  margin-top: 8px;
+}
+
+/* ---------- Explore (491:243): search card, results left, map right ---------- */
+#main-view .search-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px 24px;
+  margin-bottom: 0;
+}
+#main-view .search-card .search-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+#main-view .search-card .listing-dataset-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#main-view .search-card .listing-dataset-banner p {
+  flex: 1 1 360px;
+  margin: 0;
+  max-width: none;
+  font: var(--type-caption);
+  letter-spacing: var(--track-caption);
+  color: var(--color-text-muted);
+}
+#main-view .search-card .listing-dataset-banner label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  #main-view .search-card .search-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 761px) {
+  #main-view .explore-layout {
+    grid-template-columns: minmax(0, 1fr) 12px minmax(0, var(--map-width, 58%));
+  }
+}
+#main-view .results-bento {
+  padding: 16px;
+}
+#main-view .result-list {
+  margin-top: 12px;
+}
+
+/* ---------- Result and saved-home cards (491:268, 520:206) ---------- */
+#main-view .result-list .listing-card,
+#main-view .saved-list .listing-card {
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--nq-radius-card);
+}
+#main-view .saved-list {
+  display: grid;
+  gap: 0;
+}
+#main-view .result-list .listing-photo-button,
+#main-view .saved-list .listing-photo-button {
+  height: 100%;
+  min-height: 112px;
+  padding: 0;
+}
+#main-view .result-list .home-photo,
+#main-view .saved-list .home-photo {
+  height: 100%;
+}
+#main-view .listing-card .listing-body {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 0;
+}
+#main-view .listing-card .listing-title {
+  padding: 0;
+  text-align: left;
+}
+#main-view .listing-meta {
+  margin: 0;
+}
+#main-view .listing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* The photo chip: one short line in the corner instead of a two-line panel across the image. */
+#main-view .home-photo .photo-label {
+  left: 8px;
+  right: auto;
+  bottom: 8px;
+  display: block;
+  max-width: calc(100% - 12px);
+  padding: 4px 8px;
+  border-radius: var(--nq-radius-pill);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Map panel: quieter chrome around the canvas ---------- */
+#main-view .live-strip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  padding: 0;
+}
+#main-view .live-strip .live-item {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+}
+#main-view .live-strip p,
+#main-view .live-strip small {
+  font: var(--type-caption);
+  max-width: none;
+}
+#main-view details.map-sources,
+#main-view details.map-live,
+#main-view details.more-evidence {
+  margin-top: 12px;
+}
+#main-view details.map-sources > summary,
+#main-view details.map-live > summary,
+#main-view details.more-evidence > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font: var(--type-action-s);
+  color: var(--color-interactive-ink);
+}
+#main-view details.more-evidence > summary {
+  font: var(--type-action);
+  padding: 16px 0;
+  border-top: 1px solid var(--color-divider);
+}
+#main-view details.map-sources > summary:focus-visible,
+#main-view details.map-live > summary:focus-visible,
+#main-view details.more-evidence > summary:focus-visible {
+  outline: var(--nq-focus-width) solid var(--color-interactive);
+  outline-offset: 4px;
+}
+
+/* ---------- Neighborhoods (481:159 + the Neighborhood pages PDF) ---------- */
+/* At a glance: one large recessed card with two raised cards stacked beside it. */
+@media (min-width: 1101px) {
+  #main-view .glance-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  #main-view .glance-grid > .glance-card:first-child {
+    grid-row: span 2;
+    background: var(--color-recessed);
+    border: 0;
+    box-shadow: var(--nq-shadow-well);
+  }
+}
+/*
+  The neighbourhood story panel.
+  Syntax: redefining --color-text / --color-text-muted on the section re-colours every type role
+    inside it, because typography.css reads those two variables.
+  Logic: the PDF gives each neighbourhood one solid panel in its own colour with white text and
+    three translucent tiles ("Game day mode", "Allston Christmas" …). The existing "your
+    neighbourhood edit" section (headline, vibe, three preference tiles, three lenses) takes that
+    form. White on each of the four colours is at least 5.8:1.
+  Connection: NeighborhoodForYou.tsx and AreaPersonality.tsx; --area-accent from the
+    neighbourhood themes in neumorphic.css.
+*/
+#main-view .neighborhood-edit {
+  --color-text: #ffffff;
+  --color-text-muted: rgba(255, 255, 255, 0.88);
+  margin-top: 40px;
+  padding: 32px;
+  background: var(--area-accent);
+  border: 0;
+  color: #ffffff;
+  box-shadow: var(--nq-shadow-card);
+}
+#main-view .neighborhood-edit :is(.area-personality, .preference-tiles article, .edit-notebook) {
+  background: rgba(255, 255, 255, 0.12);
+  border: 0;
+  box-shadow: none;
+}
+#main-view .neighborhood-edit .area-personality {
+  background: transparent;
+  padding: 0;
+}
+#main-view .neighborhood-edit .edit-tags span:not(.edit-hypothesis) {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+}
+#main-view .neighborhood-edit .edit-lenses button {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: none;
+}
+#main-view .neighborhood-edit .edit-lenses button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--area-accent);
+  box-shadow: none;
+}
+#main-view .neighborhood-edit .edit-notebook button {
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  background: #ffffff;
+  color: var(--area-accent);
+  font: var(--type-action-s);
+}
+#main-view .neighborhood-edit a {
+  color: #ffffff;
+}
+
+/* ---------- Compare (505:159) ---------- */
+#main-view .comparison-grid {
+  margin-top: 0;
+  padding: 24px;
+  background: var(--color-surface);
+  border: var(--nq-border-card);
+  border-radius: var(--nq-radius-card);
+  box-shadow: var(--nq-shadow-card);
+}
+#main-view .comparison-grid .bento {
+  min-height: 0;
+}
+#main-view .priorities-column .comparison-facts {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--color-recessed);
+  border-radius: var(--nq-radius-inner);
+  box-shadow: var(--nq-shadow-well);
+}
+#main-view .comparison-context {
+  margin-top: 0;
+}
+#main-view .closing-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 40px;
+  padding: 24px;
+}
+#main-view .closing-card h2,
+#main-view .closing-card p {
+  margin: 0;
+}
+#main-view .closing-card .action-row {
+  margin: 0;
+}
+
+/* ---------- Shortlist (520:206) ---------- */
+#main-view .narrow-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--color-recessed);
+  border-radius: var(--nq-radius-card);
+  box-shadow: var(--nq-shadow-well);
+}
+#main-view .narrow-panel h2 {
+  font: var(--type-title);
+  margin: 0;
+}
+#main-view .narrow-panel p {
+  margin: 4px 0 0;
+}
+#main-view .narrow-panel .compare-progress {
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* ---------- Landing and Landlords ---------- */
+#main-view .home-source-strip {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Landlords V1.0 (513:159): the "not a blacklist" line is a full-width recessed bar. */
+#main-view .landlord-lab .lab-boundary {
+  max-width: none;
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: var(--color-recessed);
+  border-radius: var(--nq-radius-field);
+}
+
+/* The photo caption inside the story panel sits on its own light strip, so it keeps dark text. */
+#main-view .neighborhood-edit figcaption {
+  --color-text-muted: #686868;
+  color: #686868;
+}
+
+/* Decision checklist: the four items are things to read and tick, so they use Body, not Field. */
+#main-view .decision-checklist label > span {
+  font: var(--type-body);
+  letter-spacing: 0;
+  color: var(--color-text);
+}
+
+/*
+  Content rules (Siyu, 2026-11-16: "strict limits on how content is arranged").
+  Syntax: this block is the rule set; the selectors under it enforce the parts CSS can enforce.
+  Logic: the screens still read as text-heavy when several small lines stack with equal weight.
+    Every screen now follows the same budget, top to bottom:
+      Page      eyebrow (optional) + one title + one lead sentence. Nothing else above the fold.
+      Section   one heading + at most one caption line.
+      Card      one title, then at most three short rows, then ONE filled button. Any other
+                action in the card is a quiet text button.
+      Status    one pill per card. No sentence repeating what the pill says.
+      Caveats   said once per section, or folded under a "sources and limits" disclosure.
+      Levels    three type levels inside a card (Title, Body, Caption). Mono only for eyebrows.
+    Spacing steps are 4, 8, 12, 16, 24, 32, 48: 12 between a title and its line, 16-20 between a
+    heading and its card, 48 between sections.
+  Connection: type roles in typography.css; the markup that follows these rules is in
+    src/screens.tsx, src/evidenceScreens.tsx and the components they render.
+*/
+#main-view .civue-heading {
+  padding: 40px 0 32px;
+}
+#main-view .page-heading {
+  padding: 40px 0 24px;
+}
+/* A card title, its one caption line, then the content. */
+#main-view .bento > h2 + p {
+  margin: 4px 0 16px;
+}
+#main-view .bento > h2 + :not(p) {
+  margin-top: 16px;
+}
+
+/*
+  Form controls: one height, drawn the same in every browser.
+  Syntax: `appearance: none` (with -webkit-) removes the native menu look; the chevron is an inline
+    SVG background.
+  Logic: Safari drew each <select> as a small native pop-up button and ignored its padding, so the
+    filter rows looked squeezed next to 44 px buttons. Selects and text inputs are now 44 px
+    recessed fields with body-size text.
+  Connection: Explore and Landing filters, Compare selectors, Landlords filters, map record picker.
+*/
+#main-view select,
+.preferences-dialog select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  padding: 0 40px 0 16px;
+  font: var(--type-body);
+  color: var(--color-text);
+  background-color: var(--color-recessed);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236E5546' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+}
+#main-view input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
+.preferences-dialog input:not([type="checkbox"]):not([type="range"]):not([type="radio"]) {
+  min-height: 44px;
+  padding: 0 16px;
+  font: var(--type-body);
+  color: var(--color-text);
+}
+
+/*
+  Listing card actions.
+  Syntax: compact sizes for the two toggles; the third action is styled as a link.
+  Logic (Siyu, 2026-11-16 21:51: every button is raised at rest, higher on hover, pressed in): a
+    card has one filled action ("View details"), two recessed buttons (Compare, Save: Figma boards
+    531:173 and 539:171) and one text link (Show on map, which is not in Figma). A flat text button
+    gave no feedback when clicked, so nothing that acts like a button is flat any more.
+  Connection: Listing in src/screens.tsx; the three states are in the Controls block below.
+*/
+#main-view .listing-actions :is(.compare-toggle, .save-button) {
+  min-height: 36px;
+  padding: 8px 12px;
+  background: var(--color-recessed);
+  color: var(--color-brand-primary);
+}
+#main-view .listing-actions .show-on-map {
+  min-height: 36px;
+  padding: 8px 4px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-interactive-ink);
+}
+#main-view .listing-actions .show-on-map:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+/*
+  Depth budget: one raised layer.
+  Syntax: three shadow tokens are redefined here (this file loads after neumorphic.css, so every
+    rule that reads them follows), then a few selectors remove surfaces that only wrapped other
+    surfaces.
+  Logic (Siyu, 2026-11-16: the neumorphic layers stack up and read as visually heavy). An audit of
+    the running app counted 108 shadowed elements on Explore, 105 of them inside another shadowed
+    element, three levels deep (results panel > listing card > button). Raised-on-raised and
+    inset-inside-raised is what made the pages feel thick. The rule now:
+      Canvas      flat.
+      Card        the only raised layer, with one softer, wider shadow.
+      Inside      nothing inside a card is raised or inset. Nested blocks are a flat tint or a
+                  hairline; panels that used an inner shadow are a flat recessed colour.
+      Controls    raised at rest, higher on hover, pressed in while held (changed 21:51: flat at
+                  rest felt stiff and gave too little feedback). Buttons use the Figma button board
+                  values from neumorphic.css at full strength; they are the tactile part of the UI.
+      Fields      text inputs and selects keep one faint inner shadow: it says "type here".
+  Connection: tokens from neumorphic.css (--nq-shadow-*); the hover and pressed stacks are the
+    Figma button board values (531:166-184), unchanged.
+*/
+:root {
+  /* Soft relief: a 1 px low-contrast border first, then one wide shadow under 8 % alpha and the
+     light edge that keeps the neumorphic character. */
+  --nq-border-card: 1px solid rgba(46, 46, 46, 0.08);
+  --nq-shadow-card: 0 1px 2px 0 rgba(89, 69, 58, 0.04), 6px 10px 28px 0 rgba(89, 69, 58, 0.07),
+    -4px -4px 14px 0 rgba(255, 253, 249, 0.8);
+  --nq-shadow-card-hover: 0 1px 2px 0 rgba(89, 69, 58, 0.05), 8px 12px 32px 0 rgba(89, 69, 58, 0.078),
+    -4px -4px 14px 0 rgba(255, 253, 249, 0.8);
+  --nq-shadow-field: inset 0 1px 2px 0 rgba(110, 85, 70, 0.07);
+  --nq-shadow-well: none;
+}
+/* Wrappers that only grouped cards have no surface of their own; the cards sit on the canvas. */
+#main-view .results-bento,
+#main-view .explore-area {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#main-view .result-list {
+  margin: 12px -8px 0;
+  padding: 4px 8px 16px; /* room for the cards' shadows inside the scroll box */
+}
+/* A card inside a card is flat: its hairline border is enough. */
+#main-view :is(.bento:not(.results-bento), .geography-panel, .neighborhood-evidence, .glance-card,
+  .lab-plot, .lab-review, .lab-section, .lab-record, .evidence-chart, .comparison-grid,
+  .belief-panel, .narrow-panel, .neighborhood-edit)
+  :is(.bento, .listing-card, .map-home-preview, .glass) {
+  box-shadow: none;
+}
+/*
+  Controls: one interaction model for every button.
+  Syntax: `:is()` lists every button-like control once; `@media (hover: hover)` keeps the hover
+    state off touch screens; `:active` is the moment the pointer is held down; `translateY(1px)`
+    moves the control one pixel down with the inset so it reads as pushed in.
+  Logic (Figma boards 531:159 "Default -> Hover -> Pressed" and 544:183 "Selected / Focus visible /
+    Disabled"):
+      Default   raised: drop shadow 531:166 (light fills) or 531:180 (dark fills).
+      Hover     raised higher: 531:168 / 531:182.
+      Pressed   inset: 531:170 / 531:184, in 100 ms, one pixel down.
+      Selected  stays inset (541:193).
+      Focus     blue ring, raised shadow kept (neumorphic.css). Disabled: 42 % opacity.
+    Light fill is recessed tan on white cards and white on tan panels, the two light kinds on the
+    board. Tabs and filter chips rest on the lighter chip shadow (542:207) and follow the same
+    hover and pressed steps.
+  Connection: shadow values are the --nq-shadow-btn* tokens in neumorphic.css; text links
+    (.button.text, .link-button) stay flat; map controls keep their own three states in CityMap.css.
+*/
+#main-view :is(.button:not(.primary):not(.text), .compare-toggle, .save-button, .step-control,
+  .lab-reset, .lab-generate, .lab-record-review button) {
+  box-shadow: var(--nq-shadow-btn);
+  transition:
+    box-shadow var(--nq-dur) var(--nq-ease),
+    background-color var(--nq-dur) var(--nq-ease),
+    transform var(--nq-dur-press) var(--nq-ease);
+}
+#main-view :is(.button.primary, .map-home-preview button) {
+  box-shadow: var(--nq-shadow-btn-dark);
+  transition:
+    box-shadow var(--nq-dur) var(--nq-ease),
+    background-color var(--nq-dur) var(--nq-ease),
+    transform var(--nq-dur-press) var(--nq-ease);
+}
+#main-view .button:not(.primary):not(.text),
+#main-view :is(.lab-reset, .lab-generate, .lab-record-review button) {
+  background: var(--color-recessed);
+}
+#main-view :is(.compare-progress, .narrow-panel, .lab-filters, .lab-review, .inline-human-review,
+  .details-cta, .roommates) :is(.button:not(.primary):not(.text), .lab-reset, .lab-generate) {
+  background: var(--color-surface);
+}
+/* The compare bar is a panel, not a control: it stays flat. */
+#main-view .compare-progress {
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  #main-view :is(.button:not(.primary):not(.text), .compare-toggle, .save-button, .step-control,
+    .lab-reset, .lab-generate, .lab-record-review button):hover:not(:disabled) {
+    box-shadow: var(--nq-shadow-btn-hover);
+  }
+  #main-view :is(.button.primary, .map-home-preview button):hover:not(:disabled) {
+    box-shadow: var(--nq-shadow-btn-dark-hover);
+  }
+}
+#main-view :is(.button:not(.primary):not(.text), .compare-toggle, .save-button, .step-control,
+  .lab-reset, .lab-generate, .lab-record-review button):active:not(:disabled) {
+  box-shadow: var(--nq-shadow-btn-pressed);
+  transform: translateY(1px);
+  transition-duration: var(--nq-dur-press);
+}
+#main-view :is(.button.primary, .map-home-preview button):active:not(:disabled) {
+  box-shadow: var(--nq-shadow-btn-dark-pressed);
+  transform: translateY(1px);
+  transition-duration: var(--nq-dur-press);
+}
+:is(#main-view, .preferences-dialog) :is(.segmented, .edit-lenses, .lab-tabs, .area-tabs, .map-layer-pills) button:active {
+  transform: translateY(1px);
+}
+/* Selected stays pressed in. Listed after hover and pressed, and written with the same `:is()`
+   lists, so it outranks them while the pointer is over a selected button.
+   Light fills keep the Figma inset (541:193). Dark fills need a darker inset to show at all, so
+   they use the same offsets and blur with a near-black tone. "Selected for compare" is brand brown
+   as on board 539:171, which also keeps it apart from the green "View details" beside it. */
+:root {
+  --nq-shadow-selected-dark: inset 1.75px 2.19px 4.39px 0 rgba(36, 24, 16, 0.42);
+}
+#main-view :is(.button:not(.primary):not(.text), .save-button)[aria-pressed="true"] {
+  background: var(--color-recessed);
+  color: var(--color-brand-primary);
+  box-shadow: var(--nq-shadow-selected);
+}
+#main-view :is(.button.primary:not(.outline):not(.text), .compare-toggle)[aria-pressed="true"] {
+  color: #fff;
+  box-shadow: var(--nq-shadow-selected-dark);
+}
+#main-view .listing-actions .compare-toggle[aria-pressed="true"],
+#main-view .compare-toggle[aria-pressed="true"] {
+  background: var(--color-brand-primary);
+}
+:is(#main-view, .preferences-dialog) :is(.segmented, .edit-lenses, .lab-tabs, .area-tabs, .map-layer-pills) button[aria-pressed="true"] {
+  box-shadow: var(--nq-shadow-selected-dark);
+}
+/* Two groups the first pass missed: the factor rows on Landing and the lens chips on the coloured
+   neighbourhood panel. Both are buttons, so both get the three states; on the coloured panel the
+   shadows are cut for a dark surface. */
+#main-view .factor-bento > button {
+  background: var(--color-recessed);
+  border: 0;
+  border-radius: var(--nq-radius-field);
+  box-shadow: var(--nq-shadow-btn);
+  transition:
+    box-shadow var(--nq-dur) var(--nq-ease),
+    transform var(--nq-dur-press) var(--nq-ease);
+}
+#main-view .neighborhood-edit .edit-lenses button {
+  box-shadow: 1.75px 2.19px 3.95px 0 rgba(36, 24, 16, 0.24);
+}
+@media (hover: hover) and (pointer: fine) {
+  #main-view .factor-bento > button:hover {
+    box-shadow: var(--nq-shadow-btn-hover);
+  }
+  #main-view .neighborhood-edit .edit-lenses button:hover {
+    box-shadow: 2.63px 3.07px 5.26px 0 rgba(36, 24, 16, 0.32);
+  }
+}
+#main-view .factor-bento > button:active {
+  box-shadow: var(--nq-shadow-btn-pressed);
+  transform: translateY(1px);
+  transition-duration: var(--nq-dur-press);
+}
+#main-view .neighborhood-edit .edit-lenses button:active,
+#main-view .neighborhood-edit .edit-lenses button[aria-pressed="true"] {
+  box-shadow: var(--nq-shadow-selected-dark);
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-view :is(.button, .compare-toggle, .save-button, .step-control, .lab-reset, .lab-generate,
+    .lab-record-review button, .map-home-preview button, .factor-bento > button),
+  :is(#main-view, .preferences-dialog) :is(.segmented, .edit-lenses, .lab-tabs, .area-tabs, .map-layer-pills) button {
+    transition: none;
+    transform: none;
+  }
+}
+
+/*
+  Rhythm and decoration pass (checked against the VectorLab typography, spacing, colour-palette
+  and anti-slop skills Siyu installed, 2026-11-16).
+  Syntax: one padding for cards, one gutter for card grids, and three "plain it down" rules.
+  Logic: card padding ran to 13 different values (14 to 45 px) and grid gutters to ten (2 to 25
+    px), which is a large part of why edges never lined up. Cards are now 24 px, list cards 16 px,
+    grids 16 px, all on the 8 pt grid. Static metadata that sat in pills ("Area only", "Snapshot
+    2026-11-09", "Review state") is plain text: a pill is kept for data status only ("Not
+    verified"), one per card. Captions on photos are solid, not frosted glass.
+  Connection: Status and StatusLabel components (src/components/CivueUI.tsx, StatusLabel.tsx).
+*/
+#main-view :is(.bento:not(.results-bento):not(.boston-visual), .glance-card, .belief-panel,
+  .neighborhood-evidence, .lab-plot, .lab-review, .evidence-chart, .geography-panel,
+  .educational-review, .roommates, .details-cta, .lab-filters) {
+  padding: 24px;
+}
+#main-view .tradeoff-strip {
+  padding: 16px 24px;
+}
+#main-view .bento.empty-state {
+  padding: 32px;
+}
+#main-view :is(.home-top, .home-bottom, .property-top, .property-bottom, .comparison-grid,
+  .comparison-context, .decision-top, .decision-bottom, .chart-grid, .lab-grid, .lab-metrics,
+  .featured-homes, .compare-selectors, .home-fields, .preference-tiles) {
+  gap: 16px;
+}
+#main-view :is(.home-bottom, .property-bottom, .decision-bottom) {
+  margin-top: 16px;
+}
+#main-view .evidence-badge {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font: var(--type-secondary);
+  color: var(--color-text-muted);
+}
+#main-view :is(.glass, .home-photo .photo-label) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: none;
+}
+/* Landing form: the two echo chips under the fields are gone, so the buttons need their own gap. */
+#main-view .home-fields {
+  margin-bottom: 24px;
+}
+
+/*
+  Skill audit pass, 2026-11-16 (VectorLab typography, spacing, motion, reduced-motion, loaders).
+  Syntax: `#main-view` in front of a selector outranks the component stylesheets, including the
+    ones loaded lazily after this file; `!important` appears only where the library writes an inline
+    style (chart tooltip) or where the reduced-motion rule must beat every component.
+  Logic: (1) two stray type sizes join the scale; (2) every padding and gap the audit measured off
+    the 4 pt grid is snapped to it (13 -> 12, 14 -> 16, 18 -> 16, 25 -> 24 and so on) and the
+    browser's default 1px 6px button padding on map controls is replaced; (3) running text stops at
+    75 characters; (4) the dialog scrim is a plain tint; (5) with reduced motion on, nothing
+    animates; (6) the loading skeleton and its 100 ms delay.
+  Connection: values this replaces live in App.css, feedback.css, CityMap.css and neumorphic.css.
+    Removing the block restores the measured off-grid values; nothing else depends on it.
+*/
+/* (1) type strays */
+.top-nav .nav-location {
+  font-size: 12px;
+  line-height: 16px;
+}
+#main-view :is(.glance-card > a, .edit-tags > span, .record-select-label) {
+  line-height: 16px;
+}
+#main-view .glance-list li > :is(span, strong) {
+  line-height: 22px;
+}
+
+/* (2) 4 pt grid */
+.app-shell .top-nav {
+  padding: 4px 8px 4px 24px;
+}
+.app-shell .top-nav .nav-links {
+  gap: 4px;
+}
+.app-shell .site-footer {
+  gap: 24px;
+}
+.app-shell .toast {
+  padding: 16px 24px;
+}
+#main-view main {
+  padding-bottom: 40px;
+}
+#main-view .button {
+  gap: 8px;
+}
+#main-view .search-filters .button,
+#main-view .listing-actions .button {
+  padding: 8px 16px;
+}
+:is(#main-view, .preferences-dialog) :is(.segmented, .edit-lenses, .lab-tabs, .area-tabs, .map-layer-pills) button,
+#main-view :is(.lab-reset, .lab-generate, .map-home-preview > button) {
+  padding: 8px 16px;
+}
+#main-view :is(.segmented, .edit-lenses, .map-layer-pills, .edit-tags, .city-chips, .city-zoom, .city-jump, .city-legend-wrap, .status-row, .check-label, .glance-card, .belief-panel, .belief-panel > dl, .glance-list) {
+  gap: 8px;
+}
+#main-view :is(.context-head, .lab-focus, .comparison-facts, .comparison-facts > div, .area-personality > div) {
+  gap: 16px;
+}
+#main-view :is(.tradeoff-strip, .selected-property, .roommate-heading, .decision-close) {
+  gap: 24px;
+}
+#main-view :is(.property-meta, .home-source-strip > div, .city-legend > li) {
+  gap: 4px;
+}
+#main-view .glance-list > li,
+#main-view .map-home-facts {
+  gap: 4px 12px;
+}
+#main-view .map-source-strip {
+  gap: 4px 16px;
+}
+#main-view .map-source-links {
+  gap: 8px 16px;
+}
+#main-view .status-label {
+  padding: 4px 8px;
+}
+#main-view .factor-bento > button {
+  padding: 12px 16px;
+}
+#main-view .steps-bento > button {
+  padding: 12px 0;
+}
+#main-view .neighborhood-photo > figcaption {
+  padding: 8px 16px;
+}
+#main-view :is(.glass.neighborhood-caption, .home-photo > figcaption.glass) {
+  padding: 12px 16px;
+  gap: 8px;
+}
+#main-view .home-source-strip {
+  padding: 24px 0;
+  gap: 32px;
+}
+#main-view .status-row {
+  padding-top: 16px;
+}
+#main-view :is(.inline-human-review, .preference-tiles > article, .map-home-preview) {
+  padding: 16px;
+}
+#main-view .selected-property > div {
+  padding: 12px 0;
+}
+#main-view .decision-checklist > label {
+  padding: 24px 0;
+  gap: 16px;
+}
+#main-view .step-control {
+  padding: 12px;
+}
+#main-view .decision-close {
+  padding-top: 24px;
+}
+#main-view .belief-panel dl > dt {
+  padding-top: 8px;
+}
+#main-view .review-question {
+  padding-left: 16px;
+}
+#main-view .recharts-default-tooltip {
+  padding: 8px !important;
+}
+/* map chrome */
+#main-view .city-stage .city-card {
+  padding: 12px 16px;
+  gap: 8px;
+}
+#main-view .city-stage .city-chip {
+  padding: 4px 8px;
+}
+#main-view .city-stage .city-weather {
+  padding: 0 8px 4px;
+}
+#main-view .city-stage :is(.city-zoom, .city-jump) > button,
+#main-view .city-stage .city-legend-toggle {
+  padding: 0 8px;
+}
+#main-view .city-stage .city-legend {
+  padding: 8px 12px;
+  gap: 4px 12px;
+}
+#main-view .city-stage .city-recenter {
+  padding: 8px 16px;
+}
+#main-view .city-stage .city-hint {
+  padding: 8px 12px;
+}
+#main-view .city-stage .city-switch {
+  padding: 4px 8px;
+}
+#main-view .city-stage .city-compass {
+  padding: 4px;
+  gap: 8px;
+}
+
+/* (3) measure: running text never wider than 75 characters */
+#main-view main p:not(.city-stage *) {
+  max-width: 75ch;
+}
+
+/* (4) dialog scrim: tint only */
+.preferences-dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* (5) reduced motion: state changes are instant; state is still shown by colour, underline or text */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after,
+  .preferences-dialog * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .nq-skeleton {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* (6) loading skeleton: bars in the shape of a card's rows, shown only after 100 ms */
+.nq-skeleton {
+  display: grid;
+  gap: 8px;
+  opacity: 0;
+  animation: nq-skeleton-in 100ms step-end forwards;
+}
+.nq-skeleton > span:not(.sr-only) {
+  display: block;
+  height: 16px;
+  border-radius: 8px;
+  background: rgba(46, 46, 46, 0.08);
+}
+.nq-skeleton > span:nth-of-type(3) {
+  width: 80%;
+}
+.nq-skeleton > span:nth-of-type(4) {
+  width: 60%;
+}
+@keyframes nq-skeleton-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Audit pass, second measurement: what the first block missed.
+   Syntax: same `#main-view` prefix. Logic: `small` inside the map inherited 10 px from the UA's
+   "smaller"; `strong` and the map title fell back to the UA's bold 700; the price pin and the
+   property buttons were 2-3 px off the grid; the two notes the 75ch rule could not outrank get it
+   by name. Connection: CityMap.css, App.css; the rules above in this file. */
+#main-view .city-stage small {
+  font-size: 12px;
+}
+#main-view .city-stage :is(strong, b, h3) {
+  font-weight: 600;
+}
+#main-view .city-stage .home-price-pin {
+  padding: 4px 12px;
+}
+#main-view .property-summary .action-row .button {
+  padding: 12px 16px;
+}
+#main-view .search-card .listing-dataset-banner p {
+  max-width: 75ch;
+}
+/* The Landlords "not a blacklist" bar stays full width: Figma 513:159 draws it that way and it is
+   one line, so the 75ch rule is not applied to it. */
+
+/* Audit pass at 375 px.
+   Syntax: the first two rules apply at every width; `@media (max-width: …)` limits the rest to
+   phones. Logic: footer and photo-caption text had dropped to 10-11 px inside old phone media
+   queries, so they are held at the 12 px floor; four filters in two columns clipped their own
+   labels, so they stack; full-width buttons centre their label; small controls get a 44 px tap
+   height; the few phone-only paddings off the grid are snapped. Connection: App.css and
+   feedback.css media queries; .search-filters is rendered by Explore in screens.tsx. */
+.app-shell .site-footer :is(span, a, button) {
+  font-size: 12px;
+}
+#main-view figcaption.glass > span {
+  font-size: 12px;
+}
+#main-view .search-filters .button {
+  justify-content: center;
+}
+@media (max-width: 480px) {
+  #main-view .search-card .search-filters {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  #main-view .listing-actions :is(.button, .save-button, .show-on-map, .compare-toggle),
+  :is(#main-view, .preferences-dialog) :is(.segmented, .edit-lenses, .lab-tabs, .area-tabs, .map-layer-pills) button,
+  #main-view :is(.map-live, .map-sources, .more-evidence) > summary {
+    min-height: 44px;
+  }
+  #main-view :is(.steps-bento, .readiness-segments) {
+    gap: 12px;
+  }
+  #main-view .lab-filters {
+    gap: 16px;
+  }
+  #main-view .lab-metrics > article {
+    padding: 16px;
+  }
+  #main-view .area-personality > div {
+    padding: 24px;
+  }
+  #main-view .edit-notebook {
+    padding: 16px;
+  }
+}
+
+/* Landing, visual-finish fixes found in the audit screenshots.
+   Syntax: `+` selects a button that directly follows another; `.compact` is the small listing
+   card. Logic: the two form buttons touched with no gap and the text link hung off the row, so
+   they get an 8 px gap and the link its own line; the small listing cards had text flush against
+   the card edge and a photo chip cut off mid-word, so the text gets 12 px padding and the chip may
+   wrap. Connection: Landing form and "Homes worth exploring" in screens.tsx; Listing compact
+   variant. */
+#main-view .home-page form > .button + .button {
+  margin-left: 8px;
+}
+#main-view .home-page form > .start-sentence {
+  display: block;
+  margin: 12px 0 0;
+}
+#main-view .listing-card.compact .listing-body {
+  padding: 12px;
+}
+#main-view .listing-card.compact .photo-label,
+#main-view .listing-card.compact .photo-label > span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Nav island, detail pass (no reference design yet).
+   Syntax: a second `box-shadow` layer with `inset` draws a 1 px light edge inside the top of the
+   pill. Logic: the island had three pills inside a pill (wordmark, current page, location). The
+   location is now plain text behind a hairline so only the current page is a pill; the top edge
+   gets a faint highlight so the dark shape reads as a solid object; the wordmark gets a full
+   44 px tap height. Connection: .top-nav in src/App.tsx; base rules in neumorphic.css. */
+.app-shell .top-nav {
+  box-shadow: var(--nq-nav-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.app-shell .top-nav .wordmark {
+  min-height: 44px;
+  margin-right: 12px;
+}
+.app-shell .top-nav .nav-location {
+  min-height: 24px;
+  margin-left: 8px;
+  padding: 0 16px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  background: transparent;
+  color: var(--nq-nav-text);
+}
+
+/* Follow-ups from the 21:30 check.
+   Syntax: `[data-ready="false"]` is the attribute CityMap.tsx sets until the minimap canvas has
+   been drawn; the dialog is outside #main-view, so it needs its own selectors.
+   Logic: (1) an undrawn minimap was an empty beige box on the map, so it stays hidden until it has
+   a picture; (2) on phones the two Landing buttons stack, so the gap goes above the second one
+   instead of beside it; (3) the filter dialog follows the page: sans sentence-case labels, the
+   same button text size as everywhere else.
+   Connection: CityMap.tsx minimap; Landing form in screens.tsx; PreferencesDialog.tsx. */
+#main-view .city-stage .city-minimap[data-ready="false"] {
+  visibility: hidden;
+}
+@media (max-width: 760px) {
+  #main-view .home-page form > .button + .button {
+    margin: 8px 0 0;
+  }
+}
+.preferences-dialog .mono {
+  font: var(--type-chip);
+  letter-spacing: var(--track-caption);
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+.preferences-dialog .button,
+.preferences-dialog .button.primary {
+  font: var(--type-action);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.preferences-dialog .link-button {
+  font: var(--type-action);
+  text-transform: none;
+}
+
+/* Nav island colour and states (Siyu, 2026-11-16 21:51: mid brown with white text; the near-black
+   was too heavy).
+   Syntax: the three --nq-nav-* tokens are redefined (this file loads after neumorphic.css); the
+   link rules repeat the hover / pressed / selected steps with shadows cut for a dark fill.
+   Logic: the fill is the brand brown #6E5546 at 94 %; white on it is 6.9:1 and the 86 % white used
+   for the other links is above 5:1. A link rises on hover, is pressed in while held, and the
+   current page stays pressed in: a darker well, as a selected button is on the Figma board.
+   Connection: .top-nav in src/App.tsx; base rules in neumorphic.css; dark stacks 531:180-184. */
+:root {
+  --nq-nav-bg: rgba(110, 85, 70, 0.94);
+  --nq-nav-text: rgba(255, 255, 255, 0.86);
+  --nq-nav-shadow: 0 10px 28px rgba(89, 69, 58, 0.22), 0 2px 6px rgba(89, 69, 58, 0.16);
+}
+.app-shell .top-nav {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: var(--nq-nav-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.app-shell .top-nav .nav-links > button {
+  transition:
+    box-shadow var(--nq-dur) var(--nq-ease),
+    background-color var(--nq-dur) var(--nq-ease),
+    transform var(--nq-dur-press) var(--nq-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .top-nav .nav-links > button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 1.75px 2.19px 3.95px 0 rgba(36, 24, 16, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+}
+.app-shell .top-nav .nav-links > button:active {
+  background: rgba(43, 33, 28, 0.22);
+  box-shadow: inset 2.19px 2.63px 4.83px 0 rgba(36, 24, 16, 0.42);
+  transform: translateY(1px);
+  transition-duration: var(--nq-dur-press);
+}
+.app-shell .top-nav .nav-links > button[aria-current="page"] {
+  background: rgba(43, 33, 28, 0.26);
+  box-shadow: inset 1.75px 2.19px 4.39px 0 rgba(36, 24, 16, 0.38);
+}
+.app-shell .top-nav .nav-location {
+  border-left-color: rgba(255, 255, 255, 0.24);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .top-nav .nav-links > button {
+    transition: none;
+    transform: none;
+  }
+}

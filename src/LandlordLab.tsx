@@ -68,7 +68,7 @@ export function LandlordLab({
       <PageHeading
         eyebrow="BEFORE THE TOUR / PUBLIC EVIDENCE"
         title="Landlord & property evidence"
-        meta={"SNAPSHOT / " + lab.capturedAt.slice(0, 10)}
+        meta={"Snapshot " + lab.capturedAt.slice(0, 10)}
       />
       <div className="lab-intro">
         <div>
@@ -77,42 +77,11 @@ export function LandlordLab({
             Choose an area. Read the pattern. Bring a question to your tour.
           </p>
         </div>
-        <span className="lab-tag">Dated records · human context</span>
       </div>
       <p className="lab-boundary">
         Not an official blacklist or a landlord score. Real records here are
         separate from the fictional homes elsewhere.
       </p>
-      {/*
-        Syntax: an ordered list styled as a strip; `aria-current` marks the step the current view serves.
-        Logic: Landlord Evidence V1.0 reads entity → records and timeline → source and uncertainty →
-          follow-up questions. The strip names that order so each lens below is read as one step,
-          never as a reputation score.
-        Connection: the Segmented lenses already map onto these steps; no data changed.
-      */}
-      <ol className="evidence-flow" aria-label="How to read this page">
-        {[
-          ["1", "Entity", "Area, parcel or recorded owner"],
-          ["2", "Records & timeline", "Dated source rows by month and type"],
-          ["3", "Source & uncertainty", "What the feed cannot tell you"],
-          ["4", "Follow-up questions", "What to ask before you sign"],
-        ].map(([n, title, hint], i) => (
-          <li
-            key={title}
-            aria-current={
-              (i === 0 && reportView) ||
-              (i === 1 && view === "Neighborhood reports") ||
-              (i === 2 && view === "Sources & method")
-                ? "step"
-                : undefined
-            }
-          >
-            <span className="mono">{n}</span>
-            <strong>{title}</strong>
-            <small>{hint}</small>
-          </li>
-        ))}
-      </ol>
       {!lab.areas.includes(initialArea) && (
         <p className="coverage-note small">
           {initialArea} is not covered by this RentSmart extract. Showing
@@ -187,7 +156,7 @@ export function LandlordLab({
                 className="lab-reset"
                 onClick={() => change({ type: "All types", month: "" })}
               >
-                RESET FOCUS ↺
+                Reset focus ↺
               </button>
             </>
           )}
@@ -270,7 +239,7 @@ export function LandlordLab({
               className="button primary"
               onClick={() => setView("Public examples")}
             >
-              Read the public examples →
+              Read the public examples
             </button>
             <button
               className="link-button"
@@ -314,7 +283,13 @@ export function LandlordLab({
               </button>
             </p>
           )}
-          <RecordBrowser reports={found} />
+          <RecordBrowser
+            reports={found}
+            onClear={() => {
+              change({ type: "All types", month: "" });
+              setSearch("");
+            }}
+          />
         </section>
       )}
       {view === "City code records" && (

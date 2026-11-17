@@ -4,6 +4,15 @@ import "./styles/tokens.css";
 import "./styles/interactive.css";
 import "./index.css";
 import App from "./App.tsx";
+// Syntax: side-effect CSS import, placed after App so its rules come later in the bundle.
+// Logic: the neumorphic layer (Figma-measured) overrides App.css at equal specificity.
+// Connection: src/styles/neumorphic.css; delete this line to restore the previous look.
+import "./styles/neumorphic.css";
+// Connection: type scale (src/styles/typography.css) loads last so its roles win.
+import "./styles/typography.css";
+// Connection: page layout for the clean demo (src/styles/layout.css); last, so it can place
+//   what the two files above style. Delete this line to return to the previous layout.
+import "./styles/layout.css";
 
 // Syntax: createRoot mounts React; ! tells TypeScript the root exists in index.html.
 // Logic: StrictMode checks development behavior, not a second user-visible page.

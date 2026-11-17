@@ -12,7 +12,7 @@ import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
  */
 maplibregl.setWorkerUrl(mapWorkerUrl);
 import { apiGet, areaId, type Block, type Evaluation, type MapData, type ReportsPage } from "../data/api";
-import { money, type Home } from "../data/demo";
+import { money, bedsLabel, type Home } from "../data/demo";
 import { areaProfile, areaProfiles } from "../data/evidence";
 import { subAreas, type SubArea } from "../data/subAreas";
 import { publicAsset } from "../data/assets";
@@ -1936,7 +1936,9 @@ export function CityMap({
   // level falls back to the default again (brief 04 §A6).
   const autoOpen = level === 1 && !walk;
   const cardExpanded = cardOpen && cardOpen.auto === autoOpen ? cardOpen.open : autoOpen,
-    legendExpanded = legendOpen && legendOpen.auto === autoOpen ? legendOpen.open : autoOpen;
+    // Clean demo 2026-11-16: the legend starts closed at every level (it covered the pins); the
+    // "?" button opens it. The card keeps its own default.
+    legendExpanded = legendOpen && legendOpen.auto === autoOpen ? legendOpen.open : false;
   const pillText =
     areaLabel +
     (onHomeSelect ? " · " + homes.length + " homes" : stationCount !== null ? " · " + stationCount + " T stops" : "") +
@@ -2001,11 +2003,6 @@ export function CityMap({
   return (
     <section ref={panel} className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
       <div className="map-layer-pills" aria-label="Map layers">
-        {onHomeSelect && (
-          <span className="home-layer-pill">
-            ⌂ {homes.length} {home?.listing ? "snapshot" : "sample"} matches
-          </span>
-        )}
         <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
           ◎ Transit
         </button>
@@ -2020,7 +2017,6 @@ export function CityMap({
       ) : !data ? (
         <p role="status">Loading neighborhood geography…</p>
       ) : null}
-      <LiveStrip live={live} sun={sun} now={clock.getTime()} stopName={centreStop?.place.name ?? null} dock={nearDock?.place ?? null} />
       {/*
         Syntax: data-* attributes expose map state to tests without parsing text; the capture-phase
           focus/blur handlers and onPointerDown track whether the map is "active".
@@ -2512,13 +2508,13 @@ export function CityMap({
         <article className="map-home-preview" aria-label="Selected map home">
           <div>
             <span className="mono">
-              {home.listing ? "MAPC SEPT 2026 · SOURCE POINT APPROXIMATE" : "SAMPLE HOME · APPROXIMATE AREA PIN"}
+              {home.listing ? "MAPC Sept 2026 · source point approximate" : "Sample home · approximate area pin"}
             </span>
             <h3>
               {home.title} <span>↗</span>
             </h3>
             <p>
-              {home.area} · {home.beds} bed · {money(home.rent)} / month
+              {home.area} · {bedsLabel(home.beds)} · {money(home.rent)} / month
             </p>
             {data && <HomeFacts key={home.id} home={home} stations={data.amenities} destination={destination} />}
             {home.listing && (
@@ -2532,26 +2528,21 @@ export function CityMap({
               </a>
             )}
           </div>
-          {onHomeOpen && <button onClick={() => onHomeOpen(home.id)}>View home →</button>}
+          {onHomeOpen && <button onClick={() => onHomeOpen(home.id)}>View home</button>}
         </article>
       )}
-      {onHomeSelect && (
-        <p className="map-disclaimer">
-          {home?.listing
-            ? "Price pins match dated MAPC listing records. Coordinates may be approximate; no unit address or current availability is verified. Public-record evidence stays separate."
-            : "Price pins match the illustrative home cards. Locations show approximate areas, not verified rental addresses. Public records stay separate."}
-        </p>
-      )}
+      {/*
+        Syntax: the recorded-address picker keeps its own `data && records` condition; everything
+          that is a credit, a caveat or a source link sits in one native <details>.
+        Logic (clean demo, 2026-11-16): the map used to be followed by a disclaimer paragraph, a
+          three-part source strip and seven source links on every screen that shows it. They are
+          all still here, folded under "Map sources and limits"; the data credit directly under
+          the canvas (.city-footer-label) stays visible.
+        Connection: .map-sources in src/styles/layout.css; the picker appears when the
+          "Public records" layer is on.
+      */}
       {data && (
         <>
-          <div className="map-source-strip">
-            <span>Planning boundaries · captured {data.capturedAt.slice(0, 10)}</span>
-            <span data-default-percent={heights.defaultPercent ?? ""}>
-              Heights: City of Boston roofprints / OSM levels / default
-              {heights.defaultPercent === null ? "" : " (" + heights.defaultPercent + "% default)"}. Footprints: MassGIS.
-            </span>
-            <span>Rental availability and routed travel times unknown.</span>
-          </div>
           {records && (
             <>
               <label className="record-select-label">
@@ -2582,6 +2573,39 @@ export function CityMap({
               )}
             </>
           )}
+        </>
+      )}
+      {/*
+        Syntax: the live strip in a native <details>, placed after the map instead of before it.
+        Logic (clean demo, 2026-11-16): weather, sunrise, T arrivals, bike docks, any MBTA alert
+          and their credits took four lines above the map on every screen. The map's own card
+          already shows the temperature; the rest is one click away here. The match count pill
+          that sat beside the layer toggles repeated the "N homes match" heading and is gone.
+        Connection: LiveStrip.tsx; .map-live in src/styles/layout.css.
+      */}
+      <details className="map-live">
+        <summary>Boston right now</summary>
+        <LiveStrip live={live} sun={sun} now={clock.getTime()} stopName={centreStop?.place.name ?? null} dock={nearDock?.place ?? null} />
+      </details>
+      <details className="map-sources">
+        <summary>Map sources and limits</summary>
+      {onHomeSelect && (
+        <p className="map-disclaimer">
+          {home?.listing
+            ? "Price pins match dated MAPC listing records. Coordinates may be approximate; no unit address or current availability is verified. Public-record evidence stays separate."
+            : "Price pins match the illustrative home cards. Locations show approximate areas, not verified rental addresses. Public records stay separate."}
+        </p>
+      )}
+      {data && (
+        <>
+          <div className="map-source-strip">
+            <span>Planning boundaries · captured {data.capturedAt.slice(0, 10)}</span>
+            <span data-default-percent={heights.defaultPercent ?? ""}>
+              Heights: City of Boston roofprints / OSM levels / default
+              {heights.defaultPercent === null ? "" : " (" + heights.defaultPercent + "% default)"}. Footprints: MassGIS.
+            </span>
+            <span>Rental availability and routed travel times unknown.</span>
+          </div>
           <p className="map-source-links">
             {data.sources.map((s) => (
               <a key={s.id} href={s.url} target="_blank" rel="noreferrer">
@@ -2606,6 +2630,7 @@ export function CityMap({
           )}
         </>
       )}
+      </details>
     </section>
   );
 }

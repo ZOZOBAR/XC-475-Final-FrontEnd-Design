@@ -33,6 +33,8 @@ test("city map renders pins, header, legend and drops to street level", async ({
   const map = mapRegion(page);
   await expect(map.locator(".city-map canvas")).toBeVisible();
   await expect(map.getByRole("article", { name: "Selected area summary" })).toContainText("NESTQ · YOU PICKED");
+  // The legend starts closed (clean demo, 2026-11-16); open it before reading it.
+  await map.getByRole("button", { name: "Map legend" }).click();
   await expect(map.getByRole("list", { name: "Map legend" })).toContainText(/Listing snapshot|Sample home/);
   await expect(map.getByText(/Stylized · real geometry · (sample listings|dated listing records)/)).toBeVisible();
   const pin = map.getByRole("button", { name: "Select Beacon St sample home on map" });

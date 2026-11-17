@@ -28,7 +28,7 @@ test("nav keeps aria-current on the current route while another item is hovered"
 test("compare toggle uses aria-pressed; count and CTA are derived from the same selection", async ({ page }) => {
   await page.goto("./#explore");
   const progress = page.locator(".results-bento .compare-progress");
-  const cta = progress.getByRole("button", { name: "Compare selected →" });
+  const cta = progress.getByRole("button", { name: "Compare selected" });
   await expect(progress.getByRole("status")).toContainText("2 selected for compare · ready");
   await expect(cta).toBeEnabled();
   const selected = page.locator('.result-list .compare-toggle[aria-pressed="true"]');
@@ -55,7 +55,7 @@ test("ordinary action buttons never keep a selected state", async ({ page }) => 
   const compare = page.locator(".property-summary").getByRole("button", { name: "Compare", exact: true });
   await expect(compare).not.toHaveAttribute("aria-pressed");
   await page.goto("./#decision");
-  const proceed = page.getByRole("button", { name: "Continue to verification →" });
+  const proceed = page.getByRole("button", { name: "Continue to verification" });
   await proceed.click();
   await expect(proceed).not.toHaveAttribute("aria-pressed");
   await expect(page.locator(".verification-next")).toBeVisible();
@@ -184,7 +184,7 @@ test("filters: selected chips are not colour-only and Clear filters restores the
 
 test("shared motion class: blue focus ring, and no transition or lift under reduced motion", async ({ page }) => {
   await page.goto("./");
-  const button = page.getByRole("button", { name: "Explore homes →" });
+  const button = page.getByRole("button", { name: "Explore homes" });
   await expect(button).toHaveClass(/nestq-interactive/);
   await button.focus();
   await page.keyboard.press("Shift+Tab");

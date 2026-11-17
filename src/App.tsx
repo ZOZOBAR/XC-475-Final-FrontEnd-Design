@@ -9,7 +9,7 @@ import {
   defaultPreferences,
   filterHomes,
   getDemoHomes,
-  getListingHomes,
+  getListingHomes, variedHomes,
 } from "./data/demo";
 import {
   Compare,
@@ -147,7 +147,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState("024");
   const [saved, setSaved] = useState(readSaved);
   const [compare, setCompare] = useState<string[]>(
-    homes.slice(0, 2).map((h) => h.id),
+    // Listing records: two homes from different areas, so the default pair is a real comparison.
+    // Sample homes keep their first two (tests select by those ids). See variedHomes() in demo.ts.
+    (examples ? homes.slice(0, 2) : variedHomes(homes, 2)).map((h) => h.id),
   );
   /**
    * Syntax: a record from home id to "saving" or "error"; absent means settled (saved or not).
@@ -201,9 +203,9 @@ export default function App() {
       }
       setSelectedId("");
       setCompare(
-        (value ? getDemoHomes() : getListingHomes())
-          .slice(0, 2)
-          .map((h) => h.id),
+        (value ? getDemoHomes().slice(0, 2) : variedHomes(getListingHomes(), 2)).map(
+          (h) => h.id,
+        ),
       );
     },
     home,

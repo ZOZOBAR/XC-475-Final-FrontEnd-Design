@@ -14,10 +14,10 @@
 */
 .nestq-interactive {
   transition:
-    transform 180ms ease-out,
-    box-shadow 180ms ease-out,
-    background-color 180ms ease-out,
-    border-color 180ms ease-out; /* provisional */
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out; /* provisional */
 }
 @media (hover: hover) and (pointer: fine) {
   .nestq-interactive:hover:not(:disabled):not(.is-marker) {
@@ -26,7 +26,7 @@
 }
 .nestq-interactive:active:not(:disabled):not(.is-marker) {
   transform: translateY(1px) scale(0.985); /* provisional */
-  transition-duration: 90ms; /* provisional */
+  transition-duration: 100ms; /* provisional */
 }
 .nestq-interactive:focus-visible {
   outline: 3px solid var(--color-interactive); /* provisional width */

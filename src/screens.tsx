@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Home, Preferences } from "./data/demo";
 import {
-  money,
+  money, bedsLabel, variedHomes,
   commuteLabel,
   listingSnapshot,
   demoAreas,
@@ -15,12 +15,10 @@ import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
 import { Button } from "./components/UI";
 import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
 import { NeighborhoodMap } from "./components/NeighborhoodMap";
-import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 import { StatusLabel } from "./components/StatusLabel";
-import { useBuildingStatus, useDestination, useStations, useVisitedAreas } from "./data/shared";
-import { daysSince, kmLabel, nearestPlace } from "./components/mapGame";
+import { useVisitedAreas } from "./data/shared";
 import { pilotAreas } from "./data/pilotAreas";
 import { areaId } from "./data/api";
 import brand from "./data/brand.json" with { type: "json" };
@@ -95,27 +93,15 @@ function Listing({
   const saved = context.saved.includes(home.id);
   const inCompare = context.compare.includes(home.id);
   const saveState = context.saveStatus[home.id] ?? (saved ? "saved" : "unsaved");
-  /**
-   * Syntax: three small hooks from src/data/shared.ts; `cardRef` lets the building lookup wait
-   *   until this card scrolls into view.
-   * Logic (brief 04 §C16): for real listing records only, show the nearest T stop and its
-   *   straight-line km, km to the chosen destination, days since the record was observed and
-   *   the building-record status the API returns. Sample homes have illustrative pins, so they
-   *   get none of these. Distances are straight-line and say so.
-   * Connection: stations come from the same /api/map payload the map uses; the destination is
-   *   the one picked on the map; the status comes from /api/listings/:id.
-   */
-  const stations = useStations();
-  const [destination] = useDestination();
-  const [cardRef, building] = useBuildingStatus(home);
-  const point: [number, number] | null = home.listing
-    ? [home.listing.longitude, home.listing.latitude]
-    : null;
-  const stop = point && stations ? nearestPlace(point, stations) : null;
-  const observedDays = home.listing ? daysSince(home.listing.observedAt) : null;
+  // Syntax: one handler shared by the photo, the title and "View details".
+  // Logic: commit the home id first, then go to Property, so that page opens on this home.
+  // Connection: App.tsx `select` and `navigate`.
+  const open = () => {
+    context.select(home.id);
+    context.navigate("property");
+  };
   return (
     <article
-      ref={cardRef}
       data-home-id={home.id}
       className={
         "listing-card " +
@@ -126,10 +112,7 @@ function Listing({
       <button
         className="listing-photo-button"
         aria-label={"Open " + home.title}
-        onClick={() => {
-          context.select(home.id);
-          context.navigate("property");
-        }}
+        onClick={open}
       >
         <HomePhoto home={home} />
       </button>
@@ -137,98 +120,41 @@ function Listing({
         {/*
           Syntax: a small tag rendered only for fictional homes (`!home.listing`).
           Logic: Explore V1.1 marks every sample card EXAMPLE so illustrative homes are never
-            mistaken for listing records; MAPC rows already show their dated MAPC line.
-          Connection: the Status pill on the results heading says "sample"/"snapshot" overall.
+            mistaken for listing records; MAPC rows show their observed date in the meta line.
+          Connection: the line above the results says "sample"/"dated records" overall.
         */}
         {!home.listing && <span className="example-tag">EXAMPLE</span>}
-        <button
-          className="listing-title"
-          onClick={() => {
-            context.select(home.id);
-            context.navigate("property");
-          }}
-        >
+        <button className="listing-title" onClick={open}>
           {home.title}
         </button>
+        {/*
+          Syntax: one meta line; the observed date is appended only for real listing records.
+          Logic (clean demo, 2026-11-16): the card answers "what, where, how much" and nothing
+            else, as in the Figma result card (491:268). Nearest T, distance to the destination,
+            record age, the source post and Street View are one click away in the map's
+            selected-home preview and on the Property page. The availability and commute caveats
+            are stated once above the list instead of on every card.
+          Connection: HomeFacts in src/components/CityMap.tsx; EducationalReview below.
+        */}
+        <p className="listing-meta">
+          {/* Syntax: `includes` checks whether the record's title already names the area.
+              Logic: listing titles are "Studio · Allston", so repeating beds and area under them
+                read as a duplicate; those cards show only the observed date. Sample homes have
+                free-text titles and keep "2 beds · Allston".
+              Connection: bedsLabel() in src/data/demo.ts. */}
+          {home.title.includes(home.area) ? "" : bedsLabel(home.beds) + " · " + home.area}
+          {home.listing
+            ? (home.title.includes(home.area) ? "Observed " : " · observed ") + home.listing.observedAt
+            : ""}
+        </p>
         <strong>
           {money(home.rent)} <small>/ mo</small>
         </strong>
-        <p>
-          {home.beds} bed · {home.area}
-        </p>
-        <p className="muted small">{commuteLabel(home)}</p>
-        {home.listing && (
-          <p className="listing-source-date">
-            MAPC · observed {home.listing.observedAt} · availability unknown
-          </p>
-        )}
-        {point && !compact && (
-          <ul className="listing-facts" aria-label="Location and record facts">
-            <li>
-              Nearest T:{" "}
-              {stop
-                ? stop.place.name + " · " + kmLabel(point, [stop.place.longitude, stop.place.latitude])
-                : stations
-                  ? "none found"
-                  : "loading…"}
-            </li>
-            <li>
-              {destination.name}: {kmLabel(point, [destination.longitude, destination.latitude])} straight line
-            </li>
-            <li>
-              {observedDays === null ? "Observation date unknown" : "Observed " + observedDays + " days ago"}
-            </li>
-            <li>
-              Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}
-            </li>
-          </ul>
-        )}
         {!compact && (
           <div className="listing-actions">
-            {home.listing && (
-              <a
-                className="link-button"
-                href={home.listing.url}
-                target="_blank"
-                rel="noreferrer"
-                title="Recorded source link; may have expired"
-              >
-                Source post ↗
-              </a>
-            )}
-            {/*
-              Syntax: a plain anchor; `rel="noopener"` stops the new tab reaching this window.
-              Logic: "See the street" opens Google Street View at the listing's source point in a
-                new tab. No API key, nothing embedded. Only real listing coordinates qualify; sample
-                homes have illustrative pins, so they get no link.
-              Connection: brief 02 §6b; swap the href for a Mapillary viewer link if the team
-                prefers an open source later.
-            */}
-            {home.listing && (
-              <a
-                className="link-button"
-                href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${home.listing.latitude},${home.listing.longitude}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Opens Google Maps Street View at the approximate source point"
-              >
-                See the street ↗ <small>Opens Google Maps</small>
-              </a>
-            )}
-            {onMapSelect && (
-              <button className="show-on-map" onClick={onMapSelect}>
-                ◎ Show on map
-              </button>
-            )}
-            <button
-              className="link-button"
-              onClick={() => {
-                context.select(home.id);
-                context.navigate("property");
-              }}
-            >
-              View details →
-            </button>
+            <Button className="listing-open" onClick={open}>
+              View details
+            </Button>
             {/*
               Syntax: a toggle button; `aria-pressed` states the persistent selection in words as
                 well ("✓ Selected for compare"), so it is not colour-only.
@@ -268,6 +194,11 @@ function Listing({
                     ? "♥ Saved"
                     : "♡ Save"}
             </button>
+            {onMapSelect && (
+              <button className="show-on-map" onClick={onMapSelect}>
+                ◎ Show on map
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -294,7 +225,7 @@ function CompareProgress({ context }: { context: DemoContext }) {
         {count} selected for compare{ready ? " · ready" : " · select " + (context.compareSlots - count) + " more"}
       </p>
       <Button kind="outline" disabled={!ready} onClick={() => context.navigate("compare")}>
-        Compare selected →
+        Compare selected
       </Button>
     </div>
   );
@@ -363,19 +294,13 @@ export function Landing(context: DemoContext) {
                 />
               </label>
             </div>
-            <div className="status-row">
-              <Status>
-                {preferences.area === "All areas" ? "Boston" : preferences.area}
-              </Status>
-              <Status>≤ {money(preferences.budget)} / mo</Status>
-            </div>
-            <Button type="submit">Explore homes →</Button>
+            <Button type="submit">Explore homes</Button>
             <Button
               type="button"
               kind="outline"
               onClick={() => navigate("neighborhoods")}
             >
-              Understand neighborhoods first →
+              Understand neighborhoods first
             </Button>
             <button
               type="button"
@@ -404,7 +329,7 @@ export function Landing(context: DemoContext) {
             3 {context.examples ? "sample homes" : "dated listing records"}
           </Status>
           <div className="featured-homes">
-            {homes.slice(0, 3).map((home) => (
+            {variedHomes(homes, 3).map((home) => (
               <Listing key={home.id} home={home} context={context} compact />
             ))}
           </div>
@@ -464,7 +389,6 @@ export function Landing(context: DemoContext) {
             Read source ↗
           </a>
         </div>
-        <NeighborhoodEvidence area="Allston" compact />
       </section>
     </main>
   );
@@ -474,7 +398,7 @@ export function Landing(context: DemoContext) {
  * Logic: results and map use the same filters; empty results offer recovery.
  * Connection: a result commits its ID before navigating to Property. */
 export function Explore(context: DemoContext) {
-  const [mapPercent, setMapPercent] = useState(60);
+  const [mapPercent, setMapPercent] = useState(58);
   const layout = useRef<HTMLDivElement>(null);
   const { visible, home, preferences, updatePreferences, navigate } = context;
   const changeWidth = (value: number) =>
@@ -497,48 +421,17 @@ export function Explore(context: DemoContext) {
         title="Explore Boston rentals"
         subtitle="Find your area, compare a home, and know what to ask."
       />
-      <p className="status-row explore-progress" aria-label="Exploration progress">
-        <Status>
-          Explored {visited.length} of {pilotIds.length} neighborhoods ·{" "}
-          {context.saved.length} saved · {context.compare.length} compared
-        </Status>
-        <span className="small muted">Kept in this browser only.</span>
-      </p>
-      {preferences.area !== "All areas" && (
-        <AreaPersonality area={preferences.area} compact />
-      )}
-      <section className="listing-dataset-banner" aria-label="Home data source">
-        <div>
-          <span className="mono">
-            {context.examples
-              ? "ILLUSTRATIVE EXAMPLES"
-              : "REAL LISTING SNAPSHOTS / SEPTEMBER 2026"}
-          </span>
-          <p>
-            {context.examples
-              ? "Five fictional homes for trying the flow."
-              : "70 MAPC examples across four Boston neighborhoods. Asking rents and source coordinates are dated; current availability, exact unit and commute are unknown. Commute goals are not used to filter these records."}
-            {!context.examples && context.listingServiceMessage}
-          </p>
-        </div>
-        <label>
-          Home data
-          <select
-            aria-label="Home data"
-            value={context.examples ? "sample" : "listings"}
-            onChange={(e) => context.setExamples(e.target.value === "sample")}
-          >
-            <option value="listings">MAPC · September 2026</option>
-            <option value="sample">Illustrative demo homes</option>
-          </select>
-        </label>
-        {!context.examples && (
-          <a href={listingSnapshot.sourceUrl} target="_blank" rel="noreferrer">
-            MAPC source ↗
-          </a>
-        )}
-      </section>
-      <section className="search-filters" aria-label="Housing filters">
+      {/*
+        Syntax: one white card holds the filter row and, under it, one line about the data.
+        Logic (Explore V1.1, Figma 491:243; clean demo 2026-11-16): the frame has a single search
+          card above the results. The four filters stand in for its search field, "More filters"
+          is its primary button and "Reset filters" its neutral one. The data-source banner,
+          which was a separate panel, is now the card's footer line with a shorter sentence.
+        Connection: preferences live in App.tsx; `setExamples` switches between the MAPC
+          snapshot and the five illustrative homes.
+      */}
+      <Bento className="search-card">
+        <section className="search-filters" aria-label="Housing filters">
         <label>
           <span className="sr-only">Neighborhood</span>
           <select
@@ -604,10 +497,36 @@ export function Explore(context: DemoContext) {
               ))}
           </select>
         </label>
-        <Button kind="outline" onClick={context.editPreferences}>
-          More filters
-        </Button>
-      </section>
+          <Button onClick={context.editPreferences}>More filters</Button>
+          <Button kind="outline" onClick={context.resetPreferences}>
+            Reset filters
+          </Button>
+        </section>
+        <section className="listing-dataset-banner" aria-label="Home data source">
+          <p>
+            {context.examples
+              ? "Five fictional homes for trying the flow."
+              : "70 MAPC listing snapshots from September 2026. Rents are dated; availability and commute are not verified, and the commute goal does not filter these records."}{" "}
+            {!context.examples && context.listingServiceMessage}
+          </p>
+          <label>
+            Home data
+            <select
+              aria-label="Home data"
+              value={context.examples ? "sample" : "listings"}
+              onChange={(e) => context.setExamples(e.target.value === "sample")}
+            >
+              <option value="listings">MAPC · September 2026</option>
+              <option value="sample">Illustrative demo homes</option>
+            </select>
+          </label>
+          {!context.examples && (
+            <a href={listingSnapshot.sourceUrl} target="_blank" rel="noreferrer">
+              MAPC source ↗
+            </a>
+          )}
+        </section>
+      </Bento>
       {!visible.length && (
         <NeighborhoodMap
           area={preferences.area}
@@ -615,11 +534,74 @@ export function Explore(context: DemoContext) {
         />
       )}
       {visible.length ? (
-        <div
-          ref={layout}
-          className="explore-layout"
-          style={{ "--map-width": mapPercent + "%" } as CSSProperties}
-        >
+        <>
+          {/*
+            Syntax: a heading row outside the cards, then a two-column grid.
+            Logic (Figma 491:243): "results" is a section title on the page, the result cards sit
+              on the left and the map on the right. The separator still resizes the two columns;
+              because the map is now the right-hand column its width is measured from the right
+              edge, and Arrow Left makes the map wider.
+            Connection: `--map-width` is read by .explore-layout (src/styles/layout.css).
+          */}
+          <div className="section-head">
+            <h2>{visible.length} homes match</h2>
+            <p className="small muted" aria-label="Exploration progress">
+              Explored {visited.length} of {pilotIds.length} neighborhoods ·{" "}
+              {context.saved.length} saved · {context.compare.length} compared
+            </p>
+          </div>
+          <div
+            ref={layout}
+            className="explore-layout"
+            style={{ "--map-width": mapPercent + "%" } as CSSProperties}
+          >
+            <Bento className="results-bento">
+              <CompareProgress context={context} />
+            <div className="result-list">
+              {visible.map((item) => (
+                <Listing
+                  key={item.id}
+                  home={item}
+                  context={context}
+                  onMapSelect={() => {
+                    context.select(item.id);
+                    document
+                      .querySelector(".geography-panel")
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                />
+              ))}
+            </div>
+            </Bento>
+            <div
+              className="resize-handle"
+              role="separator"
+              aria-label="Resize results and map panels"
+              aria-orientation="vertical"
+              aria-valuemin={30}
+              aria-valuemax={70}
+              aria-valuenow={mapPercent}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+                  e.preventDefault();
+                  changeWidth(mapPercent + (e.key === "ArrowLeft" ? 5 : -5));
+                }
+              }}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                e.preventDefault();
+              }}
+              onPointerMove={(e) => {
+                const rect = layout.current?.getBoundingClientRect();
+                if (e.buttons === 1 && rect)
+                  changeWidth(
+                    Math.round(((rect.right - e.clientX) / rect.width) * 100),
+                  );
+              }}
+            >
+              <span>⋮</span>
+            </div>
           <NeighborhoodMap
             area={preferences.area}
             onAreaChange={context.setAreaFilter}
@@ -636,61 +618,8 @@ export function Explore(context: DemoContext) {
               navigate("property");
             }}
           />
-          <div
-            className="resize-handle"
-            role="separator"
-            aria-label="Resize map and evidence panels"
-            aria-orientation="vertical"
-            aria-valuemin={30}
-            aria-valuemax={70}
-            aria-valuenow={mapPercent}
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
-                e.preventDefault();
-                changeWidth(mapPercent + (e.key === "ArrowRight" ? 5 : -5));
-              }
-            }}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              e.preventDefault();
-            }}
-            onPointerMove={(e) => {
-              const rect = layout.current?.getBoundingClientRect();
-              if (e.buttons === 1 && rect)
-                changeWidth(
-                  Math.round(((e.clientX - rect.left) / rect.width) * 100),
-                );
-            }}
-          >
-            <span>⋮</span>
           </div>
-          <Bento className="results-bento">
-            <div className="results-heading">
-              <h2>{visible.length} homes match</h2>
-              <Status>
-                {visible.length} {context.examples ? "sample" : "snapshot"}{" "}
-                matches
-              </Status>
-            </div>
-            <CompareProgress context={context} />
-            <div className="result-list">
-              {visible.map((item) => (
-                <Listing
-                  key={item.id}
-                  home={item}
-                  context={context}
-                  onMapSelect={() => {
-                    context.select(item.id);
-                    document
-                      .querySelector(".geography-panel")
-                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  }}
-                />
-              ))}
-            </div>
-          </Bento>
-        </div>
+        </>
       ) : (
         <Bento className="empty-state">
           <h2>Let's widen the map.</h2>
@@ -701,7 +630,7 @@ export function Explore(context: DemoContext) {
           </p>
           <div className="action-row">
             <Button onClick={context.editPreferences}>
-              Edit one requirement →
+              Edit one requirement
             </Button>
             <Button kind="outline" onClick={context.resetPreferences}>
               Reset demo filters
@@ -709,38 +638,6 @@ export function Explore(context: DemoContext) {
           </div>
         </Bento>
       )}
-      <div className="layout-controls">
-        <label>
-          Map space
-          <input
-            aria-label="Map space percentage"
-            type="range"
-            min="30"
-            max="70"
-            value={mapPercent}
-            onChange={(e) => changeWidth(Number(e.target.value))}
-          />
-          <output>{mapPercent}%</output>
-        </label>
-        <button
-          className="link-button"
-          onClick={() => changeWidth(mapPercent > 50 ? 35 : 65)}
-        >
-          {mapPercent > 50 ? "Focus on results" : "Expand map"}
-        </button>
-        <span className="small muted">
-          {context.examples
-            ? "Five illustrative homes · no live availability"
-            : "MAPC September 2026 pilot · current availability unknown"}
-          {preferences.moveIn
-            ? " · target date " + preferences.moveIn + " (planning only)"
-            : ""}
-        </span>
-      </div>
-      <NeighborhoodEvidence
-        key={home.area}
-        area={preferences.area === "All areas" ? home.area : preferences.area}
-      />
       <div className="action-row support-links">
         <Button kind="text" onClick={() => navigate("neighborhoods")}>
           Find your neighborhood feel ↗
@@ -759,7 +656,7 @@ function EducationalReview({ home }: { home: Home }) {
       <section className="educational-review">
         <div>
           <span className="mono">
-            DATED LISTING RECORD / VERIFY BEFORE CONTACTING
+            Dated listing record / verify before contacting
           </span>
           <h2>What still needs a real answer?</h2>
           <p>
@@ -845,16 +742,17 @@ export function Property(context: DemoContext) {
       <div className="property-top">
         <HomePhoto home={home} caption />
         <Bento className="property-summary">
-          <h2>{home.beds}-bedroom apartment</h2>
+          <h2>{home.beds === 0 ? "Studio apartment" : home.beds + "-bedroom apartment"}</h2>
           <strong className="property-price">
             {money(home.rent)} <small>/ month</small>
           </strong>
           <div className="property-meta">
             <p>
-              {home.title} · {home.area}
+              {home.title}
+              {home.title.includes(home.area) ? "" : " · " + home.area}
             </p>
             <p>
-              {home.beds} beds · {home.baths ?? "unknown"} bath ·{" "}
+              {bedsLabel(home.beds)} · {home.baths ?? "unknown"} bath ·{" "}
               {home.listing ? "September 2026 listing snapshot" : "sample home"}
             </p>
             <p>
@@ -885,7 +783,7 @@ export function Property(context: DemoContext) {
             <div>
               <dt>Home</dt>
               <dd>
-                {home.beds} beds · {home.baths ?? "unknown"} bath
+                {bedsLabel(home.beds)} · {home.baths ?? "unknown"} bath
               </dd>
             </div>
             <div>
@@ -930,7 +828,7 @@ export function Property(context: DemoContext) {
       <EducationalReview home={home} />
       <div className="action-row section-actions">
         <Button onClick={() => navigate("decision")}>
-          Review decision checklist →
+          Review decision checklist
         </Button>
         <Button kind="text" onClick={() => navigate("landlords")}>
           Inspect source records ↗
@@ -956,7 +854,7 @@ export function Compare(context: DemoContext) {
           subtitle="Compare their trade-offs and open questions."
         />
         <Button onClick={() => context.navigate("explore")}>
-          Choose homes →
+          Choose homes
         </Button>
       </main>
     );
@@ -972,13 +870,9 @@ export function Compare(context: DemoContext) {
     ["Monthly cost", money(home.rent) + " / mo"],
     [
       "Commute",
-      home.commute === null ? (
-        <>
-          <StatusLabel status="not_verified" /> {commuteLabel(home)}
-        </>
-      ) : (
-        commuteLabel(home)
-      ),
+      // Clean demo, 2026-11-16: the status pill alone; "Commute unknown · routing not connected"
+      // repeated it in a sentence.
+      home.commute === null ? <StatusLabel status="not_verified" /> : commuteLabel(home),
     ],
     [
       "Bathrooms",
@@ -1002,7 +896,18 @@ export function Compare(context: DemoContext) {
         title="Compare homes, not just prices."
         subtitle="See trade-offs and missing information side by side."
       />
-      <Bento className="sand comparison-selector">
+      {/*
+        Syntax: section titles and one-line captions around the existing blocks.
+        Logic (Compare V1.1, Figma 505:159; clean demo 2026-11-16): the page reads as four titled
+          steps: choose two homes, compare at a glance, neighborhood public context, review your
+          decision. The priorities column has no photo and the page closes with one card.
+        Connection: .section-head, .comparison-grid and .closing-card in src/styles/layout.css.
+      */}
+      <Bento className="sand comparison-selector" title="Choose two homes to compare">
+        <p className="small muted">
+          {context.examples ? "Sample homes." : "Dated listing snapshots."} Add
+          or change homes from Explore.
+        </p>
         <div className="compare-selectors">
           {[a, b].map((home, i) => (
             <label key={i}>
@@ -1034,11 +939,13 @@ export function Compare(context: DemoContext) {
             + Add a home
           </Button>
         </div>
-        <Status>
-          A / B selected ·{" "}
-          {context.examples ? "sample homes" : "listing snapshots"}
-        </Status>
       </Bento>
+      <div className="section-head">
+        <h2>Compare at a glance</h2>
+        <p className="small muted">
+          Aligned facts and unknowns, without a system-selected winner.
+        </p>
+      </div>
       <div className="comparison-grid">
         {[a, b].map((home, i) => (
           <Bento
@@ -1069,14 +976,13 @@ export function Compare(context: DemoContext) {
                 context.navigate("decision");
               }}
             >
-              Review home {i ? "B" : "A"} →
+              Review home {i ? "B" : "A"}
             </button>
           </Bento>
         ))}
         <Bento className="priorities-column">
-          <HomePhoto home={a} />
           <h2>Your priorities</h2>
-          <strong className="compare-price">What matters most</strong>
+          <p className="small muted">What you set in Explore.</p>
           <dl className="comparison-facts">
             {[
               ["Monthly cost", "Up to " + money(context.preferences.budget)],
@@ -1106,28 +1012,37 @@ export function Compare(context: DemoContext) {
           No forced winner.
         </p>
       </div>
+      <div className="section-head">
+        <h2>Neighborhood public context</h2>
+        <p className="small muted">
+          Area-only context must not be read as property-specific evidence.
+        </p>
+      </div>
       <div className="comparison-context">
-        {[a, b].map((home, i) => (
-          <NeighborhoodEvidence
-            key={i + "-" + home.id}
-            area={home.area}
-            compact
-          />
+        {/* One card per neighbourhood: two homes in the same area share a single card. */}
+        {[...new Set([a.area, b.area])].map((area) => (
+          <NeighborhoodEvidence key={area} area={area} compact />
         ))}
       </div>
-      <div className="action-row section-actions">
-        <Button
-          onClick={() => {
-            context.select(a.id);
-            context.navigate("decision");
-          }}
-        >
-          Review decision →
-        </Button>
-        <Button kind="outline" onClick={() => context.navigate("explore")}>
-          Return to explore
-        </Button>
-      </div>
+      <Bento className="closing-card">
+        <div>
+          <h2>Ready to review your decision?</h2>
+          <p>NestQ does not choose a home for you.</p>
+        </div>
+        <div className="action-row">
+          <Button kind="outline" onClick={() => context.navigate("explore")}>
+            Return to explore
+          </Button>
+          <Button
+            onClick={() => {
+              context.select(a.id);
+              context.navigate("decision");
+            }}
+          >
+            Review decision
+          </Button>
+        </div>
+      </Bento>
     </main>
   );
 }
@@ -1173,7 +1088,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
               {home.title} · {home.area}
             </p>
             <p className="small muted">
-              {home.beds} beds · {commuteLabel(home)}
+              {bedsLabel(home.beds)} · {commuteLabel(home)}
             </p>
             <button
               className="link-button"
@@ -1256,7 +1171,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
             </ul>
           )}
           <Button onClick={() => setVerification(true)}>
-            Continue to verification →
+            Continue to verification
           </Button>
           {verification && (
             <div className="verification-next" role="status">
@@ -1276,7 +1191,6 @@ function DecisionForHome({ context }: { context: DemoContext }) {
           )}
         </Bento>
       </div>
-      <NeighborhoodEvidence key={home.area} area={home.area} />
       <div className="decision-close">
         <div>
           <h2>A clearer record — not a final verdict.</h2>
@@ -1295,7 +1209,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
             notify("Sample decision summary downloaded.");
           }}
         >
-          Save decision summary →
+          Save decision summary
         </Button>
       </div>
       <a
@@ -1320,6 +1234,9 @@ export function Shortlist(context: DemoContext) {
   const matches = context.preferences.quiet
     ? roommates
     : [...roommates].reverse();
+  const savedHomes = context.homes.filter((home) =>
+    context.saved.includes(home.id),
+  );
   return (
     <main className="civue-page shortlist-page">
       <Heading
@@ -1330,45 +1247,63 @@ export function Shortlist(context: DemoContext) {
           (context.examples ? " sample homes" : " listing snapshots")
         }
       />
-      {context.saved.length > 0 && (
-        <p className="status-row">
-          <Status>{context.saved.length} saved · this browser only</Status>
-          <Status tone="unknown">Availability unverified</Status>
-        </p>
+      {/*
+        Syntax: `savedHomes` is the saved subset of the shared home list; a fragment groups the
+          saved-state blocks.
+        Logic (Shortlist V1.0, Figma 520:206; clean demo 2026-11-16): one titled list of saved
+          homes as rows, then one "Ready to narrow it down?" panel carrying the compare count and
+          button, then a single area-context card for the page. Each row used to repeat its own
+          context card and a second compare button.
+        Connection: Listing and CompareProgress above; .saved-list and .narrow-panel in
+          src/styles/layout.css.
+      */}
+      {savedHomes.length > 0 && (
+        <>
+          <div className="section-head">
+            <h2>Saved homes</h2>
+            <p className="small muted">
+              Saved in this browser only. Availability is not verified.
+            </p>
+          </div>
+          <div className="saved-list">
+            {savedHomes.map((home) => (
+              <Listing key={home.id} home={home} context={context} />
+            ))}
+          </div>
+          <section className="narrow-panel">
+            <div>
+              <h2>Ready to narrow it down?</h2>
+              <p>
+                Choose two saved homes to compare. Selection does not rank
+                homes.
+              </p>
+            </div>
+            <CompareProgress context={context} />
+          </section>
+        </>
       )}
-      {context.saved.length > 0 && <CompareProgress context={context} />}
-      <div className="saved-grid">
-        {context.homes
-          .filter((home) => context.saved.includes(home.id))
-          .map((home) => (
-            <Bento key={home.id}>
-              <Listing home={home} context={context} />
-              <Button
-                kind="outline"
-                onClick={() => context.addCompare(home.id)}
-              >
-                Compare this home
-              </Button>
-              <NeighborhoodEvidence area={home.area} compact />
-            </Bento>
-          ))}
-      </div>
       {!context.saved.length && (
         <Bento className="empty-state">
           <h2>Your shortlist starts with one home.</h2>
           <p>Save a home on Explore, then compare it with another.</p>
           <Button onClick={() => context.navigate("explore")}>
-            Back to explore →
+            Explore homes
           </Button>
         </Bento>
       )}
-      {!context.saved.length && (
-        <NeighborhoodEvidence area={context.home.area} compact />
-      )}
+      <div className="section-head">
+        <h2>Neighborhood public context</h2>
+        <p className="small muted">
+          Area-level reports. They do not verify a listing, landlord or unit.
+        </p>
+      </div>
+      <NeighborhoodEvidence
+        area={(savedHomes[0] ?? context.home).area}
+        compact
+      />
       <section className="roommates">
         <div className="roommate-heading">
           <div>
-            <span className="mono">People / opt-in only</span>
             <h2>A roommate who fits your routine.</h2>
             <p>
               Fictional profiles. Preference overlap is not a compatibility
@@ -1411,7 +1346,7 @@ export function Shortlist(context: DemoContext) {
                   kind="outline"
                   onClick={() => context.introduce(person.name)}
                 >
-                  Preview introduction →
+                  Preview introduction
                 </Button>
               </Bento>
             ))}

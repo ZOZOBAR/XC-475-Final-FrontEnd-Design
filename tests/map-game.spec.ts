@@ -97,7 +97,8 @@ test("header collapses to a pill at street level; legend sits behind a ? toggle"
   const map = await exploreArea(page, "Fenway");
   const card = map.getByRole("article", { name: "Selected area summary" });
   await expect(card).toContainText("NESTQ · YOU PICKED");
-  await expect(map.getByRole("list", { name: "Map legend" })).toBeVisible();
+  // The legend starts closed at city level too (clean demo, 2026-11-16).
+  await expect(map.getByRole("list", { name: "Map legend" })).toBeHidden();
   await toStreetLevel(page);
   const pill = card.locator(".city-pill");
   await expect(pill).toHaveText(/Fenway · \d+ homes · from \$[\d,]+/);

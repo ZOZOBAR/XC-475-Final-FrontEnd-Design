@@ -91,15 +91,26 @@ export function HomePhoto({
         className={caption ? "glass" : "photo-label"}
         title={image.author + " · " + image.license}
       >
-        <span>
-          {home?.listing ? "Neighborhood image" : "Demo image"} ·{" "}
-          {caption ? image.location : (home?.area ?? "Allston")} ·{" "}
-          {image.date.slice(0, 4)}
-        </span>
+        {/*
+          Syntax: the `caption` prop picks the long form (Property hero) or the short chip.
+          Logic (clean demo, 2026-11-16): thumbnails carry one short chip, "Not this listing ·
+            area photo". The part that matters comes first because a narrow thumbnail cuts the
+            end off. Place and year stay on the Property hero; author and licence stay in the
+            tooltip and the footer credits.
+          Connection: photo catalogue src/data/photos.json; .photo-label in src/styles/layout.css.
+        */}
         {caption ? (
-          <strong>Neighborhood photo, not this sample listing.</strong>
+          <>
+            <span>
+              {home?.listing ? "Neighborhood image" : "Demo image"} ·{" "}
+              {image.location} · {image.date.slice(0, 4)}
+            </span>
+            <strong>Neighborhood photo, not this sample listing.</strong>
+          </>
         ) : (
-          <small>Not this listing · credits in footer</small>
+          <span>
+            Not this listing · {home?.listing ? "area photo" : "demo photo"}
+          </span>
         )}
       </figcaption>
     </figure>
