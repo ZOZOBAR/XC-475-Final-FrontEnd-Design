@@ -60,3 +60,26 @@ Siyu: build the Nov 29 Figma redesign (page "MVP3-final-design (v3 · Nov 29)", 
 - Changes: solid nav no longer runs a live backdrop blur (only the glass state over the hero does); map columns use `contain: layout paint` and no shadow over the canvas; the Explore list no longer replays its entrance on every filter change; the 3D map starts 400 ms after the page draws (`useAfterFirstPaint` in src/motion/MotionParts.tsx) so the entrance animation is not fighting the map load.
 - Note: the dev server (unbundled modules, React StrictMode double effects) is slower than a production build; `npm run build && npm run preview` shows the real speed.
 - Tests: `tsc -b` pass.
+
+## Update 12:25 (Nov 30)
+- Asked: the nav underline floated up after scrolling; the nav should fold into a dot while reading and open near the top or on click, with a real animated transition, not an instant swap. Buttons: float and press instead of neumorphic depth.
+- Files:
+  - `src/TopNav.tsx` (new): nav moved out of App.tsx with its own scroll state, so folding re-renders only the bar (in App it re-rendered the whole page and the map, which dropped every animation frame).
+  - `src/App.tsx`: renders `<TopNav>`; adds `<ClickSpark />`.
+  - `src/motion/presets.ts`: `navFold` timing (0.5s ease-in-out).
+  - `src/motion/ClickSpark.tsx` (new): small spark on primary buttons, heart, helper dot, nav dot.
+  - `src/styles/redesign.css`: fixed nav on every page, `.nav-collapsed` / `.nav-folding` / `navIn`, phone override for the dot, button float/press, breathing CTA ring, spark keyframes, title tracking.
+  - `src/styles/redesign-pages.css`: heart wiggle. `src/HomeStory.tsx`: `btn-breathe` on the two home CTAs.
+- Logic: fold = links fade out (180ms), then the bar tweens left/width/height into the 52px dot (0.5s, Web Animations API, no inline styles left behind); open = bar grows, links fade in near the end. Motion's `layout` prop did not animate on this fixed bar, so it was replaced.
+- Tests: `tsc -b` passed. Checked in the browser at 1280px and phone width: fold and open each run ~0.5s with intermediate frames; dot click opens; phone dot sits at top left. Lint, build and Playwright not run.
+- Notes: a future logo can replace the "nq" text in `.nav-dot`.
+
+## Update 12:35 (Nov 30)
+- Asked: on Home, only fold once the bar turns solid brown (over the hero it stays the open capsule); add a clear control to fold the bar back after opening it from the dot.
+- Files: `src/TopNav.tsx` (fold zone = past the hero on Home, past 160px elsewhere; `canFold` state; new `.nav-fold` chevron button), `src/styles/redesign.css` (`.nav-fold` styles).
+- Tests: `tsc -b` passed. Browser at 1280px: hero and glass stay open with no fold button; past the hero the bar folds; dot opens it, chevron folds it again; scrolling back into the hero opens it.
+
+## Update 12:45 (Nov 30)
+- Asked: on Home, the change from the clear full-width bar to the glass capsule jumped; make it a smooth inward morph.
+- Files: `src/TopNav.tsx` (`setMode` saves the box before top/glass/solid changes; the morph effect now also runs on mode change), `src/styles/redesign.css` (colour, padding and blur transitions 200ms → 500ms to match).
+- Tests: `tsc -b` passed. Browser at 1280px: top → glass narrows 1200 → 813px over ~0.5s while the glass fades in; reverse also smooth.

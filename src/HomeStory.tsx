@@ -139,7 +139,7 @@ export function HomeStory({ context }: { context: DemoContext }) {
             you can pick the right area first and the right apartment second.
           </p>
           <div className="hero-actions">
-            <button className="btn btn-primary" onClick={start}>
+            <button className="btn btn-primary btn-breathe" onClick={start}>
               Find my neighborhood
             </button>
             <button
@@ -248,7 +248,7 @@ export function HomeStory({ context }: { context: DemoContext }) {
         <div className="closing-panel">
           <h2 className="section-title">Ready to find your nest?</h2>
           <p>Four quick questions. Then we show the homes that fit.</p>
-          <button className="btn btn-primary" onClick={start}>
+          <button className="btn btn-primary btn-breathe" onClick={start}>
             Find my neighborhood
           </button>
         </div>

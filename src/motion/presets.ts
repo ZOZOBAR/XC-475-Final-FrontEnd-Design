@@ -78,3 +78,11 @@ export const layoutSoft: Transition = spring.soft;
    paused on hover; with reduced motion only the first photo shows.
    Connection: Home hero (Figma 01b). */
 export const hero = { every: 6, fade: dur.hero, zoomTo: 1.06 } as const;
+
+/**
+ * @summary Timing for the nav island folding into the dot and back.
+ * Syntax: a tween with an ease-in-out cubic-bezier, 0.5s.
+ * Logic: slow enough to read as one shape morphing, not a jump; no bounce so it stays calm.
+ * Connection: motion.nav `transition` in src/App.tsx; the CSS fade delays in redesign.css §3 match it.
+ */
+export const navFold: Transition = { type: "tween", duration: 0.5, ease: [0.65, 0, 0.35, 1] };

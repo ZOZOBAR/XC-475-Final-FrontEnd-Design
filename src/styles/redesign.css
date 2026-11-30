@@ -114,7 +114,8 @@ body {
 #main-view h1:not(.city-stage *),
 #main-view .section-title {
   font: var(--text-title);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
   color: var(--color-ink);
 }
 #main-view h2:not(.city-stage *) {
@@ -128,6 +129,7 @@ body {
 }
 #main-view p:not(.city-stage *) {
   line-height: 26px;
+  text-wrap: pretty;
 }
 /* Syntax: descendants of headings. Logic: inline parts of a heading (a counting number, a
    highlighted word) keep the heading's size instead of dropping to Body. Connection: CountUp. */
@@ -160,22 +162,30 @@ body {
    80px, and solid brown past the hero; other pages are solid. The current page gets a 2px
    orange underline. Phones get a menu button that opens a panel. Figma 10 · Navigation states.
    Connection: .top-nav, .nav-links, .nav-menu in src/App.tsx. */
+/* Syntax: the bar is position: fixed on every page and centred with auto margins (no transform,
+   because Motion's layout animation owns `transform`). Logic: colour changes are CSS; size and
+   position changes (folding into the dot) are animated by Motion in App.tsx.
+   Connection: .top-nav, .nav-dot in App.tsx. */
 .app-shell .top-nav {
-  transition:
-    background-color 200ms var(--ease-out),
-    border-color 200ms var(--ease-out),
-    box-shadow 200ms var(--ease-out),
-    width 240ms var(--ease-out),
-    max-width 240ms var(--ease-out),
-    padding 240ms var(--ease-out);
-  interpolate-size: allow-keywords;
-}
-.app-shell.screen-landing .top-nav {
   position: fixed;
-  left: 50%;
   top: 16px;
-  margin: 0;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  z-index: 500;
+  width: fit-content;
+  margin: 0 auto;
+  transform: none;
+  /* 500ms to match the size morph in TopNav.tsx, so colour and shape change together. */
+  transition:
+    background-color 500ms var(--ease-out),
+    border-color 500ms var(--ease-out),
+    box-shadow 500ms var(--ease-out),
+    padding 500ms var(--ease-out),
+    backdrop-filter 500ms var(--ease-out),
+    -webkit-backdrop-filter 500ms var(--ease-out);
+}
+.app-shell:not(.screen-landing) #main-view {
+  padding-top: 72px;
 }
 .app-shell .top-nav.nav-top {
   width: min(1200px, calc(100% - 48px));
@@ -192,6 +202,85 @@ body {
 .app-shell .top-nav.nav-top .wordmark {
   font-size: 24px;
 }
+/* Folded state. Syntax: .nav-collapsed on the bar, .nav-dot inside it. Logic: while reading
+   further down, the island shrinks into a 52px dot at the top left so it covers nothing; the
+   links hide and the dot shows the brand mark. Connection: collapsed state in App.tsx. */
+.app-shell .top-nav.nav-collapsed {
+  left: 24px;
+  right: auto;
+  margin: 0;
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  justify-content: center;
+  background: #6e5546;
+}
+.app-shell .top-nav.nav-collapsed > :not(.nav-dot) {
+  display: none;
+}
+/* Fold sequence. Syntax: .nav-folding is on for 180ms before .nav-collapsed; navIn is a keyframe
+   that runs whenever a child is shown again (display none → shown restarts the animation).
+   Logic: links fade out first, then the bar shrinks; on the way back the bar grows (0.5s) and the
+   links fade in during its last part, so text never squashes during the morph. The dot's "nq"
+   fades in after the bar has shrunk. Connection: fold()/unfold() and navFold in App.tsx. */
+.app-shell .top-nav.nav-folding > * {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.app-shell .top-nav > * {
+  animation: navIn 260ms 340ms both;
+}
+.app-shell .top-nav.nav-collapsed > .nav-dot {
+  animation: navIn 220ms 380ms both;
+}
+@keyframes navIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.nav-dot {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font: 600 16px / 1 var(--font-system);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+/* Fold button. Syntax: .nav-fold is the first child of the open bar (TopNav.tsx). Logic: a quiet
+   28px circle with a left chevron that sends the bar back to the dot; the dot itself opens it.
+   Connection: canFold state in src/TopNav.tsx. */
+.app-shell .top-nav .nav-fold {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-shell .top-nav .nav-fold:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateX(-2px);
+}
+.app-shell .top-nav .nav-fold:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+.nav-dot:focus-visible {
+  outline: 3px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
 /* Performance: a live blur behind the bar is redrawn on every scroll frame. The solid bar is
    94% opaque, so the blur showed nothing there; only the glass state over the hero keeps it. */
 .app-shell .top-nav.nav-solid {
@@ -287,11 +376,15 @@ body {
   text-decoration: none;
   cursor: pointer;
   transform: none;
+  /* Hover "floats": a 300ms curve with a small overshoot; press answers fast (100ms). */
   transition:
-    transform var(--duration-micro) var(--ease-out),
+    transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color var(--duration-micro) var(--ease-out),
     box-shadow var(--duration-micro) var(--ease-out),
     color var(--duration-micro) var(--ease-out);
+}
+:is(#main-view, .preferences-dialog) :is(.btn, .button, .compare-toggle, .save-button, .icon-button):not(.geography-panel *):active:not(:disabled) {
+  transition-duration: 100ms;
 }
 
 /* Primary — default / hover / pressed. */
@@ -302,13 +395,13 @@ body {
 }
 :is(#main-view, .preferences-dialog) :is(.btn-primary, .button.primary):not(.geography-panel *):hover:not(:disabled) {
   background: var(--color-green-hover);
-  box-shadow: 0 6px 16px rgba(31, 107, 69, 0.28);
-  transform: translateY(-1px);
+  box-shadow: none;
+  transform: scale(1.03);
 }
 :is(#main-view, .preferences-dialog) :is(.btn-primary, .button.primary):not(.geography-panel *):active:not(:disabled) {
   background: var(--color-green-pressed);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18);
-  transform: scale(0.98);
+  box-shadow: none;
+  transform: scale(0.96);
 }
 
 /* Secondary — default / hover / pressed / selected. */
@@ -320,12 +413,12 @@ body {
 :is(#main-view, .preferences-dialog) :is(.btn-secondary, .button:not(.primary):not(.text), .compare-toggle, .save-button, .icon-button):not(.geography-panel *):hover:not(:disabled) {
   background: var(--color-tan);
   box-shadow: inset 0 0 0 1px var(--color-line);
-  transform: translateY(-1px);
+  transform: scale(1.03);
 }
 :is(#main-view, .preferences-dialog) :is(.btn-secondary, .button:not(.primary):not(.text), .compare-toggle, .save-button, .icon-button):not(.geography-panel *):active:not(:disabled) {
   background: var(--color-sand);
   box-shadow: inset 0 0 0 1px var(--color-line);
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 :is(#main-view, .preferences-dialog) :is(.btn-secondary, .button, .compare-toggle, .save-button):not(.geography-panel *)[aria-pressed="true"] {
   background: var(--color-green);
@@ -363,19 +456,19 @@ body {
 }
 #main-view .btn-on-photo:hover {
   background: rgba(255, 255, 255, 0.16);
-  transform: translateY(-1px);
+  transform: scale(1.03);
 }
 #main-view .btn-on-photo:active {
   background: rgba(255, 255, 255, 0.28);
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 
 /* The older shared lift (interactive.css, 2px up) becomes the same 1px lift outside the map. */
 #main-view .nestq-interactive:not(.geography-panel *):hover:not(:disabled):not(.is-marker) {
-  transform: translateY(-1px);
+  transform: scale(1.03);
 }
 #main-view .nestq-interactive:not(.geography-panel *):active:not(:disabled):not(.is-marker) {
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 
 /* Focus and disabled, all types. */
@@ -426,6 +519,36 @@ body {
 }
 .info-tag-removable:hover {
   background: var(--color-sand);
+}
+
+/* Breathing. Syntax: .btn-breathe on the one main call to action of a page. Logic: a soft ring
+   grows and fades every 3.2s so the eye finds the button; it stops on hover and with reduced
+   motion. Connection: Home hero and closing buttons (HomeStory.tsx). */
+@keyframes breathe {
+  0% { box-shadow: 0 0 0 0 rgba(31, 107, 69, 0.35); }
+  70% { box-shadow: 0 0 0 14px rgba(31, 107, 69, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(31, 107, 69, 0); }
+}
+#main-view .btn-breathe:not(:hover) {
+  animation: breathe 3.2s var(--ease-out) infinite;
+}
+/* Click spark. Syntax: SVG lines added by ClickSpark.tsx at the pointer. Logic: the lines move
+   outward and fade in 420ms. Connection: src/motion/ClickSpark.tsx. */
+.click-spark {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: spark 420ms var(--ease-out) forwards;
+}
+@keyframes spark {
+  from { opacity: 1; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-view .btn-breathe { animation: none; }
+  .click-spark { display: none; }
 }
 
 /* ==========================================================================
@@ -927,6 +1050,17 @@ body {
     backdrop-filter: blur(28px);
     border-radius: 28px;
   }
+  /* Syntax: same .nav-collapsed state, re-stated inside the phone query. Logic: the phone rule
+     above stretches the bar to full width, which beat the dot size; this puts the 52px dot back
+     at the top left. Connection: fold()/unfold() in src/TopNav.tsx. */
+  .app-shell .top-nav.nav-collapsed {
+    left: 16px;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
   .top-nav .nav-menu {
     display: grid;
     place-items: center;
@@ -996,7 +1130,9 @@ body {
   }
   .service-flow,
   .flow-question,
-  .helper-panel {
+  .helper-panel,
+  .app-shell .top-nav > *,
+  .app-shell .top-nav.nav-collapsed > .nav-dot {
     animation: none;
   }
   .app-shell .top-nav,
