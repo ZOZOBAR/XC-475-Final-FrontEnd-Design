@@ -49,3 +49,7 @@ Detail: [CHANGES_LOG_design-clean-demo_2026-11-16_1805.md](CHANGES_LOG_design-cl
 ## 2026-11-16 22:15 | design/clean-demo (supersedes the "Not committed." notes in the two entries above)
 Siyu asked for the MVP2 screens to follow her Figma frames and the Neighborhood pages PDF: less text, a clear primary and secondary level, one type and colour system, and button states that give real feedback. Frontend only; no route, screen, response field, backend file or dataset was touched. Added `src/styles/typography.css` (one role table), `src/styles/neumorphic.css` (Figma-measured shadow, radius and motion tokens) and `src/styles/layout.css` (the page work), plus `.ux-profile.md` and a `CLAUDE.md` section pointing at it. Deleted six unused font files. Tests: `tsc -b` and `eslint .` pass; `npm run verify` was NOT run and several Playwright specs assert copy this branch folds, so they need reconciling before review. Commit c6c6ae8.
 Detail: [CHANGES_LOG_design-clean-demo_2026-11-16_1805.md](CHANGES_LOG_design-clean-demo_2026-11-16_1805.md)
+
+## 2026-11-29 23:30 | design/v3 (Figma v3 redesign)
+Built the Nov 29 Figma redesign locally: new Home and four-question service, "Homes for you" Explore with the 3D map kept, Neighborhoods guides (Fenway template, four areas), Compare, Shortlist, Landlords address search, floating-island nav with three states, helper dot, three type sizes. `tsc -b` passes; lint and Playwright not run; not committed.
+Detail: [CHANGES_LOG_design-v3_2026-11-29_2330.md](CHANGES_LOG_design-v3_2026-11-29_2330.md)

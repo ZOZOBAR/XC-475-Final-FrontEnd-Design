@@ -30,6 +30,7 @@
   "dependencies": {
     "leaflet": "^1.9.4",
     "maplibre-gl": "^6.17.0",
+    "motion": "^14.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "recharts": "^3.10.1"

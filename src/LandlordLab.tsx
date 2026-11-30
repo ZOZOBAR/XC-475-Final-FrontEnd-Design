@@ -20,10 +20,19 @@ import {
 /** Syntax: one Scope and one view drive the public evidence workspace.
  * Logic: flat views replace nested disclosures; reviews remain visible by default.
  * Connection: all charts/records use the original Pitchfest snapshots and adapters. */
+/**
+ * @summary Full records explorer.
+ * Syntax: `showReviews` is an optional boolean prop, true by default.
+ * Logic: the new Landlords page passes false, because the scripted AI previews now live in the
+ *   bottom-right helper (Nov 29 redesign); the older screen still shows them.
+ * Connection: src/pages/LandlordsPage.tsx (false), src/evidenceScreens.tsx (default).
+ */
 export function LandlordLab({
   initialArea = "Allston",
+  showReviews = true,
 }: {
   initialArea?: string;
+  showReviews?: boolean;
 }) {
   const [scope, setScope] = useState<Scope>({
     area: lab.areas.includes(initialArea) ? initialArea : "Allston",
@@ -222,17 +231,21 @@ export function LandlordLab({
               source={lab.rentSmart.source}
               note="Distinct source categories. A complaint is not a confirmed violation. RentSmart overlaps 311/ISD; do not add these feeds together."
             />
-            <ReviewCard
-              key={JSON.stringify(scope) + "renter"}
-              title="Put yourself in the story"
-              scope={scope}
-            />
-            <ReviewCard
-              key={JSON.stringify(scope) + "staff"}
-              title="Turn a pattern into a next step"
-              scope={scope}
-              initialMode="City staff"
-            />
+            {showReviews && (
+              <ReviewCard
+                key={JSON.stringify(scope) + "renter"}
+                title="Put yourself in the story"
+                scope={scope}
+              />
+            )}
+            {showReviews && (
+              <ReviewCard
+                key={JSON.stringify(scope) + "staff"}
+                title="Turn a pattern into a next step"
+                scope={scope}
+                initialMode="City staff"
+              />
+            )}
           </div>
           <div className="action-row section-actions">
             <button
@@ -313,13 +326,15 @@ export function LandlordLab({
               source={publicContext.problemProperties.source}
               note={publicContext.problemProperties.note}
             />
-            <ReviewCard
-              key={JSON.stringify(scope) + "codes"}
-              title="Explain the evidence gap"
-              scope={scope}
-              initialMode="Owner"
-              lens="codes"
-            />
+            {showReviews && (
+              <ReviewCard
+                key={JSON.stringify(scope) + "codes"}
+                title="Explain the evidence gap"
+                scope={scope}
+                initialMode="Owner"
+                lens="codes"
+              />
+            )}
             <section className="lab-insight">
               <h3>Two sources. Two meanings.</h3>
               <p>
@@ -370,13 +385,15 @@ export function LandlordLab({
               source={publicContext.student.source}
               note={publicContext.student.note}
             />
-            <ReviewCard
-              key={JSON.stringify(scope) + "students"}
-              title="Keep the connection honest"
-              scope={scope}
-              initialMode="Researcher"
-              lens="students"
-            />
+            {showReviews && (
+              <ReviewCard
+                key={JSON.stringify(scope) + "students"}
+                title="Keep the connection honest"
+                scope={scope}
+                initialMode="Researcher"
+                lens="students"
+              />
+            )}
             <section className="lab-insight">
               <h3>Context, not a causal claim.</h3>
               <p>

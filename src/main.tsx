@@ -22,3 +22,7 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+// Syntax: side-effect CSS import, last so it wins. Logic: Nov 29 v3 design (type, nav, buttons, Home).
+// Connection: sr./styles/redesign.css; remove this line to return to the clean-demo look.
+import "./styles/redesign.css";
+import "./styles/redesign-pages.css";

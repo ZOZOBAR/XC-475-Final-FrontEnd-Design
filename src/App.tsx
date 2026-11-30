@@ -24,6 +24,14 @@ import {
 import { apiGet } from "./data/api";
 import type { Home } from "./data/demo";
 import { PreferencesDialog } from "./components/PreferencesDialog";
+import { AiHelper } from "./AiHelper";
+import { MotionConfig, motion } from "motion/react";
+import { navUnderline } from "./motion/presets";
+import { ExplorePage } from "./pages/ExplorePage";
+import { NeighborhoodsPage } from "./pages/NeighborhoodsPage";
+import { ComparePage } from "./pages/ComparePage";
+import { ShortlistPage } from "./pages/ShortlistPage";
+import { LandlordsPage } from "./pages/LandlordsPage";
 import { areaProfiles } from "./data/evidence";
 import { publicAsset } from "./data/assets";
 import brand from "./data/brand.json" with { type: "json" };
@@ -294,15 +302,46 @@ export default function App() {
       ),
     notify: setNotice,
   };
+  /**
+   * @summary Floating-island nav state: top (over the Home hero), glass, or solid.
+   * Syntax: a scroll listener (passive) inside useEffect, re-run when the screen changes.
+   * Logic: only Home has a hero; under 80px it is "top", until the hero's bottom it is "glass",
+   *   after it "solid". Other screens are always solid. The phone menu closes on every navigation.
+   * Connection: classes nav-top / nav-glass / nav-solid / nav-open on .top-nav (src/styles/redesign.css).
+   */
+  const [navMode, setNavMode] = useState<"top" | "glass" | "solid">("solid");
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    setMenuOpen(false);
+    if (screen !== "landing") {
+      setNavMode("solid");
+      return;
+    }
+    const onScroll = () => {
+      const heroH =
+        document.querySelector(".home-hero")?.getBoundingClientRect().height ?? 700;
+      const y = window.scrollY;
+      setNavMode(y < 80 ? "top" : y < heroH - 72 ? "glass" : "solid");
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [screen]);
+  /* Syntax: screen name → page component. Logic: Nov 29 redesign pages (src/pages) replace
+     Explore, Compare, Shortlist, Neighborhoods and Landlords; the older screens stay imported
+     in `legacyViews` so the team can switch back while reviewing. Property and Decision are
+     unchanged. Connection: Figma page "MVP3-final-design (v3 · Nov 29)". */
+  const legacyViews = { Explore, Compare, Shortlist, Landlords, Neighborhoods };
+  void legacyViews;
   const View = {
     landing: Landing,
-    explore: Explore,
+    explore: ExplorePage,
     property: Property,
-    compare: Compare,
+    compare: ComparePage,
     decision: Decision,
-    shortlist: Shortlist,
-    landlords: Landlords,
-    neighborhoods: Neighborhoods,
+    shortlist: ShortlistPage,
+    landlords: LandlordsPage,
+    neighborhoods: NeighborhoodsPage,
   }[screen];
   // Syntax: a class sets inherited CSS tokens. Logic: selected area guides the
   // palette; all-area comparison stays neutral. Connection: screens share state.
@@ -315,7 +354,13 @@ export default function App() {
     areaProfiles.find((profile) => profile.name === activeArea)?.theme ??
     "neutral";
   return (
-    <div className={"app-shell theme-" + theme} data-area-theme={theme}>
+    /* Syntax: MotionConfig wraps the app. Logic: reducedMotion="user" follows the system setting,
+       so people who turn on Reduce Motion get fades only. Connection: every motion.* element. */
+    <MotionConfig reducedMotion="user">
+    <div
+      className={"app-shell screen-" + screen + " theme-" + theme}
+      data-area-theme={theme}
+    >
       <a
         className="skip-link"
         href="#main-view"
@@ -326,7 +371,10 @@ export default function App() {
       >
         Skip to content
       </a>
-      <nav className="top-nav" aria-label="Main navigation">
+      <nav
+        className={"top-nav nav-" + navMode + (menuOpen ? " nav-open" : "")}
+        aria-label="Main navigation"
+      >
         <button
           className="wordmark"
           onClick={() => navigate("landing")}
@@ -348,6 +396,11 @@ export default function App() {
               onClick={() => navigate(item)}
             >
               {item[0].toUpperCase() + item.slice(1)}
+              {(screen === item ||
+                (item === "explore" && screen === "property") ||
+                (item === "shortlist" && screen === "decision")) && (
+                <motion.span layoutId="nav-underline" className="nav-underline" transition={navUnderline} />
+              )}
               {item === "shortlist" && saved.length > 0 && (
                 <span className="saved-count">{saved.length}</span>
               )}
@@ -358,15 +411,27 @@ export default function App() {
             onClick={() => navigate("neighborhoods")}
           >
             Neighborhoods
+            {screen === "neighborhoods" && <motion.span layoutId="nav-underline" className="nav-underline" transition={navUnderline} />}
           </button>
           <button
             aria-current={screen === "landlords" ? "page" : undefined}
             onClick={() => navigate("landlords")}
           >
             Landlords
+            {screen === "landlords" && <motion.span layoutId="nav-underline" className="nav-underline" transition={navUnderline} />}
           </button>
         </div>
         <span className="nav-location">Boston, MA</span>
+        {/* Syntax: a toggle button shown only on phones (src/styles/redesign.css). Logic: opens the links as a
+            panel inside the island. Connection: menuOpen state above. */}
+        <button
+          className="nav-menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
       </nav>
       <div id="main-view" tabIndex={-1}>
         <Suspense
@@ -397,6 +462,7 @@ export default function App() {
           Photo credits ↗
         </a>
       </footer>
+      <AiHelper navigate={navigate} />
       <div
         className={"toast " + (notice ? "visible" : "")}
         role="status"
@@ -416,5 +482,6 @@ export default function App() {
         />
       )}
     </div>
+    </MotionConfig>
   );
 }

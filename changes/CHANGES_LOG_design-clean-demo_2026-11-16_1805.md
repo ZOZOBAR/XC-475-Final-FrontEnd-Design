@@ -136,3 +136,22 @@ Siyu: on a copy of the current version, make the interface clear and simple inst
 - What worked / what didn't (Chromium pane, 1280 x 900, all eight screens): every filled button outside the map has a shadow at rest (0 flat ones left); selected buttons and the current nav item compute an inset shadow; nav fill computes `rgba(110, 85, 70, 0.94)`. Hover and pressed were checked from the rules, not seen: the pane does not hold a pointer down.
 - Tests run: `tsc -b` pass, `eslint .` pass. No Playwright spec run.
 - Notes: map controls keep their own three states (CityMap.css) and were not changed. Not checked in Safari.
+
+## Update 22:13
+- Asked (Siyu, after Vedant asked in chat for the work to go to GitHub on a separate branch): push the branch.
+- Done: committed the whole day's clean-demo work as `ef751fe` and pushed `design/clean-demo` to `origin`. 45 files, 3,112 insertions, 827 deletions. Nothing was merged, no PR was opened, and `mvp2` and `main` are untouched.
+- Prepared but not used yet, in `.git/nq-pr/` (untracked): `commit-message.txt`, `changes-entry.md`, `pr-body.md`, `push.sh`.
+- Still open before a PR:
+  1. Reconcile the Playwright specs and run `npm run verify`; the repo rule requires it to pass before the PR is opened.
+  2. Rebase onto `mvp2`: this branch is based on `e160ce8`, two commits behind (#19 security hardening, #20 release docs). Twelve files overlap, so expect conflicts in `src/screens.tsx`, `src/App.tsx` and `src/components/CityMap.tsx`.
+  3. Confirm the base branch with Vedant: he asked in chat for a PR to `main`, but `CLAUDE.md` says branch from `mvp2`, PR against `mvp2`, never commit to `main`. The prepared PR body notes the conflict and targets `mvp2`.
+- Tests run: none in this step.
+
+## Update 22:22
+- Asked (Siyu): check that this branch runs frontend-only, the way a teammate cloning it would.
+- Tests run:
+  - Fresh clone of `design/clean-demo`, `npm install`, `node scripts/build-snapshot-asset.mjs`, `npm run dev` on Siyu's Mac: **runs**. No backend needed.
+  - `node scripts/build-snapshot-asset.mjs` from a clean clone in the session container: writes `public/data/snapshot.json.gz`, 1,708,227 bytes, capturedAt 2026-11-09. Zero dependencies; it reads the committed `backend/data/` only.
+  - `vite build` could not be run from the session: the VM is Linux arm64 and the checkout's `node_modules` holds the macOS rolldown binary. It has to run on the Mac.
+- Notes:
+  - `public/data/` is git-ignored, so a fresh clone has no snapshot. Anyone running the branch must run `node scripts/build-snapshot-asset.mjs` before `npm run dev`, or the pages look empty: the dev server proxies `/api` to 127.0.0.1:8787 and `src/data/api.ts` falls back to the bundled snapshot only if the file is there. Worth saying in the PR description.

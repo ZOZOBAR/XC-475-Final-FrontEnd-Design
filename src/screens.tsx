@@ -22,6 +22,7 @@ import { useVisitedAreas } from "./data/shared";
 import { pilotAreas } from "./data/pilotAreas";
 import { areaId } from "./data/api";
 import brand from "./data/brand.json" with { type: "json" };
+import { HomeStory, ServiceSummary, readAnswers } from "./HomeStory";
 
 /**
  * @summary The six main journey screens: Landing, Explore, Property, Compare, Decision, Shortlist.
@@ -235,6 +236,11 @@ function CompareProgress({ context }: { context: DemoContext }) {
  * Logic: Figma's starting card is a usable filter form, not an image.
  * Connection: the primary CTA uses exactly those values on Explore. */
 export function Landing(context: DemoContext) {
+  /* Syntax: early return of the new Home. Logic: Nov 29 v3 design replaces the filter-form
+     landing with a brand story and the four-question service (Figma 01 · Home). The older
+     markup below is kept, unreachable, until the team signs off, so it can be restored fast.
+     Connection: src/HomeStory.tsx. */
+  if (!(context as { legacyLanding?: boolean }).legacyLanding) return <HomeStory context={context} />;
   const { preferences, updatePreferences, navigate, homes } = context;
   return (
     <main className="civue-page home-page" data-node-id="202:160">
@@ -417,10 +423,17 @@ export function Explore(context: DemoContext) {
   );
   return (
     <main className="civue-page explore-page" data-node-id="202:205">
+      {/* Syntax: title switches when service answers exist. Logic: "Homes for you" + the answers
+          box (Figma 03 · Explore); first-time visitors keep the plain title. Connection: HomeStory.tsx. */}
       <Heading
-        title="Explore Boston rentals"
-        subtitle="Find your area, compare a home, and know what to ask."
+        title={readAnswers() ? "Homes for you" : "Explore Boston rentals"}
+        subtitle={
+          readAnswers()
+            ? "Picked from your four answers. Change anything below."
+            : "Find your area, compare a home, and know what to ask."
+        }
       />
+      <ServiceSummary context={context} />
       {/*
         Syntax: one white card holds the filter row and, under it, one line about the data.
         Logic (Explore V1.1, Figma 491:243; clean demo 2026-11-16): the frame has a single search
