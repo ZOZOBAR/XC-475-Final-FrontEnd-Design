@@ -10,6 +10,7 @@ import {
   filterHomes,
   getDemoHomes,
   getListingHomes,
+  attachEvidence,
 } from "./data/demo";
 import {
   Compare,
@@ -132,7 +133,9 @@ export default function App() {
           )
         )
           throw new Error("Invalid listing response");
-        setListingHomes(result.homes);
+        // Syntax: map attachEvidence over the API homes. Logic: the API list stays lean; evidence
+        // is merged by id on the client. Connection: src/data/demo.ts attachEvidence().
+        setListingHomes(result.homes.map(attachEvidence));
       })
       .catch(() => {
         if (!c.signal.aborted)

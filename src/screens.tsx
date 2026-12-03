@@ -20,6 +20,7 @@ import { AreaPersonality } from "./components/AreaPersonality";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 import { StatusLabel } from "./components/StatusLabel";
+import { ListingEvidenceChips, ListingEvidenceSection } from "./components/ListingEvidence";
 import { useBuildingStatus, useDestination, useStations, useVisitedAreas } from "./data/shared";
 import { daysSince, kmLabel, nearestPlace } from "./components/mapGame";
 import { pilotAreas } from "./data/pilotAreas";
@@ -163,6 +164,13 @@ function Listing({
             MAPC · observed {home.listing.observedAt} · availability unknown
           </p>
         )}
+        {/*
+          Syntax: renders only when `home.evidence` exists (MAPC listings with a built evidence row).
+          Logic: price chip, area price rank, daily life and maintenance scores, and any flags, each
+            with its state; no overall score. Sample EXAMPLE homes have no evidence, so nothing shows.
+          Connection: src/components/ListingEvidence.tsx; evidence attached in src/data/demo.ts.
+        */}
+        {home.evidence && <ListingEvidenceChips evidence={home.evidence} area={home.area} />}
         {point && !compact && (
           <ul className="listing-facts" aria-label="Location and record facts">
             <li>
@@ -929,6 +937,13 @@ export function Property(context: DemoContext) {
           onHomeSelect={context.select}
         />
       </div>
+      {/*
+        Syntax: ListingEvidenceSection returns null when the home has no evidence.
+        Logic: full per-listing evidence for MAPC listings, including "Nearby building records
+          (approximate match, N m)"; sample homes are unaffected.
+        Connection: src/components/ListingEvidence.tsx; /api/listings/:id carries the same fields.
+      */}
+      <ListingEvidenceSection home={home} />
       <NeighborhoodEvidence key={home.area} area={home.area} />
       <EducationalReview home={home} />
       <div className="action-row section-actions">

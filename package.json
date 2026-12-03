@@ -12,6 +12,7 @@
     "format": "prettier --write src tests playwright.config.ts index.html",
     "test:demo": "playwright test",
     "refresh:data": "node scripts/refresh-evidence.mjs",
+    "refresh:listings": "node scripts/refresh-listing-evidence.mjs",
     "deploy:pages": "node scripts/deploy-pages.mjs",
     "check:pages": "node scripts/check-pages.mjs",
     "verify": "npm run test:backend && npm run lint && npm run build && npm run test:demo",

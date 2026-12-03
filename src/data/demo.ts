@@ -1,6 +1,7 @@
 import listings from "./listings-snapshot.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
+import { evidenceFor, type ListingEvidence } from "./listingEvidence";
 
 /** Syntax: `type` describes object shapes; `export` shares them with other files.
  * Logic: one contract keeps screens independent of where records come from.
@@ -27,6 +28,11 @@ export type Home = {
     availability: string;
     coordinateMethod: string;
   };
+  /** Per-listing evidence (price benchmarks, scores, nearby, approximate records, flags).
+   * Syntax: optional, so sample homes and older API payloads still type-check without it.
+   * Logic: present only for MAPC listings that scripts/refresh-listing-evidence.mjs covered.
+   * Connection: attachEvidence() below; rendered by src/components/ListingEvidence.tsx. */
+  evidence?: ListingEvidence;
 };
 export type Preferences = {
   budget: number;
@@ -173,7 +179,18 @@ export const roommates: Roommate[] = [
   },
 ];
 export const getDemoHomes = (): Home[] => homes;
-export const getListingHomes = (): Home[] => listings.homes;
+/**
+ * @summary Adds a listing's evidence object to a Home, matched by id.
+ * Syntax: spread copies the home; `evidenceFor()` returns undefined when there is no match.
+ * Logic: only real MAPC listings (`home.listing`) get evidence; sample EXAMPLE homes and unknown
+ *   ids come back unchanged, so nothing is attached by guesswork.
+ * Connection: getListingHomes() below and App.tsx (homes fetched from /api/listings).
+ */
+export function attachEvidence(home: Home): Home {
+  const evidence = home.listing ? evidenceFor(home.id) : undefined;
+  return evidence ? { ...home, evidence } : home;
+}
+export const getListingHomes = (): Home[] => listings.homes.map(attachEvidence);
 export const listingSnapshot = listings;
 /**
  * @summary Commute text for a home card: "unknown" for real listings, labelled estimate for samples.

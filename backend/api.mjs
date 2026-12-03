@@ -720,6 +720,107 @@ function buildingMatches(data, query) {
   );
 }
 /**
+ * @summary Finds the per-listing evidence object for one MAPC listing id.
+ * Syntax: `Object.values(byNeighborhood).flat()` joins the per-area arrays; a WeakMap keyed on the
+ *   loaded file caches the id → object index once per snapshot.
+ * Logic: the evidence file is grouped by neighborhood; detail requests need it by listingId.
+ * Connection: data.listingEvidence comes from backend/datasets.mjs (src/data/listings-evidence.json,
+ *   built by scripts/refresh-listing-evidence.mjs). Used by priceAssessment() and nearbyParcel().
+ */
+const evidenceIndexes = new WeakMap();
+function listingEvidence(data, id) {
+  const file = data.listingEvidence;
+  if (!file?.byNeighborhood) return null;
+  if (!evidenceIndexes.has(file))
+    evidenceIndexes.set(
+      file,
+      new Map(Object.values(file.byNeighborhood).flat().map((o) => [o.listingId, o])),
+    );
+  return evidenceIndexes.get(file).get(id) ?? null;
+}
+const evidenceSource = (file) => ({
+  id: "listing-evidence",
+  label: "NestQ per-listing evidence (MAPC, RentSmart, City STR eligibility, HUD SAFMR, OSM)",
+  url: null,
+  builtAt: file.capturedAt,
+});
+/**
+ * @summary Price assessment block for /api/listings/:id: rent vs HUD fair rent and vs the area sample.
+ * Syntax: `block(status, data, meta)` is the shared status contract defined at the top of this file.
+ * Logic: passes through the evidence fields without recomputing them: HUD SAFMR delta for the
+ *   listing's ZIP and bedroom count, the 1–10 rank against same-bedroom listings in the area
+ *   (higher = lower rent), and the 0.25-mi comparable rank, which says not_enough_data while the
+ *   sample is thin. records_found when either real benchmark exists; otherwise data_unavailable.
+ *   No evidence file loaded → coming_later, never a guessed number.
+ * Connection: route() /api/listings/:id; the Property page reads the same object statically via
+ *   src/data/listingEvidence.ts.
+ */
+function priceAssessment(data, home) {
+  const ev = listingEvidence(data, home.id);
+  if (!ev)
+    return block(STATUS.later, null, {
+      note: "Per-listing evidence not built yet (npm run refresh:listings).",
+    });
+  const area = ev.ratings.priceAreaBenchmark;
+  const found = ev.fairRent.state === STATUS.found || area.score !== null;
+  return block(
+    found ? STATUS.found : STATUS.unavailable,
+    {
+      rent: home.rent,
+      beds: home.beds,
+      fairRent: ev.fairRent,
+      areaBenchmark: area,
+      nearbyComparables: ev.ratings.price,
+      scale: "1–10 within peers; higher means lower rent than peers. No single overall score.",
+    },
+    {
+      asOf: data.listingEvidence.sources?.listings?.period ?? null,
+      source: evidenceSource(data.listingEvidence),
+      note: "Benchmarks use a 70-listing MAPC sample and HUD SAFMR FY2027; not an appraisal.",
+    },
+  );
+}
+/**
+ * @summary Nearby building records for /api/listings/:id, labeled as an approximate match.
+ * Syntax: same block() contract; the data object carries `matchConfidence: "approximate"`.
+ * Logic: MAPC points have no street address, so the nearest parcel is context near the listing,
+ *   never "this building". Status is therefore not_verified whenever a parcel was found, and
+ *   no_records_found when none was. The `building` block above is untouched and stays
+ *   not_verified for MAPC rows.
+ * Connection: route() /api/listings/:id; Property page "Nearby building records" section.
+ */
+function nearbyParcel(data, home) {
+  const ev = listingEvidence(data, home.id);
+  if (!ev)
+    return block(STATUS.later, null, {
+      note: "Per-listing evidence not built yet (npm run refresh:listings).",
+    });
+  const hasParcel = ev.parcel.parcelId !== null && ev.nearestParcel.state !== STATUS.none;
+  return block(
+    hasParcel ? STATUS.unverified : STATUS.none,
+    hasParcel
+      ? {
+          matchConfidence: "approximate",
+          verified: false,
+          distanceM: ev.parcel.distanceM,
+          parcelId: ev.parcel.parcelId,
+          building: ev.nearestParcel,
+          records: ev.records,
+          flags: ev.flags,
+        }
+      : null,
+    {
+      asOf: data.listingEvidence.sources?.buildings?.observedAt ?? null,
+      source: evidenceSource(data.listingEvidence),
+      note: hasParcel
+        ? "Nearby building records (approximate match, " +
+          ev.parcel.distanceM +
+          " m). Not verified as this listing's building; a record is not a repair status and an owner of record is not the responsible party."
+        : "No parcel near this listing's approximate point.",
+    },
+  );
+}
+/**
  * @summary The one pure API router: maps a URL plus the loaded snapshot to a JSON-ready body.
  * Syntax: `url` is a WHATWG `URL`; `path.match(/^\/api\/...$/)` captures ids from the path.
  * Logic: parse shared filters (may throw InputError), pre-filter properties/amenities by area and
@@ -767,6 +868,11 @@ export function route(url, data) {
           : block(STATUS.unverified, null, {
               note: "Listing has no verified street address; no building record was joined.",
             }),
+        // Syntax: two added blocks; existing fields above keep their names and shapes.
+        // Logic: per-listing evidence (price benchmarks; approximate nearby building records).
+        // Connection: priceAssessment()/nearbyParcel() above; backend/listings.test.mjs.
+        priceAssessment: priceAssessment(data, home),
+        nearbyParcel: nearbyParcel(data, home),
       };
     }
     const budget = numberParam(url, "budget", 100000, 100000),
