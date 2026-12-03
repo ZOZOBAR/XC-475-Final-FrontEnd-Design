@@ -118,7 +118,9 @@ export function ListingEvidenceChips({
         )}
       </li>
       <li className="evidence-chip">
-        Maintenance {scoreText(ratings.maintenance)}{" "}
+        <span className="chip-text">
+          Maintenance {scoreText(ratings.maintenance)}
+        </span>{" "}
         <State state={ratings.maintenance.state} />
       </li>
       {flags.map((f) => (

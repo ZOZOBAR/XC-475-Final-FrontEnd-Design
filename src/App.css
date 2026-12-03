@@ -3750,8 +3750,16 @@ p[role="status"] {
   color: var(--color-text);
 }
 .evidence-chip {
+  flex-wrap: wrap;
+  max-width: 100%;
   background: var(--color-recessed);
   border: 1px solid var(--color-divider);
+}
+/* Syntax: a nowrap label inside a wrapping flex chip.
+   Logic: on narrow cards the status label drops to its own line instead of breaking a word
+   ("Maintenanc|e" at 390 px). Connection: ListingEvidenceChips in ListingEvidence.tsx. */
+.evidence-chip .chip-text {
+  white-space: nowrap;
 }
 .evidence-chip.price {
   background: var(--color-surface);

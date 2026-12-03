@@ -46,3 +46,8 @@ Show Dhruv's per-listing evidence on every listing in Explore and on the Propert
 - The hosted Worker is older than the site. Its `/api/listings/:id` will lack the two new blocks until it is redeployed. The UI does not depend on them.
 - For Dhruv: the 75th percentile of open violations per unit is 0.00 in every area, so `high_violation_rate` fires on any open violation. A minimum threshold may be worth adding.
 - Brookline is not covered by any Boston dataset.
+
+## Update 16:35
+- Fix: on 390 px cards the "Maintenance 1/10" chip broke mid-word ("Maintenanc|e"). The label is now a nowrap span inside a wrapping chip, so the "Not verified" label drops to its own line instead. Files: `src/components/ListingEvidence.tsx`, `src/App.css`.
+- Checked: re-rendered at 1440 and 390 px (before/after comparison images shared with Ved); backend tests still 27/27.
+- CI on the first commit: `npm run verify` passed on both the push and PR runs.
