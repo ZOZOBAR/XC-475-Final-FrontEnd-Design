@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
  * Syntax: `new URL(path, root)` resolves a repo-relative path from this module's location, so the
  *   loader works from any working directory. `existsSync` makes each file optional.
  * Logic: returns an object with only the datasets that exist on disk: listings (MAPC),
- *   destinations (OSM), safmr + zipAreas (HUD), buildings (City STR eligibility), acs (Census).
+ *   destinations (OSM), safmr + zipAreas (HUD), buildings (City STR eligibility), acs (Census),
+ *   listingEvidence (per-listing join built offline by scripts/refresh-listing-evidence.mjs).
  *   A missing file simply leaves its key undefined, and backend/api.mjs then answers that block
  *   with status coming_later instead of failing the whole API.
  * Connection: used by backend/server.mjs on start and reload, by scripts/build-api-worker.mjs to
@@ -19,6 +20,7 @@ export const datasetFiles = {
   zipAreas: "backend/data/zip-areas.json",
   buildings: "backend/data/buildings.json",
   acs: "backend/data/acs-context.json",
+  listingEvidence: "src/data/listings-evidence.json",
 };
 export function loadDatasets() {
   const loaded = {};

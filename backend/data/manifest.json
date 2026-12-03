@@ -42,5 +42,23 @@
     "file": "backend/data/buildings.json",
     "sha256": "98e70b03a0e631f833773fbed97dd66e4b3a6c5ecb7036cb5ede1f2b6030e5a8",
     "bytes": 2793230
+  },
+  "listing-evidence": {
+    "label": "NestQ per-listing evidence (derived, offline join)",
+    "sourceUrl": "https://github.com/VedantKejariwal/xc475Codebase/blob/mvp2/scripts/refresh-listing-evidence.mjs",
+    "license": "Derived from the committed inputs; each input keeps its own license (MAPC, City of Boston PDDL, HUD, OpenStreetMap ODbL).",
+    "retrievedAt": "2026-12-03T20:37:25.824Z",
+    "observedAt": "2026-09",
+    "inputs": [
+      "src/data/listings-snapshot.json",
+      "backend/data/neighborhoods.json",
+      "backend/data/buildings.json",
+      "backend/data/safmr.json",
+      "src/data/landlord-snapshot.json",
+      "backend/data/footprints/<area>-amenities.geojson"
+    ],
+    "file": "src/data/listings-evidence.json",
+    "sha256": "93a54c156416bf854439bf7a33fcfbf796c94c8a10f5a45d3e027be40240181e",
+    "bytes": 315525
   }
 }
