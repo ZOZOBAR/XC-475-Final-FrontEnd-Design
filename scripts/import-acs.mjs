@@ -20,6 +20,7 @@ import { pointInGeometry, bboxOfGeometry } from "../backend/geo.mjs";
  *   backend/fixtures/acs by backend/datasets.test.mjs.
  */
 export const variables = {
+  B01003_001E: "Total population",
   B25064_001E: "Median gross rent (dollars)",
   B25070_001E: "Renter households with rent as % of income: total",
   B25070_007E: "Rent 30.0–34.9% of income",
@@ -168,6 +169,10 @@ export function aggregate(rows, tracts, areas, metres = 60) {
           workedFromHome: share(sum("B08301_021E"), sum("B08301_001E")),
           note: "Means of transportation to work for resident workers (B08301); not travel time.",
         },
+        population: {
+          total: Math.round(sum("B01003_001E")),
+          note: "Resident population (B01003), tract counts area-weighted to the planning boundary.",
+        },
         schoolEnrollment: {
           population3Plus: Math.round(sum("B14007_001E")),
           enrolledShare: share(sum("B14007_002E"), sum("B14007_001E")),
@@ -184,23 +189,69 @@ if (process.argv[1]?.endsWith("import-acs.mjs")) {
     out = arg("--out") ?? "backend/data/acs-context.json";
   const retrievedAt = new Date().toISOString();
   let rows, tracts, geo;
+  let sourceNote = null;
+  let sourceUrl = "https://api.census.gov/data/2024/acs/acs5";
+  // Logic: --all-areas builds every Boston planning area (citywide listings), not only the 4 pilots.
+  const pick = (g) => g.neighborhoods.features.filter((f) => process.argv.includes("--all-areas") || g.coverage.includes(f.properties.id));
   if (fixture) {
     rows = JSON.parse(await readFile(fixture + "/acs.json", "utf8"));
     tracts = JSON.parse(await readFile(fixture + "/tracts.geojson", "utf8"));
     geo = JSON.parse(await readFile(fixture + "/neighborhoods.json", "utf8"));
   } else {
+    /**
+     * @summary Two real sources for the same ACS 5-year tract tables.
+     * Syntax: `--source censusreporter` picks the keyless Census Reporter API; the default is
+     *   api.census.gov, which needs CENSUS_API_KEY. `B25064_001E` ↔ Census Reporter column `B25064001`.
+     * Logic: Census Reporter republishes the Census Bureau's ACS release unchanged, so its tract
+     *   estimates are rebuilt into the Census API's array-of-arrays shape and the rest of the
+     *   script (aggregate) is identical. The release id it reports is checked against `asOf`.
+     * Connection: `sourceNote` and `sourceUrl` below land in acs-context.json and the manifest.
+     */
+    if (arg("--source") === "censusreporter" || process.argv.includes("--source=censusreporter")) {
+      const tables = [...new Set(Object.keys(variables).map((v) => v.split("_")[0]))];
+      const crUrl = `https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=${tables.join(",")}&geo_ids=140%7C05000US25025`;
+      // Logic: Census Reporter refuses Node's default client (HTTP 403), so the reply can be saved
+      //   first with `curl -o cr.json "<crUrl>"` and passed as --cr-file cr.json.
+      const crFile = arg("--cr-file");
+      let cr;
+      if (crFile) cr = JSON.parse(await readFile(crFile, "utf8"));
+      else {
+        const r = await fetch(crUrl, { signal: AbortSignal.timeout(120000) });
+        if (!r.ok) throw new Error(`Census Reporter HTTP ${r.status}. Save the reply with: curl -o cr.json "${crUrl}" and re-run with --cr-file cr.json`);
+        cr = await r.json();
+      }
+      if (cr.release?.id !== "acs2024_5yr") throw new Error("Unexpected ACS release: " + cr.release?.id);
+      const names = Object.keys(variables);
+      rows = [["NAME", ...names, "state", "county", "tract"]];
+      for (const [geoid, t] of Object.entries(cr.data)) {
+        const fips = geoid.split("US")[1];
+        rows.push([
+          cr.geography[geoid]?.name ?? null,
+          ...names.map((v) => {
+            const [table, colNo] = v.replace(/E$/, "").split("_");
+            const x = t[table]?.estimate?.[table + colNo];
+            // A missing estimate becomes the Census suppression sentinel so num() reads it as null, not 0.
+            return x === null || x === undefined ? "-666666666" : String(x);
+          }),
+          fips.slice(0, 2), fips.slice(2, 5), fips.slice(5),
+        ]);
+      }
+      sourceNote = "Retrieved through the Census Reporter API (keyless republication of the same Census Bureau release).";
+      sourceUrl = "https://api.censusreporter.org/1.0/data/show/acs2024_5yr";
+    } else {
     const key = process.env.CENSUS_API_KEY;
     if (!key) {
       console.error(
-        "CENSUS_API_KEY is required: api.census.gov now redirects keyless requests to a 'Missing Key' page. Request a free key at https://api.census.gov/data/key_signup.html and re-run. The API keeps answering coming_later until then.",
+        "CENSUS_API_KEY is required: api.census.gov now redirects keyless requests to a 'Missing Key' page. Request a free key at https://api.census.gov/data/key_signup.html and re-run (or use --source censusreporter). The API keeps answering coming_later until then.",
       );
       process.exit(2);
     }
     const r = await fetch(acsUrl + "&key=" + encodeURIComponent(key), { signal: AbortSignal.timeout(120000) });
     if (!r.ok) throw new Error(`Census API HTTP ${r.status}`);
     rows = await r.json();
+    }
     geo = JSON.parse(await readFile("backend/data/neighborhoods.json", "utf8"));
-    const pilots = geo.neighborhoods.features.filter((f) => geo.coverage.includes(f.properties.id));
+    const pilots = pick(geo);
     const union = pilots.map((f) => f.bbox).reduce(
       ([w, s, e, n], b) => [Math.min(w, b[0]), Math.min(s, b[1]), Math.max(e, b[2]), Math.max(n, b[3])],
       [180, 90, -180, -90],
@@ -221,12 +272,13 @@ if (process.argv[1]?.endsWith("import-acs.mjs")) {
     if (!t.ok) throw new Error(`TIGERweb HTTP ${t.status}`);
     tracts = await t.json();
   }
-  const areas = geo.neighborhoods.features.filter((f) => geo.coverage.includes(f.properties.id));
+  const areas = pick(geo);
   const snapshot = {
     schemaVersion: 1,
     asOf,
     source: "U.S. Census Bureau, American Community Survey 2020–2024 5-year estimates (tract)",
-    sourceUrl: "https://api.census.gov/data/2024/acs/acs5",
+    sourceUrl,
+    sourceNote,
     tractSourceUrl: tractUrl,
     license: "not specified (U.S. Census Bureau public data)",
     retrievedAt,

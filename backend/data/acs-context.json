@@ -1,0 +1,2819 @@
+{
+ "schemaVersion": 1,
+ "asOf": "2020-2024 ACS 5-year",
+ "source": "U.S. Census Bureau, American Community Survey 2020–2024 5-year estimates (tract)",
+ "sourceUrl": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr",
+ "sourceNote": "Retrieved through the Census Reporter API (keyless republication of the same Census Bureau release).",
+ "tractSourceUrl": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/0/query",
+ "license": "not specified (U.S. Census Bureau public data)",
+ "retrievedAt": "2026-12-05T09:24:01.108Z",
+ "fixture": null,
+ "method": "Grid-sampled areal interpolation (~60 m): each tract's count is multiplied by the share of the tract's sample points that fall inside the planning polygon; overlap = household-weighted mean of those shares across contributing tracts.",
+ "variables": {
+  "B01003_001E": "Total population",
+  "B25064_001E": "Median gross rent (dollars)",
+  "B25070_001E": "Renter households with rent as % of income: total",
+  "B25070_007E": "Rent 30.0–34.9% of income",
+  "B25070_008E": "Rent 35.0–39.9% of income",
+  "B25070_009E": "Rent 40.0–49.9% of income",
+  "B25070_010E": "Rent 50% or more of income",
+  "B25070_011E": "Rent burden not computed",
+  "B25003_001E": "Occupied housing units",
+  "B25003_002E": "Owner-occupied",
+  "B25003_003E": "Renter-occupied",
+  "B08301_001E": "Workers 16+",
+  "B08301_002E": "Car, truck or van",
+  "B08301_010E": "Public transportation",
+  "B08301_018E": "Bicycle",
+  "B08301_019E": "Walked",
+  "B08301_021E": "Worked from home",
+  "B14007_001E": "Population 3+",
+  "B14007_002E": "Enrolled in school",
+  "B14007_017E": "Enrolled: college, undergraduate",
+  "B14007_018E": "Enrolled: graduate or professional"
+ },
+ "areas": {
+  "roslindale": {
+   "overlap": 0.649,
+   "tracts": [
+    {
+     "geoid": "25025110403",
+     "name": "Census Tract 1104.03",
+     "fraction": 1,
+     "households": 1786
+    },
+    {
+     "geoid": "25025110501",
+     "name": "Census Tract 1105.01",
+     "fraction": 1,
+     "households": 1374
+    },
+    {
+     "geoid": "25025110502",
+     "name": "Census Tract 1105.02",
+     "fraction": 1,
+     "households": 1847
+    },
+    {
+     "geoid": "25025110607",
+     "name": "Census Tract 1106.07",
+     "fraction": 0.994,
+     "households": 2177
+    },
+    {
+     "geoid": "25025110401",
+     "name": "Census Tract 1104.01",
+     "fraction": 0.974,
+     "households": 1390
+    },
+    {
+     "geoid": "25025110201",
+     "name": "Census Tract 1102.01",
+     "fraction": 0.959,
+     "households": 909
+    },
+    {
+     "geoid": "25025140106",
+     "name": "Census Tract 1401.06",
+     "fraction": 0.949,
+     "households": 1060
+    },
+    {
+     "geoid": "25025110104",
+     "name": "Census Tract 1101.04",
+     "fraction": 0.711,
+     "households": 685
+    },
+    {
+     "geoid": "25025110301",
+     "name": "Census Tract 1103.01",
+     "fraction": 0.511,
+     "households": 973
+    },
+    {
+     "geoid": "25025981100",
+     "name": "Census Tract 9811",
+     "fraction": 0.276,
+     "households": 14
+    },
+    {
+     "geoid": "25025140105",
+     "name": "Census Tract 1401.05",
+     "fraction": 0.178,
+     "households": 1315
+    },
+    {
+     "geoid": "25025140400",
+     "name": "Census Tract 1404",
+     "fraction": 0.158,
+     "households": 3072
+    },
+    {
+     "geoid": "25025980700",
+     "name": "Census Tract 9807",
+     "fraction": 0.043,
+     "households": 0
+    },
+    {
+     "geoid": "25025110106",
+     "name": "Census Tract 1101.06",
+     "fraction": 0.016,
+     "households": 770
+    },
+    {
+     "geoid": "25025110601",
+     "name": "Census Tract 1106.01",
+     "fraction": 0.013,
+     "households": 1327
+    },
+    {
+     "geoid": "25025981000",
+     "name": "Census Tract 9810",
+     "fraction": 0.006,
+     "households": 14
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2052,
+     "min": 1623,
+     "max": 2693,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.466,
+     "renterHouseholdsComputed": 4808,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 12139,
+     "renterShare": 0.412,
+     "ownerShare": 0.588,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 16451,
+     "car": 0.553,
+     "publicTransit": 0.147,
+     "bicycle": 0.019,
+     "walked": 0.025,
+     "workedFromHome": 0.233,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 29951,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 28628,
+     "enrolledShare": 0.217,
+     "collegeOrGraduateShare": 0.054,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "jamaica-plain": {
+   "overlap": 0.779,
+   "tracts": [
+    {
+     "geoid": "25025981000",
+     "name": "Census Tract 9810",
+     "fraction": 1,
+     "households": 14
+    },
+    {
+     "geoid": "25025120104",
+     "name": "Census Tract 1201.04",
+     "fraction": 1,
+     "households": 1096
+    },
+    {
+     "geoid": "25025120105",
+     "name": "Census Tract 1201.05",
+     "fraction": 1,
+     "households": 905
+    },
+    {
+     "geoid": "25025120201",
+     "name": "Census Tract 1202.01",
+     "fraction": 1,
+     "households": 2243
+    },
+    {
+     "geoid": "25025120301",
+     "name": "Census Tract 1203.01",
+     "fraction": 1,
+     "households": 2197
+    },
+    {
+     "geoid": "25025120500",
+     "name": "Census Tract 1205",
+     "fraction": 1,
+     "households": 1060
+    },
+    {
+     "geoid": "25025120700",
+     "name": "Census Tract 1207",
+     "fraction": 1,
+     "households": 904
+    },
+    {
+     "geoid": "25025081200",
+     "name": "Census Tract 812",
+     "fraction": 1,
+     "households": 1262
+    },
+    {
+     "geoid": "25025110105",
+     "name": "Census Tract 1101.05",
+     "fraction": 0.99,
+     "households": 1283
+    },
+    {
+     "geoid": "25025120400",
+     "name": "Census Tract 1204",
+     "fraction": 0.989,
+     "households": 3011
+    },
+    {
+     "geoid": "25025120103",
+     "name": "Census Tract 1201.03",
+     "fraction": 0.979,
+     "households": 731
+    },
+    {
+     "geoid": "25025120600",
+     "name": "Census Tract 1206",
+     "fraction": 0.959,
+     "households": 1154
+    },
+    {
+     "geoid": "25025110106",
+     "name": "Census Tract 1101.06",
+     "fraction": 0.951,
+     "households": 770
+    },
+    {
+     "geoid": "25025081301",
+     "name": "Census Tract 813.01",
+     "fraction": 0.894,
+     "households": 1156
+    },
+    {
+     "geoid": "25025081101",
+     "name": "Census Tract 811.01",
+     "fraction": 0.697,
+     "households": 857
+    },
+    {
+     "geoid": "25025981800",
+     "name": "Census Tract 9818",
+     "fraction": 0.62,
+     "households": 16
+    },
+    {
+     "geoid": "25025110301",
+     "name": "Census Tract 1103.01",
+     "fraction": 0.489,
+     "households": 973
+    },
+    {
+     "geoid": "25025981100",
+     "name": "Census Tract 9811",
+     "fraction": 0.393,
+     "households": 14
+    },
+    {
+     "geoid": "25025110104",
+     "name": "Census Tract 1101.04",
+     "fraction": 0.313,
+     "households": 685
+    },
+    {
+     "geoid": "25025081400",
+     "name": "Census Tract 814",
+     "fraction": 0.012,
+     "households": 1392
+    },
+    {
+     "geoid": "25025081302",
+     "name": "Census Tract 813.02",
+     "fraction": 0.01,
+     "households": 1171
+    },
+    {
+     "geoid": "25025110601",
+     "name": "Census Tract 1106.01",
+     "fraction": 0.008,
+     "households": 1327
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2130,
+     "min": 731,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.444,
+     "renterHouseholdsComputed": 10076,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 18859,
+     "renterShare": 0.561,
+     "ownerShare": 0.439,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 25600,
+     "car": 0.348,
+     "publicTransit": 0.241,
+     "bicycle": 0.053,
+     "walked": 0.071,
+     "workedFromHome": 0.276,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 42459,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 40634,
+     "enrolledShare": 0.221,
+     "collegeOrGraduateShare": 0.092,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "mission-hill": {
+   "overlap": 0.588,
+   "tracts": [
+    {
+     "geoid": "25025080900",
+     "name": "Census Tract 809",
+     "fraction": 1,
+     "households": 1556
+    },
+    {
+     "geoid": "25025081102",
+     "name": "Census Tract 811.02",
+     "fraction": 0.981,
+     "households": 1149
+    },
+    {
+     "geoid": "25025080801",
+     "name": "Census Tract 808.01",
+     "fraction": 0.981,
+     "households": 1042
+    },
+    {
+     "geoid": "25025081001",
+     "name": "Census Tract 810.01",
+     "fraction": 0.519,
+     "households": 2416
+    },
+    {
+     "geoid": "25025081101",
+     "name": "Census Tract 811.01",
+     "fraction": 0.242,
+     "households": 857
+    },
+    {
+     "geoid": "25025081400",
+     "name": "Census Tract 814",
+     "fraction": 0.141,
+     "households": 1392
+    },
+    {
+     "geoid": "25025981800",
+     "name": "Census Tract 9818",
+     "fraction": 0.024,
+     "households": 16
+    },
+    {
+     "geoid": "25025080601",
+     "name": "Census Tract 806.01",
+     "fraction": 0.006,
+     "households": 700
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1807,
+     "min": 922,
+     "max": 2467,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.527,
+     "renterHouseholdsComputed": 4414,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 5369,
+     "renterShare": 0.882,
+     "ownerShare": 0.118,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 7457,
+     "car": 0.216,
+     "publicTransit": 0.238,
+     "bicycle": 0.033,
+     "walked": 0.338,
+     "workedFromHome": 0.145,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 13865,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 13787,
+     "enrolledShare": 0.441,
+     "collegeOrGraduateShare": 0.366,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "longwood": {
+   "overlap": 0.518,
+   "tracts": [
+    {
+     "geoid": "25025010300",
+     "name": "Census Tract 103",
+     "fraction": 0.811,
+     "households": 283
+    },
+    {
+     "geoid": "25025081001",
+     "name": "Census Tract 810.01",
+     "fraction": 0.487,
+     "households": 2416
+    },
+    {
+     "geoid": "25025981800",
+     "name": "Census Tract 9818",
+     "fraction": 0.064,
+     "households": 16
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1865,
+     "min": 1814,
+     "max": 2155,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.645,
+     "renterHouseholdsComputed": 1292,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 1407,
+     "renterShare": 0.961,
+     "ownerShare": 0.039,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 3236,
+     "car": 0.097,
+     "publicTransit": 0.198,
+     "bicycle": 0.012,
+     "walked": 0.502,
+     "workedFromHome": 0.157,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 6681,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 6653,
+     "enrolledShare": 0.733,
+     "collegeOrGraduateShare": 0.685,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "bay-village": {
+   "overlap": 0.582,
+   "tracts": [
+    {
+     "geoid": "25025070302",
+     "name": "Census Tract 703.02",
+     "fraction": 0.582,
+     "households": 1069
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1668,
+     "min": 1668,
+     "max": 1668,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.506,
+     "renterHouseholdsComputed": 364,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 622,
+     "renterShare": 0.613,
+     "ownerShare": 0.387,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 528,
+     "car": 0.214,
+     "publicTransit": 0.249,
+     "bicycle": 0.026,
+     "walked": 0.24,
+     "workedFromHome": 0.257,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 944,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 936,
+     "enrolledShare": 0.114,
+     "collegeOrGraduateShare": 0.042,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "leather-district": {
+   "overlap": 0.082,
+   "tracts": [
+    {
+     "geoid": "25025070104",
+     "name": "Census Tract 701.04",
+     "fraction": 0.082,
+     "households": 1321
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 3501,
+     "min": 3501,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.594,
+     "renterHouseholdsComputed": 41,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 108,
+     "renterShare": 0.425,
+     "ownerShare": 0.575,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 117,
+     "car": 0.114,
+     "publicTransit": 0.118,
+     "bicycle": 0.019,
+     "walked": 0.402,
+     "workedFromHome": 0.313,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 203,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 201,
+     "enrolledShare": 0.188,
+     "collegeOrGraduateShare": 0.136,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "chinatown": {
+   "overlap": 0.37,
+   "tracts": [
+    {
+     "geoid": "25025070202",
+     "name": "Census Tract 702.02",
+     "fraction": 0.938,
+     "households": 2069
+    },
+    {
+     "geoid": "25025070103",
+     "name": "Census Tract 701.03",
+     "fraction": 0.933,
+     "households": 279
+    },
+    {
+     "geoid": "25025070201",
+     "name": "Census Tract 702.01",
+     "fraction": 0.2,
+     "households": 972
+    },
+    {
+     "geoid": "25025070402",
+     "name": "Census Tract 704.02",
+     "fraction": 0.029,
+     "households": 2012
+    },
+    {
+     "geoid": "25025070104",
+     "name": "Census Tract 701.04",
+     "fraction": 0.009,
+     "households": 1321
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1910,
+     "min": 870,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.635,
+     "renterHouseholdsComputed": 1974,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 2463,
+     "renterShare": 0.917,
+     "ownerShare": 0.083,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 2735,
+     "car": 0.178,
+     "publicTransit": 0.184,
+     "bicycle": 0.009,
+     "walked": 0.338,
+     "workedFromHome": 0.29,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 5241,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 5063,
+     "enrolledShare": 0.359,
+     "collegeOrGraduateShare": 0.254,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "north-end": {
+   "overlap": 0.476,
+   "tracts": [
+    {
+     "geoid": "25025030100",
+     "name": "Census Tract 301",
+     "fraction": 1,
+     "households": 1091
+    },
+    {
+     "geoid": "25025030400",
+     "name": "Census Tract 304",
+     "fraction": 0.957,
+     "households": 2417
+    },
+    {
+     "geoid": "25025030200",
+     "name": "Census Tract 302",
+     "fraction": 0.882,
+     "households": 979
+    },
+    {
+     "geoid": "25025030500",
+     "name": "Census Tract 305",
+     "fraction": 0.386,
+     "households": 1288
+    },
+    {
+     "geoid": "25025030301",
+     "name": "Census Tract 303.01",
+     "fraction": 0.07,
+     "households": 843
+    },
+    {
+     "geoid": "25025020305",
+     "name": "Census Tract 203.05",
+     "fraction": 0.009,
+     "households": 2323
+    },
+    {
+     "geoid": "25025030302",
+     "name": "Census Tract 303.02",
+     "fraction": 0.007,
+     "households": 1261
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2697,
+     "min": 2459,
+     "max": 3257,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.411,
+     "renterHouseholdsComputed": 3697,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 4856,
+     "renterShare": 0.792,
+     "ownerShare": 0.208,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 6177,
+     "car": 0.119,
+     "publicTransit": 0.17,
+     "bicycle": 0.021,
+     "walked": 0.403,
+     "workedFromHome": 0.277,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 7887,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 7793,
+     "enrolledShare": 0.108,
+     "collegeOrGraduateShare": 0.083,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "roxbury": {
+   "overlap": 0.87,
+   "tracts": [
+    {
+     "geoid": "25025082000",
+     "name": "Census Tract 820",
+     "fraction": 1,
+     "households": 1380
+    },
+    {
+     "geoid": "25025081900",
+     "name": "Census Tract 819",
+     "fraction": 1,
+     "households": 1589
+    },
+    {
+     "geoid": "25025081800",
+     "name": "Census Tract 818",
+     "fraction": 1,
+     "households": 1371
+    },
+    {
+     "geoid": "25025080300",
+     "name": "Census Tract 803",
+     "fraction": 1,
+     "households": 912
+    },
+    {
+     "geoid": "25025080601",
+     "name": "Census Tract 806.01",
+     "fraction": 1,
+     "households": 700
+    },
+    {
+     "geoid": "25025980300",
+     "name": "Census Tract 9803",
+     "fraction": 0.998,
+     "households": 0
+    },
+    {
+     "geoid": "25025082100",
+     "name": "Census Tract 821",
+     "fraction": 0.99,
+     "households": 1999
+    },
+    {
+     "geoid": "25025090600",
+     "name": "Census Tract 906",
+     "fraction": 0.988,
+     "households": 811
+    },
+    {
+     "geoid": "25025080500",
+     "name": "Census Tract 805",
+     "fraction": 0.986,
+     "households": 1397
+    },
+    {
+     "geoid": "25025080401",
+     "name": "Census Tract 804.01",
+     "fraction": 0.984,
+     "households": 1418
+    },
+    {
+     "geoid": "25025081500",
+     "name": "Census Tract 815",
+     "fraction": 0.969,
+     "households": 1041
+    },
+    {
+     "geoid": "25025081700",
+     "name": "Census Tract 817",
+     "fraction": 0.961,
+     "households": 2054
+    },
+    {
+     "geoid": "25025070901",
+     "name": "Census Tract 709.01",
+     "fraction": 0.938,
+     "households": 597
+    },
+    {
+     "geoid": "25025090400",
+     "name": "Census Tract 904",
+     "fraction": 0.934,
+     "households": 1290
+    },
+    {
+     "geoid": "25025081302",
+     "name": "Census Tract 813.02",
+     "fraction": 0.922,
+     "households": 1171
+    },
+    {
+     "geoid": "25025081400",
+     "name": "Census Tract 814",
+     "fraction": 0.859,
+     "households": 1392
+    },
+    {
+     "geoid": "25025070801",
+     "name": "Census Tract 708.01",
+     "fraction": 0.833,
+     "households": 595
+    },
+    {
+     "geoid": "25025080100",
+     "name": "Census Tract 801",
+     "fraction": 0.575,
+     "households": 814
+    },
+    {
+     "geoid": "25025071101",
+     "name": "Census Tract 711.01",
+     "fraction": 0.157,
+     "households": 2282
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1274,
+     "min": 472,
+     "max": 2201,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.602,
+     "renterHouseholdsComputed": 14322,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 19850,
+     "renterShare": 0.754,
+     "ownerShare": 0.246,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 21225,
+     "car": 0.389,
+     "publicTransit": 0.311,
+     "bicycle": 0.029,
+     "walked": 0.104,
+     "workedFromHome": 0.118,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 48570,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 47373,
+     "enrolledShare": 0.323,
+     "collegeOrGraduateShare": 0.161,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "south-end": {
+   "overlap": 0.839,
+   "tracts": [
+    {
+     "geoid": "25025070902",
+     "name": "Census Tract 709.02",
+     "fraction": 1,
+     "households": 1151
+    },
+    {
+     "geoid": "25025070600",
+     "name": "Census Tract 706",
+     "fraction": 1,
+     "households": 1121
+    },
+    {
+     "geoid": "25025071201",
+     "name": "Census Tract 712.01",
+     "fraction": 0.991,
+     "households": 1904
+    },
+    {
+     "geoid": "25025070502",
+     "name": "Census Tract 705.02",
+     "fraction": 0.979,
+     "households": 1911
+    },
+    {
+     "geoid": "25025070802",
+     "name": "Census Tract 708.02",
+     "fraction": 0.973,
+     "households": 1403
+    },
+    {
+     "geoid": "25025070402",
+     "name": "Census Tract 704.02",
+     "fraction": 0.971,
+     "households": 2012
+    },
+    {
+     "geoid": "25025070501",
+     "name": "Census Tract 705.01",
+     "fraction": 0.943,
+     "households": 1028
+    },
+    {
+     "geoid": "25025070301",
+     "name": "Census Tract 703.01",
+     "fraction": 0.841,
+     "households": 1226
+    },
+    {
+     "geoid": "25025071101",
+     "name": "Census Tract 711.01",
+     "fraction": 0.794,
+     "households": 2282
+    },
+    {
+     "geoid": "25025070700",
+     "name": "Census Tract 707",
+     "fraction": 0.673,
+     "households": 1459
+    },
+    {
+     "geoid": "25025070901",
+     "name": "Census Tract 709.01",
+     "fraction": 0.063,
+     "households": 597
+    },
+    {
+     "geoid": "25025061202",
+     "name": "Census Tract 612.02",
+     "fraction": 0.054,
+     "households": 0
+    },
+    {
+     "geoid": "25025080100",
+     "name": "Census Tract 801",
+     "fraction": 0.014,
+     "households": 814
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2276,
+     "min": 840,
+     "max": 3332,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.508,
+     "renterHouseholdsComputed": 8435,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 14194,
+     "renterShare": 0.626,
+     "ownerShare": 0.374,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 15067,
+     "car": 0.282,
+     "publicTransit": 0.14,
+     "bicycle": 0.036,
+     "walked": 0.273,
+     "workedFromHome": 0.251,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 27017,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 26181,
+     "enrolledShare": 0.189,
+     "collegeOrGraduateShare": 0.077,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "back-bay": {
+   "overlap": 0.703,
+   "tracts": [
+    {
+     "geoid": "25025010500",
+     "name": "Census Tract 105",
+     "fraction": 1,
+     "households": 1759
+    },
+    {
+     "geoid": "25025010802",
+     "name": "Census Tract 108.02",
+     "fraction": 1,
+     "households": 1725
+    },
+    {
+     "geoid": "25025010702",
+     "name": "Census Tract 107.02",
+     "fraction": 1,
+     "households": 1347
+    },
+    {
+     "geoid": "25025010701",
+     "name": "Census Tract 107.01",
+     "fraction": 0.982,
+     "households": 1380
+    },
+    {
+     "geoid": "25025010801",
+     "name": "Census Tract 108.01",
+     "fraction": 0.973,
+     "households": 1451
+    },
+    {
+     "geoid": "25025010600",
+     "name": "Census Tract 106",
+     "fraction": 0.969,
+     "households": 2046
+    },
+    {
+     "geoid": "25025070700",
+     "name": "Census Tract 707",
+     "fraction": 0.327,
+     "households": 1459
+    },
+    {
+     "geoid": "25025010104",
+     "name": "Census Tract 101.04",
+     "fraction": 0.218,
+     "households": 1576
+    },
+    {
+     "geoid": "25025070302",
+     "name": "Census Tract 703.02",
+     "fraction": 0.2,
+     "households": 1069
+    },
+    {
+     "geoid": "25025981501",
+     "name": "Census Tract 9815.01",
+     "fraction": 0.063,
+     "households": 0
+    },
+    {
+     "geoid": "25025070802",
+     "name": "Census Tract 708.02",
+     "fraction": 0.054,
+     "households": 1403
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2782,
+     "min": 1668,
+     "max": 3036,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.52,
+     "renterHouseholdsComputed": 6874,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 10690,
+     "renterShare": 0.686,
+     "ownerShare": 0.314,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 10946,
+     "car": 0.175,
+     "publicTransit": 0.136,
+     "bicycle": 0.04,
+     "walked": 0.31,
+     "workedFromHome": 0.311,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 19014,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 18830,
+     "enrolledShare": 0.281,
+     "collegeOrGraduateShare": 0.245,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "east-boston": {
+   "overlap": 0.667,
+   "tracts": [
+    {
+     "geoid": "25025050400",
+     "name": "Census Tract 504",
+     "fraction": 1,
+     "households": 1065
+    },
+    {
+     "geoid": "25025050500",
+     "name": "Census Tract 505",
+     "fraction": 1,
+     "households": 1010
+    },
+    {
+     "geoid": "25025050600",
+     "name": "Census Tract 506",
+     "fraction": 1,
+     "households": 837
+    },
+    {
+     "geoid": "25025050200",
+     "name": "Census Tract 502",
+     "fraction": 1,
+     "households": 1799
+    },
+    {
+     "geoid": "25025050700",
+     "name": "Census Tract 507",
+     "fraction": 0.949,
+     "households": 1564
+    },
+    {
+     "geoid": "25025981600",
+     "name": "Census Tract 9816",
+     "fraction": 0.835,
+     "households": 0
+    },
+    {
+     "geoid": "25025051000",
+     "name": "Census Tract 510",
+     "fraction": 0.834,
+     "households": 2077
+    },
+    {
+     "geoid": "25025050901",
+     "name": "Census Tract 509.01",
+     "fraction": 0.723,
+     "households": 1368
+    },
+    {
+     "geoid": "25025981300",
+     "name": "Census Tract 9813",
+     "fraction": 0.684,
+     "households": 32
+    },
+    {
+     "geoid": "25025051101",
+     "name": "Census Tract 511.01",
+     "fraction": 0.666,
+     "households": 2661
+    },
+    {
+     "geoid": "25025050101",
+     "name": "Census Tract 501.01",
+     "fraction": 0.596,
+     "households": 1681
+    },
+    {
+     "geoid": "25025050300",
+     "name": "Census Tract 503",
+     "fraction": 0.482,
+     "households": 1905
+    },
+    {
+     "geoid": "25025051200",
+     "name": "Census Tract 512",
+     "fraction": 0.448,
+     "households": 1737
+    },
+    {
+     "geoid": "25025981502",
+     "name": "Census Tract 9815.02",
+     "fraction": 0.356,
+     "households": 0
+    },
+    {
+     "geoid": "25025170800",
+     "name": "Census Tract 1708",
+     "fraction": 0.003,
+     "households": 2366
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2044,
+     "min": 1000,
+     "max": 3048,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.494,
+     "renterHouseholdsComputed": 9214,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 13414,
+     "renterShare": 0.707,
+     "ownerShare": 0.293,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 19739,
+     "car": 0.306,
+     "publicTransit": 0.443,
+     "bicycle": 0.001,
+     "walked": 0.045,
+     "workedFromHome": 0.193,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 33437,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 32396,
+     "enrolledShare": 0.206,
+     "collegeOrGraduateShare": 0.061,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "charlestown": {
+   "overlap": 0.825,
+   "tracts": [
+    {
+     "geoid": "25025040200",
+     "name": "Census Tract 402",
+     "fraction": 1,
+     "households": 613
+    },
+    {
+     "geoid": "25025040300",
+     "name": "Census Tract 403",
+     "fraction": 0.987,
+     "households": 2193
+    },
+    {
+     "geoid": "25025040401",
+     "name": "Census Tract 404.01",
+     "fraction": 0.945,
+     "households": 1318
+    },
+    {
+     "geoid": "25025040100",
+     "name": "Census Tract 401",
+     "fraction": 0.844,
+     "households": 1256
+    },
+    {
+     "geoid": "25025040600",
+     "name": "Census Tract 406",
+     "fraction": 0.781,
+     "households": 2020
+    },
+    {
+     "geoid": "25025040801",
+     "name": "Census Tract 408.01",
+     "fraction": 0.571,
+     "households": 2206
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1980,
+     "min": 677,
+     "max": 2840,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.352,
+     "renterHouseholdsComputed": 3783,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 7921,
+     "renterShare": 0.482,
+     "ownerShare": 0.518,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 10414,
+     "car": 0.312,
+     "publicTransit": 0.16,
+     "bicycle": 0.075,
+     "walked": 0.141,
+     "workedFromHome": 0.284,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 16837,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 15940,
+     "enrolledShare": 0.205,
+     "collegeOrGraduateShare": 0.048,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "west-end": {
+   "overlap": 0.675,
+   "tracts": [
+    {
+     "geoid": "25025020304",
+     "name": "Census Tract 203.04",
+     "fraction": 1,
+     "households": 803
+    },
+    {
+     "geoid": "25025020301",
+     "name": "Census Tract 203.01",
+     "fraction": 0.973,
+     "households": 1364
+    },
+    {
+     "geoid": "25025020305",
+     "name": "Census Tract 203.05",
+     "fraction": 0.75,
+     "households": 2323
+    },
+    {
+     "geoid": "25025981501",
+     "name": "Census Tract 9815.01",
+     "fraction": 0.038,
+     "households": 0
+    },
+    {
+     "geoid": "25025030302",
+     "name": "Census Tract 303.02",
+     "fraction": 0.007,
+     "households": 1261
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 3359,
+     "min": 3168,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.497,
+     "renterHouseholdsComputed": 3208,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 3882,
+     "renterShare": 0.839,
+     "ownerShare": 0.161,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 4435,
+     "car": 0.077,
+     "publicTransit": 0.168,
+     "bicycle": 0.021,
+     "walked": 0.337,
+     "workedFromHome": 0.379,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 7127,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 6915,
+     "enrolledShare": 0.173,
+     "collegeOrGraduateShare": 0.108,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "beacon-hill": {
+   "overlap": 0.622,
+   "tracts": [
+    {
+     "geoid": "25025020302",
+     "name": "Census Tract 203.02",
+     "fraction": 1,
+     "households": 660
+    },
+    {
+     "geoid": "25025981700",
+     "name": "Census Tract 9817",
+     "fraction": 0.989,
+     "households": 0
+    },
+    {
+     "geoid": "25025020101",
+     "name": "Census Tract 201.01",
+     "fraction": 0.952,
+     "households": 2263
+    },
+    {
+     "geoid": "25025020200",
+     "name": "Census Tract 202",
+     "fraction": 0.903,
+     "households": 2133
+    },
+    {
+     "geoid": "25025981501",
+     "name": "Census Tract 9815.01",
+     "fraction": 0.038,
+     "households": 0
+    },
+    {
+     "geoid": "25025010702",
+     "name": "Census Tract 107.02",
+     "fraction": 0.012,
+     "households": 1347
+    },
+    {
+     "geoid": "25025030302",
+     "name": "Census Tract 303.02",
+     "fraction": 0.007,
+     "households": 1261
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2501,
+     "min": 2338,
+     "max": 3168,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.45,
+     "renterHouseholdsComputed": 2745,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 4767,
+     "renterShare": 0.591,
+     "ownerShare": 0.409,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 5401,
+     "car": 0.127,
+     "publicTransit": 0.071,
+     "bicycle": 0.024,
+     "walked": 0.444,
+     "workedFromHome": 0.317,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 7583,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 7442,
+     "enrolledShare": 0.112,
+     "collegeOrGraduateShare": 0.062,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "downtown": {
+   "overlap": 0.473,
+   "tracts": [
+    {
+     "geoid": "25025030302",
+     "name": "Census Tract 303.02",
+     "fraction": 0.978,
+     "households": 1261
+    },
+    {
+     "geoid": "25025070102",
+     "name": "Census Tract 701.02",
+     "fraction": 0.974,
+     "households": 1263
+    },
+    {
+     "geoid": "25025070104",
+     "name": "Census Tract 701.04",
+     "fraction": 0.798,
+     "households": 1321
+    },
+    {
+     "geoid": "25025070201",
+     "name": "Census Tract 702.01",
+     "fraction": 0.75,
+     "households": 972
+    },
+    {
+     "geoid": "25025030301",
+     "name": "Census Tract 303.01",
+     "fraction": 0.316,
+     "households": 843
+    },
+    {
+     "geoid": "25025070302",
+     "name": "Census Tract 703.02",
+     "fraction": 0.255,
+     "households": 1069
+    },
+    {
+     "geoid": "25025070103",
+     "name": "Census Tract 701.03",
+     "fraction": 0.067,
+     "households": 279
+    },
+    {
+     "geoid": "25025070202",
+     "name": "Census Tract 702.02",
+     "fraction": 0.063,
+     "households": 2069
+    },
+    {
+     "geoid": "25025061203",
+     "name": "Census Tract 612.03",
+     "fraction": 0.01,
+     "households": 1386
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2443,
+     "min": 870,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.482,
+     "renterHouseholdsComputed": 3273,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 4947,
+     "renterShare": 0.71,
+     "ownerShare": 0.29,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 5858,
+     "car": 0.122,
+     "publicTransit": 0.171,
+     "bicycle": 0.014,
+     "walked": 0.424,
+     "workedFromHome": 0.253,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 11698,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 11553,
+     "enrolledShare": 0.39,
+     "collegeOrGraduateShare": 0.357,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "fenway": {
+   "overlap": 0.83,
+   "tracts": [
+    {
+     "geoid": "25025010403",
+     "name": "Census Tract 104.03",
+     "fraction": 1,
+     "households": 1610
+    },
+    {
+     "geoid": "25025010206",
+     "name": "Census Tract 102.06",
+     "fraction": 1,
+     "households": 1227
+    },
+    {
+     "geoid": "25025010103",
+     "name": "Census Tract 101.03",
+     "fraction": 1,
+     "households": 336
+    },
+    {
+     "geoid": "25025010205",
+     "name": "Census Tract 102.05",
+     "fraction": 0.981,
+     "households": 2561
+    },
+    {
+     "geoid": "25025010204",
+     "name": "Census Tract 102.04",
+     "fraction": 0.972,
+     "households": 962
+    },
+    {
+     "geoid": "25025010405",
+     "name": "Census Tract 104.05",
+     "fraction": 0.96,
+     "households": 916
+    },
+    {
+     "geoid": "25025010404",
+     "name": "Census Tract 104.04",
+     "fraction": 0.95,
+     "households": 1257
+    },
+    {
+     "geoid": "25025010408",
+     "name": "Census Tract 104.08",
+     "fraction": 0.714,
+     "households": 879
+    },
+    {
+     "geoid": "25025010104",
+     "name": "Census Tract 101.04",
+     "fraction": 0.713,
+     "households": 1576
+    },
+    {
+     "geoid": "25025981800",
+     "name": "Census Tract 9818",
+     "fraction": 0.313,
+     "households": 16
+    },
+    {
+     "geoid": "25025010300",
+     "name": "Census Tract 103",
+     "fraction": 0.189,
+     "households": 283
+    },
+    {
+     "geoid": "25025981501",
+     "name": "Census Tract 9815.01",
+     "fraction": 0.038,
+     "households": 0
+    },
+    {
+     "geoid": "25025080801",
+     "name": "Census Tract 808.01",
+     "fraction": 0.01,
+     "households": 1042
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2229,
+     "min": 491,
+     "max": 2729,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.636,
+     "renterHouseholdsComputed": 8597,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 10513,
+     "renterShare": 0.9,
+     "ownerShare": 0.1,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 14336,
+     "car": 0.102,
+     "publicTransit": 0.195,
+     "bicycle": 0.024,
+     "walked": 0.455,
+     "workedFromHome": 0.202,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 31763,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 31592,
+     "enrolledShare": 0.667,
+     "collegeOrGraduateShare": 0.651,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "brighton": {
+   "overlap": 0.879,
+   "tracts": [
+    {
+     "geoid": "25025000402",
+     "name": "Census Tract 4.02",
+     "fraction": 1,
+     "households": 1422
+    },
+    {
+     "geoid": "25025000401",
+     "name": "Census Tract 4.01",
+     "fraction": 1,
+     "households": 2851
+    },
+    {
+     "geoid": "25025000201",
+     "name": "Census Tract 2.01",
+     "fraction": 1,
+     "households": 1859
+    },
+    {
+     "geoid": "25025000302",
+     "name": "Census Tract 3.02",
+     "fraction": 0.995,
+     "households": 1373
+    },
+    {
+     "geoid": "25025000603",
+     "name": "Census Tract 6.03",
+     "fraction": 0.989,
+     "households": 1130
+    },
+    {
+     "geoid": "25025000102",
+     "name": "Census Tract 1.02",
+     "fraction": 0.987,
+     "households": 1715
+    },
+    {
+     "geoid": "25025000502",
+     "name": "Census Tract 5.02",
+     "fraction": 0.985,
+     "households": 1709
+    },
+    {
+     "geoid": "25025000506",
+     "name": "Census Tract 5.06",
+     "fraction": 0.982,
+     "households": 1351
+    },
+    {
+     "geoid": "25025000301",
+     "name": "Census Tract 3.01",
+     "fraction": 0.969,
+     "households": 1250
+    },
+    {
+     "geoid": "25025000202",
+     "name": "Census Tract 2.02",
+     "fraction": 0.953,
+     "households": 1507
+    },
+    {
+     "geoid": "25025000503",
+     "name": "Census Tract 5.03",
+     "fraction": 0.925,
+     "households": 1251
+    },
+    {
+     "geoid": "25025000505",
+     "name": "Census Tract 5.05",
+     "fraction": 0.884,
+     "households": 1051
+    },
+    {
+     "geoid": "25025000601",
+     "name": "Census Tract 6.01",
+     "fraction": 0.826,
+     "households": 1539
+    },
+    {
+     "geoid": "25025000701",
+     "name": "Census Tract 7.01",
+     "fraction": 0.515,
+     "households": 2157
+    },
+    {
+     "geoid": "25025981501",
+     "name": "Census Tract 9815.01",
+     "fraction": 0.103,
+     "households": 0
+    },
+    {
+     "geoid": "25025000604",
+     "name": "Census Tract 6.04",
+     "fraction": 0.063,
+     "households": 1150
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2237,
+     "min": 1805,
+     "max": 2824,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.469,
+     "renterHouseholdsComputed": 15193,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 20505,
+     "renterShare": 0.766,
+     "ownerShare": 0.234,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 28471,
+     "car": 0.424,
+     "publicTransit": 0.27,
+     "bicycle": 0.016,
+     "walked": 0.062,
+     "workedFromHome": 0.208,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 44622,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 43943,
+     "enrolledShare": 0.279,
+     "collegeOrGraduateShare": 0.234,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "west-roxbury": {
+   "overlap": 0.878,
+   "tracts": [
+    {
+     "geoid": "25025130406",
+     "name": "Census Tract 1304.06",
+     "fraction": 1,
+     "households": 2282
+    },
+    {
+     "geoid": "25025130300",
+     "name": "Census Tract 1303",
+     "fraction": 1,
+     "households": 1747
+    },
+    {
+     "geoid": "25025981900",
+     "name": "Census Tract 9819",
+     "fraction": 1,
+     "households": 0
+    },
+    {
+     "geoid": "25025980900",
+     "name": "Census Tract 9809",
+     "fraction": 1,
+     "households": 34
+    },
+    {
+     "geoid": "25025130200",
+     "name": "Census Tract 1302",
+     "fraction": 1,
+     "households": 1955
+    },
+    {
+     "geoid": "25025130402",
+     "name": "Census Tract 1304.02",
+     "fraction": 0.998,
+     "households": 2177
+    },
+    {
+     "geoid": "25025110601",
+     "name": "Census Tract 1106.01",
+     "fraction": 0.995,
+     "households": 1327
+    },
+    {
+     "geoid": "25025130404",
+     "name": "Census Tract 1304.04",
+     "fraction": 0.991,
+     "households": 1373
+    },
+    {
+     "geoid": "25025130101",
+     "name": "Census Tract 1301.01",
+     "fraction": 0.984,
+     "households": 2659
+    },
+    {
+     "geoid": "25025980700",
+     "name": "Census Tract 9807",
+     "fraction": 0.231,
+     "households": 0
+    },
+    {
+     "geoid": "25025140102",
+     "name": "Census Tract 1401.02",
+     "fraction": 0.002,
+     "households": 1805
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1938,
+     "min": 1161,
+     "max": 2683,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.587,
+     "renterHouseholdsComputed": 4954,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 13491,
+     "renterShare": 0.388,
+     "ownerShare": 0.612,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 16792,
+     "car": 0.613,
+     "publicTransit": 0.114,
+     "bicycle": 0.002,
+     "walked": 0.019,
+     "workedFromHome": 0.238,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 31424,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 30110,
+     "enrolledShare": 0.231,
+     "collegeOrGraduateShare": 0.054,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "hyde-park": {
+   "overlap": 0.87,
+   "tracts": [
+    {
+     "geoid": "25025140102",
+     "name": "Census Tract 1401.02",
+     "fraction": 1,
+     "households": 1805
+    },
+    {
+     "geoid": "25025140300",
+     "name": "Census Tract 1403",
+     "fraction": 1,
+     "households": 2721
+    },
+    {
+     "geoid": "25025140107",
+     "name": "Census Tract 1401.07",
+     "fraction": 1,
+     "households": 1126
+    },
+    {
+     "geoid": "25025140202",
+     "name": "Census Tract 1402.02",
+     "fraction": 0.995,
+     "households": 2092
+    },
+    {
+     "geoid": "25025140201",
+     "name": "Census Tract 1402.01",
+     "fraction": 0.99,
+     "households": 1029
+    },
+    {
+     "geoid": "25025140400",
+     "name": "Census Tract 1404",
+     "fraction": 0.821,
+     "households": 3072
+    },
+    {
+     "geoid": "25025140105",
+     "name": "Census Tract 1401.05",
+     "fraction": 0.819,
+     "households": 1315
+    },
+    {
+     "geoid": "25025980700",
+     "name": "Census Tract 9807",
+     "fraction": 0.708,
+     "households": 0
+    },
+    {
+     "geoid": "25025140106",
+     "name": "Census Tract 1401.06",
+     "fraction": 0.026,
+     "households": 1060
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2035,
+     "min": 1475,
+     "max": 2256,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.553,
+     "renterHouseholdsComputed": 4693,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 12377,
+     "renterShare": 0.408,
+     "ownerShare": 0.592,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 16782,
+     "car": 0.659,
+     "publicTransit": 0.15,
+     "bicycle": 0.004,
+     "walked": 0.031,
+     "workedFromHome": 0.138,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 33714,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 32796,
+     "enrolledShare": 0.237,
+     "collegeOrGraduateShare": 0.054,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "mattapan": {
+   "overlap": 0.766,
+   "tracts": [
+    {
+     "geoid": "25025101001",
+     "name": "Census Tract 1010.01",
+     "fraction": 1,
+     "households": 2421
+    },
+    {
+     "geoid": "25025101002",
+     "name": "Census Tract 1010.02",
+     "fraction": 1,
+     "households": 2397
+    },
+    {
+     "geoid": "25025101102",
+     "name": "Census Tract 1011.02",
+     "fraction": 1,
+     "households": 1876
+    },
+    {
+     "geoid": "25025101101",
+     "name": "Census Tract 1011.01",
+     "fraction": 1,
+     "households": 1422
+    },
+    {
+     "geoid": "25025100900",
+     "name": "Census Tract 1009",
+     "fraction": 0.993,
+     "households": 1796
+    },
+    {
+     "geoid": "25025981100",
+     "name": "Census Tract 9811",
+     "fraction": 0.325,
+     "households": 14
+    },
+    {
+     "geoid": "25025140400",
+     "name": "Census Tract 1404",
+     "fraction": 0.015,
+     "households": 3072
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1700,
+     "min": 1212,
+     "max": 2172,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.576,
+     "renterHouseholdsComputed": 5093,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 9950,
+     "renterShare": 0.543,
+     "ownerShare": 0.457,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 13379,
+     "car": 0.578,
+     "publicTransit": 0.227,
+     "bicycle": 0,
+     "walked": 0.014,
+     "workedFromHome": 0.145,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 27961,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 26825,
+     "enrolledShare": 0.259,
+     "collegeOrGraduateShare": 0.072,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "dorchester": {
+   "overlap": 0.94,
+   "tracts": [
+    {
+     "geoid": "25025100200",
+     "name": "Census Tract 1002",
+     "fraction": 1,
+     "households": 997
+    },
+    {
+     "geoid": "25025100500",
+     "name": "Census Tract 1005",
+     "fraction": 1,
+     "households": 3009
+    },
+    {
+     "geoid": "25025100601",
+     "name": "Census Tract 1006.01",
+     "fraction": 1,
+     "households": 2267
+    },
+    {
+     "geoid": "25025092300",
+     "name": "Census Tract 923",
+     "fraction": 1,
+     "households": 1281
+    },
+    {
+     "geoid": "25025092200",
+     "name": "Census Tract 922",
+     "fraction": 1,
+     "households": 1266
+    },
+    {
+     "geoid": "25025092400",
+     "name": "Census Tract 924",
+     "fraction": 1,
+     "households": 2176
+    },
+    {
+     "geoid": "25025092000",
+     "name": "Census Tract 920",
+     "fraction": 1,
+     "households": 1779
+    },
+    {
+     "geoid": "25025090100",
+     "name": "Census Tract 901",
+     "fraction": 1,
+     "households": 2013
+    },
+    {
+     "geoid": "25025091700",
+     "name": "Census Tract 917",
+     "fraction": 1,
+     "households": 1063
+    },
+    {
+     "geoid": "25025091600",
+     "name": "Census Tract 916",
+     "fraction": 1,
+     "households": 1082
+    },
+    {
+     "geoid": "25025090200",
+     "name": "Census Tract 902",
+     "fraction": 1,
+     "households": 785
+    },
+    {
+     "geoid": "25025091500",
+     "name": "Census Tract 915",
+     "fraction": 1,
+     "households": 1597
+    },
+    {
+     "geoid": "25025091100",
+     "name": "Census Tract 911",
+     "fraction": 1,
+     "households": 2026
+    },
+    {
+     "geoid": "25025091300",
+     "name": "Census Tract 913",
+     "fraction": 1,
+     "households": 984
+    },
+    {
+     "geoid": "25025100400",
+     "name": "Census Tract 1004",
+     "fraction": 0.994,
+     "households": 1918
+    },
+    {
+     "geoid": "25025100300",
+     "name": "Census Tract 1003",
+     "fraction": 0.993,
+     "households": 1306
+    },
+    {
+     "geoid": "25025100100",
+     "name": "Census Tract 1001",
+     "fraction": 0.993,
+     "households": 2030
+    },
+    {
+     "geoid": "25025091900",
+     "name": "Census Tract 919",
+     "fraction": 0.993,
+     "households": 1505
+    },
+    {
+     "geoid": "25025090300",
+     "name": "Census Tract 903",
+     "fraction": 0.991,
+     "households": 1234
+    },
+    {
+     "geoid": "25025091400",
+     "name": "Census Tract 914",
+     "fraction": 0.989,
+     "households": 1164
+    },
+    {
+     "geoid": "25025091200",
+     "name": "Census Tract 912",
+     "fraction": 0.989,
+     "households": 1267
+    },
+    {
+     "geoid": "25025091800",
+     "name": "Census Tract 918",
+     "fraction": 0.975,
+     "households": 1323
+    },
+    {
+     "geoid": "25025090700",
+     "name": "Census Tract 907",
+     "fraction": 0.964,
+     "households": 2146
+    },
+    {
+     "geoid": "25025092101",
+     "name": "Census Tract 921.01",
+     "fraction": 0.943,
+     "households": 2767
+    },
+    {
+     "geoid": "25025100800",
+     "name": "Census Tract 1008",
+     "fraction": 0.912,
+     "households": 2821
+    },
+    {
+     "geoid": "25025100700",
+     "name": "Census Tract 1007",
+     "fraction": 0.887,
+     "households": 1904
+    },
+    {
+     "geoid": "25025090901",
+     "name": "Census Tract 909.01",
+     "fraction": 0.764,
+     "households": 1486
+    },
+    {
+     "geoid": "25025091001",
+     "name": "Census Tract 910.01",
+     "fraction": 0.738,
+     "households": 1730
+    },
+    {
+     "geoid": "25025100603",
+     "name": "Census Tract 1006.03",
+     "fraction": 0.712,
+     "households": 929
+    },
+    {
+     "geoid": "25025061101",
+     "name": "Census Tract 611.01",
+     "fraction": 0.093,
+     "households": 1173
+    },
+    {
+     "geoid": "25025981201",
+     "name": "Census Tract 9812.01",
+     "fraction": 0.007,
+     "households": 0
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 1793,
+     "min": 738,
+     "max": 2444,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.543,
+     "renterHouseholdsComputed": 27117,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 46073,
+     "renterShare": 0.627,
+     "ownerShare": 0.373,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 60787,
+     "car": 0.524,
+     "publicTransit": 0.253,
+     "bicycle": 0.008,
+     "walked": 0.048,
+     "workedFromHome": 0.137,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 122565,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 117866,
+     "enrolledShare": 0.269,
+     "collegeOrGraduateShare": 0.076,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "south-boston-waterfront": {
+   "overlap": 0.675,
+   "tracts": [
+    {
+     "geoid": "25025060602",
+     "name": "Census Tract 606.02",
+     "fraction": 1,
+     "households": 296
+    },
+    {
+     "geoid": "25025060603",
+     "name": "Census Tract 606.03",
+     "fraction": 0.955,
+     "households": 1399
+    },
+    {
+     "geoid": "25025061204",
+     "name": "Census Tract 612.04",
+     "fraction": 0.868,
+     "households": 604
+    },
+    {
+     "geoid": "25025060604",
+     "name": "Census Tract 606.04",
+     "fraction": 0.389,
+     "households": 2116
+    },
+    {
+     "geoid": "25025981202",
+     "name": "Census Tract 9812.02",
+     "fraction": 0.348,
+     "households": 0
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 3501,
+     "min": 3501,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.402,
+     "renterHouseholdsComputed": 2299,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 2980,
+     "renterShare": 0.779,
+     "ownerShare": 0.221,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 3692,
+     "car": 0.212,
+     "publicTransit": 0.096,
+     "bicycle": 0.019,
+     "walked": 0.34,
+     "workedFromHome": 0.32,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 4468,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 4322,
+     "enrolledShare": 0.063,
+     "collegeOrGraduateShare": 0.036,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "south-boston": {
+   "overlap": 0.729,
+   "tracts": [
+    {
+     "geoid": "25025061201",
+     "name": "Census Tract 612.01",
+     "fraction": 1,
+     "households": 995
+    },
+    {
+     "geoid": "25025060400",
+     "name": "Census Tract 604",
+     "fraction": 1,
+     "households": 2514
+    },
+    {
+     "geoid": "25025060200",
+     "name": "Census Tract 602",
+     "fraction": 1,
+     "households": 994
+    },
+    {
+     "geoid": "25025060800",
+     "name": "Census Tract 608",
+     "fraction": 1,
+     "households": 2323
+    },
+    {
+     "geoid": "25025060700",
+     "name": "Census Tract 607",
+     "fraction": 1,
+     "households": 779
+    },
+    {
+     "geoid": "25025060601",
+     "name": "Census Tract 606.01",
+     "fraction": 1,
+     "households": 1138
+    },
+    {
+     "geoid": "25025060501",
+     "name": "Census Tract 605.01",
+     "fraction": 0.967,
+     "households": 2119
+    },
+    {
+     "geoid": "25025060101",
+     "name": "Census Tract 601.01",
+     "fraction": 0.951,
+     "households": 1875
+    },
+    {
+     "geoid": "25025061202",
+     "name": "Census Tract 612.02",
+     "fraction": 0.938,
+     "households": 0
+    },
+    {
+     "geoid": "25025061000",
+     "name": "Census Tract 610",
+     "fraction": 0.936,
+     "households": 1120
+    },
+    {
+     "geoid": "25025061101",
+     "name": "Census Tract 611.01",
+     "fraction": 0.93,
+     "households": 1173
+    },
+    {
+     "geoid": "25025061203",
+     "name": "Census Tract 612.03",
+     "fraction": 0.905,
+     "households": 1386
+    },
+    {
+     "geoid": "25025060301",
+     "name": "Census Tract 603.01",
+     "fraction": 0.87,
+     "households": 1650
+    },
+    {
+     "geoid": "25025080100",
+     "name": "Census Tract 801",
+     "fraction": 0.397,
+     "households": 814
+    },
+    {
+     "geoid": "25025981201",
+     "name": "Census Tract 9812.01",
+     "fraction": 0.36,
+     "households": 0
+    },
+    {
+     "geoid": "25025981202",
+     "name": "Census Tract 9812.02",
+     "fraction": 0.331,
+     "households": 0
+    },
+    {
+     "geoid": "25025090700",
+     "name": "Census Tract 907",
+     "fraction": 0.023,
+     "households": 2146
+    },
+    {
+     "geoid": "25025070104",
+     "name": "Census Tract 701.04",
+     "fraction": 0.021,
+     "households": 1321
+    },
+    {
+     "geoid": "25025090901",
+     "name": "Census Tract 909.01",
+     "fraction": 0.009,
+     "households": 1486
+    },
+    {
+     "geoid": "25025061204",
+     "name": "Census Tract 612.04",
+     "fraction": 0.008,
+     "households": 604
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2616,
+     "min": 799,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.36,
+     "renterHouseholdsComputed": 9291,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 17824,
+     "renterShare": 0.549,
+     "ownerShare": 0.451,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 25873,
+     "car": 0.34,
+     "publicTransit": 0.244,
+     "bicycle": 0.021,
+     "walked": 0.087,
+     "workedFromHome": 0.291,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 36720,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 35785,
+     "enrolledShare": 0.151,
+     "collegeOrGraduateShare": 0.074,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "allston": {
+   "overlap": 0.717,
+   "tracts": [
+    {
+     "geoid": "25025000704",
+     "name": "Census Tract 7.04",
+     "fraction": 1,
+     "households": 2165
+    },
+    {
+     "geoid": "25025000807",
+     "name": "Census Tract 8.07",
+     "fraction": 1,
+     "households": 0
+    },
+    {
+     "geoid": "25025000805",
+     "name": "Census Tract 8.05",
+     "fraction": 1,
+     "households": 1297
+    },
+    {
+     "geoid": "25025000804",
+     "name": "Census Tract 8.04",
+     "fraction": 1,
+     "households": 1281
+    },
+    {
+     "geoid": "25025000806",
+     "name": "Census Tract 8.06",
+     "fraction": 0.995,
+     "households": 742
+    },
+    {
+     "geoid": "25025000703",
+     "name": "Census Tract 7.03",
+     "fraction": 0.98,
+     "households": 951
+    },
+    {
+     "geoid": "25025000101",
+     "name": "Census Tract 1.01",
+     "fraction": 0.972,
+     "households": 541
+    },
+    {
+     "geoid": "25025000604",
+     "name": "Census Tract 6.04",
+     "fraction": 0.912,
+     "households": 1150
+    },
+    {
+     "geoid": "25025000701",
+     "name": "Census Tract 7.01",
+     "fraction": 0.47,
+     "households": 2157
+    },
+    {
+     "geoid": "25025000601",
+     "name": "Census Tract 6.01",
+     "fraction": 0.181,
+     "households": 1539
+    },
+    {
+     "geoid": "25025981501",
+     "name": "Census Tract 9815.01",
+     "fraction": 0.127,
+     "households": 0
+    },
+    {
+     "geoid": "25025000603",
+     "name": "Census Tract 6.03",
+     "fraction": 0.011,
+     "households": 1130
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": 2445,
+     "min": 2007,
+     "max": 3501,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": 0.578,
+     "renterHouseholdsComputed": 7612,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 9293,
+     "renterShare": 0.883,
+     "ownerShare": 0.117,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 14346,
+     "car": 0.268,
+     "publicTransit": 0.252,
+     "bicycle": 0.062,
+     "walked": 0.171,
+     "workedFromHome": 0.225,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 24083,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 23848,
+     "enrolledShare": 0.444,
+     "collegeOrGraduateShare": 0.406,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  },
+  "harbor-islands": {
+   "overlap": 0,
+   "tracts": [
+    {
+     "geoid": "25025980101",
+     "name": "Census Tract 9801.01",
+     "fraction": 0.388,
+     "households": 0
+    }
+   ],
+   "measures": {
+    "medianGrossRent": {
+     "weightedMean": null,
+     "min": null,
+     "max": null,
+     "unit": "dollars per month",
+     "note": "Renter-household-weighted mean of tract medians (B25064); not a true area median."
+    },
+    "rentBurden": {
+     "share30PlusPercent": null,
+     "renterHouseholdsComputed": 0,
+     "note": "Share of renter households paying 30% or more of income on gross rent (B25070)."
+    },
+    "tenure": {
+     "occupiedUnits": 0,
+     "renterShare": null,
+     "ownerShare": null,
+     "note": "Occupied housing units by tenure (B25003)."
+    },
+    "commuteMode": {
+     "workers": 1,
+     "car": 0,
+     "publicTransit": 0,
+     "bicycle": 0,
+     "walked": 1,
+     "workedFromHome": 0,
+     "note": "Means of transportation to work for resident workers (B08301); not travel time."
+    },
+    "population": {
+     "total": 11,
+     "note": "Resident population (B01003), tract counts area-weighted to the planning boundary."
+    },
+    "schoolEnrollment": {
+     "population3Plus": 11,
+     "enrolledShare": 0.069,
+     "collegeOrGraduateShare": 0.069,
+     "note": "School enrollment by level for residents (B14007); students living elsewhere are not counted here."
+    }
+   }
+  }
+ }
+}

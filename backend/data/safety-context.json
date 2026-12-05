@@ -1,0 +1,652 @@
+{
+ "schemaVersion": 1,
+ "retrievedAt": "2026-12-05T09:26:12.558Z",
+ "source": "Boston Police Department Crime Incident Reports (2023 to present)",
+ "sourceUrl": "https://data.boston.gov/dataset/crime-incident-reports-august-2015-to-date-source-new-system",
+ "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+ "populationSource": "U.S. Census Bureau, American Community Survey 2020–2024 5-year estimates (tract)",
+ "window": "2025-12-01 to 2026-11-30",
+ "newestIncidentDate": "2026-12-02",
+ "groups": {
+  "violent": "assault, robbery, homicide, kidnapping",
+  "property": "larceny, burglary, auto theft, vandalism, break-ins, arson",
+  "otherReports": "everything else police logged (medical assists, lost property, traffic, investigations); not in the score"
+ },
+ "coverage": {
+  "incidentsInWindow": 83723,
+  "locatedInBoston": 73596,
+  "share": 0.879
+ },
+ "cityMedianPer1000": {
+  "violent": 6.3,
+  "property": 12.3,
+  "violentPlusProperty": 18.3
+ },
+ "caveats": [
+  "Counts are reports made to police, not convictions and not a measure of personal risk.",
+  "Reporting and policing levels differ between neighbourhoods; more reports can mean more patrols or more reporting.",
+  "Rates use resident population; areas with many visitors, shops, hospitals or nightlife (Downtown, Back Bay, Fenway) look higher per resident.",
+  "Incidents without coordinates are left out (see coverage). Sexual and domestic offences are not published by the City at point level.",
+  "The 1-10 score is a relative rank between Boston neighbourhoods, marked provisional, and is flagged for team and ethics review. It says nothing about a specific building or street."
+ ],
+ "areas": {
+  "roslindale": {
+   "name": "Roslindale",
+   "population": 29951,
+   "counts": {
+    "violent": 88,
+    "property": 196,
+    "otherReports": 1304,
+    "shootingReports": 7,
+    "total": 1588
+   },
+   "per1000": {
+    "violent": 2.9,
+    "property": 6.5,
+    "violentPlusProperty": 9.5
+   },
+   "state": "records_found",
+   "score": {
+    "score": 10,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 9.5 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.52
+  },
+  "jamaica-plain": {
+   "name": "Jamaica Plain",
+   "population": 42459,
+   "counts": {
+    "violent": 273,
+    "property": 749,
+    "otherReports": 3492,
+    "shootingReports": 19,
+    "total": 4514
+   },
+   "per1000": {
+    "violent": 6.4,
+    "property": 17.6,
+    "violentPlusProperty": 24.1
+   },
+   "state": "records_found",
+   "score": {
+    "score": 4,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 24.1 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.32
+  },
+  "mission-hill": {
+   "name": "Mission Hill",
+   "population": 13865,
+   "counts": {
+    "violent": 82,
+    "property": 168,
+    "otherReports": 821,
+    "shootingReports": 10,
+    "total": 1071
+   },
+   "per1000": {
+    "violent": 5.9,
+    "property": 12.1,
+    "violentPlusProperty": 18
+   },
+   "state": "records_found",
+   "score": {
+    "score": 6,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 18 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.98
+  },
+  "longwood": {
+   "name": "Longwood",
+   "population": 6681,
+   "counts": {
+    "violent": 19,
+    "property": 54,
+    "otherReports": 255,
+    "shootingReports": 0,
+    "total": 328
+   },
+   "per1000": {
+    "violent": 2.8,
+    "property": 8.1,
+    "violentPlusProperty": 10.9
+   },
+   "state": "records_found",
+   "score": {
+    "score": 10,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 10.9 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.6
+  },
+  "bay-village": {
+   "name": "Bay Village",
+   "population": 944,
+   "counts": {
+    "violent": 8,
+    "property": 43,
+    "otherReports": 89,
+    "shootingReports": 0,
+    "total": 140
+   },
+   "per1000": {
+    "violent": null,
+    "property": null,
+    "violentPlusProperty": null
+   },
+   "state": "not_enough_data",
+   "score": {
+    "score": null,
+    "state": "not_enough_data",
+    "note": "fewer than 2000 residents; a per-resident rate would mislead"
+   }
+  },
+  "leather-district": {
+   "name": "Leather District",
+   "population": 203,
+   "counts": {
+    "violent": 7,
+    "property": 8,
+    "otherReports": 72,
+    "shootingReports": 0,
+    "total": 87
+   },
+   "per1000": {
+    "violent": null,
+    "property": null,
+    "violentPlusProperty": null
+   },
+   "state": "not_enough_data",
+   "score": {
+    "score": null,
+    "state": "not_enough_data",
+    "note": "fewer than 2000 residents; a per-resident rate would mislead"
+   }
+  },
+  "chinatown": {
+   "name": "Chinatown",
+   "population": 5241,
+   "counts": {
+    "violent": 42,
+    "property": 40,
+    "otherReports": 410,
+    "shootingReports": 0,
+    "total": 492
+   },
+   "per1000": {
+    "violent": 8,
+    "property": 7.6,
+    "violentPlusProperty": 15.6
+   },
+   "state": "records_found",
+   "score": {
+    "score": 8,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 15.6 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.85
+  },
+  "north-end": {
+   "name": "North End",
+   "population": 7887,
+   "counts": {
+    "violent": 33,
+    "property": 55,
+    "otherReports": 390,
+    "shootingReports": 0,
+    "total": 478
+   },
+   "per1000": {
+    "violent": 4.2,
+    "property": 7,
+    "violentPlusProperty": 11.2
+   },
+   "state": "records_found",
+   "score": {
+    "score": 9,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 11.2 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.61
+  },
+  "roxbury": {
+   "name": "Roxbury",
+   "population": 48570,
+   "counts": {
+    "violent": 613,
+    "property": 1228,
+    "otherReports": 6947,
+    "shootingReports": 75,
+    "total": 8788
+   },
+   "per1000": {
+    "violent": 12.6,
+    "property": 25.3,
+    "violentPlusProperty": 37.9
+   },
+   "state": "records_found",
+   "score": {
+    "score": 2,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 37.9 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 2.07
+  },
+  "south-end": {
+   "name": "South End",
+   "population": 27017,
+   "counts": {
+    "violent": 294,
+    "property": 912,
+    "otherReports": 3819,
+    "shootingReports": 11,
+    "total": 5025
+   },
+   "per1000": {
+    "violent": 10.9,
+    "property": 33.8,
+    "violentPlusProperty": 44.6
+   },
+   "state": "records_found",
+   "score": {
+    "score": 2,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 44.6 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 2.44
+  },
+  "back-bay": {
+   "name": "Back Bay",
+   "population": 19014,
+   "counts": {
+    "violent": 214,
+    "property": 1350,
+    "otherReports": 1682,
+    "shootingReports": 0,
+    "total": 3246
+   },
+   "per1000": {
+    "violent": 11.3,
+    "property": 71,
+    "violentPlusProperty": 82.3
+   },
+   "state": "records_found",
+   "score": {
+    "score": 1,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 82.3 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 4.5
+  },
+  "east-boston": {
+   "name": "East Boston",
+   "population": 33437,
+   "counts": {
+    "violent": 190,
+    "property": 555,
+    "otherReports": 3127,
+    "shootingReports": 8,
+    "total": 3872
+   },
+   "per1000": {
+    "violent": 5.7,
+    "property": 16.6,
+    "violentPlusProperty": 22.3
+   },
+   "state": "records_found",
+   "score": {
+    "score": 5,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 22.3 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.22
+  },
+  "charlestown": {
+   "name": "Charlestown",
+   "population": 16837,
+   "counts": {
+    "violent": 53,
+    "property": 196,
+    "otherReports": 880,
+    "shootingReports": 2,
+    "total": 1129
+   },
+   "per1000": {
+    "violent": 3.1,
+    "property": 11.6,
+    "violentPlusProperty": 14.8
+   },
+   "state": "records_found",
+   "score": {
+    "score": 8,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 14.8 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.81
+  },
+  "west-end": {
+   "name": "West End",
+   "population": 7127,
+   "counts": {
+    "violent": 105,
+    "property": 153,
+    "otherReports": 986,
+    "shootingReports": 2,
+    "total": 1244
+   },
+   "per1000": {
+    "violent": 14.7,
+    "property": 21.5,
+    "violentPlusProperty": 36.2
+   },
+   "state": "records_found",
+   "score": {
+    "score": 3,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 36.2 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.98
+  },
+  "beacon-hill": {
+   "name": "Beacon Hill",
+   "population": 7583,
+   "counts": {
+    "violent": 64,
+    "property": 146,
+    "otherReports": 731,
+    "shootingReports": 2,
+    "total": 941
+   },
+   "per1000": {
+    "violent": 8.4,
+    "property": 19.3,
+    "violentPlusProperty": 27.7
+   },
+   "state": "records_found",
+   "score": {
+    "score": 4,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 27.7 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.51
+  },
+  "downtown": {
+   "name": "Downtown",
+   "population": 11698,
+   "counts": {
+    "violent": 447,
+    "property": 800,
+    "otherReports": 2696,
+    "shootingReports": 6,
+    "total": 3943
+   },
+   "per1000": {
+    "violent": 38.2,
+    "property": 68.4,
+    "violentPlusProperty": 106.6
+   },
+   "state": "records_found",
+   "score": {
+    "score": 1,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 106.6 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 5.83
+  },
+  "fenway": {
+   "name": "Fenway",
+   "population": 31763,
+   "counts": {
+    "violent": 129,
+    "property": 392,
+    "otherReports": 1211,
+    "shootingReports": 4,
+    "total": 1732
+   },
+   "per1000": {
+    "violent": 4.1,
+    "property": 12.3,
+    "violentPlusProperty": 16.4
+   },
+   "state": "records_found",
+   "score": {
+    "score": 7,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 16.4 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.9
+  },
+  "brighton": {
+   "name": "Brighton",
+   "population": 44622,
+   "counts": {
+    "violent": 150,
+    "property": 554,
+    "otherReports": 2643,
+    "shootingReports": 5,
+    "total": 3347
+   },
+   "per1000": {
+    "violent": 3.4,
+    "property": 12.4,
+    "violentPlusProperty": 15.8
+   },
+   "state": "records_found",
+   "score": {
+    "score": 7,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 15.8 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.86
+  },
+  "west-roxbury": {
+   "name": "West Roxbury",
+   "population": 31424,
+   "counts": {
+    "violent": 69,
+    "property": 355,
+    "otherReports": 2015,
+    "shootingReports": 10,
+    "total": 2439
+   },
+   "per1000": {
+    "violent": 2.2,
+    "property": 11.3,
+    "violentPlusProperty": 13.5
+   },
+   "state": "records_found",
+   "score": {
+    "score": 9,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 13.5 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.74
+  },
+  "hyde-park": {
+   "name": "Hyde Park",
+   "population": 33714,
+   "counts": {
+    "violent": 149,
+    "property": 412,
+    "otherReports": 2614,
+    "shootingReports": 21,
+    "total": 3175
+   },
+   "per1000": {
+    "violent": 4.4,
+    "property": 12.2,
+    "violentPlusProperty": 16.6
+   },
+   "state": "records_found",
+   "score": {
+    "score": 6,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 16.6 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.91
+  },
+  "mattapan": {
+   "name": "Mattapan",
+   "population": 27961,
+   "counts": {
+    "violent": 176,
+    "property": 335,
+    "otherReports": 1772,
+    "shootingReports": 38,
+    "total": 2283
+   },
+   "per1000": {
+    "violent": 6.3,
+    "property": 12,
+    "violentPlusProperty": 18.3
+   },
+   "state": "records_found",
+   "score": {
+    "score": 6,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 18.3 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1
+  },
+  "dorchester": {
+   "name": "Dorchester",
+   "population": 122565,
+   "counts": {
+    "violent": 1081,
+    "property": 3030,
+    "otherReports": 12645,
+    "shootingReports": 155,
+    "total": 16756
+   },
+   "per1000": {
+    "violent": 8.8,
+    "property": 24.7,
+    "violentPlusProperty": 33.5
+   },
+   "state": "records_found",
+   "score": {
+    "score": 3,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 33.5 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.83
+  },
+  "south-boston-waterfront": {
+   "name": "South Boston Waterfront",
+   "population": 4468,
+   "counts": {
+    "violent": 47,
+    "property": 47,
+    "otherReports": 377,
+    "shootingReports": 1,
+    "total": 471
+   },
+   "per1000": {
+    "violent": 10.5,
+    "property": 10.5,
+    "violentPlusProperty": 21
+   },
+   "state": "records_found",
+   "score": {
+    "score": 5,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 21 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.15
+  },
+  "south-boston": {
+   "name": "South Boston",
+   "population": 36720,
+   "counts": {
+    "violent": 276,
+    "property": 851,
+    "otherReports": 3806,
+    "shootingReports": 9,
+    "total": 4933
+   },
+   "per1000": {
+    "violent": 7.5,
+    "property": 23.2,
+    "violentPlusProperty": 30.7
+   },
+   "state": "records_found",
+   "score": {
+    "score": 3,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 30.7 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 1.68
+  },
+  "allston": {
+   "name": "Allston",
+   "population": 24083,
+   "counts": {
+    "violent": 93,
+    "property": 241,
+    "otherReports": 1231,
+    "shootingReports": 6,
+    "total": 1565
+   },
+   "per1000": {
+    "violent": 3.9,
+    "property": 10,
+    "violentPlusProperty": 13.9
+   },
+   "state": "records_found",
+   "score": {
+    "score": 8,
+    "state": "records_found",
+    "provisional": true,
+    "basis": "rank of 13.9 reported violent+property incidents per 1,000 residents among 23 Boston neighbourhoods"
+   },
+   "vsCityMedian": 0.76
+  },
+  "harbor-islands": {
+   "name": "Harbor Islands",
+   "population": 11,
+   "counts": {
+    "violent": 0,
+    "property": 0,
+    "otherReports": 9,
+    "shootingReports": 0,
+    "total": 9
+   },
+   "per1000": {
+    "violent": null,
+    "property": null,
+    "violentPlusProperty": null
+   },
+   "state": "not_enough_data",
+   "score": {
+    "score": null,
+    "state": "not_enough_data",
+    "note": "fewer than 2000 residents; a per-resident rate would mislead"
+   }
+  }
+ }
+}

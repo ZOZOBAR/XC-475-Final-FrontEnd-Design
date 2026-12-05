@@ -46,19 +46,147 @@
   "listing-evidence": {
     "label": "NestQ per-listing evidence (citywide, derived)",
     "sourceUrl": "https://github.com/VedantKejariwal/xc475Codebase/blob/mvp2/scripts/refresh-listing-evidence.mjs",
-    "license": "Derived from committed inputs; each keeps its own license (MAPC, City of Boston PDDL, HUD, OpenStreetMap ODbL).",
-    "retrievedAt": "2026-12-05T08:37:47.098Z",
+    "license": "Derived from committed inputs; each keeps its own license (MAPC, City of Boston PDDL, HUD, OpenStreetMap ODbL, MassDOT, U.S. Census Bureau).",
+    "retrievedAt": "2026-12-05T09:43:06.564Z",
     "observedAt": "2026-09",
     "inputs": [
       "src/data/listings-snapshot.json",
-      "backend/data/citywide-parcels.json",
-      "backend/data/assessment-citywide.json",
+      "backend/data/listing-buildings.json",
       "backend/data/safmr.json",
       "backend/data/routed-times.json",
-      "backend/data/buildings.json"
+      "backend/data/buildings.json",
+      "backend/data/safety-context.json",
+      "backend/data/acs-context.json",
+      "backend/data/parks.json"
     ],
     "file": "src/data/listings-evidence.json",
-    "sha256": "1cd4924d4fe7c8327972b6baa10776cc1931fcebbd798eb3e43bc15e29ebc9d5",
-    "bytes": 13036806
+    "fullFiles": [
+      "public/evidence/allston.json",
+      "public/evidence/back-bay.json",
+      "public/evidence/bay-village.json",
+      "public/evidence/beacon-hill.json",
+      "public/evidence/brighton.json",
+      "public/evidence/charlestown.json",
+      "public/evidence/chinatown.json",
+      "public/evidence/dorchester.json",
+      "public/evidence/downtown.json",
+      "public/evidence/east-boston.json",
+      "public/evidence/fenway.json",
+      "public/evidence/hyde-park.json",
+      "public/evidence/jamaica-plain.json",
+      "public/evidence/leather-district.json",
+      "public/evidence/mattapan.json",
+      "public/evidence/mission-hill.json",
+      "public/evidence/north-end.json",
+      "public/evidence/roslindale.json",
+      "public/evidence/roxbury.json",
+      "public/evidence/south-boston.json",
+      "public/evidence/south-boston-waterfront.json",
+      "public/evidence/south-end.json",
+      "public/evidence/west-end.json",
+      "public/evidence/west-roxbury.json"
+    ],
+    "sha256": "ff9e43f1b4eb3882c977d5cd0f69bd9e41fc9a46eba8ec81981ca35d7250d071",
+    "bytes": 4317094
+  },
+  "acs-context": {
+    "label": "U.S. Census Bureau, American Community Survey 2020–2024 5-year estimates (tract)",
+    "sourceUrl": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr",
+    "license": "not specified (U.S. Census Bureau public data)",
+    "retrievedAt": "2026-12-05T09:24:01.108Z",
+    "observedAt": "2020-2024 ACS 5-year",
+    "file": "backend/data/acs-context.json",
+    "sha256": "ae2979c3e6c5f008130f899c0fedb57c2b81c527f38668b906c8805473a3d50e",
+    "bytes": 69870
+  },
+  "safety-context": {
+    "label": "Boston Police Department Crime Incident Reports (2023 to present)",
+    "sourceUrl": "https://data.boston.gov/dataset/crime-incident-reports-august-2015-to-date-source-new-system",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-05T09:26:12.558Z",
+    "observedAt": "2025-12-01 to 2026-11-30",
+    "file": "backend/data/safety-context.json",
+    "sha256": "8338057a6bf79aa7f7c47f541492ebaf1b8f1c269f3c3db4f8790bf062976e35",
+    "bytes": 15938
+  },
+  "noise-reports": {
+    "label": "311 + police noise reports (derived)",
+    "sourceUrl": "https://data.boston.gov/dataset/311-service-requests",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-05T09:26:12.558Z",
+    "observedAt": "2026-01-01 to 2026-11-30",
+    "file": "backend/data/noise-reports.json",
+    "sha256": "2c1a8259d8a1600546f375ffaa5fe3e33433a03192166723f9b0297e038eb70a",
+    "bytes": 20562
+  },
+  "parks": {
+    "label": "City of Boston Open Space",
+    "sourceUrl": "https://data.boston.gov/dataset/open-space",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-05T09:26:12.558Z",
+    "observedAt": null,
+    "file": "backend/data/parks.json",
+    "sha256": "cc2a4916159b522b7e21e468b19981b7a093fb134d9b841761b9f0d7057d78d8",
+    "bytes": 718476
+  },
+  "major-roads": {
+    "label": "MassDOT Road Inventory",
+    "sourceUrl": "https://gis.massdot.state.ma.us/arcgis/rest/services/Roads/RoadInventory/FeatureServer/0",
+    "license": "not specified",
+    "retrievedAt": "2026-12-05T09:26:12.558Z",
+    "observedAt": null,
+    "file": "backend/data/major-roads.json",
+    "sha256": "639bafc8fb61bb40ef80fdc8d19f065bdf83523655f3d463e28bbe310bc8e424",
+    "bytes": 625500
+  },
+  "building-index": {
+    "label": "NestQ citywide building index (derived: FY2026 Assessment + Parcels 2025 + RentSmart)",
+    "sourceUrl": "https://data.boston.gov/dataset/property-assessment",
+    "license": "Derived from City of Boston open data (PDDL)",
+    "retrievedAt": "2026-12-05T09:40:18.184Z",
+    "observedAt": "assessment FY2026; RentSmart 2021-12-30 to 2026-12-03",
+    "file": "public/buildings/index.json",
+    "sha256": "3c5e4be2e09234eceb68cc78afbae7af98e3c4a5043fca5b7796dffa46dec50f",
+    "bytes": 92528
+  },
+  "listing-buildings": {
+    "label": "Parcel + building record matched to each MAPC listing (derived)",
+    "sourceUrl": "https://data.boston.gov/dataset/parcels-2025",
+    "license": "Derived from City of Boston open data (PDDL)",
+    "retrievedAt": "2026-12-05T09:40:18.184Z",
+    "observedAt": "RentSmart 2021-12-30 to 2026-12-03",
+    "file": "backend/data/listing-buildings.json",
+    "sha256": "0eff7c703b32d6f6b5cdc94dae8ee7d32b9c79811c9f8494d5be5d4ecc707bdc",
+    "bytes": 3566600
+  },
+  "routed-times": {
+    "label": "Routed walk and bike times (OSRM, OpenStreetMap)",
+    "sourceUrl": "https://routing.openstreetmap.de/",
+    "license": "Routing © OpenStreetMap contributors, ODbL 1.0",
+    "retrievedAt": "2026-12-05T09:30:57.793Z",
+    "observedAt": "2026-12-05T08:36:51.507Z",
+    "file": "backend/data/routed-times.json",
+    "sha256": "75ed1e5b637da2c2f3d37919e92360112ad0b1ea6d8e62ee0f729ae11e6e43d5",
+    "bytes": 5121461
+  },
+  "mbta-stations": {
+    "label": "MBTA v3 API (subway, light rail, commuter rail stops)",
+    "sourceUrl": "https://api-v3.mbta.com/stops",
+    "license": "MBTA open data",
+    "retrievedAt": "2026-12-05T08:36:51.507Z",
+    "observedAt": null,
+    "file": "backend/data/mbta-stations.json",
+    "sha256": "8c34abf49d0eaa26c56449f07f1cad1aef27071afe361d6ef0ff7698655cf859",
+    "bytes": 36153
+  },
+  "back-bay-amenities": {
+    "label": "OpenStreetMap cafes, supermarkets and convenience stores, Back Bay (OSM API 0.6 /map)",
+    "sourceUrl": "https://api.openstreetmap.org/api/0.6/map",
+    "license": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "retrievedAt": "2026-12-05T09:22:37.652Z",
+    "observedAt": "2026-12-05",
+    "file": "backend/data/footprints/back-bay-amenities.geojson",
+    "sha256": "14449137d0e4155b6c5421dab78f23f3ad8aaf42ce9adc9b4ec274cca6301918",
+    "bytes": 9883
   }
 }

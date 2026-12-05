@@ -213,3 +213,46 @@ Freshness rule, restated: a hosted API **that lists a route** still wins for tha
 ### Redeploying the Worker
 
 The Worker must be rebuilt and redeployed for the API changes to reach production: `node scripts/build-api-worker.mjs <output directory>` writes `<output directory>/server/index.js` (about 2.3 MB) and `<output directory>/.openai/hosting.json`. Deployment goes through the Sites project named in `backend/hosting.json`; it has not been done from a laptop before (see "Public release — November 2"). Until then the live API keeps its 2 November behaviour and the website does not depend on it.
+
+## Citywide evidence, address lookup and persona — December 5 (Dhruv)
+
+### How the data is served now
+
+| What | Where | Loaded |
+|---|---|---|
+| Listing rows (2,492) | `src/data/listings-snapshot.json` | bundled (unchanged contract) |
+| Evidence summary | `src/data/evidence-meta.json` (9 kB) | bundled |
+| Card evidence (slim) | `src/data/listings-evidence.json` (4.3 MB, 228 kB gzip) | lazy chunk after first paint (`loadCardEvidence`) and embedded in the Worker |
+| Full evidence | `public/evidence/<area>.json` (24 files, 16 MB total) | fetched when a listing in that area is opened (`loadAreaEvidence`) |
+| Neighbourhood context | `public/evidence/neighborhoods.json` | on demand (safety + census + median rents for 26 areas) |
+| Address lookup | `public/buildings/index.json` + `<zip>.json` (35 files, 27 MB) | on demand (`src/data/buildingLookup.ts`) |
+
+**For Ved.** (1) `src/data/listingEvidence.ts` no longer imports the evidence statically; the 13 MB file the Dec 5 draft bundled into every page load is gone. (2) The Worker bundle is 2,798,902 bytes (limit 3 MB; mvp2 was 2,351,346). It grew because the listing snapshot went from 70 to 2,492 rows and real ACS was added. The slim evidence was cut to fit; if the bundle must shrink further, drop `listingEvidence` from `backend/datasets.mjs` and let `/api/listings/:id` answer `coming_later` for the two evidence blocks, since the site reads evidence statically. (3) The hosted Worker still serves the old 70 listings until it is redeployed. (4) `/api/listings?limit=100` caps the Explore list at 100 homes; the bundled fallback has all 2,492.
+
+### `/api/listings/:id` → `nearbyParcel` (changed values, same fields)
+
+`status` can now be `records_found` (verified match), `not_verified` (approximate) or `no_records_found` (MAPC gave no parcel). `data.verified` and `data.matchConfidence` follow it; `data.matchBasis` is new. `building` is untouched.
+
+### Scripts (run in this order after downloading the raw files)
+
+| Command | Reads | Writes |
+|---|---|---|
+| `node scripts/import-listings.mjs <mapc.csv>` | MAPC CSV | `src/data/listings-snapshot.json` |
+| `node scripts/import-acs.mjs --source censusreporter --cr-file <cr.json> --all-areas` | Census Reporter reply saved with curl, TIGERweb | `backend/data/acs-context.json` |
+| `npm run refresh:context -- <crime.csv> <311.csv> <open_space.geojson> <roads_major.geojson>` | BPD incidents, 311, Open Space, MassDOT roads | `safety-context.json`, `noise-reports.json`, `parks.json`, `major-roads.json` |
+| `npm run refresh:buildings-index -- <Parcels_2025.geojson> <fy2026-assessment.csv> <rentsmart.csv>` | City parcels, assessment, RentSmart | `public/buildings/*`, `backend/data/listing-buildings.json` |
+| `npm run refresh:commute` | OSRM (network, about 10 minutes) | `backend/data/routed-times.json` |
+| `npm run refresh:area-amenities -- back-bay` | OSM API | `backend/data/footprints/back-bay-amenities.geojson` |
+| `npm run refresh:listings` | all of the above (offline) | `public/evidence/*`, `src/data/listings-evidence.json`, `src/data/evidence-meta.json` |
+
+Download URLs: assessment and RentSmart as in the Dec 5 handoff; Parcels 2025 `https://data.boston.gov/dataset/parcels-2025`; crime `https://data.boston.gov/dataset/crime-incident-reports-august-2015-to-date-source-new-system`; 311 `https://data.boston.gov/dataset/311-service-requests`; Open Space `https://data.boston.gov/dataset/open-space`; roads from the MassDOT Road Inventory feature service (`City=35 AND F_F_Class IN (1,2,3,5)`).
+
+### Persona and the personalised review
+
+`backend/persona.mjs` is pure code shared by browser and server. `applySignal(persona, signal)` updates a persona from a survey answer, a filter change or a typed sentence. `reviewListing(persona, evidence)` returns `{ headline, basedOn, fits[], basics[], unknowns[], questions[], disclaimer }`: one check per thing the renter stated, written by rules from evidence fields and their states. No model is called and nothing is invented. `buildModelPacket()` returns a system prompt and a small JSON packet for a future model endpoint (generate once per listing + persona + data refresh, cache it, fall back to the rules text).
+
+`src/data/persona.ts` keeps the persona in `localStorage` (no accounts yet) and `App.tsx` mirrors every Explore filter the visitor changes into it. No screen renders the review yet: the review panel is UI work. Call `reviewFor(home.evidence)` with the full evidence (after `loadAreaEvidence`).
+
+### Address lookup
+
+`backend/address.mjs` parses a typed address, picks the ZIP files for that street from the index and returns exact matches, the street's other buildings, or street-name suggestions. It never returns a fuzzy guess as a match. `buildingAsEvidence()` lets the persona review run on a looked-up building (no rent, no routed minutes: both say so).

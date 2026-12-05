@@ -2,6 +2,7 @@ import listings from "./listings-snapshot.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
 import { evidenceFor, type ListingEvidence } from "./listingEvidence";
+import { pilotAreas } from "./pilotAreas";
 
 /** Syntax: `type` describes object shapes; `export` shares them with other files.
  * Logic: one contract keeps screens independent of where records come from.
@@ -19,7 +20,14 @@ export type Home = {
   transit: string;
   heating: boolean | null;
   listing?: {
-    url: string;
+    // Syntax: null when MAPC recorded no public ad link (broker/MLS rows). Logic: never a made-up
+    // link. Connection: screens.tsx hides the "Source post" link then; scripts/import-listings.mjs.
+    url: string | null;
+    hasPublicLink?: boolean;
+    zip?: string | null;
+    yearBuilt?: number | null;
+    landUse?: string | null;
+    parlocId?: string | null;
     postedAt: string;
     observedAt: string;
     longitude: number;
@@ -190,7 +198,34 @@ export function attachEvidence(home: Home): Home {
   const evidence = home.listing ? evidenceFor(home.id) : undefined;
   return evidence ? { ...home, evidence } : home;
 }
-export const getListingHomes = (): Home[] => listings.homes.map(attachEvidence);
+/**
+ * @summary Every MAPC listing in the bundled snapshot (2,492), and the small set Explore starts with.
+ * Syntax: `as Home[]` narrows the JSON's inferred literal types; a Map counts rows per
+ *   "area|beds" bucket while keeping snapshot order (newest first).
+ * Logic: drawing 2,492 cards and pins at once stalls the page, so the Explore list starts from
+ *   up to four newest listings per bedroom count in each area the dropdown offers (the same rule
+ *   as `/api/listings?sample=4`). getAllListingHomes() is for id lookups (saved homes, deep
+ *   links) and for a future paged or per-neighbourhood list. Evidence is attached by App.tsx once
+ *   the lazy card evidence has loaded (attachEvidence is a no-op before that).
+ * Connection: App.tsx initial state and its `/api/listings?sample=4` request; backend/api.mjs.
+ */
+export const getAllListingHomes = (): Home[] => (listings.homes as Home[]).map(attachEvidence);
+export function starterHomes(all: Home[], perBucket = 4): Home[] {
+  const seen = new Map<string, number>();
+  const out: Home[] = [];
+  for (const area of pilotAreas)
+    for (const h of all) {
+      if (h.area !== area.name) continue;
+      const key = area.id + "|" + h.beds;
+      const n = seen.get(key) ?? 0;
+      if (n < perBucket) {
+        seen.set(key, n + 1);
+        out.push(h);
+      }
+    }
+  return out;
+}
+export const getListingHomes = (): Home[] => starterHomes(getAllListingHomes());
 export const listingSnapshot = listings;
 /**
  * @summary Commute text for a home card: "unknown" for real listings, labelled estimate for samples.
@@ -262,7 +297,7 @@ export function downloadSummary(home: Home, questions: string[]) {
   const sourceNote = context
     ? `${home.area}: ${context.total.toLocaleString("en-US")} RentSmart source rows, 2026 (partial), snapshot ${context.captured}. Area only, not matched to this home. https://data.boston.gov/dataset/rentsmart`
     : `${home.area}: not covered by this bounded Boston neighborhood extract. Unknown does not mean problem-free.`;
-  const text = `${brand.name} — ${brand.tagline}\n${home.listing ? "MAPC September 2026 listing snapshot; current availability unknown" : "Frontend demo / illustrative home"}\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${commuteLabel(home)}.\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\n${home.listing ? "Source: " + home.listing.url + " · observed " + home.listing.observedAt + ". Source link may have expired; availability unverified." : "No real listing, landlord assessment or payment."}\n`;
+  const text = `${brand.name} — ${brand.tagline}\n${home.listing ? "MAPC September 2026 listing snapshot; current availability unknown" : "Frontend demo / illustrative home"}\n${home.title} — ${home.area}\n${money(home.rent)} / month; ${commuteLabel(home)}.\nCondition and management: unverified.\n\nPublic context: ${sourceNote}\n\nQuestions before signing:\n${questions.map((q) => "- " + q).join("\n")}\n\n${home.listing ? "Source: " + (home.listing.url ?? "no public link recorded") + " · observed " + home.listing.observedAt + ". Source link may have expired; availability unverified." : "No real listing, landlord assessment or payment."}\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;

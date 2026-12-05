@@ -47,11 +47,11 @@ test("evaluation shape for a pilot area, with Fenway evidence and sample-size ca
   assert.deepEqual(e.comparisonCandidates, data.coverage);
   for (const key of ["rentalMarket", "commute", "transit", "evidence", "records"])
     isBlock(e[key]);
-  // Rental market: the MAPC pilot keeps ≤ 4 examples per bedroom count, so it is a sample.
-  assert.equal(e.rentalMarket.status, STATUS.unverified);
+  // Rental market: every eligible MAPC listing for the month; a thin bedroom bucket keeps it a sample.
+  assert.ok([STATUS.unverified, STATUS.found].includes(e.rentalMarket.status));
   assert.equal(e.rentalMarket.data.byBeds.length, 5);
   for (const b of e.rentalMarket.data.byBeds) {
-    assert.ok(b.n <= 4);
+    assert.ok(Number.isInteger(b.n) && b.n >= 0);
     if (b.n) assert.ok(b.min <= b.median && b.median <= b.max);
     else assert.equal(b.median, null);
   }
@@ -112,7 +112,9 @@ test("evaluation for Brookline is unavailable everywhere and Roslindale is a non
   assert.equal(r.pilot, false);
   assert.ok(r.centroid.longitude < -71 && r.centroid.latitude > 42);
   assert.equal(r.evidence.status, STATUS.unavailable);
-  assert.equal(r.rentalMarket.status, STATUS.unavailable);
+  // Roslindale now has MAPC listings (citywide snapshot) but still no imported RentSmart evidence.
+  assert.ok([STATUS.unverified, STATUS.found].includes(r.rentalMarket.status));
+  assert.equal(get("/api/neighborhoods/harbor-islands/evaluation").rentalMarket.status, STATUS.unavailable);
   assert.equal(r.commute.status, STATUS.unverified);
   assert.ok([STATUS.found, STATUS.none].includes(r.transit.status));
   assert.equal(get("/api/neighborhoods/nowhere/evaluation"), null);
