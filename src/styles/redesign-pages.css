@@ -878,3 +878,85 @@
 .neighborhoods-page-v3 .neighborhood-page {
   padding: 0;
 }
+
+/* ==========================================================================
+   20. Within a 15-minute walk (Property page, reserved Dec 5)
+   Syntax: .walk-circle section, .walk-grid list of .walk-card items.
+   Logic: four columns of small cards (two on phones); pending cards are quieter and show "—".
+   Connection: src/components/WalkCircle.tsx; Figma 08v4.
+   ========================================================================== */
+.walk-circle {
+  margin: 24px 0;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff;
+}
+.walk-circle-head h2 {
+  margin: 0 0 4px;
+  font: var(--text-heading);
+}
+.walk-circle-head .supporting-text {
+  margin: 0 0 20px;
+}
+.walk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.walk-card {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--color-page);
+}
+.walk-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.walk-value {
+  font: 600 24px / 32px var(--font-system);
+}
+.walk-value small {
+  margin-left: 6px;
+  color: var(--color-muted);
+  font: 400 13px / 18px var(--font-system);
+}
+.walk-card.is-pending .walk-value {
+  color: #c9bfb4;
+}
+.walk-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-line);
+  overflow: hidden;
+}
+.walk-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-green);
+}
+.walk-note {
+  margin: 16px 0 0;
+  color: var(--color-brown);
+  font-weight: 500;
+}
+@media (max-width: 740px) {
+  .walk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.walk-circle .source-line {
+  margin: 16px 0 0;
+  color: #8a8580;
+  font: 500 12px / 16px var(--font-system);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

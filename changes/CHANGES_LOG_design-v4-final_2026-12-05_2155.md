@@ -31,3 +31,15 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
   - `src/pages/ExplorePage.tsx`: move-in date added to More filters; the budget select shows a typed amount.
   - `src/styles/redesign.css` §6: removed footer, slider and `.choice-row` rules; added `.flow-meta`, `.flow-back`, `.choice-compact`, `.choice-pair`, `.flow-amount`, `.form-error`, `.flow-finish`; Close aligned with the logo.
 - Tests: `tsc -b` pass. Browser at 1280 and 390: auto-advance Q1→Q4, invalid typed amount shows the error, "2,750" advances, Back keeps answers, 2nd priority opens Explore with the right summary.
+
+## Update 23:10 — 15-minute walk (reserved) + design assets
+- Asked: reserve a place and an interface for the 15-minute walk so the data team can fill it later; decide where it lives.
+- Decision: on a home's Property page, right after the map row (a home is chosen, so "what's near it" comes next). Figma: "08v4 · Home page — 15-minute walk (reserved)".
+- Files:
+  - `src/data/walkCircle.ts` (new): data contract (`WalkCircle`, `WalkCircleFile`, eight categories) and `getWalkCircle()`, which returns a "pending" record with every value null until a source exists.
+  - `src/components/WalkCircle.tsx` (new): eight cards (icon, label, minutes, 0–15 min bar); pending shows "—" and one honest line, no estimates.
+  - `src/screens.tsx`: renders `<WalkCircle>` in Property after the map row.
+  - `src/styles/redesign-pages.css` §20: section styles, two columns on phones.
+  - `public/design/emoji/` (new): Fluent Emoji 3D PNGs (MIT, LICENSE + README with where each is used) for Neighborhoods, Landlords, map and the walk section.
+- Figma only (not coded yet): Neighborhoods v4 (04v4), Landlords v4 (07v4 ×2), Map v4.
+- Tests: `tsc -b` pass. Browser check of the Property page not done (dev server stopped).

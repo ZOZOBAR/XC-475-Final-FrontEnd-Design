@@ -15,6 +15,7 @@ import { neighborhoodEvidence } from "./data/neighborhoodEvidence";
 import { Button } from "./components/UI";
 import { Heading, Bento, HomePhoto, Status } from "./components/CivueUI";
 import { NeighborhoodMap } from "./components/NeighborhoodMap";
+import { WalkCircle } from "./components/WalkCircle";
 import { NeighborhoodPhoto } from "./components/CivueUI";
 import { NeighborhoodEvidence } from "./components/NeighborhoodEvidence";
 import { StatusLabel } from "./components/StatusLabel";
@@ -837,6 +838,9 @@ export function Property(context: DemoContext) {
           onHomeSelect={context.select}
         />
       </div>
+      {/* Syntax: reserved section. Logic: what's near this home, shown as "—" until a routing
+          source is connected. Connection: src/components/WalkCircle.tsx, Figma 08v4. */}
+      <WalkCircle home={home} />
       <NeighborhoodEvidence key={home.area} area={home.area} />
       <EducationalReview home={home} />
       <div className="action-row section-actions">
