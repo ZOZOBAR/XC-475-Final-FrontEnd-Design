@@ -30,3 +30,6 @@ What was asked: map controls and hover states in the v4 style, layer switches mo
 ## Update 02:20 — Explore map card bottom padding
 - The map card in Explore was cut off at the bottom: header + fixed 520px map + home card were taller than the sticky column. `redesign-pages.css` §34 makes the card a flex column; the map takes the space left, so the card keeps equal padding on all sides, side by side and in "Expand map". The map sources fold is hidden in this column (credits stay behind the map's ⓘ).
 - Checked: vite build; screenshots at 1440, side by side and full width.
+
+## Update 02:22 — Home hero spacing
+- 32px (24px on phones) between the headline and the two buttons; the gap had gone to 0 when the lead line was removed. Figma 749:169 has 26px.

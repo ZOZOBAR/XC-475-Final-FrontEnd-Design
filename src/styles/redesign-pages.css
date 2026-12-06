@@ -1733,3 +1733,9 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .map-column .city-panel > .city-stage { flex: 1 1 auto; min-height: 280px; }
 #main-view .map-column .city-stage .city-map { height: 100%; min-height: 280px; }
 #main-view .map-column .city-panel details.map-sources { display: none; }
+
+/* Home hero (Dec 6, 02:20): the lead line was removed in v4.1, which also removed the space under
+   the headline. Figma 749:169 keeps 26px between headline and buttons; 32px reads calmer on large
+   screens. Connection: HomeStory.tsx .hero-content h1 / .hero-actions. */
+#main-view .home-hero .hero-content h1 { margin: 0 0 32px; }
+@media (max-width: 720px) { #main-view .home-hero .hero-content h1 { margin-bottom: 24px; } }
