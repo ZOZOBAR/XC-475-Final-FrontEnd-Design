@@ -22,7 +22,9 @@ type Report = (typeof lab.rentSmart.reports)[number];
 export function LandlordsPage() {
   const [query, setQuery] = useState("");
   const [address, setAddress] = useState<string | null>(null);
-  const [area, setArea] = useState<string | null>(null);
+  // Syntax: area starts on the first covered area. Logic: the page opens with the v4 area view
+  // instead of an empty search box; typing an address replaces it. Connection: AreaResult below.
+  const [area, setArea] = useState<string | null>(lab.areas[0] ?? null);
 
   /* Syntax: group reports by address. Logic: case-insensitive match on address or owner, 3+
      characters. Connection: suggestion list under the field. */
