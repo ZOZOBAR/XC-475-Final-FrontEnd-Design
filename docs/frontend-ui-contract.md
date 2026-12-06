@@ -138,3 +138,72 @@ mid-load.
 - Keep every route, screen and response field (CLAUDE.md). Add fields; don't rename them.
 - Don't edit `src/styles/redesign.css` / `redesign-pages.css` to make data fit; if a value is
   longer than the design allows, raise it with Siyu.
+
+## 5. Adding new data or a new table so it looks native
+
+Rule: **new data, existing parts.** Fill the v4 components below; do not write new CSS for a
+new card, list or table. If something truly does not fit, ask Siyu before styling it.
+
+### 5.1 Which part to use
+
+| You are adding | Use | Example in the code |
+|---|---|---|
+| A few numbers or facts about an area | A card in a bento grid: `<div className="nq-bento nq-bento-2">` (or `-3`) → `<article className="bento-card">` | Property "At a glance" / "Costs" (`src/pages/PropertyPage.tsx`) |
+| A list of facts, each with a label | `<ul className="status-rows">` rows: emoji + `<strong>` label + `<span>` grey line | Property "At a glance" |
+| One big figure | `<strong className="big-number">` + `<span className="supporting-text">` | Property "Costs" |
+| Counts by type or by month (a "table" of numbers) | `BarCard` (horizontal bars + numbers). It is local to `src/components/RecordsExplorer.tsx`; add `export` to reuse it, don't copy it | Landlords "What is being recorded?" |
+| Several homes or areas side by side | `.compare-table` (first column fixed; scrolls sideways on phones by design) | `src/pages/ComparePage.tsx` |
+| A one-glance summary with an action | `<StatusCard icon title action>` from `src/components/BrandUi.tsx` | Explore, Shortlist and Compare headers |
+| Live or near-live area data | An `.rn-card` inside the "right now" grid; follow the existing cards' order (title, value, chart, source line) | `src/components/AreaRightNow.tsx` |
+
+Every card ends with a source line: `<p className="source-line">SOURCE · observed 2026-09-23</p>`
+(small grey caps; observation date, not import date). Explanations, caveats and method notes go
+into `<InfoTip label="About this">…</InfoTip>` (the ⓘ), not onto the card.
+
+Card heading pattern: `<h3><Emoji name="bar_chart" size={28} />Title</h3>`. Icons are Fluent
+Emoji 3D only. A new icon: download `assets/<Name>/3D/<name>_3d.png` from
+github.com/microsoft/fluentui-emoji (MIT) into `public/design/emoji/` and add a row to that
+folder's README. No other icon sets, no text emoji.
+
+### 5.2 Missing or partial data
+
+- A field nobody has a source for is `null`, never a guess (CLAUDE.md).
+- Show missing data with `<StatusLabel status=…>` and only its five phrases (section 2.1).
+- A card whose whole dataset is missing keeps its title and shows one plain line
+  ("No listings for Brookline in this snapshot."), the same height rhythm as its neighbours.
+- Never show `NaN`, `undefined`, `null`, `[object Object]`, or a raw error; `scripts/ui-state-sweep.mjs` flags them.
+
+### 5.3 Visual rules (only these values)
+
+- Colours: `var(--color-ink)` #2E2E2E text · `var(--color-muted)` #686868 secondary ·
+  `var(--color-line)` #E8E1DA rules · `var(--color-brown)` #6E5546 brand · `var(--color-green)`
+  #1F6B45 actions and "good" · `var(--color-page)` #F8F4F0 page · cards #FFFFFF · status card #FBF3E4.
+  Amber #E8A33D is reserved for "look here" (Shortlist count). No new hex values.
+- Type: `var(--font-system)` (SF). Card title 20px/600, body 16px, grey line 14px, source line 12px caps.
+- Cards: white, radius 24px, padding 26px, gap 20px between cards (already in `.bento-card` / `.nq-bento`).
+- Charts: green family only (#1F6B45, #3FA36B, #7CC29A, #BFE0CC), one colour per meaning, no legend
+  boxes when a label next to the bar will do.
+
+### 5.4 Prompt for a coding agent
+
+Paste this into Claude Code / Cursor before asking it to add data to a screen:
+
+```text
+You are adding data to the NestQ v4 frontend. Read docs/frontend-ui-contract.md (all of it) and
+CLAUDE.md first. Rules:
+1. New data, existing parts. Build the UI only from the parts in section 5.1 (bento-card,
+   status-rows, big-number, BarCard, compare-table, StatusCard, rn-card, Emoji, InfoTip,
+   StatusLabel, source-line). Do not add new CSS rules, colours, fonts, icon sets or spacing
+   values. If nothing fits, stop and describe what you need instead of styling it.
+2. Add fields; never rename or remove existing routes, fields, screens or class names.
+3. Missing = null + StatusLabel phrase. Never estimate a value. Every card ends with a
+   source-line (source + observation date); method notes go in an InfoTip.
+4. Respect the two traps in section 1 (listing `commute` check in src/App.tsx; live anchors in
+   src/components/AreaRightNow.tsx).
+5. Every new or changed code section gets a Syntax / Logic / Connection comment; log the work in
+   changes/ (CLAUDE.md).
+6. Before finishing: `npm run build`, `npm run preview`, then
+   `node scripts/ui-state-sweep.mjs normal desk` and `... normal phone` (and `alloff phone` if you
+   touched an API). All must report 0 problems. Attach the screenshots of the screens you changed
+   so Siyu can review them.
+```

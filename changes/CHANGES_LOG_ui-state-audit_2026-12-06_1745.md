@@ -28,3 +28,6 @@ A full audit of every page and state, so the team can wire data and the backend 
 
 ## Notes
 - The full Playwright suite (`npm run test:demo`) was not run here; it times out in this sandbox.
+
+## Update 18:05
+- docs/frontend-ui-contract.md section 5: how to add new data or a new table so it looks native — which existing part to use (with file examples), missing-data rules, the only colours/type/card values, chart colours, and a ready-to-paste prompt for a coding agent. Component names and class names checked against the code (BrandUi Emoji/InfoTip/StatusCard, StatusLabel, RecordsExplorer BarCard, PropertyPage status-rows/big-number, .compare-table, .source-line).
