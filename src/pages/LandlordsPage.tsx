@@ -1,11 +1,8 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { lab, typeRows, monthlyRows, number } from "../data/landlordLab";
 import { landlordQuestions } from "../data/demo";
 import snapshot from "../data/landlord-snapshot.json" with { type: "json" };
 
-/* Syntax: lazy import. Logic: the full records explorer (charts, filters, examples) stays
-   available, folded at the bottom. Connection: src/LandlordLab.tsx. */
-const LandlordLab = lazy(() => import("../LandlordLab").then((m) => ({ default: m.LandlordLab })));
 
 type Report = (typeof lab.rentSmart.reports)[number];
 
@@ -105,13 +102,10 @@ export function LandlordsPage() {
 
       <p className="supporting-text">Source: City of Boston RentSmart, snapshot Oct 14, 2026.</p>
 
-      {/* Section: full explorer, folded */}
-      <details className="fold-row">
-        <summary>Open the full records explorer</summary>
-        <Suspense fallback={<p role="status">Opening the records…</p>}>
-          <LandlordLab initialArea={area ?? records[0]?.area ?? "Allston"} showReviews={false} />
-        </Suspense>
-      </details>
+      {/* Syntax: comment only. Logic: the older full records explorer (LandlordLab) repeated the
+          v4 area view in a different style, so it is off this page for now (Dec 5). The component
+          and the legacy Landlords screen stay in the code; its unique parts (city code records,
+          public examples, sources & method) come back as v4 cards next. Connection: LandlordLab.tsx. */}
     </main>
   );
 }

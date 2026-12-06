@@ -68,3 +68,8 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 - Landlords opens on the first area's v4 view (was an empty page until a search).
 - `redesign-pages.css` §23: 12px between folds; the explorer (LandlordLab) inside the fold gets transparent background, white 24px cards without shadow, green data colour (#1F6B45) for its line and bar charts, pill tabs, light inputs, 32px title. Structure and features unchanged.
 - Tests: clean clone `eslint .` 0 problems, `vite build` pass. Visual check not done (dev server stopped).
+
+## Update 23:32 — explorer off the Landlords page
+- Siyu: the explorer still looked like a different product. Its default "Neighborhood reports" view repeated the v4 area view (monthly trend + type bars) in the old style.
+- `LandlordsPage.tsx`: the folded full records explorer is no longer rendered; the lazy import is removed. `LandlordLab.tsx` and the legacy Landlords screen stay in the code. Next: rebuild its unique parts (city code records, public examples, sources & method) as v4 cards.
+- Tests: clean clone `eslint .` 0 problems, `vite build` pass.
