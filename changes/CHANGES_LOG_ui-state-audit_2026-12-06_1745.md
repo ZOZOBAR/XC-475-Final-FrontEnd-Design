@@ -31,3 +31,9 @@ A full audit of every page and state, so the team can wire data and the backend 
 
 ## Update 18:05
 - docs/frontend-ui-contract.md section 5: how to add new data or a new table so it looks native — which existing part to use (with file examples), missing-data rules, the only colours/type/card values, chart colours, and a ready-to-paste prompt for a coding agent. Component names and class names checked against the code (BrandUi Emoji/InfoTip/StatusCard, StatusLabel, RecordsExplorer BarCard, PropertyPage status-rows/big-number, .compare-table, .source-line).
+
+## Update 18:20
+- tests/layout-baseline.spec.ts (new) + tests/layout-baseline.json: records each screen's h1/h2/h3 order, first-screen headings/buttons and 32px+ text at 1440 and 390px (10 screens incl. Fenway, Allston, Mission Hill); numbers and time words normalised. Fails with a readable +/- line when hierarchy changes; `UPDATE_LAYOUT=1` rewrites the baseline after review. Checked: passes on the current build; removing one card title from the baseline produced `+ outline: "h3 Current weather" (after "h3 Next trains · Kenmore")`.
+- tests/visual-smoke.spec.ts: both widths are screenshotted before the axe assertion; tests/__screenshots__/ refreshed from the pre-v4 images to the current v4 design (16 PNGs).
+- docs/frontend-ui-contract.md: 5.4 placement rules and how the two checks work; prompt gains the hierarchy rule; section 3 lists the axe contrast findings with passing colour candidates (not changed; Siyu's call).
+- Tests: layout-baseline 10/10 pass; visual-smoke 3 pass, 5 fail on the pre-existing contrast findings only.

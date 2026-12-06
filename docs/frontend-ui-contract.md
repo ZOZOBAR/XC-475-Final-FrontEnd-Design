@@ -124,6 +124,7 @@ console errors from the app, no `NaN`/`undefined` text.
 | Low | Neighborhoods → Brookline | Map shows "Recorded addresses in this map view (0)" and an empty address picker; Brookline is a separate town with no Boston records | Hide the picker when the count is 0, or say "Brookline is outside Boston's records" |
 | Low | Rent card with no listings | One line of text in a tall card | Optional short hint or smaller card |
 | Low | Status card title | Uses clock hours, so 16:40 after sunset still says "afternoon" | Use sunset for "evening" |
+| Medium | Small grey text (WCAG AA) | axe `color-contrast`, serious: card source lines and Landlords filter labels `#8A8580` on white 3.65:1; inactive map layer pill 3.16:1; Compare "same" cells `#A39D97` 2.68:1; "Map sources" summary `#B37A2A` on `#FBF3E4` 3.32:1 (AA needs 4.5:1). `tests/visual-smoke.spec.ts` fails on these. | Siyu to choose; candidates that pass: warm grey `#6E6A65` (4.65 on `#F3EEE8`, higher on white), `--color-muted` `#686868` (5.57), amber `#94621C` (4.73 on `#FBF3E4`) |
 
 Not bugs: "Travel time not available yet" / "Route unverified" on Property and Decision are the
 intended missing-data copy. Aborted `.geojson` requests in the log come from leaving a page
@@ -184,7 +185,39 @@ folder's README. No other icon sets, no text emoji.
 - Charts: green family only (#1F6B45, #3FA36B, #7CC29A, #BFE0CC), one colour per meaning, no legend
   boxes when a label next to the bar will do.
 
-### 5.4 Prompt for a coding agent
+### 5.4 Where new content may go (hierarchy)
+
+The order of each page is the design. Keep it:
+
+1. **The first screen does not change.** Nothing new above or beside a page's h1, status card,
+   hero or main map. New content starts below the page's existing primary block.
+2. **Add at the end of a section, not between existing cards.** A new card goes after the last
+   card of the section it belongs to; a new section goes after the last existing section and
+   before "All Boston neighborhoods" / the sources fold / the footer.
+3. **At most one new card per section** in one change. More than that is a new section, and a
+   new section needs Siyu's OK first.
+4. **No new h1 or h2 inside an existing section,** and no text 32px or larger except the one big
+   number a card already allows (`big-number`, `rn-temp`). Card titles are h3.
+5. **Same order on every Neighborhoods area** (Allston/Fenway template, CLAUDE.md design rule).
+
+Two checks hold this in place:
+
+- **`tests/layout-baseline.spec.ts`** (runs in `npm run test:demo`) records each screen's
+  h1/h2/h3 order, what is on the first screen, and any 32px+ text, at 1440 and 390 px, in
+  `tests/layout-baseline.json`. Numbers and time-of-day words are ignored, so data and the clock
+  never fail it; fonts and pixels are not compared, so Mac and Linux agree. Any added, removed or
+  reordered heading, first-screen item or big text fails with a line such as
+  `+ outline: "h3 Current weather" (after "h3 Next trains · Kenmore")`. If the change is intended,
+  get Siyu's OK on before/after screenshots, then run
+  `UPDATE_LAYOUT=1 npx playwright test tests/layout-baseline.spec.ts --project=desktop`
+  and commit the new JSON in the same pull request.
+- **`tests/visual-smoke.spec.ts`** saves full-page screenshots of every screen at 1440 and 390 px
+  to `tests/__screenshots__/` (refreshed to v4 on Dec 6). Commit the regenerated PNGs; GitHub shows
+  each changed one as a before/after image diff in the pull request, which is where the visual
+  review happens. The same test runs an axe accessibility scan (see section 3 for the known
+  contrast findings).
+
+### 5.5 Prompt for a coding agent
 
 Paste this into Claude Code / Cursor before asking it to add data to a screen:
 
@@ -202,8 +235,12 @@ CLAUDE.md first. Rules:
    src/components/AreaRightNow.tsx).
 5. Every new or changed code section gets a Syntax / Logic / Connection comment; log the work in
    changes/ (CLAUDE.md).
-6. Before finishing: `npm run build`, `npm run preview`, then
+6. Hierarchy (section 5.4): don't change the first screen; add new cards at the end of a section,
+   at most one per section; no new h1/h2 or 32px+ text. If tests/layout-baseline.spec.ts fails,
+   do NOT update the baseline yourself: report the diff and the screenshots for Siyu to approve.
+7. Before finishing: `npm run build`, `npm run preview`, then
    `node scripts/ui-state-sweep.mjs normal desk` and `... normal phone` (and `alloff phone` if you
    touched an API). All must report 0 problems. Attach the screenshots of the screens you changed
-   so Siyu can review them.
+   so Siyu can review them. Run `npx playwright test tests/layout-baseline.spec.ts tests/visual-smoke.spec.ts --project=desktop`
+   and commit the regenerated tests/__screenshots__ PNGs.
 ```
