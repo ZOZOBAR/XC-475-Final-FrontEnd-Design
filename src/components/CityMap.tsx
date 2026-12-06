@@ -20,6 +20,7 @@ import { destinations, resetSharedMapData, sharedMapData, useBuildingStatus, use
 import { StatusLabel } from "./StatusLabel";
 import { MiniMap } from "./MiniMap";
 import { Emoji, InfoTip } from "./BrandUi";
+import { areaPhoto } from "../pages/HomeCard";
 import { WeatherLayer } from "./WeatherLayer";
 import { LiveStrip } from "./LiveStrip";
 import { applyAtmosphere, baseStyle, ensureWindowImages, phaseColor } from "./cityStyle";
@@ -277,15 +278,12 @@ function HomeFacts({ home, stations, destination }: { home: Home; stations: MapD
   const stop = nearestPlace(point, stations);
   const days = daysSince(home.listing.observedAt);
   return (
-    <p className="map-home-facts" ref={ref as React.RefObject<HTMLParagraphElement>}>
-      <span>Nearest T: {stop ? stop.place.name + " · " + kmLabel(point, [stop.place.longitude, stop.place.latitude]) : "not available"}</span>
-      <span>
-        {destination.name}: {kmLabel(point, [destination.longitude, destination.latitude])} straight line
-      </span>
-      <span>{days === null ? "Observation date unknown" : "Observed " + days + " days ago"}</span>
-      <span>
-        Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}
-      </span>
+    /* v4.1: two plain facts and the record status; the "observed N days ago" line moved out
+       (the listing date is on the home's page). */
+    <p className="map-home-facts" ref={ref as React.RefObject<HTMLParagraphElement>} title={days === null ? undefined : "Listing observed " + days + " days ago"}>
+      <span>{stop ? stop.place.name + " T · " + kmLabel(point, [stop.place.longitude, stop.place.latitude]) : "Nearest T not available"}</span>
+      <span>{destination.name.replace(/ Charles River Campus$/, "")} · {kmLabel(point, [destination.longitude, destination.latitude])} straight line</span>
+      <span>Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}</span>
     </p>
   );
 }
@@ -2021,24 +2019,36 @@ export function CityMap({
   const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
   return (
     <section ref={panel} className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
-      {/* Syntax: two aria-pressed toggles. Logic (v4.1): Fluent icons replace the ◎ ◌ text
-          symbols; the pills sit in the map's top-right corner (CSS §27). Connection: stations /
-          records state → map layers. */}
-      <div className="map-layer-pills" role="group" aria-label="Map layers">
-        <button aria-pressed={placesOn} onClick={() => setPlacesOn((v) => !v)}>
-          <Emoji name="deciduous_tree" size={18} /> Places
-        </button>
-        <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
-          <Emoji name="station" size={18} /> Transit
-        </button>
-        {onHomeSelect && (
-          <button aria-pressed={homesOn} onClick={() => setHomesOn((v) => !v)}>
-            <Emoji name="house" size={18} /> Homes
+      {/*
+        Syntax: a header row outside the canvas. Logic (v4.1, Dec 6): the area summary and the four
+          layer switches sit above the map, so nothing covers it; the old floating area card is
+          hidden by CSS. Connection: stationCount / minRent below; CSS §32.
+      */}
+      <div className="city-toolbar">
+        <p className="city-toolbar-area">
+          <strong>{areaLabel}</strong>
+          <span>
+            {stationCount === null ? "T stops unknown" : stationCount + " T stops"}
+            {onHomeSelect ? " · " + homes.length + (homes.length === 1 ? " home" : " homes") : ""}
+            {minRent !== null && onHomeSelect ? " · from " + money(minRent) : ""}
+          </span>
+        </p>
+        <div className="map-layer-pills" role="group" aria-label="Map layers">
+          <button aria-pressed={placesOn} onClick={() => setPlacesOn((v) => !v)}>
+            <Emoji name="deciduous_tree" size={18} /> Places
           </button>
-        )}
-        <button aria-pressed={records} onClick={() => setRecords((v) => !v)}>
-          <Emoji name="clipboard" size={18} /> Records
-        </button>
+          <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
+            <Emoji name="station" size={18} /> Transit
+          </button>
+          {onHomeSelect && (
+            <button aria-pressed={homesOn} onClick={() => setHomesOn((v) => !v)}>
+              <Emoji name="house" size={18} /> Homes
+            </button>
+          )}
+          <button aria-pressed={records} onClick={() => setRecords((v) => !v)}>
+            <Emoji name="clipboard" size={18} /> Records
+          </button>
+        </div>
       </div>
       {error ? (
         <p role="alert">
@@ -2539,15 +2549,15 @@ export function CityMap({
           </InfoTip>
         </div>
       </div>
+      {/* Syntax: one row card. Logic (v4.1): photo, price and size, two facts, one button; the
+          old mono source line and "observed" text are gone. Connection: HomeFacts above, areaPhoto. */}
       {home && onHomeSelect && onHomeOpen && (
         <article className="map-home-preview" aria-label="Selected map home">
+          <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area} />
           <div>
             <h3>
-              {home.title} <span>↗</span>
+              {money(home.rent)} / mo · {bedsLabel(home.beds)}
             </h3>
-            <p>
-              {home.area} · {bedsLabel(home.beds)} · {money(home.rent)} / month
-            </p>
             {data && <HomeFacts key={home.id} home={home} stations={data.amenities} destination={destination} />}
             {home.listing && (
               <a
@@ -2556,11 +2566,11 @@ export function CityMap({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                See the street ↗ <small>Opens Google Maps</small>
+                See the street ↗
               </a>
             )}
           </div>
-          {onHomeOpen && <button onClick={() => onHomeOpen(home.id)}>View home</button>}
+          <button className="btn btn-primary" onClick={() => onHomeOpen(home.id)}>View home</button>
         </article>
       )}
       {/*

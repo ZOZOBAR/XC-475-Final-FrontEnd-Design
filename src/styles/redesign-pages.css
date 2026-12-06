@@ -1620,3 +1620,95 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 /* Dec 6 polish: layer pills never underline; the address box is white like Figma 748:1336. */
 #main-view .city-panel .map-layer-pills button, #main-view .city-panel .map-layer-pills button:hover { text-decoration: none; }
 #main-view .address-search input:not([type="checkbox"]) { background: #fff; box-shadow: none; border: 0; border-radius: 16px; }
+
+/* ==========================================================================
+   32. Map module v4.1 (Dec 6, Siyu: "clearer, simpler, nothing covering the map")
+   Syntax: one block of overrides with #main-view .city-panel specificity, so the older
+   neumorphic map styles (CityMap.css, layout.css) no longer show through.
+   Logic: header row above the canvas (area summary + layer switches); inside the canvas only
+   quiet white controls with one state model — rest white, hover #f3eee8, pressed #ebe3da and
+   0.96 scale, selected green, focus a 3px green ring; no grey veil over the map.
+   Connection: CityMap.tsx (.city-toolbar, .city-zoom, .city-recenter, .city-legend-toggle,
+   .city-compass, .city-jump, .map-home-preview); Figma Map v4 751:169.
+   ========================================================================== */
+#main-view .city-panel { padding: 20px; border-radius: 24px; }
+#main-view .city-panel .city-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 14px; padding: 2px 2px 0; }
+#main-view .city-panel .city-toolbar-area { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; }
+#main-view .city-panel .city-toolbar-area strong { font: 590 20px / 1.2 var(--font-system); color: #2e2e2e; }
+#main-view .city-panel .city-toolbar-area span { font: 400 14px / 1.3 var(--font-system); color: #686868; }
+#main-view .city-panel .map-layer-pills { position: static; display: flex; gap: 2px; margin: 0; padding: 3px; border-radius: 22px; background: #f3eee8; box-shadow: none; }
+#main-view .city-panel .map-layer-pills button { min-height: 34px; padding: 0 14px; border-radius: 18px; background: transparent; color: #2e2e2e; font: 590 14px / 1 var(--font-system); box-shadow: none; transform: none; }
+#main-view .city-panel .map-layer-pills button:hover { background: #fff; }
+#main-view .city-panel .map-layer-pills button[aria-pressed="true"] { background: #fff; color: #1f6b45; box-shadow: 0 1px 4px rgba(40, 30, 20, 0.12); }
+#main-view .city-panel .map-layer-pills button[aria-pressed="false"] { color: #8a8580; }
+#main-view .city-panel .map-layer-pills button[aria-pressed="false"] .nq-emoji { filter: grayscale(1); opacity: 0.55; }
+#main-view .city-panel .city-card { display: none; }
+#main-view .city-panel .city-stage { border-radius: 20px; }
+#main-view .city-stage .maplibregl-cooperative-gesture-screen { inset: auto 0 64px 0; display: flex; justify-content: center; align-items: center; height: auto; padding: 0; background: transparent; font: 510 13px / 1 var(--font-system); color: #fff; }
+#main-view .city-stage .maplibregl-cooperative-gesture-screen > * { padding: 8px 14px; border-radius: 16px; background: rgba(46, 46, 46, 0.78); }
+#main-view .city-panel :is(.city-zoom button, .city-recenter, .city-legend-toggle, .city-jump button) {
+  border: 0; box-shadow: 0 2px 8px rgba(40, 30, 20, 0.14); background: #fff; color: #2e2e2e; cursor: pointer;
+  transition: background-color 150ms var(--ease-out), transform 100ms var(--ease-out);
+}
+#main-view .city-panel :is(.city-zoom button, .city-recenter, .city-legend-toggle, .city-jump button):hover { background: #f3eee8; transform: none; }
+#main-view .city-panel :is(.city-zoom button, .city-recenter, .city-legend-toggle, .city-jump button):active { background: #ebe3da; transform: scale(0.96); }
+#main-view .city-panel :is(.city-zoom button, .city-recenter, .city-legend-toggle, .city-jump button, .map-layer-pills button):focus-visible { outline: 3px solid var(--color-green); outline-offset: 2px; }
+#main-view .city-panel .city-legend-toggle[aria-expanded="true"] { background: #1f6b45; color: #fff; }
+#main-view .city-stage .city-controls { top: 14px; right: 14px; }
+#main-view .city-stage .city-zoom { gap: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(40, 30, 20, 0.14); }
+#main-view .city-stage .city-zoom button { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 0; box-shadow: none; font: 400 20px / 1 var(--font-system); }
+#main-view .city-stage .city-zoom button + button { border-top: 1px solid #e8e1da; }
+#main-view .city-stage .city-zoom button.is-quiet { color: #b5ada5; }
+#main-view .city-stage .city-recenter { top: 100px; right: 14px; }
+#main-view .city-stage .city-compass { left: 104px; bottom: 14px; box-shadow: 0 2px 8px rgba(40, 30, 20, 0.14); }
+#main-view .city-stage .city-compass-arrow { background: #e8f1ea; color: #1f6b45; border: 0; }
+#main-view .city-stage .city-legend-wrap { left: 14px; bottom: 14px; }
+#main-view .city-stage .city-jump { bottom: 14px; gap: 8px; padding: 4px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgba(40, 30, 20, 0.14); font: 590 12px / 1 var(--font-system); }
+#main-view .city-stage .city-jump button { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; background: #f3eee8; box-shadow: none; font-size: 15px; }
+#main-view .city-stage .city-credit { right: 14px; bottom: 14px; }
+#main-view .city-panel .map-home-preview { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-top: 12px; padding: 12px 16px 12px 12px; border: 0; border-radius: 18px; background: #f8f4f0; box-shadow: none; }
+#main-view .city-panel .map-home-preview img { width: 72px; height: 56px; object-fit: cover; border-radius: 12px; }
+#main-view .city-panel .map-home-preview > div { display: grid; gap: 4px; min-width: 0; }
+#main-view .city-panel .map-home-preview h3 { margin: 0; font: 590 16px / 1.2 var(--font-system); color: #2e2e2e; }
+#main-view .city-panel .map-home-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font: 400 13px / 1.3 var(--font-system); color: #686868; }
+#main-view .city-panel .map-home-preview .link-button { font-size: 13px; justify-self: start; }
+#main-view .city-panel .map-home-preview .btn { box-shadow: none; }
+#main-view .city-panel .record-select-label { display: grid; gap: 6px; margin-top: 12px; font: 510 14px / 1.2 var(--font-system); color: #686868; }
+#main-view .city-panel .record-select-label select { min-height: 42px; padding: 0 14px; border: 0; border-radius: 14px; background: #f8f4f0; box-shadow: none; font: 400 15px / 1 var(--font-system); color: #2e2e2e; }
+#main-view .city-panel details.map-sources > summary { padding: 10px 0 0; color: #8a8580; font: 510 13px / 1.2 var(--font-system); }
+@media (max-width: 720px) {
+  #main-view .city-panel { padding: 12px; }
+  #main-view .city-panel .map-layer-pills { width: 100%; overflow-x: auto; }
+  #main-view .city-panel .map-home-preview { grid-template-columns: 56px minmax(0, 1fr); }
+  #main-view .city-panel .map-home-preview .btn { grid-column: 1 / -1; }
+  #main-view .city-stage .city-compass { left: 14px; bottom: 58px; }
+}
+
+/* ==========================================================================
+   33. Home card at any width (Dec 6): no word-per-line wrapping, heart never on the price
+   Syntax: container query on the list column; the card is its own grid.
+   Logic: price, size and "View details →" stay on one line each (ellipsis if needed); the heart
+   is pinned top-right with room reserved; below ~420px the card turns into photo-on-top.
+   Connection: HomeCard.tsx (.home-card*) in Explore and Shortlist.
+   ========================================================================== */
+.result-column, .shortlist { container-type: inline-size; }
+#main-view .home-card { position: relative; grid-template-columns: clamp(96px, 30%, 176px) minmax(0, 1fr); gap: 16px; padding: 14px 56px 14px 14px; align-items: center; }
+#main-view .home-card .save-heart { position: absolute; top: 12px; right: 12px; }
+#main-view .home-card .home-card-body { min-width: 0; }
+#main-view .home-card .home-card-price, #main-view .home-card .home-card-meta, #main-view .home-card .text-link { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#main-view .home-card .text-link { display: inline-block; }
+#main-view .home-card .home-card-photo { height: 112px; }
+@container (max-width: 420px) {
+  #main-view .home-card { grid-template-columns: 1fr; padding: 10px 10px 14px; }
+  #main-view .home-card .home-card-photo { height: 150px; }
+  #main-view .home-card .home-card-body { padding: 0 4px; }
+  #main-view .home-card .save-heart { top: 18px; right: 18px; background: rgba(255, 255, 255, 0.9); }
+}
+/* Map load error / loading line: a quiet cream note above the canvas, not a red box. */
+#main-view .city-panel > p[role="alert"], #main-view .city-panel > p[role="status"] { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border: 0; border-radius: 14px; background: #fbf3e4; color: #6e5546; font: 400 14px / 1.3 var(--font-system); box-shadow: none; }
+#main-view .city-panel > p[role="alert"] button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #fff; color: #2e2e2e; font: 590 13px / 1 var(--font-system); box-shadow: none; cursor: pointer; }
+#main-view .city-panel > p[role="alert"] button { white-space: nowrap; flex: none; }
+@media (max-width: 720px) {
+  #main-view .city-panel .map-layer-pills { flex-wrap: nowrap; scrollbar-width: none; }
+  #main-view .city-panel .map-layer-pills button { flex: none; }
+}

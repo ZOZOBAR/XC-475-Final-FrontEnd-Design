@@ -20,3 +20,9 @@ Implement the 11 Figma frames on page 748:859 as one consistent system: make "<A
 ## Notes
 - Preview had no backend, so the map showed "Neighborhood service unavailable"; layer pills sit above that banner there. On Vercel the banner does not appear.
 - Trains bar height: tall = inbound, short = outbound (legend says so).
+
+## Update 02:15 — map module and home cards (Siyu's last request of the night)
+What was asked: map controls and hover states in the v4 style, layer switches moved above the map so nothing covers it, the old-style explanation under the map replaced, home cards fixed at narrow widths (heart over the price, one word per line).
+- `CityMap.tsx`: new header row above the canvas (area · T stops · homes · from $) with the four layer switches; floating area card hidden; selected-home card is one row (area photo, price · size, nearest T and BU distance, record status, See the street, View home); "observed N days ago" moved to a tooltip.
+- `redesign-pages.css` §32–33: one state model for all map controls (white; hover #f3eee8; pressed #ebe3da + 0.96; selected green; 3px green focus ring); zoom as one white stack; round recenter; Legend/BU/pager chips; no grey veil (hint is a small dark pill); cream note for the load error; records picker and sources fold restyled. Home card uses a container query: one line per text with ellipsis, heart pinned top-right with space kept, photo-on-top under 420px.
+- Checked: eslint, tsc, vite build pass; screenshots at 1440 (Explore with a narrow list, Neighborhoods) and 390 (Explore list and map).
