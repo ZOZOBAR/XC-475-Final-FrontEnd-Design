@@ -254,9 +254,9 @@ export function AreaRightNow({ area }: { area: string }) {
             <img src={emoji(skyIcon(desc, isNight))} alt={desc ?? ""} />
           </div>
           <div className="rn-daylight">
-            {/* Syntax: small sun/moon before the DAY/NIGHT tag. Logic: day vs night lives here, small,
-                so the big icon above can show the real sky. Connection: isNight from sunTimes(). */}
-            <span className="rn-daylight-head"><img src={emoji(isNight ? "crescent_moon_3d.png" : "sun_3d.png")} alt="" /><b>{isNight ? "NIGHT" : "DAY"}</b>Daylight</span>
+            {/* Syntax: small sun/moon at the right end of the daylight row. Logic: day vs night lives here,
+                in the empty right corner, so the big icon above can show the real sky. Connection: isNight from sunTimes(). */}
+            <span className="rn-daylight-head"><b>{isNight ? "NIGHT" : "DAY"}</b>Daylight<img src={emoji(isNight ? "crescent_moon_3d.png" : "sun_3d.png")} alt="" /></span>
             <span className="rn-daylight-bar">
               <span style={{ flex: dayFrac(sun.sunrise) || 1 }} />
               <span className="is-day" style={{ flex: dayFrac(sun.sunset) - dayFrac(sun.sunrise) || 1 }} />

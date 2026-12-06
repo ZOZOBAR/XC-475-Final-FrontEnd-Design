@@ -32,3 +32,6 @@
 ## Notes
 - Hover Text (macOS accessibility) draws a grey box with large text; the big "Neighborhoods" box in the Dec 6 screenshot is that, not the app.
 - Status card title still says "Quiet afternoon" until 17:00 even after sunset (time-of-day words use clock hours); left as is.
+
+## Update 16:55
+- Moved the small sun/moon from before the DAY/NIGHT tag to the empty right end of the daylight row, 28px (was 20px), so the tag and title keep their old place and the row stays balanced (Siyu's note). Checked at 1440px and 375px; eslint, tsc, build pass.

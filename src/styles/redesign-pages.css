@@ -1493,8 +1493,9 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .rn-sky { color: var(--rn-muted); font: 510 18px / 1.2 var(--font-system); }
 #main-view .rn-daylight { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-radius: 16px; background: #f6f1ec; }
 #main-view .rn-daylight-head { display: flex; align-items: center; gap: 8px; font: 590 16px / 1.2 var(--font-system); }
-/* Dec 6: small sun/moon before the DAY/NIGHT tag (the big icon now shows the sky). */
-#main-view .rn-daylight-head img { width: 20px; height: 20px; flex: none; }
+/* Dec 6: small sun/moon at the right end of the daylight row (the big icon now shows the sky).
+   margin-left: auto pushes it into the empty corner; negative margins keep the row height. */
+#main-view .rn-daylight-head img { width: 28px; height: 28px; flex: none; margin: -4px 0 -4px auto; }
 #main-view .rn-daylight-head b { padding: 2px 8px; border-radius: 6px; background: var(--rn-ink); color: #fff; font: 590 12px / 1.2 var(--font-system); }
 #main-view .rn-daylight-bar { display: flex; gap: 3px; }
 #main-view .rn-daylight-bar span { height: 6px; border-radius: 3px; background: #2e3a55; }
