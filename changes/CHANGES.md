@@ -53,3 +53,7 @@ Detail: [CHANGES_LOG_design-clean-demo_2026-11-16_1805.md](CHANGES_LOG_design-cl
 ## 2026-11-29 23:30 | design/v3 (Figma v3 redesign)
 Built the Nov 29 Figma redesign locally: new Home and four-question service, "Homes for you" Explore with the 3D map kept, Neighborhoods guides (Fenway template, four areas), Compare, Shortlist, Landlords address search, floating-island nav with three states, helper dot, three type sizes. `tsc -b` passes; lint and Playwright not run; not committed.
 Detail: [CHANGES_LOG_design-v3_2026-11-29_2330.md](CHANGES_LOG_design-v3_2026-11-29_2330.md)
+
+## 2026-12-05 21:55 | design/v4 final pass (nav)
+Replaced the fold-to-dot nav with hide-on-scroll: the bar slides up while reading down and comes back on any scroll up; Home hero states unchanged; short pages never hide it. `tsc -b` passes; checked in the browser with real wheel scrolling; lint and Playwright not run.
+Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-final_2026-12-05_2155.md)

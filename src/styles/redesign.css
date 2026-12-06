@@ -165,7 +165,7 @@ body {
 /* Syntax: the bar is position: fixed on every page and centred with auto margins (no transform,
    because Motion's layout animation owns `transform`). Logic: colour changes are CSS; size and
    position changes (folding into the dot) are animated by Motion in App.tsx.
-   Connection: .top-nav, .nav-dot in App.tsx. */
+   Connection: .top-nav in src/TopNav.tsx. */
 .app-shell .top-nav {
   position: fixed;
   top: 16px;
@@ -181,6 +181,7 @@ body {
     border-color 500ms var(--ease-out),
     box-shadow 500ms var(--ease-out),
     padding 500ms var(--ease-out),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
     backdrop-filter 500ms var(--ease-out),
     -webkit-backdrop-filter 500ms var(--ease-out);
 }
@@ -202,83 +203,13 @@ body {
 .app-shell .top-nav.nav-top .wordmark {
   font-size: 24px;
 }
-/* Folded state. Syntax: .nav-collapsed on the bar, .nav-dot inside it. Logic: while reading
-   further down, the island shrinks into a 52px dot at the top left so it covers nothing; the
-   links hide and the dot shows the brand mark. Connection: collapsed state in App.tsx. */
-.app-shell .top-nav.nav-collapsed {
-  left: 24px;
-  right: auto;
-  margin: 0;
-  width: 52px;
-  height: 52px;
-  min-height: 52px;
-  padding: 0;
-  justify-content: center;
-  background: #6e5546;
-}
-.app-shell .top-nav.nav-collapsed > :not(.nav-dot) {
-  display: none;
-}
-/* Fold sequence. Syntax: .nav-folding is on for 180ms before .nav-collapsed; navIn is a keyframe
-   that runs whenever a child is shown again (display none → shown restarts the animation).
-   Logic: links fade out first, then the bar shrinks; on the way back the bar grows (0.5s) and the
-   links fade in during its last part, so text never squashes during the morph. The dot's "nq"
-   fades in after the bar has shrunk. Connection: fold()/unfold() and navFold in App.tsx. */
-.app-shell .top-nav.nav-folding > * {
-  opacity: 0;
-  transition: opacity 160ms ease-out;
-}
-.app-shell .top-nav > * {
-  animation: navIn 260ms 340ms both;
-}
-.app-shell .top-nav.nav-collapsed > .nav-dot {
-  animation: navIn 220ms 380ms both;
-}
-@keyframes navIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.nav-dot {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #fff;
-  font: 600 16px / 1 var(--font-system);
-  letter-spacing: -0.02em;
-  cursor: pointer;
-}
-/* Fold button. Syntax: .nav-fold is the first child of the open bar (TopNav.tsx). Logic: a quiet
-   28px circle with a left chevron that sends the bar back to the dot; the dot itself opens it.
-   Connection: canFold state in src/TopNav.tsx. */
-.app-shell .top-nav .nav-fold {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-right: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 160ms ease-out, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.app-shell .top-nav .nav-fold:hover {
-  background: rgba(255, 255, 255, 0.22);
-  transform: translateX(-2px);
-}
-.app-shell .top-nav .nav-fold:focus-visible {
-  outline: 2px solid var(--color-orange);
-  outline-offset: 2px;
-}
-.nav-dot:focus-visible {
-  outline: 3px solid var(--color-orange);
-  outline-offset: 2px;
+/* Hide on scroll (Dec 5, replaces the fold-to-dot). Syntax: .nav-hidden is added by TopNav.tsx.
+   Logic: one movement only. The bar slides up out of view while the reader scrolls down and
+   slides back on any scroll up; its colour, size and place never change while reading.
+   Connection: hidden state in src/TopNav.tsx; Figma "10b · Navigation v4 — hide on scroll". */
+.app-shell .top-nav.nav-hidden {
+  transform: translateY(calc(-100% - 24px));
+  box-shadow: none;
 }
 
 /* Performance: a live blur behind the bar is redrawn on every scroll frame. The solid bar is
@@ -1050,17 +981,6 @@ body {
     backdrop-filter: blur(28px);
     border-radius: 28px;
   }
-  /* Syntax: same .nav-collapsed state, re-stated inside the phone query. Logic: the phone rule
-     above stretches the bar to full width, which beat the dot size; this puts the 52px dot back
-     at the top left. Connection: fold()/unfold() in src/TopNav.tsx. */
-  .app-shell .top-nav.nav-collapsed {
-    left: 16px;
-    width: 52px;
-    height: 52px;
-    padding: 0;
-    flex-wrap: nowrap;
-    justify-content: center;
-  }
   .top-nav .nav-menu {
     display: grid;
     place-items: center;
@@ -1130,9 +1050,7 @@ body {
   }
   .service-flow,
   .flow-question,
-  .helper-panel,
-  .app-shell .top-nav > *,
-  .app-shell .top-nav.nav-collapsed > .nav-dot {
+  .helper-panel {
     animation: none;
   }
   .app-shell .top-nav,

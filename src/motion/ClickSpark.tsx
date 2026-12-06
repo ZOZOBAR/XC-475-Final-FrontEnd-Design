@@ -11,7 +11,7 @@ import { useEffect } from "react";
  * Connection: mounted once in App.tsx. Styles: .click-spark in src/styles/redesign.css, section 4.
  */
 const targets =
-  ".btn-primary, .button.primary, .choice-card, .save-heart, .helper-dot, .nav-dot";
+  ".btn-primary, .button.primary, .choice-card, .save-heart, .helper-dot";
 
 export function ClickSpark() {
   useEffect(() => {
@@ -22,7 +22,7 @@ export function ClickSpark() {
       if (!el || el.closest(".geography-panel") || (el as HTMLButtonElement).disabled) return;
       const color = el.classList.contains("save-heart")
         ? "#B24D4D"
-        : el.classList.contains("helper-dot") || el.classList.contains("nav-dot")
+        : el.classList.contains("helper-dot")
           ? "#6E5546"
           : "#1F6B45";
       const size = 56;

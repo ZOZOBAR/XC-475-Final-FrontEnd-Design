@@ -7,8 +7,8 @@ import brand from "./data/brand.json" with { type: "json" };
 /**
  * @summary The floating-island top nav, moved out of App.tsx on Nov 30.
  * Syntax: a function component with its own useState/useRef; props come from App.
- * Logic: the nav's scroll state lives here so that folding into the dot re-renders only this
- *   bar. When it lived in App, every fold re-rendered the whole page (map included), which
+ * Logic: the nav's scroll state lives here so that hiding or showing it re-renders only this
+ *   bar. When it lived in App, every change re-rendered the whole page (map included), which
  *   blocked the main thread and made the 0.5s morph jump straight to the end.
  * Connection: rendered once by src/App.tsx; styles in src/styles/redesign.css section 3.
  */
@@ -22,35 +22,23 @@ export function TopNav({
   savedCount: number;
 }) {
   /**
-   * @summary Floating-island nav state: style (top / glass / solid) and whether it is folded.
+   * @summary Floating-island nav state: style (top / glass / solid) and whether it is hidden.
    * Syntax: one passive scroll listener inside useEffect, re-run when the screen changes; refs keep
-   *   the last scroll position between events without re-rendering.
-   * Logic: Home starts transparent over the hero, turns to glass, then solid. On every page, once
-   *   the reader scrolls down past 160px the island folds into a dot at the top left so it stops
-   *   covering content; it opens again near the top of the page or when the dot is clicked (and
-   *   stays open until the reader scrolls on by another 240px). The phone menu closes on navigation.
-   * Connection: classes nav-top / nav-glass / nav-solid / nav-collapsed / nav-open on .top-nav
-   *   (src/styles/redesign.css, section 3).
+   *   the scroll anchor between events without re-rendering.
+   * Logic: Home starts transparent over the hero, turns to glass, then solid (unchanged). Once the
+   *   reader is past the hero (other pages: past 120px), scrolling down hides the bar by sliding it
+   *   up; any scroll up of 8px or more brings it back. Nothing else about the bar changes.
+   * Connection: classes nav-top / nav-glass / nav-solid / nav-hidden / nav-open on .top-nav
+   *   (src/styles/redesign.css, section 3). Figma: "10b · Navigation v4 — hide on scroll".
    */
   const [navMode, setNavMode] = useState<"top" | "glass" | "solid">("solid");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [folding, setFolding] = useState(false);
-  // Syntax: boolean state. Logic: true once the page is far enough down that folding is allowed;
-  // shows the fold button. Connection: set in the scroll effect, read by .nav-fold below.
-  const [canFold, setCanFold] = useState(false);
-  const lastY = useRef(0);
-  const openedAt = useRef<number | null>(null);
-  const foldTimer = useRef<number | null>(null);
-  /**
-   * @summary Folds and opens the island in two steps instead of one jump.
-   * Syntax: window.setTimeout returns an id kept in foldTimer so a quick scroll back can cancel it.
-   * Logic: fold = links fade out first (180ms, .nav-folding), then the bar shrinks into the dot.
-   *   open = cancel any pending fold, the bar grows, and the links fade back in after it (CSS delay).
-   * Connection: called by the scroll effect below and the .nav-dot button; styles in redesign.css §3.
-   */
+  const [hidden, setHidden] = useState(false);
+  const anchorY = useRef(0);
   const navRef = useRef<HTMLElement>(null);
   const modeRef = useRef(navMode);
+  const fromRect = useRef<DOMRect | null>(null);
+  const reduce = useReducedMotion();
   /**
    * @summary Changes the bar style and remembers its box first.
    * Syntax: modeRef mirrors navMode so the scroll handler can compare without re-rendering.
@@ -64,36 +52,16 @@ export function TopNav({
     if (navRef.current && !fromRect.current) fromRect.current = navRef.current.getBoundingClientRect();
     setNavMode(next);
   };
-  const fromRect = useRef<DOMRect | null>(null);
-  const reduce = useReducedMotion();
-  const fold = () => {
-    if (foldTimer.current !== null) return;
-    setFolding(true);
-    foldTimer.current = window.setTimeout(() => {
-      fromRect.current = navRef.current?.getBoundingClientRect() ?? null;
-      setCollapsed(true);
-      setFolding(false);
-      foldTimer.current = null;
-    }, 180);
-  };
-  const unfold = () => {
-    if (foldTimer.current !== null) window.clearTimeout(foldTimer.current);
-    foldTimer.current = null;
-    setFolding(false);
-    if (navRef.current?.classList.contains("nav-collapsed"))
-      fromRect.current = navRef.current.getBoundingClientRect();
-    setCollapsed(false);
-  };
   /**
-   * @summary Morphs the bar between the full island and the dot.
+   * @summary Morphs the bar between the full-width hero bar and the capsule (Home only).
    * Syntax: useLayoutEffect runs after React changes the class but before the browser paints;
    *   el.animate() is the browser's Web Animations API; with no `fill` it leaves no inline styles,
    *   so CSS owns the bar again the moment the 0.5s tween ends.
    * Logic: FLIP by hand. Read the old box (saved in fromRect before the class changed), read the
    *   new box, start the bar at the old values and tween to the new ones, then hand control back
-   *   to CSS. Real sizes instead of a scale transform, so the dot stays round and nothing squashes.
+   *   to CSS. Real sizes instead of a scale transform, so the links never squash.
    *   Skipped when the system asks for reduced motion.
-   * Connection: fromRect is filled by fold()/unfold() above; .nav-collapsed in redesign.css §3.
+   * Connection: fromRect is filled by setMode() above; .nav-top / .nav-glass in redesign.css §3.
    */
   useLayoutEffect(() => {
     const el = navRef.current;
@@ -115,34 +83,35 @@ export function TopNav({
       easing: "cubic-bezier(0.65, 0, 0.35, 1)",
     });
     return () => run.cancel();
-  }, [collapsed, navMode, reduce]);
+  }, [navMode, reduce]);
   useEffect(() => {
     setMenuOpen(false);
-    unfold();
-    openedAt.current = null;
-    lastY.current = 0;
+    setHidden(false);
+    anchorY.current = window.scrollY;
     const onScroll = () => {
-      const y = window.scrollY;
-      const dy = y - lastY.current;
-      lastY.current = y;
-      // Home: the bar only folds once it has turned solid brown (past the hero); over the hero
-      // it stays the open capsule. Other pages: folding starts after 160px.
-      let zone = y > 160;
+      // Short pages: two guards stop the bar from hiding and popping straight back.
+      // 1. y is clamped to the real scroll range, so the bounce at the bottom of the page
+      //    (macOS / iOS rubber-band) does not read as a scroll up.
+      // 2. A page with less than 400px to scroll never hides the bar; there is nothing to make room for.
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.min(Math.max(window.scrollY, 0), Math.max(max, 0));
+      // Home: the bar may hide only once it has turned solid (past the hero). Other pages: past 120px.
+      let zone = y > 120 && max > 400;
       if (screen === "landing") {
         const heroH =
           document.querySelector(".home-hero")?.getBoundingClientRect().height ?? 700;
         setMode(y < 80 ? "top" : y < heroH - 72 ? "glass" : "solid");
-        zone = y >= heroH - 72;
+        zone = y >= heroH - 72 && max > 400;
       } else setMode("solid");
-      setCanFold(zone);
       if (!zone) {
-        unfold();
-        openedAt.current = null;
-      } else if (dy > 4) {
-        if (openedAt.current === null || y - openedAt.current > 240) {
-          fold();
-          openedAt.current = null;
-        }
+        setHidden(false);
+        anchorY.current = y;
+      } else if (y - anchorY.current > 8) {
+        setHidden(true);
+        anchorY.current = y;
+      } else if (anchorY.current - y > 8) {
+        setHidden(false);
+        anchorY.current = y;
       }
     };
     onScroll();
@@ -151,55 +120,23 @@ export function TopNav({
   }, [screen]);
   return (
     <>
-    {/* Syntax: motion.nav with `layoutRoot`. Logic: the fold morph is the useLayoutEffect above;
-        `layoutRoot` measures the underline inside the fixed
-        bar, so it no longer floats up from below after the page has scrolled.
-        Connection: collapsed state above; styles in redesign.css section 3. */}
+    {/* Syntax: motion.nav with `layoutRoot`; onFocus bubbles up from any link inside.
+        Logic: the hero morph is the useLayoutEffect above; `layoutRoot` measures the underline
+        inside the fixed bar. The bar never hides while the phone menu is open, while a link has
+        keyboard focus, or when the system asks for reduced motion.
+        Connection: hidden state above; .nav-hidden in redesign.css section 3. */}
     <motion.nav
       ref={navRef}
       layoutRoot
-      style={{ borderRadius: collapsed && !menuOpen ? 26 : 28 }}
+      onFocus={() => setHidden(false)}
       className={
         "top-nav nav-" +
         navMode +
         (menuOpen ? " nav-open" : "") +
-        (folding ? " nav-folding" : "") +
-        (collapsed && !menuOpen ? " nav-collapsed" : "")
+        (hidden && !menuOpen && !reduce ? " nav-hidden" : "")
       }
       aria-label="Main navigation"
     >
-      {/* Syntax: a small button shown while the bar is open in the fold zone. Logic: the manual
-          way back to the dot after the reader opened it; pairs with .nav-dot (open).
-          Connection: fold() above; .nav-fold in redesign.css section 3. */}
-      {canFold && !collapsed && !menuOpen && (
-        <button
-          className="nav-fold"
-          aria-label="Hide navigation"
-          title="Hide navigation"
-          onClick={() => {
-            openedAt.current = null;
-            fold();
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M9 3 5 7l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      )}
-      {/* Syntax: a button shown only while folded. Logic: one tap opens the island again where
-          the reader is. Connection: .nav-dot in redesign.css. */}
-      {collapsed && !menuOpen && (
-        <button
-          className="nav-dot"
-          aria-label="Show navigation"
-          onClick={() => {
-            unfold();
-            openedAt.current = window.scrollY;
-          }}
-        >
-          nq
-        </button>
-      )}
       <button
         className="wordmark"
         onClick={() => navigate("landing")}
