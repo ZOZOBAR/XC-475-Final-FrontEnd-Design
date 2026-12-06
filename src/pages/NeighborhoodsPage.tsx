@@ -2,7 +2,8 @@ import { lazy, Suspense, useState, type CSSProperties } from "react";
 import type { DemoContext } from "../screens";
 import { guideFor, allBostonAreas, type Guide } from "../data/neighborhoodGuides";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
-import { Reveal, CountUp, useAfterFirstPaint } from "../motion/MotionParts";
+import { Reveal, useAfterFirstPaint } from "../motion/MotionParts";
+import { AreaRightNow } from "../components/AreaRightNow";
 
 /* Syntax: lazy import. Logic: Mission Hill has no guide yet, so it keeps the existing evidence
    dashboard. Connection: src/evidenceScreens.tsx Neighborhoods. */
@@ -37,8 +38,7 @@ export function NeighborhoodsPage(context: DemoContext) {
     >
       {/* Section: header and area tabs */}
       <header className="page-header">
-        <p className="eyebrow">Neighborhoods</p>
-        <h1>{guide ? guide.title : area + ", through your lens."}</h1>
+        <h1>{area}</h1>
         {guide && <p className="supporting-text page-lead">{guide.lead}</p>}
         <div className="guide-tabs" role="tablist" aria-label="Neighborhood">
           {tabs.map((t) => (
@@ -97,12 +97,25 @@ export function NeighborhoodsPage(context: DemoContext) {
   );
 }
 
+const emoji = (file: string) => import.meta.env.BASE_URL + "design/emoji/" + file;
+/** Syntax: keyword → icon file. Logic: places in every guide get a fitting Fluent 3D icon without
+ *  hand-picking per area; anything unmatched gets the building icon. Connection: "What's in". */
+const placeIcon = (name: string) =>
+  /fenway park|stadium|landing/i.test(name) ? "stadium_3d.png"
+  : /fens|park|reservoir|pond|garden|common/i.test(name) ? "deciduous_tree_3d.png"
+  : /museum|gardner/i.test(name) ? (/gardner/i.test(name) ? "framed_picture_3d.png" : "classical_building_3d.png")
+  : /square|station|corner|circle/i.test(name) ? "station_3d.png"
+  : "office_building_3d.png";
+const dayIcons = ["sunrise_3d.png", "sun_3d.png", "sunset_3d.png", "night_with_stars_3d.png"];
+
 /**
- * @summary The guide sections for one area, in Figma order.
+ * @summary The guide sections for one area (Figma 04v4 · Neighborhoods, Dec 5).
  * Syntax: a component that maps the Guide object into semantic sections.
- * Logic: map + essentials → story band → a day here → how it feels + around the corner →
- *   love it / think twice → questions → folded sources. The 3D map stays (Siyu, 29 Nov).
- * Connection: NeighborhoodsPage. Styles: section 12 of src/styles/redesign.css.
+ * Logic: map → "<Area> right now" (live bento) → what's in the area → one-line story strip →
+ *   a weekday timeline → "Is <Area> for you?" (feel bars, good fit, think twice) → sources.
+ *   Removed from v3: the transit/market side cards (now in the live cards and map), story numbers
+ *   without a source, the four day cards, per-bar notes and the tour questions (to Property).
+ * Connection: NeighborhoodsPage; AreaRightNow for live data. Styles: redesign-pages.css §21.
  */
 function GuideSections({ guide, context }: { guide: Guide; context: DemoContext }) {
   const mapReady = useAfterFirstPaint();
@@ -112,133 +125,93 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
   };
   return (
     <>
-      {/* Section: map and essentials */}
-      <section className="guide-top">
-        <div className="guide-map">
-          {mapReady && <NeighborhoodMap area={guide.area} onAreaChange={() => {}} />}
-        </div>
-        <div className="guide-side">
-          <article className="info-card">
-            <h2>Getting around</h2>
-            <ul className="transit-list">
-              {guide.transit.map((t) => (
-                <li key={t.line + t.stop}>
-                  <span className={"line-badge line-" + t.kind}>{t.line}</span>
-                  {t.stop}
-                </li>
-              ))}
-            </ul>
-            <p className="supporting-text">{guide.transitNote}</p>
-          </article>
-          <article className="info-card">
-            <h2>Rental market</h2>
-            <p className="supporting-text">{guide.market}</p>
-          </article>
-          <button className="btn btn-primary btn-block" onClick={seeHomes}>
-            See homes in {guide.area} →
-          </button>
-        </div>
+      {/* Section: map (shared component, unchanged here) and the way to homes */}
+      <section className="guide-map-v4">
+        {mapReady && <NeighborhoodMap area={guide.area} onAreaChange={() => {}} />}
+        <button className="btn btn-primary" onClick={seeHomes}>See homes in {guide.area} →</button>
       </section>
 
-      {/* Section: the area's story band */}
-      <Reveal>
-<section className="story-band">
-        <p className="story-label">{guide.story.label}</p>
-        <h2 className="section-title">{guide.story.title}</h2>
-        <p className="story-body">{guide.story.body}</p>
-        <ul className="story-stats">
-          {guide.story.stats.map(([n, l]) => (
-            <li key={n}>
-              <strong><CountUp value={n} /></strong>
-              <span>{l}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-</Reveal>
+      <AreaRightNow area={guide.area} />
 
-      {/* Section: a day here */}
+      {/* Section: what's in the area, one tile per place */}
       <Reveal>
-<section className="content-section">
-        <p className="eyebrow">A day here</p>
-        <h2 className="section-title">{guide.dayTitle}</h2>
-        <ol className="day-grid">
-          {guide.day.map(([time, title, body]) => (
-            <li key={time} className="info-card">
-              <span className="eyebrow">{time}</span>
-              <h3>{title}</h3>
-              <p className="supporting-text">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-</Reveal>
-
-      {/* Section: how it feels and what's around */}
-      <Reveal>
-<section className="content-section feel-row">
-        <article className="info-card">
-          <h2>How it feels</h2>
-          <dl className="feel-list">
-            {guide.feels.map((f) => (
-              <div key={f.label} className="feel-item">
-                <dt>{f.label}</dt>
-                <dd className="feel-value">{f.value}</dd>
-                <dd className="feel-bars" aria-label={f.level + " of 5"}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <span key={n} className={n <= f.level ? "is-on" : ""} />
-                  ))}
-                </dd>
-                <dd className="supporting-text">{f.note}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="supporting-text">Character notes from NestQ's research, not a score or safety rating.</p>
-        </article>
-        <article className="around-card">
-          <h2>Around the corner</h2>
-          <ul>
+        <section className="content-section">
+          <h2 className="section-title">What's in {guide.area}</h2>
+          <ul className="place-tiles">
             {guide.around.map(([name, note]) => (
-              <li key={name}>
+              <li key={name} className="bento-card">
+                <img src={emoji(placeIcon(name))} alt="" width={44} height={44} />
                 <strong>{name}</strong>
                 <span className="supporting-text">{note}</span>
               </li>
             ))}
           </ul>
-        </article>
-      </section>
-</Reveal>
+        </section>
+      </Reveal>
+
+      {/* Section: the area's story as one strip (no unsourced numbers) */}
+      <aside className="story-strip">
+        <img src={emoji(/game|sox/i.test(guide.story.label) ? "stadium_3d.png" : "light_bulb_3d.png")} alt="" width={52} height={52} />
+        <div>
+          <strong>{guide.story.title}</strong>
+          <p>{guide.story.body.replace(/About \d+ home games a year, /, "")}</p>
+        </div>
+      </aside>
+
+      {/* Section: a weekday as a timeline */}
+      <Reveal>
+        <section className="content-section">
+          <h2 className="section-title">{guide.dayTitle}</h2>
+          <ol className="day-timeline">
+            {guide.day.map(([time, title, body], i) => (
+              <li key={time}>
+                <img src={emoji(dayIcons[i] ?? dayIcons[0])} alt="" width={44} height={44} />
+                <span className="eyebrow">{time}</span>
+                <strong>{title}</strong>
+                <span className="supporting-text">{body}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </Reveal>
 
       {/* Section: fit check */}
       <Reveal>
-<section className="content-section fit-row">
-        <article className="info-card">
-          <h2 className="fit-love">You'll love it if…</h2>
-          <ul className="bullet-list">{guide.love.map((x) => <li key={x}>{x}</li>)}</ul>
-        </article>
-        <article className="info-card">
-          <h2 className="fit-think">Think twice if…</h2>
-          <ul className="bullet-list">{guide.think.map((x) => <li key={x}>{x}</li>)}</ul>
-        </article>
-      </section>
-</Reveal>
-
-      {/* Section: questions to bring */}
-      <Reveal>
-<section className="content-section">
-        <p className="eyebrow">Before you sign</p>
-        <h2 className="section-title">Questions to bring to a {guide.area} tour</h2>
-        <ul className="question-grid">
-          {guide.questions.map((q) => <li key={q} className="info-card">{q}</li>)}
-        </ul>
-      </section>
-</Reveal>
+        <section className="content-section">
+          <h2 className="section-title">Is {guide.area} for you?</h2>
+          <p className="supporting-text">Notes from NestQ's research and student interviews. Not a score or a safety rating.</p>
+          <div className="fit-row-v4">
+            <article className="bento-card">
+              <h3>How it feels</h3>
+              <dl className="feel-list-v4">
+                {guide.feels.map((f) => (
+                  <div key={f.label}>
+                    <dt>{f.label}</dt>
+                    <dd className="feel-value">{f.value}</dd>
+                    <dd className="feel-bars" aria-label={f.level + " of 5"}>
+                      {[1, 2, 3, 4, 5].map((n) => <span key={n} className={n <= f.level ? "is-on" : ""} />)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
+            <article className="bento-card">
+              <h3 className="fit-good"><img src={emoji("check_mark_button_3d.png")} alt="" width={28} height={28} />Good fit if</h3>
+              <ul className="bullet-list">{guide.love.map((x) => <li key={x}>{x}</li>)}</ul>
+            </article>
+            <article className="bento-card">
+              <h3 className="fit-think"><img src={emoji("light_bulb_3d.png")} alt="" width={28} height={28} />Think twice if</h3>
+              <ul className="bullet-list">{guide.think.map((x) => <li key={x}>{x}</li>)}</ul>
+            </article>
+          </div>
+        </section>
+      </Reveal>
 
       {/* Section: sources, folded */}
       <details className="fold-row">
-        <summary>Public records and sources for {guide.area}</summary>
+        <summary>Sources for {guide.area}</summary>
         <p>
-          {guide.sources}.{" "}
+          {guide.sources} · MBTA, NWS and Bluebikes live feeds.{" "}
           {guide.area !== "Brookline" && (
             <button className="text-link" onClick={() => context.navigate("landlords")}>
               Open building records →

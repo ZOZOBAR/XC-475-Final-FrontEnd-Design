@@ -43,3 +43,13 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
   - `public/design/emoji/` (new): Fluent Emoji 3D PNGs (MIT, LICENSE + README with where each is used) for Neighborhoods, Landlords, map and the walk section.
 - Figma only (not coded yet): Neighborhoods v4 (04v4), Landlords v4 (07v4 ×2), Map v4.
 - Tests: `tsc -b` pass. Browser check of the Property page not done (dev server stopped).
+
+## Update 23:25 — Neighborhoods v4 and Landlords v4 in code
+- Asked: turn the Figma v4 designs into code, then push.
+- Files:
+  - `src/components/AreaRightNow.tsx` (new): "<Area> right now" bento — status, next trains (MBTA predictions at the area's main station), weather and daylight (NWS + computed), rent strip (MAPC Sept 2026 snapshot), nearest Bluebikes docks. 30 s refresh while visible; each feed fails on its own and says "Not available right now".
+  - `src/pages/NeighborhoodsPage.tsx`: title is the area name; map + "See homes"; right now; What's in (Fluent icons by keyword); one-line story strip (unsourced counts removed); weekday timeline; "Is <area> for you?" (feel bars, good fit, think twice); sources fold. Tour questions removed from this page.
+  - `src/pages/LandlordsPage.tsx`: new building report (status, records by year, what was reported, owner + FY2026 property type + buildings in sample, area monthly bars, questions picked from record types, folds) and area view (total, monthly bars with partial month, type bars, how to read). Plain numbers fix the "0" count bug.
+  - `src/styles/redesign-pages.css` §21–22: bento and Landlords styles, one-column below 900px.
+- Not done: Map v4 (shared CityMap restyle) — next session.
+- Tests: `tsc -b` pass. Browser check NOT done (dev server stopped); MBTA station ids for Brighton (place-wrnst) and Brookline (place-cool) to confirm in the browser.
