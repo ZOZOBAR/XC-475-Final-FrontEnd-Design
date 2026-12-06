@@ -69,3 +69,8 @@ Detail: [CHANGES_LOG_design-v4-final_2026-12-06_unify.md](CHANGES_LOG_design-v4-
 ## 2026-12-06 16:50 | design-v4-polish (nav underline, weather icon, live dot)
 Pinned the nav's orange underline inside the bar (no more flying when scrolling or when the bar hides), made the big weather icon follow the reported sky (cloud, rain, snow, fog, sun/moon) with a small sun/moon kept in the daylight bar, and added a soft breathing ring to the Live dot. eslint, tsc and build pass; ad-hoc Playwright checks pass; full suite not run here. Commit: see git log.
 Detail: [CHANGES_LOG_design-v4-polish_2026-12-06_1650.md](CHANGES_LOG_design-v4-polish_2026-12-06_1650.md)
+
+## 2026-12-06 17:45 | ui-state-audit
+Audited every screen in five data states at 1280px and 375px before handing data/backend work to the team. Fixed sideways scroll on phones (Explore, Property, Landlords) and the raw "Failed to fetch dynamically imported module" text when API and snapshot both fail. Added docs/frontend-ui-contract.md (what each screen expects, two traps, open findings) and scripts/ui-state-sweep.mjs. eslint and npm run build pass; sweep shows 0 problems in every state. Commit: see git log.
+Detail: [CHANGES_LOG_ui-state-audit_2026-12-06_1745.md](CHANGES_LOG_ui-state-audit_2026-12-06_1745.md)
+

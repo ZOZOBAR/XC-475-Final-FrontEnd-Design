@@ -1051,7 +1051,7 @@
 .fit-good { color: var(--color-green); }
 .fit-think { color: #b37a2a; }
 @media (max-width: 900px) {
-  .nq-bento-3, .nq-bento-2, .fit-row-v4 { grid-template-columns: 1fr; }
+  .nq-bento-3, .nq-bento-2, .fit-row-v4 { grid-template-columns: minmax(0, 1fr); } /* minmax: cards never wider than the phone (Dec 6 audit) */
   .place-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .day-timeline { grid-template-columns: 1fr 1fr; row-gap: 24px; }
   .day-timeline li::before { display: none; }
@@ -1065,7 +1065,7 @@
    Logic: same card system as Neighborhoods, calmer: neutral status card, one green family by type.
    Connection: AddressResult / AreaResult in src/pages/LandlordsPage.tsx; Figma 07v4.
    ========================================================================== */
-.lr-result { display: grid; gap: 0; margin: 32px 0 8px; }
+.lr-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 32px 0 8px; } /* minmax(0,1fr): never wider than the page on phones (Dec 6 audit) */
 .lr-head { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
 .lr-head h2 { margin: 0; font: 600 32px / 40px var(--font-system); letter-spacing: -0.02em; }
 .lr-head .supporting-text { margin: 2px 0 0; }
@@ -1172,7 +1172,7 @@
    bars (dark = focused), a Chart / Numbers switch per card, quiet hints and source links.
    Connection: src/components/RecordsExplorer.tsx.
    ========================================================================== */
-.records-explorer { display: grid; gap: 16px; margin-top: 40px; }
+.records-explorer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 40px; }
 .explorer-head .supporting-text { margin: 4px 0 0; }
 .pill-row, .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pill { padding: 8px 16px; border: 0; border-radius: 20px; background: #fff; color: var(--color-ink); font: 500 15px / 20px var(--font-system); cursor: pointer; transition: background-color var(--duration-micro) var(--ease-out); }
@@ -1625,7 +1625,8 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 .explore-toolbar-v41 .toolbar-filter { margin-left: 0; }
 ::view-transition-old(nq-list), ::view-transition-new(nq-list), ::view-transition-old(nq-map), ::view-transition-new(nq-map) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (max-width: 900px) {
-  .explore-split { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to its widest card (469px on a 375px phone). */
+  .explore-split { grid-template-columns: minmax(0, 1fr); }
   .split-handle, .expand-pill { display: none; }
 }
 /* Dec 6 polish: layer pills never underline; the address box is white like Figma 748:1336. */
@@ -1750,3 +1751,13 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    screens. Connection: HomeStory.tsx .hero-content h1 / .hero-actions. */
 #main-view .home-hero .hero-content h1 { margin: 0 0 32px; }
 @media (max-width: 720px) { #main-view .home-hero .hero-content h1 { margin-bottom: 24px; } }
+
+/* ==========================================================================
+   35. Dec 6 audit: phone widths (375px)
+   Syntax: plain overrides. Logic: button rows wrap instead of pushing the page sideways.
+   Connection: .page-actions on Property / Decision / Compare.
+   ========================================================================== */
+#main-view .page-actions { flex-wrap: wrap; }
+/* Records explorer tabs and filter pills wrap on phones instead of widening the page. */
+#main-view .records-explorer .pill-row,
+#main-view .records-explorer .filter-bar { flex-wrap: wrap; }

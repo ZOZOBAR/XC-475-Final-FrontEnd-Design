@@ -138,12 +138,18 @@ export async function apiGet<T>(
   } catch (error) {
     if (signal?.aborted || (error as Error).message === "Check the selected filters.")
       throw error;
-    const { localRoute } = await import("./localApi");
-    const local = await localRoute<T>(path).catch(() => null);
-    if (local === null) throw error;
+    /* Dec 6 audit: a failed chunk download (offline, or an old tab after a new deploy) used to
+       reach the page as the browser's raw "Failed to fetch dynamically imported module: <url>".
+       Any failure here now ends in the one plain sentence every retry box already expects. */
+    const local = await import("./localApi")
+      .then(({ localRoute }) => localRoute<T>(path))
+      .catch(() => null);
+    if (local === null) throw new Error(SERVICE_DOWN, { cause: error });
     return local;
   }
 }
+/** The one user-facing sentence for "neither the API nor the bundled snapshot answered". */
+const SERVICE_DOWN = "Neighborhood service unavailable. Please retry.";
 
 async function remoteGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(
@@ -159,7 +165,7 @@ async function remoteGet<T>(path: string, signal?: AbortSignal): Promise<T> {
     throw new Error(
       response.status === 400
         ? "Check the selected filters."
-        : "Neighborhood service unavailable. Please retry.",
+        : SERVICE_DOWN,
     );
   if (!response.headers.get("content-type")?.includes("application/json"))
     throw new Error("Neighborhood API is not configured for this website.");
