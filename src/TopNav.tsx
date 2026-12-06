@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { Screen } from "./screens";
-import { navFold, navUnderline } from "./motion/presets";
+import { navFold } from "./motion/presets";
 import brand from "./data/brand.json" with { type: "json" };
 
 /**
@@ -84,6 +84,43 @@ export function TopNav({
     });
     return () => run.cancel();
   }, [navMode, reduce]);
+  /**
+   * @summary Places the orange active-page underline under the current link.
+   * Syntax: offsetLeft/offsetWidth are measured inside .nav-links (position: relative), so the
+   *   value never depends on page scroll; the style is written straight to the span (no React state).
+   * Logic: replaces Motion's shared layoutId, which re-measured the line against the page and
+   *   made it fly across the screen when the page scrolled or the bar slid away and back.
+   *   The first placement jumps; later moves (page change, bold label or badge changing the width)
+   *   slide with the CSS transition. Hidden when no link is current (Home).
+   * Connection: barRef/linksRef in the JSX below; .nav-underline in redesign.css section 3.
+   */
+  const linksRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    const links = linksRef.current;
+    const bar = barRef.current;
+    if (!links || !bar) return;
+    const place = (slide: boolean) => {
+      const cur = links.querySelector<HTMLElement>(':scope > button[aria-current="page"]');
+      if (!cur) {
+        bar.style.opacity = "0";
+        return;
+      }
+      if (!slide) bar.style.transition = "none";
+      bar.style.transform = "translateX(" + (cur.offsetLeft + cur.offsetWidth / 2) + "px)";
+      bar.style.opacity = "1";
+      if (!slide) {
+        void bar.offsetWidth;
+        bar.style.transition = "";
+      }
+    };
+    place(placed.current && !reduce);
+    placed.current = true;
+    const ro = new ResizeObserver(() => place(!reduce));
+    ro.observe(links);
+    return () => ro.disconnect();
+  }, [screen, savedCount, reduce]);
   /* Syntax: state that remembers the last screen, compared during render (React's pattern for
      resetting state when a prop changes). Logic: a new page closes the phone menu and shows the
      bar. Connection: `screen` prop from App. */
@@ -128,8 +165,8 @@ export function TopNav({
   return (
     <>
     {/* Syntax: motion.nav with `layoutRoot`; onFocus bubbles up from any link inside.
-        Logic: the hero morph is the useLayoutEffect above; `layoutRoot` measures the underline
-        inside the fixed bar. The bar never hides while the phone menu is open, while a link has
+        Logic: the hero morph is the useLayoutEffect above; `layoutRoot` keeps Motion
+        measurements inside the fixed bar. The bar never hides while the phone menu is open, while a link has
         keyboard focus, or when the system asks for reduced motion.
         Connection: hidden state above; .nav-hidden in redesign.css section 3. */}
     <motion.nav
@@ -151,7 +188,11 @@ export function TopNav({
       >
         {brand.name}
       </button>
-      <div className="nav-links">
+      <div className="nav-links" ref={linksRef}>
+        {/* Syntax: one plain span, moved with an inline transform by the useLayoutEffect above.
+            Logic: lives inside .nav-links, so it can only slide left/right inside the bar.
+            Connection: .nav-underline in src/styles/redesign.css section 3. */}
+        <span className="nav-underline" ref={barRef} aria-hidden="true" />
         {(["explore", "shortlist", "compare"] as const).map((item) => (
           <button
             key={item}
@@ -165,11 +206,6 @@ export function TopNav({
             onClick={() => navigate(item)}
           >
             {item[0].toUpperCase() + item.slice(1)}
-            {(screen === item ||
-              (item === "explore" && screen === "property") ||
-              (item === "shortlist" && screen === "decision")) && (
-              <motion.span layoutId="nav-underline" className="nav-underline" transition={navUnderline} />
-            )}
             {item === "shortlist" && savedCount > 0 && (
               <span className="saved-count">{savedCount}</span>
             )}
@@ -180,14 +216,12 @@ export function TopNav({
           onClick={() => navigate("neighborhoods")}
         >
           Neighborhoods
-          {screen === "neighborhoods" && <motion.span layoutId="nav-underline" className="nav-underline" transition={navUnderline} />}
         </button>
         <button
           aria-current={screen === "landlords" ? "page" : undefined}
           onClick={() => navigate("landlords")}
         >
           Landlords
-          {screen === "landlords" && <motion.span layoutId="nav-underline" className="nav-underline" transition={navUnderline} />}
         </button>
       </div>
       <span className="nav-location">Boston, MA</span>

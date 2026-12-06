@@ -65,3 +65,7 @@ Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-f
 ## 2026-12-06 01:00 | design/v4.1 unify pass (Figma 748:859, 11 frames)
 "Right now" rebuilt 1:1 from Figma with live data (branches, wind, size bar, two-tone bikes); one button size and card type scale everywhere; map v4 inside UI (four layers, chip corners, white/green pins, count clusters, day palette); Explore map can be dragged wider or expanded full width. eslint, tsc, build pass; Playwright not run (four old specs need updating).
 Detail: [CHANGES_LOG_design-v4-final_2026-12-06_unify.md](CHANGES_LOG_design-v4-final_2026-12-06_unify.md)
+
+## 2026-12-06 16:50 | design-v4-polish (nav underline, weather icon, live dot)
+Pinned the nav's orange underline inside the bar (no more flying when scrolling or when the bar hides), made the big weather icon follow the reported sky (cloud, rain, snow, fog, sun/moon) with a small sun/moon kept in the daylight bar, and added a soft breathing ring to the Live dot. eslint, tsc and build pass; ad-hoc Playwright checks pass; full suite not run here. Commit: see git log.
+Detail: [CHANGES_LOG_design-v4-polish_2026-12-06_1650.md](CHANGES_LOG_design-v4-polish_2026-12-06_1650.md)

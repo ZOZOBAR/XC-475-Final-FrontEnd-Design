@@ -7,6 +7,29 @@ import { bostonClock, sunTimes } from "../live/sun";
 import snapshot from "../data/listings-snapshot.json" with { type: "json" };
 
 const emoji = (file: string) => import.meta.env.BASE_URL + "design/emoji/" + file;
+/**
+ * @summary Picks the weather icon from what the feed says the sky is doing.
+ * Syntax: regular expressions over the lower-cased NWS / Open-Meteo description; `night` comes
+ *   from the sunrise/sunset maths in the component.
+ * Logic: storms, snow, rain and fog first; then overcast or mostly cloudy = a cloud; partly cloudy
+ *   = sun behind a cloud by day, a cloud at night; mostly sunny / a few clouds = small cloud by day,
+ *   moon at night; clear or fair = sun by day, moon at night.
+ *   No description yet = the old day/night icon, so the card never shows a sky the feed did not report.
+ *   Day vs night stays visible in the DAY / NIGHT tag of the daylight bar.
+ * Connection: weather card (748:962) and the Weather row of the status card; PNGs in
+ *   public/design/emoji (Fluent Emoji 3D, MIT).
+ */
+function skyIcon(desc: string | null, night: boolean): string {
+  const t = (desc ?? "").toLowerCase();
+  if (/thunder|t-storm|lightning/.test(t)) return "cloud_with_lightning_and_rain_3d.png";
+  if (/snow|sleet|flurr|ice|blizzard|wintry/.test(t)) return "cloud_with_snow_3d.png";
+  if (/rain|drizzle|shower/.test(t)) return night || !/chance|slight|showers|partly/.test(t) ? "cloud_with_rain_3d.png" : "sun_behind_rain_cloud_3d.png";
+  if (/fog|mist|haze|smoke/.test(t)) return "fog_3d.png";
+  if (/overcast|mostly cloudy|^cloudy|\bcloudy$/.test(t) && !/partly/.test(t)) return "cloud_3d.png";
+  if (/mostly sunny|mostly clear|few clouds/.test(t)) return night ? "crescent_moon_3d.png" : "sun_behind_small_cloud_3d.png";
+  if (/partly|scattered/.test(t)) return night ? "cloud_3d.png" : "sun_behind_cloud_3d.png";
+  return night ? "crescent_moon_3d.png" : "sun_3d.png";
+}
 
 /**
  * @summary Per-area anchor for the live cards: the main T station and the point bikes are measured from.
@@ -169,7 +192,9 @@ export function AreaRightNow({ area }: { area: string }) {
           <h2 id="right-now-title" className="section-title">{area} right now</h2>
           <p className="supporting-text">Live from the MBTA, the National Weather Service and Bluebikes.</p>
         </div>
-        <span className="live-pill"><span aria-hidden="true" />{on ? "Live · " + bostonClock(clock) : "Live data off"}</span>
+        {/* Syntax: .is-on adds the breathing ring (redesign-pages.css §Live). Logic: the dot only moves
+            while live data is on, so a still dot means "off". Connection: `on` state above. */}
+        <span className={"live-pill" + (on ? " is-on" : "")}><span aria-hidden="true" />{on ? "Live · " + bostonClock(clock) : "Live data off"}</span>
       </header>
 
       <div className="rn-row rn-row-3">
@@ -180,7 +205,7 @@ export function AreaRightNow({ area }: { area: string }) {
           <h3><span className={"rn-dot" + (alertList.length ? " is-busy" : "")} aria-hidden="true" />{(busy ? "Busy " : "Quiet ") + part}</h3>
           <ul className="rn-status-rows">
             <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{soonest && nextMin !== undefined ? lineName(soonest.route).replace(/ [A-E]$/, "") + " running. Next train at " + anchor.stopName + " in " + nextMin + " min." : arrivals.failed ? "Not available right now." : arrivals.data ? "No trains predicted at " + anchor.stopName + " right now." : "Checking " + anchor.stopName + "…"}</span></div></li>
-            <li><img src={emoji("sun_behind_small_cloud_3d.png")} alt="" /><div><strong>Weather</strong><span>{temp != null ? (desc ?? "Now") + " and " + temp + "°C." + walkWord : weather.failed ? "Not available right now." : "Checking…"}</span></div></li>
+            <li><img src={emoji(skyIcon(desc, isNight))} alt="" /><div><strong>Weather</strong><span>{temp != null ? (desc ?? "Now") + " and " + temp + "°C." + walkWord : weather.failed ? "Not available right now." : "Checking…"}</span></div></li>
             <li><img src={emoji("bicycle_3d.png")} alt="" /><div><strong>Bikes</strong><span>{docks.data?.[0] ? docks.data[0].bikes + " bikes free at " + docks.data[0].name + "." : docks.failed ? "Not available right now." : "Checking…"}</span></div></li>
             <li><img src={emoji("warning_3d.png")} alt="" /><div><strong>Alerts</strong><span title={alertList[0]?.text}>{alerts.data ? (alertList.length ? shortAlert(alertList[0].text) + (alertList.length > 1 ? " +" + (alertList.length - 1) + " more" : "") : "No alerts at " + anchor.stopName + ".") : alerts.failed ? "Not available right now." : "Checking…"}</span></div></li>
           </ul>
@@ -215,7 +240,7 @@ export function AreaRightNow({ area }: { area: string }) {
           <p className="source-line">MBTA predictions · {arrivals.failed ? "unavailable" : "updated " + ago(arrivals.at).toLowerCase()}</p>
         </article>
 
-        {/* Syntax: weather card (748:962). Logic: temperature, sky, a day/night bar with the current
+        {/* Syntax: weather card (748:962). Logic: temperature, sky icon from the feed, a day/night bar with the current
             phase tag, then wind and gusts as 22 two-km/h ticks. Missing readings show "—". */}
         <article className="rn-card">
           <h3><img src={emoji("thermometer_3d.png")} alt="" />Current weather</h3>
@@ -224,10 +249,14 @@ export function AreaRightNow({ area }: { area: string }) {
               <strong className="rn-temp">{temp ?? "—"}<sup>°C</sup></strong>
               <span className="rn-sky">{desc ? desc + (isNight && /clear|fair/i.test(desc) ? " night" : "") : " "}</span>
             </div>
-            <img src={emoji(isNight ? "crescent_moon_3d.png" : "sun_3d.png")} alt="" />
+            {/* Syntax: skyIcon() above. Logic: the big icon follows the reported sky (cloud, rain, snow,
+                fog, sun or moon), not just the clock. Connection: alt text names the sky for screen readers. */}
+            <img src={emoji(skyIcon(desc, isNight))} alt={desc ?? ""} />
           </div>
           <div className="rn-daylight">
-            <span className="rn-daylight-head"><b>{isNight ? "NIGHT" : "DAY"}</b>Daylight</span>
+            {/* Syntax: small sun/moon before the DAY/NIGHT tag. Logic: day vs night lives here, small,
+                so the big icon above can show the real sky. Connection: isNight from sunTimes(). */}
+            <span className="rn-daylight-head"><img src={emoji(isNight ? "crescent_moon_3d.png" : "sun_3d.png")} alt="" /><b>{isNight ? "NIGHT" : "DAY"}</b>Daylight</span>
             <span className="rn-daylight-bar">
               <span style={{ flex: dayFrac(sun.sunrise) || 1 }} />
               <span className="is-day" style={{ flex: dayFrac(sun.sunset) - dayFrac(sun.sunrise) || 1 }} />
