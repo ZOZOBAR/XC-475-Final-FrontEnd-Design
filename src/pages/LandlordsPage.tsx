@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { InfoTip } from "../components/BrandUi";
 import { lab, typeRows, monthlyRows, number } from "../data/landlordLab";
 import { landlordQuestions } from "../data/demo";
 import snapshot from "../data/landlord-snapshot.json" with { type: "json" };
@@ -101,7 +102,10 @@ export function LandlordsPage() {
       {address && <AddressResult address={address} records={records} />}
       {area && <AreaResult area={area} />}
 
-      <p className="supporting-text">Source: City of Boston RentSmart, snapshot Oct 14, 2026.</p>
+      {/* v4.1: the source line moved behind ⓘ (no small print by default). */}
+      <div className="lr-source">
+        <InfoTip label="About these records">Source: City of Boston RentSmart, snapshot Oct 14, 2026. A report is not proof of a problem today.</InfoTip>
+      </div>
 
       {/* Syntax: comment only. Logic: the older full records explorer (LandlordLab) repeated the
           v4 area view in a different style, so it is off this page for now (Dec 5). The component

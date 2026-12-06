@@ -1214,3 +1214,220 @@ button.type-row[aria-pressed="true"] { background: #e8f1ea; }
 .filter-group + .filter-group { padding-top: 12px; border-top: 1px solid var(--color-line); }
 .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter-group .filter-label { margin: 0; }
+
+/* ==========================================================================
+   25. v4.1 brand primitives: status card, ⓘ note, Fluent icons, pills
+   Syntax: .nq-status / .info-tip / .nq-emoji from src/components/BrandUi.tsx.
+   Logic: every page opens with the same cream status card; small print sits behind ⓘ;
+   icons are Fluent 3D pictures; buttons are 44px-tall pills (green primary, white secondary).
+   Connection: Explore, Compare, Shortlist, Property, Decision, Home; Figma "v4.1 · Brand refresh".
+   ========================================================================== */
+.nq-emoji { flex: none; object-fit: contain; }
+.nq-status {
+  display: flex; align-items: center; gap: 20px;
+  margin: 0 0 24px; padding: 24px 28px;
+  border-radius: 24px; background: #fbf3e4; box-shadow: none;
+}
+.nq-status-body { display: grid; gap: 8px; flex: 1; min-width: 0; }
+#main-view .nq-status h2 { margin: 0; font: 600 22px / 30px var(--font-system); letter-spacing: -0.01em; }
+.nq-status .supporting-text { margin: 0; }
+.nq-status-action { flex: none; }
+.nq-status.answer-summary .btn { flex: none; }
+.nq-status-tall { align-items: stretch; padding: 28px; }
+.info-tip { position: relative; display: inline-block; }
+.info-tip > summary {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-muted); font: italic 600 14px / 1 Georgia, serif;
+  list-style: none; cursor: pointer;
+}
+.info-tip > summary::-webkit-details-marker { display: none; }
+.info-tip[open] > summary { background: var(--color-ink); color: #fff; box-shadow: none; }
+.info-tip-card {
+  position: absolute; z-index: 30; top: 36px; left: 0;
+  width: min(320px, 80vw); padding: 14px 16px;
+  border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(40, 30, 20, 0.16);
+  color: var(--color-ink); font: 400 14px / 20px var(--font-system);
+}
+.info-tip-end .info-tip-card { left: auto; right: 0; }
+.section-title-row { display: flex; align-items: center; gap: 12px; margin: 0 0 32px; }
+#main-view .section-title-row .section-title { margin: 0; }
+.quiet-link { color: var(--color-muted); }
+.btn .nq-emoji { margin-right: 6px; vertical-align: -4px; }
+.dot-list { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
+.dot-list li::marker { color: var(--color-green); }
+.bento-sand { background: #efe8e1; }
+
+/* Explore + cards */
+.explore-toolbar-v41 { justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
+.sort-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.explore-toolbar-v41 .toolbar-filter { margin-left: auto; }
+#main-view .home-card-price { font: 600 26px / 32px var(--font-system); letter-spacing: -0.01em; }
+.save-heart:hover { background: #f3eee8; }
+.save-heart .nq-emoji { transition: transform var(--duration-micro) var(--ease-out); }
+.save-heart:active .nq-emoji { transform: scale(0.9); }
+.save-heart.is-saved .nq-emoji { animation: heart-pop 420ms var(--ease-out); }
+
+/* Compare */
+.compare-v41 .compare-table { box-shadow: none; }
+.compare-v41 .compare-table thead th.compare-summary-cell {
+  width: 220px; padding: 20px; vertical-align: top;
+}
+.compare-summary-cell {
+  display: table-cell;
+}
+.compare-summary-cell > * { display: block; }
+.compare-summary-cell .nq-emoji { margin-bottom: 10px; }
+.compare-summary-cell strong { font: 600 18px / 24px var(--font-system); }
+.compare-summary-cell .supporting-text { margin: 6px 0 14px; font-weight: 400; font-size: 14px; }
+.compare-v41 thead .compare-summary-cell { background: #f8f4f0; border-radius: 20px; }
+.add-home-pill {
+  padding: 8px 16px; border: 1.5px dashed var(--color-green); border-radius: 20px;
+  background: #fff; color: var(--color-green); font: 600 14px / 20px var(--font-system); cursor: pointer;
+}
+.add-home-pill:hover { background: #e8f1ea; }
+.compare-v41 tbody th { display: table-cell; }
+.compare-v41 tbody th .nq-emoji { margin-right: 10px; vertical-align: -5px; }
+.compare-v41 tr.is-same td { color: #a39d97; }
+
+/* Shortlist */
+.shortlist-v41 li { grid-template-columns: 1fr auto; gap: 0; padding-right: 20px; border-radius: 24px; background: #fff; }
+.shortlist-v41 .home-card { box-shadow: none; background: transparent; }
+.shortlist-v41 .save-heart { display: none; }
+.shortlist-actions { display: flex; align-items: center; gap: 16px; }
+.compare-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+  border: 0; border-radius: 18px; background: #f3eee8; color: var(--color-ink);
+  font: 600 14px / 20px var(--font-system); cursor: pointer;
+}
+.compare-pill.is-on { background: #e8f1ea; color: var(--color-green); }
+
+@media (max-width: 900px) {
+  .nq-status { flex-wrap: wrap; padding: 20px; }
+  .nq-status-action { width: 100%; }
+  .shortlist-v41 li { grid-template-columns: 1fr; padding: 0 0 16px; }
+  .shortlist-actions { padding: 0 20px; }
+  .compare-v41 .compare-table thead th.compare-summary-cell { width: 160px; }
+}
+
+/* ==========================================================================
+   26. v4.1 Home, Property, Decision
+   Syntax: page-level classes from HomeStory.tsx, pages/PropertyPage.tsx, pages/DecisionPage.tsx.
+   Logic: same white 24px cards and cream status card as the data pages; no shadows, no eyebrows.
+   Connection: Figma v4.1 Home 749:169, Property 749:340, Decision 750:288.
+   ========================================================================== */
+.home-problem-v41 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+#main-view .home-problem-v41 .section-title { margin: 0 0 8px; }
+.icon-rows-card { display: grid; margin: 0; padding: 8px 28px; border-radius: 24px; background: #fff; list-style: none; }
+.icon-rows-card li { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--color-line); }
+.icon-rows-card li:last-child { border-bottom: 0; }
+.icon-rows-card div { display: grid; gap: 2px; }
+.icon-rows-card span { color: var(--color-muted); }
+.step-list-v41 li { padding: 12px 12px 24px; border-radius: 24px; background: #fff; }
+.step-list-v41 li > :not(img) { padding: 0 12px; }
+#main-view .step-list-v41 h3 { display: flex; align-items: center; gap: 10px; }
+.fact-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.fact-tiles .bento-card { gap: 6px; }
+
+.property-v41 .back-link { margin-bottom: 8px; }
+.property-top-v41 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+.property-photo-v41 { margin: 0; min-height: 320px; border-radius: 24px; overflow: hidden; }
+.property-photo-v41 img { width: 100%; height: 100%; object-fit: cover; }
+.property-top-v41 .nq-status { margin: 0; }
+#main-view .property-price-v41 { margin: 0; font: 600 44px / 1 var(--font-system); letter-spacing: -0.02em; }
+.property-top-v41 .page-actions { margin-top: 8px; }
+.check-list-v41 { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.check-list-v41 label, .verify-rows label { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.check-list-v41 input, .verify-rows input { width: 20px; height: 20px; accent-color: var(--color-green); }
+.property-v41 .walk-circle { padding: 0; background: transparent; box-shadow: none; }
+.property-v41 .walk-card { background: #fff; box-shadow: none; border-radius: 20px; }
+.property-pair-v41 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin: 20px 0; }
+.property-pair-v41 .btn { justify-self: start; }
+
+.decision-top-v41, .decision-bottom-v41 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+.decision-bottom-v41 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.decision-home { grid-template-columns: 160px 1fr; align-items: center; }
+.decision-home img { width: 160px; height: 120px; object-fit: cover; border-radius: 16px; }
+.decision-home > div { display: grid; gap: 4px; justify-items: start; }
+.decision-price { font: 600 24px / 30px var(--font-system); }
+.decision-count { margin: 0; }
+.readiness-v41 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.readiness-v41 span { height: 8px; border-radius: 4px; background: #e9dcc6; transition: background-color var(--duration-ui) var(--ease-out); }
+.readiness-v41 span.is-on { background: var(--color-green); }
+.verify-rows { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.verify-rows li { padding: 12px 0; border-bottom: 1px solid var(--color-line); }
+.verify-rows li:last-child { border-bottom: 0; }
+.verify-rows span { display: grid; }
+.verify-rows small { color: var(--color-muted); font-size: 14px; }
+.step-row {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  padding: 12px 16px; border: 0; border-radius: 14px; background: #f6f1ec;
+  color: var(--color-ink); font: 500 15px / 20px var(--font-system); cursor: pointer; text-align: left;
+}
+.step-row:hover { background: #efe8e1; }
+.decision-v41 .notes-field textarea { width: 100%; border-radius: 14px; }
+
+@media (max-width: 900px) {
+  .home-problem-v41, .fact-tiles, .property-top-v41, .property-pair-v41,
+  .decision-top-v41, .decision-bottom-v41 { grid-template-columns: 1fr; }
+  .property-photo-v41 { min-height: 220px; }
+  .decision-home { grid-template-columns: 112px 1fr; }
+  .decision-home img { width: 112px; height: 88px; }
+}
+/* v4.1: the answers card on Explore takes the cream status look (overrides §7 in redesign.css). */
+.answer-summary.nq-status { background: #fbf3e4; box-shadow: none; padding: 24px 28px; }
+.helper-dot .nq-emoji { width: 30px; height: 30px; }
+.helper-close { font-size: 20px; line-height: 1; }
+
+/* ==========================================================================
+   27. Map v4 (shared CityMap): four quiet corners, nothing else floating
+   Syntax: overrides on CityMap.tsx classes; elements stay in the DOM (tests, data-* hooks).
+   Logic: layers top-right as one white segmented pill; credits behind a compact ⓘ bottom-right;
+   the weather line, "Numbers and settings", the street-level hint, the minimap, the card's
+   eyebrow and the "Boston right now" fold are hidden (live data lives on Neighborhoods).
+   Connection: CityMap.tsx, cityStyle.ts day palette; Figma "Map v4" 751:169.
+   ========================================================================== */
+.city-panel { position: relative; }
+#main-view .city-panel .map-layer-pills {
+  position: absolute; z-index: 6; top: 16px; right: 16px;
+  display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: #fff;
+  box-shadow: 0 4px 14px rgba(40, 30, 20, 0.12);
+}
+#main-view .city-panel .map-layer-pills button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+  border: 0; border-radius: 18px; background: transparent; box-shadow: none;
+  color: var(--color-ink); font: 600 14px / 20px var(--font-system);
+}
+#main-view .city-panel .map-layer-pills button[aria-pressed="true"] { background: var(--color-green); color: #fff; box-shadow: none; }
+.city-weather, .city-more-toggle, .city-more, .city-hint, .city-minimap,
+.city-card-body > .mono, .map-live, .city-footer-label { display: none !important; }
+.city-credit { position: absolute; z-index: 6; right: 16px; bottom: 16px; }
+.city-panel .city-stage { border-radius: 24px; overflow: hidden; }
+.city-panel .city-card { border-radius: 18px; box-shadow: 0 4px 14px rgba(40, 30, 20, 0.12); }
+.city-panel .city-legend-toggle {
+  border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgba(40, 30, 20, 0.12);
+}
+/* Corners: layers own the top-right, so zoom and compass move down; with the minimap hidden the
+   recenter button drops to just above the ⓘ credit. The credit note opens upwards. */
+#main-view .city-stage .city-controls { top: 64px; }
+#main-view .city-stage .city-compass { top: 200px; }
+#main-view .city-stage .city-recenter { bottom: 56px; }
+.city-credit .info-tip-card { top: auto; bottom: 36px; }
+.city-credit a { color: var(--color-green); }
+.lr-source { margin: 16px 0 0; }
+/* Fluent icons keep their square shape even inside photo rules (.step-list img, .compare-table thead img). */
+img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; object-fit: contain !important; margin: 0; }
+.compare-summary-cell img.nq-emoji { margin-bottom: 10px; }
+/* Property: header aligned left, buttons at normal height. Map zoom buttons keep their own colours. */
+#main-view .property-v41 .page-header { display: block; text-align: left; }
+.property-v41 .back-link { display: inline-block; }
+.property-top-v41 .page-actions .btn { min-height: 44px; padding: 10px 22px; }
+/* Phones: the comparison keeps readable columns and scrolls sideways inside its card. */
+@media (max-width: 900px) {
+  .compare-v41 .compare-table { padding: 8px 16px 16px; }
+  .compare-v41 .compare-table table { min-width: 640px; }
+  .compare-v41 .compare-table thead th.compare-summary-cell,
+  .compare-v41 .compare-table tbody th { width: 150px; }
+}
+#main-view .home-card .home-card-price { font: 600 26px / 32px var(--font-system); letter-spacing: -0.01em; }
+#main-view .text-link.quiet-link { color: var(--color-muted); }

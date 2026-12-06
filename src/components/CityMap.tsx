@@ -19,6 +19,7 @@ import { publicAsset } from "../data/assets";
 import { destinations, resetSharedMapData, sharedMapData, useBuildingStatus, useDestination, type Destination } from "../data/shared";
 import { StatusLabel } from "./StatusLabel";
 import { MiniMap } from "./MiniMap";
+import { Emoji, InfoTip } from "./BrandUi";
 import { WeatherLayer } from "./WeatherLayer";
 import { LiveStrip } from "./LiveStrip";
 import { applyAtmosphere, baseStyle, ensureWindowImages, phaseColor } from "./cityStyle";
@@ -2002,12 +2003,15 @@ export function CityMap({
   const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
   return (
     <section ref={panel} className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
-      <div className="map-layer-pills" aria-label="Map layers">
+      {/* Syntax: two aria-pressed toggles. Logic (v4.1): Fluent icons replace the ◎ ◌ text
+          symbols; the pills sit in the map's top-right corner (CSS §27). Connection: stations /
+          records state → map layers. */}
+      <div className="map-layer-pills" role="group" aria-label="Map layers">
         <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
-          ◎ Transit
+          <Emoji name="station" size={18} /> Transit
         </button>
         <button aria-pressed={records} onClick={() => setRecords((v) => !v)}>
-          ◌ Public records
+          <Emoji name="clipboard" size={18} /> Records
         </button>
       </div>
       {error ? (
@@ -2312,10 +2316,10 @@ export function CityMap({
                 <i style={{ background: "#6E5546" }} /> Selected
               </li>
               <li>
-                <i style={{ background: "#A7C98A" }} /> Parks
+                <i style={{ background: "#D7E7D4" }} /> Parks
               </li>
               <li>
-                <i style={{ background: "#6FA8DC" }} /> Water
+                <i style={{ background: "#CFE0E6" }} /> Water
               </li>
               <li>
                 <i style={{ background: "#2F6B3A" }} /> Ballpark
@@ -2498,12 +2502,19 @@ export function CityMap({
             ↗ <span>Recenter</span>
           </button>
         )}
+        {/* Syntax: InfoTip (BrandUi.tsx), a native <details>. Logic (v4.1): the caption and the map
+            data credit move from a line under the canvas into a compact ⓘ in the map's bottom-right
+            corner, like MapLibre's compact attribution; the OpenStreetMap credit stays one tap away.
+            Connection: .city-credit in CSS §27; full sources stay in "Map sources and limits". */}
+        <div className="city-credit">
+          <InfoTip label="Map credits" align="end">
+            Stylized · real geometry · {homes.some((h) => h.listing) ? "dated listing records" : "sample listings"}.{" "}
+            © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © OpenMapTiles ·
+            Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors ·
+            Footprints: MassGIS.
+          </InfoTip>
+        </div>
       </div>
-      {/* Flat caption directly under the canvas: what the picture is, and the map data credit. */}
-      <span className="city-footer-label">
-        Stylized · real geometry · {homes.some((h) => h.listing) ? "dated listing records" : "sample listings"}
-        <small>© OpenFreeMap © OpenMapTiles Data from OpenStreetMap · Footprints: MassGIS</small>
-      </span>
       {home && onHomeSelect && (
         <article className="map-home-preview" aria-label="Selected map home">
           <div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Screen } from "./screens";
 import { AnimatePresence, motion } from "motion/react";
+import { Emoji } from "./components/BrandUi";
 import { layoutSoft } from "./motion/presets";
 
 /**
@@ -115,17 +116,10 @@ export function AiHelper({ navigate }: { navigate: (s: Screen) => void }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <motion.svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          animate={{ rotate: open ? 45 : 0 }}
-          transition={layoutSoft}
-        >
-          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="currentColor" />
-          <path d="M18.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z" fill="currentColor" />
-        </motion.svg>
+        {/* Syntax: Fluent sparkles when closed, a plain ✕ when open. Logic: v4.1 uses Fluent 3D
+            icons instead of drawn symbols; the ✕ stays text so it reads as "close".
+            Connection: public/design/emoji/sparkles_3d.png. */}
+        {open ? <span className="helper-close" aria-hidden="true">✕</span> : <Emoji name="sparkles" size={30} />}
       </motion.button>
     </div>
   );

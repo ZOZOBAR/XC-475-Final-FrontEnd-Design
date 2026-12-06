@@ -5,6 +5,7 @@ import { pilotAreas } from "./data/pilotAreas";
 import { AnimatePresence, motion } from "motion/react";
 import { step as stepMotion, layoutSoft } from "./motion/presets";
 import { Reveal, CountUp } from "./motion/MotionParts";
+import { Emoji, InfoTip } from "./components/BrandUi";
 
 /**
  * @summary Answers from the "Find my neighborhood" service, kept for the Explore summary.
@@ -137,12 +138,8 @@ export function HomeStory({ context }: { context: DemoContext }) {
           />
         ))}
         <div className="hero-content">
-          <p className="eyebrow">For students moving to Boston</p>
+          {/* v4.1: eyebrow and lead removed (design by subtraction); the headline says it. */}
           <h1>Know the neighborhood before you sign the lease.</h1>
-          <p className="hero-lead">
-            NestQ puts homes, the T and public building records on one map, so
-            you can pick the right area first and the right apartment second.
-          </p>
           <div className="hero-actions">
             <button className="btn btn-primary btn-breathe" onClick={start}>
               Find my neighborhood
@@ -171,48 +168,45 @@ export function HomeStory({ context }: { context: DemoContext }) {
         </div>
       </section>
 
-      {/* Syntax: three-card grid. Logic: each problem is something participants said in our
-          Oct–Nov interviews. Connection: static copy, no data source. */}
+      {/* Syntax: two-column section; the right card is a list of icon rows.
+          Logic: each problem is something participants said in our Oct–Nov interviews (v4.1:
+          eyebrow and source line folded into the subtitle). Connection: static copy. */}
       <Reveal>
-<section className="home-section">
-        <p className="eyebrow">The problem</p>
-        <h2 className="section-title">Renting in Boston from far away is guesswork.</h2>
-        <div className="problem-grid">
-          <article className="problem-card">
-            <h3>Which area fits me?</h3>
-            <p>Listing sites show apartments, not what living on that street is like.</p>
-          </article>
-          <article className="problem-card">
-            <h3>Is the listing real?</h3>
-            <p>Photos and prices don't tell you the condition of the place.</p>
-          </article>
-          <article className="problem-card">
-            <h3>Is the landlord reliable?</h3>
-            <p>Repair, heat and pest history is public, but hard to find.</p>
-          </article>
+<section className="home-section home-problem-v41">
+        <div>
+          <h2 className="section-title">Renting in Boston from far away is guesswork.</h2>
+          <p className="supporting-text">What students told us in interviews.</p>
         </div>
-        <p className="supporting-text section-source">
-          From our interviews with students renting in Boston, Oct–Nov 2026.
-        </p>
+        <ul className="icon-rows-card">
+          {[
+            ["station", "Which area fits me?", "Listing sites show apartments, not what living on that street is like."],
+            ["house", "Is the listing real?", "Photos and prices don't tell you the condition of the place."],
+            ["office_building", "Is the landlord reliable?", "Repair, heat and pest history is public, but hard to find."],
+          ].map(([icon, h, p]) => (
+            <li key={h}>
+              <Emoji name={icon} size={28} />
+              <div><strong>{h}</strong><span>{p}</span></div>
+            </li>
+          ))}
+        </ul>
       </section>
 </Reveal>
 
-      {/* Syntax: ordered list of three steps. Logic: each step names a real screen, so the
-          promise matches the product. Connection: links navigate to those screens. */}
+      {/* Syntax: ordered list of three cards. Logic: each step names a real screen, so the
+          promise matches the product; v4.1 swaps "Step n" eyebrows for Fluent icons.
+          Connection: links navigate to those screens. */}
       <Reveal>
 <section className="home-section">
-        <p className="eyebrow">How NestQ helps</p>
         <h2 className="section-title">Three steps, in the order you decide.</h2>
-        <ol className="step-list">
+        <ol className="step-list step-list-v41">
           {[
-            ["Pick an area", "See what a weekday feels like in Allston, Brighton, Fenway or Mission Hill.", "See neighborhoods", "neighborhoods", "fenway.webp"],
-            ["See homes on the map", "Homes that fit your budget, next to the T and your campus.", "Explore homes", "explore", "allston-homes.webp"],
-            ["Check the building", "Read its public records and bring better questions to the tour.", "Check records", "landlords", "brighton.webp"],
-          ].map(([h, p, link, go, img], k) => (
+            ["station", "Pick an area", "How a weekday feels in four areas around BU.", "See neighborhoods", "neighborhoods", "fenway.webp"],
+            ["house", "See homes on the map", "Homes that fit your budget, near the T and campus.", "Explore homes", "explore", "allston-homes.webp"],
+            ["office_building", "Check the building", "Public records, in plain words, before the tour.", "Check records", "landlords", "brighton.webp"],
+          ].map(([icon, h, p, link, go, img]) => (
             <li key={h}>
               <img src={photo(img)} alt="" />
-              <span className="eyebrow">Step {k + 1}</span>
-              <h3>{h}</h3>
+              <h3><Emoji name={icon} size={26} />{h}</h3>
               <p>{p}</p>
               <button
                 className="text-link"
@@ -226,25 +220,33 @@ export function HomeStory({ context }: { context: DemoContext }) {
       </section>
 </Reveal>
 
-      {/* Syntax: one tan panel. Logic: the only place on Home that explains the data, in plain
-          words. Connection: details stay behind the footer's "Sources & coverage". */}
+      {/* Syntax: three number tiles + an ⓘ. Logic: the data in three facts; caveats behind ⓘ
+          (v4.1: no small print by default). The listing count is counted from the data, not typed.
+          Connection: context.homes (src/data/demo.ts); RentSmart snapshot date from LandlordsPage. */}
       <Reveal>
 <section className="home-section">
-        <div className="data-note">
-          <div>
-            <h2>What's real here</h2>
-            <p>
-              Homes are real listings posted in September 2026. They are a dated
-              sample, not live availability. Building records come from the City
-              of Boston. Photos show the area, not the apartment.
-            </p>
-          </div>
-          <ul>
-            {["70 real listings · Sept 2026", "4 areas covered", "City of Boston records", "Area photos, not the unit"].map((x) => (
-              <li key={x} className="info-tag">{x}</li>
-            ))}
-          </ul>
+        <div className="section-title-row">
+          <h2 className="section-title">What's real here</h2>
+          <InfoTip label="About this data">
+            Homes are real listings posted in September 2026: a dated sample, not live
+            availability. Photos show the area, not the apartment. Building records come from the
+            City of Boston.
+          </InfoTip>
         </div>
+        <ul className="fact-tiles">
+          {([
+            ["house", String(context.homes.filter((h) => h.listing).length), "real listings", "MAPC · Sept 2026"],
+            ["station", "4", "areas covered", "Allston · Brighton · Fenway · Mission Hill"],
+            ["clipboard", "Oct 14", "city records updated", "City of Boston RentSmart"],
+          ] as const).map(([icon, n, label, src]) => (
+            <li key={label} className="bento-card">
+              <Emoji name={icon} size={28} />
+              <strong className="big-number">{n}</strong>
+              <span>{label}</span>
+              <span className="source-line">{src}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 </Reveal>
 
@@ -252,7 +254,6 @@ export function HomeStory({ context }: { context: DemoContext }) {
 <section className="home-section home-closing">
         <div className="closing-panel">
           <h2 className="section-title">Ready to find your nest?</h2>
-          <p>Four quick questions. Then we show the homes that fit.</p>
           <button className="btn btn-primary btn-breathe" onClick={start}>
             Find my neighborhood
           </button>
@@ -556,9 +557,10 @@ export function ServiceSummary({ context }: { context: DemoContext }) {
       : null;
   return (
     <>
-      <section className="answer-summary" aria-label="Based on your answers">
-        <div>
-          <p className="eyebrow">Based on your answers</p>
+      {/* v4.1: the eyebrow became a Fluent house icon; the card uses the cream status style. */}
+      <section className="answer-summary nq-status" aria-label="Based on your answers">
+        <Emoji name="house" size={40} />
+        <div className="nq-status-body">
           <h2>
             <CountUp value={context.visible.length} /> homes in {where}
             {a.budget < 5000 ? ", up to $" + a.budget.toLocaleString() : ""}, {size}.

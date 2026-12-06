@@ -83,3 +83,28 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 
 ## Update 23:42 — filter rows
 - Siyu: Year and Type pills ran together on one line. Now two labelled rows (fixed 56px label column, thin divider between). Lint and build pass.
+
+## Update 23:58 — live clock
+- `AreaRightNow.tsx`: a second effect re-renders on every real minute (self-rescheduling `setTimeout` aimed at :00, plus a catch-up when the tab becomes visible). The Live clock, daylight marker, "min away" and "x min ago" now move with time; data still refreshes every 60 s. Commit 5bba645.
+
+## Update 00:20 (Dec 6) — v4.1 brand refresh in code + map v4
+What was asked: turn the Figma page "v4.1 · Brand refresh" (748:859) and Map v4 (751:169) into code: Fluent 3D icons instead of text symbols, small print only behind ⓘ or folds, fill Compare's empty top-left, consistent buttons.
+
+Files changed:
+- `src/components/BrandUi.tsx` (new): `Emoji`, `InfoTip` (ⓘ on a native `<details>`), `StatusCard`. Named BrandUi because `Ui.tsx` collides with `UI.tsx` on the Mac's case-insensitive disk.
+- `src/pages/PropertyPage.tsx` (new): v4.1 home page; scripted area review and EducationalReview removed; old `Property` kept in App `legacyViews`.
+- `src/pages/DecisionPage.tsx` (new): "Before you decide", real n-of-4 count, icon checklist, same features (notes, questions, verification, summary download, outside search link).
+- `src/App.tsx`: property/decision use the new pages.
+- `ComparePage.tsx`: status card, icon rows (bed added), identical rows greyed, top-left cell = "n of m homes" + "+ Add a home"; extra empty column removed.
+- `ShortlistPage.tsx`: status card with the compare button; "In compare" pill with Fluent check; Remove.
+- `ExplorePage.tsx` / `HomeCard.tsx` / `HomeStory.tsx` (ServiceSummary + Home): sort pills, ⓘ data note, cream status card, Fluent hearts, bigger prices, Home problem rows / icon step cards / three number tiles (listing count is counted from the data).
+- `AiHelper.tsx`: Fluent sparkles on the helper dot.
+- `LandlordsPage.tsx`: source line behind ⓘ.
+- `CityMap.tsx`, `cityStyle.ts`: layer pills with Fluent icons (Transit, Records) in the top-right corner; map credit moved into a compact ⓘ inside the map; lighter warm day palette (#EEE7DF / #CFE0E6 / #D7E7D4, white roads); legend swatches updated.
+- `redesign-pages.css` §25–27: status card, ⓘ, pills, page layouts, map corners. Weather line, "Numbers and settings", street-level hint, minimap, card eyebrow and "Boston right now" are hidden with CSS (still in the DOM).
+- `public/design/emoji`: bed, red_heart, white_heart, sparkles (MIT, README updated).
+- `tests/city-map.spec.ts`, `tests/demo.spec.ts`: layer button is now "Records"; credit check opens the ⓘ first.
+
+Tests run: `eslint .` clean, `tsc -b` pass, `vite build` pass (in a clean clone). Screenshots at 1280 and 375 checked for Home, Explore, Property, Compare, Shortlist, Decision. Playwright not run.
+
+Notes: `tests/live-city.spec.ts` (`.city-weather` visible) and `tests/map-game.spec.ts` ("Numbers and settings") will fail now that those are hidden; they need rewriting or removing. No backend in the preview, so the map showed "Neighborhood service unavailable"; not checked against the live API.

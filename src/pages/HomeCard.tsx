@@ -1,6 +1,7 @@
 import type { Home } from "../data/demo";
 import { money, bedsLabel } from "../data/demo";
 import type { DemoContext } from "../screens";
+import { Emoji } from "../components/BrandUi";
 
 /**
  * @summary Area photo for a card. Photos show the neighborhood, never the listed unit.
@@ -32,13 +33,13 @@ export const postedLabel = (home: Home) => {
 /**
  * @summary One home in a list (Figma component "Home card", node 675:220).
  * Syntax: an <article> with a photo, a heading for the price, one detail line and two actions.
- * Logic: the whole card opens the home; the heart saves without opening it. Hovering selects the
- *   home so its map pin lights up. Nothing else is shown by default (details live on the home page).
+ * Logic: price, size and area, one link, and a Fluent heart that saves without opening the home.
+ *   Hovering selects the home so its map pin lights up. Transit and posted date moved to the home
+ *   page (v4.1, Dec 6: less on each card).
  * Connection: ExplorePage and ShortlistPage. Styles: section 11 of src/styles/redesign.css.
  */
 export function HomeCard({ home, context }: { home: Home; context: DemoContext }) {
   const saved = context.saved.includes(home.id);
-  const posted = postedLabel(home);
   const open = () => {
     context.select(home.id);
     context.navigate("property");
@@ -49,9 +50,10 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
       data-home-id={home.id}
       onMouseEnter={() => context.select(home.id)}
     >
+      {/* Syntax: alt text names the photo. Logic: "area photo, not the unit" moved into the page's ⓘ
+          note (v4.1: no small print by default); screen readers still hear it here. */}
       <figure className="home-card-photo">
-        <img src={areaPhoto(home.area)} alt="" loading="lazy" />
-        <figcaption>Area photo</figcaption>
+        <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area + ", not this unit"} loading="lazy" />
       </figure>
       <div className="home-card-body">
         <h3 className="home-card-price">
@@ -59,9 +61,6 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
         </h3>
         <p className="home-card-meta">
           {bedsLabel(home.beds)} · {home.area}
-        </p>
-        <p className="home-card-detail">
-          {[home.transit, posted && "posted " + posted].filter(Boolean).join(" · ")}
         </p>
         <button className="text-link" onClick={open}>
           View details →
@@ -73,9 +72,8 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
         aria-label={(saved ? "Remove " : "Save ") + home.title}
         onClick={() => context.toggleSave(home.id)}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-        </svg>
+        {/* Syntax: Fluent 3D hearts. Logic: white = not saved, red = saved (v4.1 icon rule). */}
+        <Emoji name={saved ? "red_heart" : "white_heart"} size={26} />
       </button>
     </article>
   );

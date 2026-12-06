@@ -49,3 +49,5 @@ Landlords v4 (Dec 5):
 | station_3d.png | T stop |
 | graduation_cap_3d.png | BU |
 
+
+Added Dec 6 (v4.1): bed, red_heart, white_heart, sparkles — same source and MIT licence.

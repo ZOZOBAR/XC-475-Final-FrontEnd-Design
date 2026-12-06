@@ -4,14 +4,15 @@ import { demoAreas } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { ServiceSummary, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
+import { InfoTip, StatusCard } from "../components/BrandUi";
 import { StaggerList, StaggerItem, useAfterFirstPaint } from "../motion/MotionParts";
 
 /**
  * @summary Explore / "Homes for you" (Figma 03 · Explore, node 675:231).
  * Syntax: function component; `sort`, `showFilters` and `shown` are local UI state.
- * Logic: header → your answers (when the service was used) → one toolbar (sort, data tag,
- *   More filters) → list on the left, the 3D city map on the right → one folded note about the
- *   data. Only six homes show at first; "Show more" adds six at a time.
+ * Logic (v4.1, Dec 6): header → status card (your answers or the count) → toolbar (sort pills,
+ *   ⓘ data note, More filters) → list on the left, the 3D city map on the right. Only six homes
+ *   show at first; "Show more" adds six at a time.
  * Connection: App.tsx renders it for the "explore" screen. Homes come from context.visible (already
  *   filtered by App preferences). The map is the existing NeighborhoodMap (3D CityMap).
  */
@@ -43,29 +44,42 @@ export function ExplorePage(context: DemoContext) {
         </p>
       </header>
 
-      {/* Section: your answers from the service (hidden for first-time visitors) */}
-      <ServiceSummary context={context} />
+      {/* Section: status card. With saved answers it is ServiceSummary (chips + Edit answers);
+          first-time visitors get the same card with just the count. Connection: HomeStory.tsx. */}
+      {hasAnswers ? (
+        <ServiceSummary context={context} />
+      ) : (
+        <StatusCard
+          icon="house"
+          label="Results"
+          title={visible.length + " homes in " + (preferences.area === "All areas" ? "four areas" : preferences.area)}
+        >
+          <p className="supporting-text">Use the filters to narrow it down.</p>
+        </StatusCard>
+      )}
 
-      {/* Section: toolbar — sort, data status, filters */}
-      <div className="explore-toolbar">
-        <label className="sort-select">
-          <span>Sort:</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="match">Best match</option>
-            <option value="rent">Lowest rent</option>
-            <option value="beds">Most bedrooms</option>
-          </select>
-        </label>
-        <div className="toolbar-actions">
-          <span className="info-tag">Sample data · Sept 2026</span>
-          <button
-            className="btn btn-secondary"
-            aria-expanded={showFilters}
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            {showFilters ? "Hide filters" : "More filters"}
-          </button>
+      {/* Section: toolbar. Syntax: three aria-pressed pills replace the old <select>.
+          Logic: sort is one tap; the data caveats sit behind ⓘ instead of a visible tag (v4.1).
+          Connection: `sort` state → the useMemo list above. */}
+      <div className="explore-toolbar explore-toolbar-v41">
+        <div className="sort-pills" role="group" aria-label="Sort homes">
+          {([["match", "Best match"], ["rent", "Lowest rent"], ["beds", "Most bedrooms"]] as const).map(([id, label]) => (
+            <button key={id} className="pill" aria-pressed={sort === id} onClick={() => setSort(id)}>
+              {label}
+            </button>
+          ))}
         </div>
+        <InfoTip label="About these listings">
+          Real posts from September 2026 (MAPC), not live availability. Photos show the area, not
+          the unit. Commute times and whether a city record matches the exact unit are not verified.
+        </InfoTip>
+        <button
+          className="btn btn-secondary toolbar-filter"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          {showFilters ? "Hide filters" : "More filters"}
+        </button>
       </div>
 
       {/* Section: filters, folded by default */}
@@ -177,15 +191,6 @@ export function ExplorePage(context: DemoContext) {
         </section>
       )}
 
-      {/* Section: data note, folded */}
-      <details className="fold-row">
-        <summary>About these listings</summary>
-        <p>
-          Real posts from September 2026 (MAPC). Availability, commute times and whether a
-          city record matches the exact unit are not verified. Photos show the area, not
-          the apartment.
-        </p>
-      </details>
     </main>
   );
 }

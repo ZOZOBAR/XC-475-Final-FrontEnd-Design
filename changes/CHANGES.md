@@ -57,3 +57,7 @@ Detail: [CHANGES_LOG_design-v3_2026-11-29_2330.md](CHANGES_LOG_design-v3_2026-11
 ## 2026-12-05 21:55 | design/v4 final pass (nav)
 Replaced the fold-to-dot nav with hide-on-scroll: the bar slides up while reading down and comes back on any scroll up; Home hero states unchanged; short pages never hide it. `tsc -b` passes; checked in the browser with real wheel scrolling; lint and Playwright not run.
 Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-final_2026-12-05_2155.md)
+
+## 2026-12-06 00:20 | design/v4.1 brand refresh + map v4
+Coded the Figma v4.1 pages: shared Fluent icon / ⓘ / status-card parts, new Property and Decision pages (scripted area review removed), Compare top-left cell with "+ Add a home", Shortlist and Explore restyle, Home icon rows and number tiles, sparkles helper. Map: layer pills top-right, credits behind ⓘ, lighter warm palette, weather/numbers/minimap/hint hidden. Also the Right now clock ticks every real minute. eslint, tsc and vite build pass; Playwright not run (two map specs need updating).
+Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-final_2026-12-05_2155.md)

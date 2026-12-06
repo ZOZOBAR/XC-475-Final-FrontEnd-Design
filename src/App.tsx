@@ -33,6 +33,8 @@ import { NeighborhoodsPage } from "./pages/NeighborhoodsPage";
 import { ComparePage } from "./pages/ComparePage";
 import { ShortlistPage } from "./pages/ShortlistPage";
 import { LandlordsPage } from "./pages/LandlordsPage";
+import { PropertyPage } from "./pages/PropertyPage";
+import { DecisionPage } from "./pages/DecisionPage";
 import { areaProfiles } from "./data/evidence";
 import { publicAsset } from "./data/assets";
 import brand from "./data/brand.json" with { type: "json" };
@@ -305,16 +307,17 @@ export default function App() {
   };
   /* Syntax: screen name → page component. Logic: Nov 29 redesign pages (src/pages) replace
      Explore, Compare, Shortlist, Neighborhoods and Landlords; the older screens stay imported
-     in `legacyViews` so the team can switch back while reviewing. Property and Decision are
-     unchanged. Connection: Figma page "MVP3-final-design (v3 · Nov 29)". */
-  const legacyViews = { Explore, Compare, Shortlist, Landlords, Neighborhoods };
+     in `legacyViews` so the team can switch back while reviewing. Dec 6 (v4.1): Property and
+     Decision moved to src/pages too; the old ones are kept in legacyViews.
+     Connection: Figma page "v4.1 · Brand refresh" (748:859). */
+  const legacyViews = { Explore, Compare, Shortlist, Landlords, Neighborhoods, Property, Decision };
   void legacyViews;
   const View = {
     landing: Landing,
     explore: ExplorePage,
-    property: Property,
+    property: PropertyPage,
     compare: ComparePage,
-    decision: Decision,
+    decision: DecisionPage,
     shortlist: ShortlistPage,
     landlords: LandlordsPage,
     neighborhoods: NeighborhoodsPage,

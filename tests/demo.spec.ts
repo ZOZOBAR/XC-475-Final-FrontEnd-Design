@@ -301,7 +301,7 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   });
   await expect(map.locator("canvas").first()).toBeVisible();
   await map
-    .getByRole("button", { name: "◌ Public records", exact: true })
+    .getByRole("button", { name: "Records", exact: true })
     .click();
   const addresses = map.getByLabel(/Recorded addresses in this map view/);
   await expect(addresses.locator("option")).not.toHaveCount(1);

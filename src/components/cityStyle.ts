@@ -34,7 +34,8 @@ type Palette = {
   horizon: string;
 };
 const palettes: Record<DayPhase, Palette> = {
-  day: { bg: "#EFE6D9", landuse: "#E8DDCF", park: "#A7C98A", parkLine: "#86B46B", water: "#6FA8DC", road: "#D9CFC2", casing: "#C4B7A6", label: "#6E5546", halo: "#F0E6DF", sky: "#F0E6DF", horizon: "#E5D1C4" },
+  // v4.1 (Dec 6): lighter warm day palette from Figma Map v4 — land #EEE7DF, water #CFE0E6, parks #D7E7D4, white roads.
+  day: { bg: "#EEE7DF", landuse: "#E9E1D8", park: "#D7E7D4", parkLine: "#BCD5B7", water: "#CFE0E6", road: "#FFFFFF", casing: "#E0D6CA", label: "#6E5546", halo: "#F0E6DF", sky: "#F0E6DF", horizon: "#E5D1C4" },
   // Dusk canvas is the brief's #D9CBB8; the rest are the day colours one step darker and warmer.
   dusk: { bg: "#D9CBB8", landuse: "#D1C2AD", park: "#93B27A", parkLine: "#779D61", water: "#5F92C2", road: "#C6B9A8", casing: "#AD9F8D", label: "#5A4438", halo: "#E5D8C6", sky: "#E8C9A8", horizon: "#D9A98A" },
   night: { bg: "#5C4F45", landuse: "#564A41", park: "#5F7A53", parkLine: "#4F6846", water: "#3F6487", road: "#786A5E", casing: "#4B4038", label: "#F0E6DF", halo: "#3A322C", sky: "#3A3440", horizon: "#5C4F5A" },
