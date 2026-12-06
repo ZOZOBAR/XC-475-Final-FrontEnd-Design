@@ -21,13 +21,16 @@ export type Weather = {
   temperatureC: number | null;
   description: string | null;
   observedAt: string;
+  /** Wind and gusts in km/h; null when the station did not report them (added Dec 6 for the weather card). */
+  windKmh?: number | null;
+  gustKmh?: number | null;
   source: "NWS" | "NWS forecast" | "Open-Meteo";
   sourceUrl: string;
 };
 const KBOS = "https://api.weather.gov/stations/KBOS/observations/latest";
 const POINT = "https://api.weather.gov/points/42.3601,-71.0589";
 const OPEN_METEO =
-  "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m,weather_code,wind_gusts_10m,visibility";
+  "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,visibility";
 const CACHE_KEY = "nestq-live-weather";
 const CACHE_MS = 10 * 60000;
 const nwsHeaders = { Accept: "application/geo+json" };
@@ -63,7 +66,7 @@ function wmoText(code: number | null): string | null {
 }
 type NwsValue = { value: number | null } | null | undefined;
 type NwsObservation = {
-  properties?: { timestamp?: string; textDescription?: string | null; temperature?: NwsValue; windGust?: NwsValue; visibility?: NwsValue };
+  properties?: { timestamp?: string; textDescription?: string | null; temperature?: NwsValue; windSpeed?: NwsValue; windGust?: NwsValue; visibility?: NwsValue };
 };
 type NwsHourly = { properties?: { periods?: { startTime: string; temperature: number | null; temperatureUnit: string; shortForecast: string | null }[] } };
 async function fromNws(signal: AbortSignal): Promise<Weather> {
@@ -89,11 +92,14 @@ async function fromNws(signal: AbortSignal): Promise<Weather> {
     temperatureC: temperatureC === null ? null : Math.round(temperatureC),
     description,
     observedAt: observation.timestamp,
+    // NWS reports wind in km/h (unitCode wmoUnit:km_h-1); a missing reading stays null.
+    windKmh: observation.windSpeed?.value == null ? null : Math.round(observation.windSpeed.value),
+    gustKmh: observation.windGust?.value == null ? null : Math.round(observation.windGust.value),
     source,
     sourceUrl: "https://www.weather.gov/documentation/services-web-api",
   };
 }
-type OpenMeteo = { current?: { time?: string; temperature_2m?: number | null; weather_code?: number | null; wind_gusts_10m?: number | null; visibility?: number | null } };
+type OpenMeteo = { current?: { time?: string; temperature_2m?: number | null; weather_code?: number | null; wind_speed_10m?: number | null; wind_gusts_10m?: number | null; visibility?: number | null } };
 async function fromOpenMeteo(signal: AbortSignal): Promise<Weather> {
   const current = (await getJson<OpenMeteo>(OPEN_METEO, signal)).current;
   if (!current?.time) throw new Error("Open-Meteo reading missing");
@@ -103,6 +109,8 @@ async function fromOpenMeteo(signal: AbortSignal): Promise<Weather> {
     temperatureC: current.temperature_2m == null ? null : Math.round(current.temperature_2m),
     description,
     observedAt: current.time + "Z", // the request uses the API's default GMT timestamps
+    windKmh: current.wind_speed_10m == null ? null : Math.round(current.wind_speed_10m),
+    gustKmh: current.wind_gusts_10m == null ? null : Math.round(current.wind_gusts_10m),
     source: "Open-Meteo",
     sourceUrl: "https://open-meteo.com/",
   };

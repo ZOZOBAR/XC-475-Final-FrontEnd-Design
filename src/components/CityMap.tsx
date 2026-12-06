@@ -338,6 +338,8 @@ export function CityMap({
     [inView, setInView] = useState<string[] | null>(null),
     [records, setRecords] = useState(!onHomeSelect),
     [stations, setStations] = useState(true),
+    [homesOn, setHomesOn] = useState(true),
+    [placesOn, setPlacesOn] = useState(true),
     [loaded, setLoaded] = useState<Record<string, GeoJSON.FeatureCollection>>({}),
     [walk, setWalk] = useState<WalkState | null>(null),
     [walkNotice, setWalkNotice] = useState(""),
@@ -348,7 +350,8 @@ export function CityMap({
     [groupKey, setGroupKey] = useState(""),
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
-      return stored && timeModes.includes(stored) ? stored : "auto";
+      // v4.1: the map is always in the light day palette unless someone picked a time before.
+      return stored && timeModes.includes(stored) ? stored : "day";
     }),
     [clock, setClock] = useState(() => new Date()),
     [building, setBuilding] = useState<BuildingFocus | null>(null),
@@ -1133,6 +1136,19 @@ export function CityMap({
       map.off("moveend", recluster);
     };
   }, [homes, selectedHomeId, ready, level]);
+  /**
+   * @summary "Places" layer toggle (v4.1 map).
+   * Syntax: setLayoutProperty switches the MapLibre layer; the HTML landmark markers are hidden by
+   *   CSS through the stage's data-places attribute.
+   * Logic: off = no grocery/café clusters and no landmark icons, so homes and transit read clearly.
+   * Connection: the Places pill in .map-layer-pills; "amenities" layer added above.
+   */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !map.getLayer("amenities")) return;
+    map.setLayoutProperty("amenities", "visibility", placesOn && !simplified ? "visible" : "none");
+  }, [placesOn, ready, simplified]);
+
   /** Price pins and cluster badges as HTML markers so button CSS, focus and aria state carry over. */
   useEffect(() => {
     const map = mapRef.current;
@@ -1152,7 +1168,9 @@ export function CityMap({
         button.className = "home-price-pin is-cluster nestq-interactive is-marker";
         button.type = "button";
         button.dataset.count = String(group.length);
-        button.append(textNode(group.length + " homes · from " + money(from)));
+        // v4.1: a brown circle with the count; the price range stays in the label and tooltip.
+        button.append(textNode(String(group.length)));
+        button.title = group.length + " homes · from " + money(from);
         button.setAttribute("aria-label", "Zoom to " + group.length + " homes from " + money(from));
         const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
         button.addEventListener("click", (event) => {
@@ -1283,7 +1301,7 @@ export function CityMap({
               {
                 type: "Feature",
                 geometry: { type: "Point", coordinates: [(homePoint[0] + target[0]) / 2, (homePoint[1] + target[1]) / 2] },
-                properties: { label: kmLabel(homePoint, target) + " · routed time coming later" },
+                properties: { label: kmLabel(homePoint, target) },
               },
             ]
           : [],
@@ -2007,9 +2025,17 @@ export function CityMap({
           symbols; the pills sit in the map's top-right corner (CSS §27). Connection: stations /
           records state → map layers. */}
       <div className="map-layer-pills" role="group" aria-label="Map layers">
+        <button aria-pressed={placesOn} onClick={() => setPlacesOn((v) => !v)}>
+          <Emoji name="deciduous_tree" size={18} /> Places
+        </button>
         <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
           <Emoji name="station" size={18} /> Transit
         </button>
+        {onHomeSelect && (
+          <button aria-pressed={homesOn} onClick={() => setHomesOn((v) => !v)}>
+            <Emoji name="house" size={18} /> Homes
+          </button>
+        )}
         <button aria-pressed={records} onClick={() => setRecords((v) => !v)}>
           <Emoji name="clipboard" size={18} /> Records
         </button>
@@ -2038,6 +2064,8 @@ export function CityMap({
         data-windy={live.weather.data?.windy ?? false}
         data-vehicles={vehicleList?.length ?? 0}
         data-simplified={simplified}
+        data-homes={homesOn}
+        data-places={placesOn}
         data-heights={heightSample}
         onFocusCapture={() => setMapActive(true)}
         onBlurCapture={(event) => {
@@ -2087,21 +2115,16 @@ export function CityMap({
             </button>
           )}
           <div id={cardBodyId} className="city-card-body" hidden={!cardExpanded}>
-            <span className="mono">NESTQ · YOU PICKED</span>
-            <h3>{areaLabel}</h3>
-            {/* Only researched profiles have a one-liner; the generic fallback text is not shown. */}
-            {areaProfiles.some((item) => item.name === area) && <p>{profile.vibe}</p>}
-            <div className="city-chips">
-              {onHomeSelect && <span className="city-chip">{homes.length} homes</span>}
-              <span className="city-chip">
-                {stationCount === null
-                  ? "T stops unknown"
-                  : stationCount + (area === "All areas" ? " T stops in Boston" : " T stops")}
+            {/* v4.1 (Figma Map v4): one compact chip — area, T stops, homes, lowest rent. The
+                profile line and the separate chips were removed; numbers come from the same data. */}
+            <h3 className="city-area-chip" title={areaProfiles.some((item) => item.name === area) ? profile.vibe : undefined}>
+              <strong>{areaLabel}</strong>
+              <span>
+                {stationCount === null ? "T stops unknown" : stationCount + " T stops"}
+                {onHomeSelect ? " · " + homes.length + (homes.length === 1 ? " home" : " homes") : ""}
+                {minRent !== null && onHomeSelect ? " · from " + money(minRent) : ""}
               </span>
-              {minRent !== null && (
-                <span className="city-chip is-brand">From {money(minRent)}</span>
-              )}
-            </div>
+            </h3>
             {/*
               Syntax: a disclosure button with aria-expanded + aria-controls; the panel stays in the
                 DOM and is hidden with the `hidden` attribute.
@@ -2270,8 +2293,7 @@ export function CityMap({
               ↑
             </span>
             <span className="city-compass-label">
-              <strong>{destination.name}</strong> · {compass.km}
-              <small>routed time: not connected</small>
+              <strong>{destination.name.replace(/ Charles River Campus$/, "")}</strong> · {compass.km}
             </span>
           </div>
         )}
@@ -2305,7 +2327,7 @@ export function CityMap({
               aria-controls={legendId}
               onClick={() => setLegendOpen({ auto: autoOpen, open: !legendExpanded })}
             >
-              ?
+              Legend
             </button>
             <ul id={legendId} className="city-legend" aria-label="Map legend" hidden={!legendExpanded}>
               <li>
@@ -2499,7 +2521,9 @@ export function CityMap({
         />
         {!walk && (
           <button className="map-recenter city-recenter nestq-interactive" aria-label="Recenter map" onClick={recenter}>
-            ↗ <span>Recenter</span>
+            {/* v4.1: icon-only crosshair under the zoom buttons; the word stays for screen readers. */}
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <span className="sr-only">Recenter</span>
           </button>
         )}
         {/* Syntax: InfoTip (BrandUi.tsx), a native <details>. Logic (v4.1): the caption and the map
@@ -2515,12 +2539,9 @@ export function CityMap({
           </InfoTip>
         </div>
       </div>
-      {home && onHomeSelect && (
+      {home && onHomeSelect && onHomeOpen && (
         <article className="map-home-preview" aria-label="Selected map home">
           <div>
-            <span className="mono">
-              {home.listing ? "MAPC Sept 2026 · source point approximate" : "Sample home · approximate area pin"}
-            </span>
             <h3>
               {home.title} <span>↗</span>
             </h3>

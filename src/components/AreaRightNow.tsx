@@ -108,113 +108,201 @@ export function AreaRightNow({ area }: { area: string }) {
     };
   }, [on]);
 
-  const byDir = [0, 1].map((d) => (arrivals.data ?? []).filter((a) => a.directionId === d).map((a) => minutesUntil(a.at)));
-  const next = (arrivals.data ?? []).map((a) => minutesUntil(a.at)).sort((a, b) => a - b)[0];
-  const sun = sunTimes(new Date(now));
+  /* ---------- derived values (all from the feeds above; nothing estimated) ---------- */
+  const list = arrivals.data ?? [];
+  // MBTA direction_id: 1 = inbound (towards downtown), 0 = outbound. Figma shows Inbound first.
+  const byDir = [1, 0].map((d) => list.filter((a) => a.directionId === d).map((a) => minutesUntil(a.at)).sort((x, y) => x - y));
+  const soonest = [...list].sort((x, y) => Date.parse(x.at) - Date.parse(y.at))[0];
+  const nextMin = soonest ? minutesUntil(soonest.at) : undefined;
+  const clock = new Date(now);
+  const sun = sunTimes(clock);
   const dayFrac = (t: Date | null) => (t ? (t.getHours() * 60 + t.getMinutes()) / 1440 : 0);
-  const rents = (snapshot as { homes: { area: string; rent: number; beds: number }[] }).homes
-    .filter((h) => h.area === area)
-    .map((h) => h.rent)
-    .sort((a, b) => a - b);
+  const isNight = dayFrac(clock) > dayFrac(sun.sunset) || dayFrac(clock) < dayFrac(sun.sunrise);
+  const hour = clock.getHours();
+  const part = hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "afternoon" : hour >= 17 && hour < 22 ? "evening" : "night";
+  const alertList = alerts.data ?? [];
+  // Busy = many trains in the next half hour; an alert turns the dot amber but never invents a rush.
+  const busy = list.filter((a) => minutesUntil(a.at) <= 30).length >= 6;
+  const homes = (snapshot as { homes: { area: string; rent: number; beds: number }[] }).homes.filter((h) => h.area === area);
+  const rents = homes.map((h) => h.rent).sort((x, y) => x - y);
   const median = rents.length ? rents[Math.floor(rents.length / 2)] : null;
+  const sizes = [
+    { label: "Studio", n: homes.filter((h) => h.beds === 0).length, color: "#1f6b45" },
+    { label: "1 bed", n: homes.filter((h) => h.beds === 1).length, color: "#3fa36b" },
+    { label: "2 beds", n: homes.filter((h) => h.beds === 2).length, color: "#7cc29a" },
+    { label: "3+ beds", n: homes.filter((h) => h.beds >= 3).length, color: "#bfe0cc" },
+  ];
   const temp = weather.data?.temperatureC;
-  const busy = (alerts.data?.length ?? 0) > 0;
+  const desc = weather.data?.description ?? null;
+  /** Syntax: first sentence, then a hard cap. Logic: MBTA alert headers are long; the card keeps one
+   *  short line and the full text stays in the title tooltip. Connection: status card "Alerts" row. */
+  const shortAlert = (t: string) => {
+    const first = t.split(/(?<=\.)\s/)[0];
+    return first.length > 90 ? first.slice(0, 88).trimEnd() + "…" : first;
+  };
+  const walkWord = weather.data?.preset === "rain" ? " Bring an umbrella." : weather.data?.preset === "snow" ? " Dress for snow." : temp != null && temp >= 5 && temp <= 28 && weather.data?.preset === "clear" ? " Good walking weather." : "";
+
+  /* Rent dot strip: whole-thousand axis around the listings; overlapping dots stack upwards. */
+  const lo = rents.length ? Math.floor(rents[0] / 1000) * 1000 : 0;
+  const hi = rents.length ? Math.max(lo + 1000, Math.ceil(rents[rents.length - 1] / 1000) * 1000) : 1;
+  const pos = (r: number) => ((r - lo) / (hi - lo)) * 100;
+  const stackCount: Record<number, number> = {};
+  const dots = rents.map((r) => {
+    const bucket = Math.round(pos(r) / 2);
+    const level = (stackCount[bucket] = (stackCount[bucket] ?? -1) + 1);
+    return { r, left: pos(r), level };
+  });
+  const ticks = Array.from({ length: (hi - lo) / 1000 + 1 }, (_, i) => lo + i * 1000).filter((_, i, all) => all.length <= 5 || i % 2 === 0);
+
+  /* Wind ticks: 22 ticks, 2 km/h each; blue = calm, green = breezy, amber = strong. */
+  const windTicks = (v: number | null | undefined) =>
+    Array.from({ length: 22 }, (_, i) => (v == null || i >= Math.round(v / 2) ? "#e8e1da" : i < 6 ? "#6fb1d6" : i < 11 ? "#7cc29a" : "#e0a13b"));
+  const branchColor: Record<string, string> = { B: "#00843d", C: "#3fa36b", D: "#7cc29a", E: "#1f6b45" };
+  const branchOf = (route: string) => route.split("-")[1] ?? "";
+  const soon = list.filter((a) => minutesUntil(a.at) <= 30);
+  const branches = [...new Set(soon.map((a) => branchOf(a.route)).filter(Boolean))].sort();
 
   return (
-    <section className="right-now" aria-labelledby="right-now-title">
+    <section className="right-now rn" aria-labelledby="right-now-title">
       <header className="right-now-head">
         <div>
           <h2 id="right-now-title" className="section-title">{area} right now</h2>
           <p className="supporting-text">Live from the MBTA, the National Weather Service and Bluebikes.</p>
         </div>
-        <span className="live-pill"><span aria-hidden="true" />{on ? "Live · " + bostonClock(new Date(now)) : "Live data off"}</span>
+        <span className="live-pill"><span aria-hidden="true" />{on ? "Live · " + bostonClock(clock) : "Live data off"}</span>
       </header>
 
-      <div className="nq-bento nq-bento-3">
-        {/* Syntax: status card. Logic: one plain sentence per feed. Connection: all feeds above. */}
-        <article className="bento-card bento-status">
-          <h3><span className={"status-dot" + (busy ? " is-busy" : "")} aria-hidden="true" />{busy ? "Heads up on the T" : "A normal day"}</h3>
-          <ul className="status-rows">
-            <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{next !== undefined ? "Next train at " + anchor.stopName + " in " + next + " min." : arrivals.failed ? "Not available right now." : arrivals.data ? "No trains predicted at " + anchor.stopName + " right now." : "Checking " + anchor.stopName + "…"}</span></div></li>
-            <li><img src={emoji("sun_behind_small_cloud_3d.png")} alt="" /><div><strong>Weather</strong><span>{temp != null ? Math.round(temp) + "°C, " + (weather.data?.description ?? "").toLowerCase() + "." : weather.failed ? "Not available right now." : "Checking…"}</span></div></li>
-            <li><img src={emoji("bicycle_3d.png")} alt="" /><div><strong>Bikes</strong><span>{docks.data?.[0] ? docks.data[0].bikes + " bikes at " + docks.data[0].name + "." : docks.failed ? "Not available right now." : "Checking…"}</span></div></li>
-            <li><img src={emoji("warning_3d.png")} alt="" /><div><strong>Alerts</strong><span className="clamp" title={alerts.data?.[0]?.text}>{alerts.data ? (alerts.data.length ? alerts.data[0].text : "No alerts at " + anchor.stopName + ".") : alerts.failed ? "Not available right now." : "Checking…"}</span></div></li>
+      <div className="rn-row rn-row-3">
+        {/* Syntax: status card (Figma 748:885). Logic: a two-word headline from time of day and how
+            busy the T is, then one short sentence per feed, then a link up to the map.
+            Connection: all four feeds; "Open the map" scrolls to .guide-map-v4 in NeighborhoodsPage. */}
+        <article className="rn-card rn-status">
+          <h3><span className={"rn-dot" + (alertList.length ? " is-busy" : "")} aria-hidden="true" />{(busy ? "Busy " : "Quiet ") + part}</h3>
+          <ul className="rn-status-rows">
+            <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{soonest && nextMin !== undefined ? lineName(soonest.route).replace(/ [A-E]$/, "") + " running. Next train at " + anchor.stopName + " in " + nextMin + " min." : arrivals.failed ? "Not available right now." : arrivals.data ? "No trains predicted at " + anchor.stopName + " right now." : "Checking " + anchor.stopName + "…"}</span></div></li>
+            <li><img src={emoji("sun_behind_small_cloud_3d.png")} alt="" /><div><strong>Weather</strong><span>{temp != null ? (desc ?? "Now") + " and " + temp + "°C." + walkWord : weather.failed ? "Not available right now." : "Checking…"}</span></div></li>
+            <li><img src={emoji("bicycle_3d.png")} alt="" /><div><strong>Bikes</strong><span>{docks.data?.[0] ? docks.data[0].bikes + " bikes free at " + docks.data[0].name + "." : docks.failed ? "Not available right now." : "Checking…"}</span></div></li>
+            <li><img src={emoji("warning_3d.png")} alt="" /><div><strong>Alerts</strong><span title={alertList[0]?.text}>{alerts.data ? (alertList.length ? shortAlert(alertList[0].text) + (alertList.length > 1 ? " +" + (alertList.length - 1) + " more" : "") : "No alerts at " + anchor.stopName + ".") : alerts.failed ? "Not available right now." : "Checking…"}</span></div></li>
           </ul>
+          <button className="rn-link" onClick={() => document.querySelector(".guide-map-v4")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Open the map ›</button>
         </article>
 
-        <article className="bento-card">
+        {/* Syntax: trains card (748:914). Logic: next arrival per direction, the two after it, then a
+            30-minute strip where each bar is one predicted train coloured by Green Line branch. */}
+        <article className="rn-card">
           <h3><img src={emoji("metro_3d.png")} alt="" />Next trains · {anchor.stopName}</h3>
-          <div className="big-pair">
-            {["Outbound", "Inbound"].map((label, d) => (
+          <div className="rn-pair">
+            {["Inbound", "Outbound"].map((label, d) => (
               <div key={label}>
-                <span className="tick-label">{label}</span>
-                <strong className="big-number">{byDir[d][0] ?? "—"}<small> min</small></strong>
-                <span className="supporting-text">{byDir[d].length > 1 ? "then " + byDir[d].slice(1, 3).join(", ") + " min" : " "}</span>
+                <span className="rn-tick">{label}</span>
+                <strong className="rn-num">{byDir[d][0] ?? "—"}<small>min</small></strong>
+                <span className="rn-sub">{byDir[d].length > 1 ? "then " + byDir[d].slice(1, 3).join(", ") + " min" : byDir[d].length ? "no more predicted" : "none predicted"}</span>
               </div>
             ))}
           </div>
-          <div className="arrival-strip" aria-label="Arrivals in the next 30 minutes">
-            {(arrivals.data ?? []).map((a) => {
-              const m = minutesUntil(a.at);
-              return m <= 30 ? <span key={a.id} style={{ left: (m / 30) * 100 + "%" }} title={lineName(a.route) + " · " + m + " min"} /> : null;
-            })}
-            <em>Now</em><em>+30</em>
+          <p className="rn-label">Next 30 minutes</p>
+          <div className="rn-trains" role="img" aria-label={soon.length + " trains predicted in the next 30 minutes"}>
+            <i className="rn-now" />
+            {soon.length === 0 && <p className="rn-empty">{arrivals.data ? "No trains predicted in the next 30 minutes." : arrivals.failed ? "Predictions not available right now." : "Checking…"}</p>}
+            {soon.map((a) => (
+              <span key={a.id} style={{ left: "calc(12px + " + (minutesUntil(a.at) / 30) * 92 + "%)", height: a.directionId === 1 ? 44 : 30, background: branchColor[branchOf(a.route)] ?? "#00843d" }} title={lineName(a.route) + " · " + minutesUntil(a.at) + " min"} />
+            ))}
+            <em style={{ left: 0 }} className="is-now">Now</em><em style={{ left: "33%" }}>+10</em><em style={{ left: "64%" }}>+20</em><em style={{ right: 0 }}>+30</em>
           </div>
+          {branches.length > 0 && (
+            <div className="rn-legend">{branches.map((b) => <span key={b} className="rn-tick" style={{ borderColor: branchColor[b] }}>{b} branch</span>)}<span className="rn-sub">tall = inbound</span></div>
+          )}
           <p className="source-line">MBTA predictions · {arrivals.failed ? "unavailable" : "updated " + ago(arrivals.at).toLowerCase()}</p>
         </article>
 
-        <article className="bento-card">
+        {/* Syntax: weather card (748:962). Logic: temperature, sky, a day/night bar with the current
+            phase tag, then wind and gusts as 22 two-km/h ticks. Missing readings show "—". */}
+        <article className="rn-card">
           <h3><img src={emoji("thermometer_3d.png")} alt="" />Current weather</h3>
-          <div className="weather-row">
-            <strong className="big-number">{temp != null ? Math.round(temp) : "—"}<small>°C</small></strong>
-            <img src={emoji(dayFrac(new Date(now)) > dayFrac(sun.sunset) || dayFrac(new Date(now)) < dayFrac(sun.sunrise) ? "crescent_moon_3d.png" : "sun_3d.png")} alt="" className="weather-art" />
+          <div className="rn-weather">
+            <div>
+              <strong className="rn-temp">{temp ?? "—"}<sup>°C</sup></strong>
+              <span className="rn-sky">{desc ? desc + (isNight && /clear|fair/i.test(desc) ? " night" : "") : " "}</span>
+            </div>
+            <img src={emoji(isNight ? "crescent_moon_3d.png" : "sun_3d.png")} alt="" />
           </div>
-          <p className="supporting-text">{weather.data?.description ?? " "}</p>
-          <div className="daylight">
-            <span className="daylight-bar"><span style={{ left: dayFrac(sun.sunrise) * 100 + "%", width: (dayFrac(sun.sunset) - dayFrac(sun.sunrise)) * 100 + "%" }} /><i style={{ left: dayFrac(new Date(now)) * 100 + "%" }} /></span>
-            <span className="daylight-labels"><span>Sunrise {sun.sunrise ? bostonClock(sun.sunrise) : "—"}</span><span>Sunset {sun.sunset ? bostonClock(sun.sunset) : "—"}</span></span>
+          <div className="rn-daylight">
+            <span className="rn-daylight-head"><b>{isNight ? "NIGHT" : "DAY"}</b>Daylight</span>
+            <span className="rn-daylight-bar">
+              <span style={{ flex: dayFrac(sun.sunrise) || 1 }} />
+              <span className="is-day" style={{ flex: dayFrac(sun.sunset) - dayFrac(sun.sunrise) || 1 }} />
+              <span style={{ flex: 1 - dayFrac(sun.sunset) || 1 }} />
+            </span>
+            <span className="rn-daylight-labels"><span>Sunrise {sun.sunrise ? bostonClock(sun.sunrise) : "—"}</span><span>Sunset {sun.sunset ? bostonClock(sun.sunset) : "—"}</span></span>
+          </div>
+          <div className="rn-pair rn-wind">
+            {([["Wind", weather.data?.windKmh], ["Gusts", weather.data?.gustKmh]] as const).map(([label, v]) => (
+              <div key={label}>
+                <span className="rn-sub">{label}</span>
+                <strong>{v == null ? "—" : v + " km/h"}</strong>
+                <span className="rn-ticks" aria-hidden="true">{windTicks(v).map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+              </div>
+            ))}
           </div>
           <p className="source-line">{weather.data?.source ?? "NWS"} · {weather.failed ? "unavailable" : "reported " + ago(weather.data ? Date.parse(weather.data.observedAt) : null).toLowerCase()}</p>
         </article>
       </div>
 
-      <div className="nq-bento nq-bento-2">
-        <article className="bento-card">
+      <div className="rn-row rn-row-2">
+        {/* Syntax: rent card (748:1040). Logic: median and range, every listing as a dot on a
+            whole-thousand axis (stacked when they overlap), then listings by size as a green scale.
+            Connection: src/data/listings-snapshot.json (MAPC, Sept 2026). */}
+        <article className="rn-card">
           <h3><img src={emoji("house_3d.png")} alt="" />Rent in {area}</h3>
           {median !== null ? (
             <>
-              <div className="rent-top">
-                <div><strong className="big-number">${median.toLocaleString("en-US")}</strong><span className="supporting-text">median of {rents.length} listings</span></div>
-                <dl><div><dt>${rents[0].toLocaleString("en-US")}</dt><dd>lowest</dd></div><div><dt>${rents[rents.length - 1].toLocaleString("en-US")}</dt><dd>highest</dd></div></dl>
+              <div className="rn-rent-top">
+                <div><strong className="rn-num">${median.toLocaleString("en-US")}</strong><span className="rn-sub rn-sub-15">median of {rents.length} listings</span></div>
+                <i aria-hidden="true" />
+                <dl>
+                  <div><dt>${rents[0].toLocaleString("en-US")}</dt><dd>lowest</dd></div>
+                  <div><dt>${rents[rents.length - 1].toLocaleString("en-US")}</dt><dd>highest</dd></div>
+                  <div><dt>{sizes.filter((x) => x.n).length} of 4</dt><dd>sizes listed</dd></div>
+                </dl>
               </div>
-              <div className="rent-strip" aria-label="Every listing by rent">
-                {rents.map((r, i) => <span key={i} style={{ left: ((r - 1000) / 4500) * 100 + "%" }} />)}
-                <i style={{ left: ((median - 1000) / 4500) * 100 + "%" }} />
+              <p className="rn-label">Every listing, by rent</p>
+              <div className="rn-dots" role="img" aria-label={"Listings from $" + rents[0] + " to $" + rents[rents.length - 1] + "; median $" + median}>
+                {dots.map((d, i) => <span key={i} style={{ left: d.left + "%", bottom: 22 + d.level * 9 }} title={"$" + d.r.toLocaleString("en-US")} />)}
+                <i style={{ left: pos(median) + "%" }} />
+                {ticks.map((t) => <em key={t} style={{ left: pos(t) + "%" }}>${t.toLocaleString("en-US")}</em>)}
               </div>
-              <div className="rent-scale"><span>$1,000</span><span>$3,250</span><span>$5,500</span></div>
+              <p className="rn-label">Sizes</p>
+              <div className="rn-sizes">
+                {sizes.filter((x) => x.n).map((x) => (
+                  <div key={x.label} style={{ flex: x.n }}>
+                    <span style={{ background: x.color }} />
+                    <small>{x.label} · {x.n}</small>
+                  </div>
+                ))}
+              </div>
             </>
           ) : (
-            <p className="supporting-text">No listings for {area} in this snapshot.</p>
+            <p className="rn-sub">No listings for {area} in this snapshot.</p>
           )}
           <p className="source-line">MAPC listings · Sept 2026 · a sample, not a market median</p>
         </article>
 
-        <article className="bento-card">
-          <h3><img src={emoji("bicycle_3d.png")} alt="" />Bluebikes nearby</h3>
-          <ul className="dock-list">
-            {(docks.data ?? []).map((d) => {
-              const total = d.bikes + (d.docksFree ?? 0) || 1;
-              return (
-                <li key={d.id}>
-                  <span className="dock-name">{d.name}</span>
-                  <span className="dock-bar"><span style={{ width: (d.bikes / total) * 100 + "%" }} /></span>
-                  <strong>{d.bikes} · {d.docksFree ?? "—"}</strong>
-                </li>
-              );
-            })}
-            {!docks.data && <li className="supporting-text">{docks.failed ? "Not available right now." : "Checking…"}</li>}
+        {/* Syntax: Bluebikes card (748:1095). Logic: nearest renting docks; the bar splits bikes
+            (green) and free docks (grey). The second line is straight-line distance from the T stop:
+            walk minutes have no source, so they are not shown. Connection: src/live/bluebikes.ts. */}
+        <article className="rn-card">
+          <h3 className="rn-head-split"><span><img src={emoji("bicycle_3d.png")} alt="" />Bluebikes nearby</span><small>Bikes · Docks free</small></h3>
+          <ul className="rn-docks">
+            {(docks.data ?? []).map((d) => (
+              <li key={d.id}>
+                <span className="rn-dock-name"><strong title={d.name}>{d.name}</strong><small>{Math.round(metres(anchor, d) / 10) * 10} m from {anchor.stopName}</small></span>
+                <span className="rn-dock-bar"><span style={{ flex: d.bikes || 0.001 }} /><span style={{ flex: d.docksFree ?? 0.001 }} /></span>
+                <b>{d.bikes} · {d.docksFree ?? "—"}</b>
+              </li>
+            ))}
+            {!docks.data && <li className="rn-sub">{docks.failed ? "Not available right now." : "Checking…"}</li>}
           </ul>
-          <p className="source-line">Bluebikes GBFS · bikes · docks free · {docks.failed ? "unavailable" : "updated " + ago(docks.at).toLowerCase()}</p>
+          <p className="source-line">Bluebikes GBFS · {docks.failed ? "unavailable" : "updated " + ago(docks.at).toLowerCase()}</p>
         </article>
       </div>
     </section>

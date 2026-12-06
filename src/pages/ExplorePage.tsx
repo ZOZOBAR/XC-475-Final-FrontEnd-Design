@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import type { DemoContext } from "../screens";
 import { demoAreas } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
@@ -23,6 +24,57 @@ export function ExplorePage(context: DemoContext) {
   const [shown, setShown] = useState(6);
   const hasAnswers = !!readAnswers();
   const mapReady = useAfterFirstPaint();
+  /* Map width (Dec 6): `listW` is the list column in px, changed by dragging the handle; `wide`
+     puts the map across the full width with the homes below it. Both are remembered. */
+  const [listW, setListW] = useState(() => {
+    try { return Math.min(760, Math.max(340, Number(localStorage.getItem("nestq-explore-list")) || 560)); } catch { return 560; }
+  });
+  const [wide, setWide] = useState(() => {
+    try { return localStorage.getItem("nestq-explore-wide") === "1"; } catch { return false; }
+  });
+  const splitRef = useRef<HTMLDivElement>(null);
+  /**
+   * @summary Switch between side-by-side and full-width map with a smooth reflow.
+   * Syntax: document.startViewTransition (where supported) animates between the two layouts;
+   *   flushSync makes React apply the change inside the transition callback.
+   * Logic: the map grows to the page width and the list moves below it, or back. No transition
+   *   API (or reduced motion): the change happens at once.
+   * Connection: the "Expand map" pill and the drag handle; CSS .explore-split.is-wide.
+   */
+  const changeWide = (next: boolean) => {
+    const apply = () => flushSync(() => setWide(next));
+    try { localStorage.setItem("nestq-explore-wide", next ? "1" : "0"); } catch { /* optional */ }
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(apply);
+    else apply();
+  };
+  /**
+   * @summary Drag handle between the list and the map.
+   * Syntax: pointer capture keeps the drag going outside the handle; the width is a CSS variable.
+   * Logic: dragging left widens the map (list 340–760 px); dragging the list below 300 px
+   *   switches to the full-width map. Arrow keys move it 40 px for keyboard users.
+   * Connection: .split-handle in the JSX below; --list-w in CSS §31.
+   */
+  const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = splitRef.current?.getBoundingClientRect();
+    if (!box) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    let last = listW;
+    const move = (ev: PointerEvent) => {
+      const w = ev.clientX - box.left;
+      if (w < 300) return;
+      last = Math.min(760, Math.max(340, w));
+      setListW(last);
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      try { localStorage.setItem("nestq-explore-list", String(last)); } catch { /* optional */ }
+      if (ev.clientX - box.left < 300) changeWide(true);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
 
   /* Syntax: useMemo copies then sorts. Logic: "Best match" keeps App's order. Connection: list. */
   const homes = useMemo(() => {
@@ -73,6 +125,13 @@ export function ExplorePage(context: DemoContext) {
           Real posts from September 2026 (MAPC), not live availability. Photos show the area, not
           the unit. Commute times and whether a city record matches the exact unit are not verified.
         </InfoTip>
+        <button
+          className="pill expand-pill"
+          aria-pressed={wide}
+          onClick={() => changeWide(!wide)}
+        >
+          {wide ? "Side by side" : "Expand map"}
+        </button>
         <button
           className="btn btn-secondary toolbar-filter"
           aria-expanded={showFilters}
@@ -140,7 +199,11 @@ export function ExplorePage(context: DemoContext) {
 
       {/* Section: results and map, or an empty state */}
       {homes.length ? (
-        <div className="explore-split">
+        <div
+          ref={splitRef}
+          className={"explore-split" + (wide ? " is-wide" : "")}
+          style={{ "--list-w": listW + "px" } as CSSProperties}
+        >
           <StaggerList
             className="result-column"
             label={homes.length + " homes"}
@@ -160,6 +223,23 @@ export function ExplorePage(context: DemoContext) {
               </button>
             )}
           </StaggerList>
+          {!wide && (
+            <div
+              className="split-handle"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Drag to resize the map"
+              aria-valuemin={340}
+              aria-valuemax={760}
+              aria-valuenow={listW}
+              tabIndex={0}
+              onPointerDown={startDrag}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") { if (listW <= 340) changeWide(true); else setListW(Math.max(340, listW - 40)); }
+                if (e.key === "ArrowRight") setListW(Math.min(760, listW + 40));
+              }}
+            />
+          )}
           <aside className="map-column" aria-label="Map">
             {mapReady && (
             <NeighborhoodMap

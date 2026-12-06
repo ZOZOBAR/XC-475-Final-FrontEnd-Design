@@ -184,7 +184,7 @@ export const listingSnapshot = listings;
  */
 export const commuteLabel = (home: Home) =>
   home.commute === null
-    ? "Commute unknown · routing not connected"
+    ? "Travel time not available yet"
     : home.commute + " min → BU · illustrative estimate";
 /**
  * @summary Formats a number as whole US dollars ("$2,450").

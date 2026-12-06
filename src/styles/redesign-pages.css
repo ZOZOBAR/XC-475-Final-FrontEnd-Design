@@ -1431,3 +1431,192 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 }
 #main-view .home-card .home-card-price { font: 600 26px / 32px var(--font-system); letter-spacing: -0.01em; }
 #main-view .text-link.quiet-link { color: var(--color-muted); }
+
+/* ==========================================================================
+   28. "<Area> right now" rebuilt 1:1 from Figma 04v4 (748:884, 748:1039), Dec 6
+   Syntax: .rn-* classes in AreaRightNow.tsx, scoped under #main-view .rn so the page's global
+   type scale cannot inflate them.
+   Logic: measured values — cards 28px padding, 24px radius, 20px gap, 24px between cards; titles
+   22/590; big numbers 56–64/590; labels 14–15/510 #686868; captions 12–13 #8a8580.
+   Connection: src/components/AreaRightNow.tsx; replaces the §21 look for this block only.
+   ========================================================================== */
+#main-view .rn { --rn-ink: #2e2e2e; --rn-muted: #686868; --rn-faint: #8a8580; --rn-line: #e8e1da; }
+#main-view .rn-row { display: grid; gap: 24px; margin-bottom: 24px; align-items: stretch; }
+#main-view .rn-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#main-view .rn-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#main-view .rn-card { display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 28px; border-radius: 24px; background: #fff; color: var(--rn-ink); font: 400 15px / 1.25 var(--font-system); min-width: 0; }
+#main-view .rn-card h3 { display: flex; align-items: center; gap: 10px; margin: 0; font: 590 22px / 1.2 var(--font-system); letter-spacing: 0; color: var(--rn-ink); }
+#main-view .rn-card h3 img { width: 26px; height: 26px; flex: none; }
+#main-view .rn-card .source-line { margin: auto 0 0; padding-top: 0; font: 510 12px / 16px var(--font-system); letter-spacing: 0.72px; color: var(--rn-faint); }
+#main-view .rn-status { background: #fbf3e4; }
+#main-view .rn-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--color-green); flex: none; }
+#main-view .rn-dot.is-busy { background: #e0a13b; }
+#main-view .rn-status-rows { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+#main-view .rn-status-rows li { display: flex; gap: 12px; padding: 0 0 16px; margin-bottom: 20px; border-bottom: 1px solid #eadbc2; }
+#main-view .rn-status-rows img { width: 24px; height: 24px; flex: none; }
+#main-view .rn-status-rows div { display: grid; gap: 2px; min-width: 0; }
+#main-view .rn-status-rows strong { font: 590 16px / 1.2 var(--font-system); }
+#main-view .rn-status-rows span { color: var(--rn-muted); font-size: 15px; line-height: 1.25; }
+#main-view .rn-link { align-self: flex-start; margin-top: auto; padding: 0; border: 0; background: none; color: #b37a2a; font: 590 16px / 1.2 var(--font-system); cursor: pointer; }
+#main-view .rn-link:hover { text-decoration: underline; }
+#main-view .rn-pair { display: flex; gap: 40px; }
+#main-view .rn-pair > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#main-view .rn-tick { display: inline-flex; align-items: center; gap: 6px; padding-left: 0; border: 0; color: var(--rn-muted); font: 510 14px / 1.2 var(--font-system); }
+#main-view .rn-tick::before { content: ""; width: 3px; height: 14px; border-radius: 1.5px; background: var(--color-green); }
+#main-view .rn-legend .rn-tick::before { background: currentColor; }
+#main-view .rn-legend .rn-tick { color: var(--rn-muted); }
+#main-view .rn-num { display: flex; align-items: baseline; gap: 4px; font: 590 56px / 1.15 var(--font-system); letter-spacing: -0.01em; color: var(--rn-ink); }
+#main-view .rn-num small { font: 510 20px / 1 var(--font-system); color: var(--rn-muted); letter-spacing: 0; }
+#main-view .rn-sub { color: var(--rn-muted); font: 400 14px / 1.25 var(--font-system); }
+#main-view .rn-sub-15 { font-size: 15px; }
+#main-view .rn-label { margin: 0; color: var(--rn-muted); font: 510 15px / 1.2 var(--font-system); }
+#main-view .rn-trains { position: relative; height: 96px; }
+#main-view .rn-trains::after { content: ""; position: absolute; left: 0; right: 0; top: 72px; height: 1px; background: var(--rn-line); }
+#main-view .rn-trains .rn-now { position: absolute; left: 8px; top: 0; width: 1px; height: 72px; background: var(--rn-ink); }
+#main-view .rn-trains span { position: absolute; bottom: 24px; width: 8px; border-radius: 3px; }
+#main-view .rn-trains em { position: absolute; top: 78px; font: 400 12px / 14px var(--font-system); font-style: normal; color: var(--rn-faint); }
+#main-view .rn-trains em.is-now { font-weight: 590; color: var(--rn-ink); }
+#main-view .rn-legend { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+#main-view .rn-weather { display: flex; justify-content: space-between; align-items: center; }
+#main-view .rn-weather > div { display: flex; flex-direction: column; gap: 2px; }
+#main-view .rn-weather img { width: 77px; height: 77px; }
+#main-view .rn-temp { display: flex; align-items: flex-start; gap: 2px; font: 590 64px / 1.15 var(--font-system); color: var(--rn-ink); }
+#main-view .rn-temp sup { font-size: 28px; line-height: 1.2; top: 0; }
+#main-view .rn-sky { color: var(--rn-muted); font: 510 18px / 1.2 var(--font-system); }
+#main-view .rn-daylight { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-radius: 16px; background: #f6f1ec; }
+#main-view .rn-daylight-head { display: flex; align-items: center; gap: 8px; font: 590 16px / 1.2 var(--font-system); }
+#main-view .rn-daylight-head b { padding: 2px 8px; border-radius: 6px; background: var(--rn-ink); color: #fff; font: 590 12px / 1.2 var(--font-system); }
+#main-view .rn-daylight-bar { display: flex; gap: 3px; }
+#main-view .rn-daylight-bar span { height: 6px; border-radius: 3px; background: #2e3a55; }
+#main-view .rn-daylight-bar span.is-day { background: #e0a13b; }
+#main-view .rn-daylight-labels { display: flex; justify-content: space-between; color: var(--rn-muted); font-size: 13px; }
+#main-view .rn-wind strong { font: 590 20px / 1.2 var(--font-system); }
+#main-view .rn-ticks { display: flex; gap: 2px; }
+#main-view .rn-ticks i { width: 2px; height: 10px; }
+#main-view .rn-rent-top { display: flex; align-items: center; gap: 32px; }
+#main-view .rn-rent-top > div { display: flex; flex-direction: column; gap: 2px; }
+#main-view .rn-rent-top > i { width: 1px; height: 72px; background: var(--rn-line); }
+#main-view .rn-rent-top dl { display: grid; gap: 6px; margin: 0; }
+#main-view .rn-rent-top dl div { display: flex; gap: 12px; font-size: 16px; }
+#main-view .rn-rent-top dt { width: 64px; font-weight: 590; }
+#main-view .rn-rent-top dd { margin: 0; color: var(--rn-muted); }
+#main-view .rn-dots { position: relative; height: 48px; margin: 12px 6px 0; }
+#main-view .rn-dots::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 27px; height: 1px; background: var(--rn-line); }
+#main-view .rn-dots span { position: absolute; z-index: 1; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #4f8a68; }
+#main-view .rn-dots i { position: absolute; z-index: 2; bottom: 12px; width: 2px; height: 30px; margin-left: -1px; background: var(--rn-ink); }
+#main-view .rn-dots em { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 12px / 14px var(--font-system); font-style: normal; color: var(--rn-faint); white-space: nowrap; }
+#main-view .rn-dots em:first-of-type { transform: none; }
+#main-view .rn-dots em:last-of-type { transform: translateX(-100%); }
+#main-view .rn-sizes { display: flex; gap: 3px; }
+#main-view .rn-sizes > div { display: flex; flex-direction: column; gap: 6px; min-width: 64px; }
+#main-view .rn-sizes span { height: 28px; border-radius: 14px; }
+#main-view .rn-sizes small { color: var(--rn-muted); font: 510 13px / 16px var(--font-system); white-space: nowrap; }
+#main-view .rn-head-split { justify-content: space-between; }
+#main-view .rn-head-split > span { display: flex; align-items: center; gap: 10px; }
+#main-view .rn-head-split small { color: var(--rn-muted); font: 510 14px / 1.2 var(--font-system); }
+#main-view .rn-docks { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; }
+#main-view .rn-docks li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+#main-view .rn-dock-name { display: grid; min-width: 0; }
+#main-view .rn-dock-name strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 590 16px / 1.2 var(--font-system); }
+#main-view .rn-dock-name small { color: var(--rn-faint); font-size: 13px; }
+#main-view .rn-dock-bar { display: flex; gap: 3px; }
+#main-view .rn-dock-bar span { height: 14px; border-radius: 7px; background: var(--color-green); }
+#main-view .rn-dock-bar span + span { background: var(--rn-line); }
+#main-view .rn-docks b { font: 590 16px / 1.2 var(--font-system); white-space: nowrap; }
+@media (max-width: 1000px) {
+  #main-view .rn-row-3, #main-view .rn-row-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  #main-view .rn-card { padding: 22px; }
+  #main-view .rn-docks li { grid-template-columns: minmax(0, 1fr) auto; }
+  #main-view .rn-dock-bar { grid-column: 1 / -1; grid-row: 2; }
+  #main-view .rn-rent-top { flex-wrap: wrap; gap: 20px; }
+  #main-view .rn-rent-top > i { display: none; }
+}
+#main-view .rn-empty { position: absolute; left: 24px; right: 0; top: 24px; margin: 0; color: var(--rn-faint); font-size: 14px; }
+
+/* ==========================================================================
+   29. v4.1 shared token pass (Dec 6), measured from Figma 749:340 / 749:353
+   Syntax: overrides for status cards, page cards and small buttons used across pages.
+   Logic: cards keep their content at the top (no stretched gaps); one card title size (20/590,
+   28px icon); one sub-text size (15 #686868); the "flow" buttons inside cards share .btn sizes.
+   Connection: every page in src/pages; BrandUi.tsx StatusCard.
+   ========================================================================== */
+.nq-status-body { align-content: start; }
+.nq-status-tall { align-self: start; }
+#main-view .property-price-v41 { font-size: 52px; letter-spacing: -1.04px; }
+.property-top-v41 { align-items: start; }
+.property-photo-v41 { height: 395px; min-height: 0; }
+.property-top-v41 .nq-status { padding: 26px; gap: 14px; }
+.property-top-v41 .page-actions { gap: 10px; margin-top: 0; }
+.property-top-v41 .page-actions .btn { min-height: 42px; padding: 0 22px; }
+.property-top-v41 .status-rows li { padding: 12px 0; border-color: #e8e1da; }
+#main-view .bento-card h3 { font: 590 20px / 24px var(--font-system); }
+#main-view .bento-card h3 img, #main-view .bento-card h3 .nq-emoji { width: 28px !important; height: 28px !important; }
+#main-view .status-rows strong { font: 590 16px / 1.2 var(--font-system); }
+#main-view .status-rows span { font-size: 15px; line-height: 1.25; color: #686868; }
+#main-view .bento-card p, #main-view .bento-card li { font-size: 15px; }
+#main-view .bento-card .source-line { font: 510 12px / 16px var(--font-system); letter-spacing: 0.72px; }
+.add-home-pill, .compare-pill { min-height: 34px; }
+@media (max-width: 900px) { .property-photo-v41 { height: 240px; } }
+
+/* ==========================================================================
+   30. Map v4 inside the canvas (Dec 6): chip, corners, pins
+   Syntax: overrides on CityMap.tsx / CityMap.css classes, scoped to .city-panel.
+   Logic: top-left one white area chip; top-right four-layer pill; right zoom + crosshair; bottom-
+   left Legend and the BU chip; bottom-right ⓘ. Pins are white pills, the selected one green,
+   clusters brown circles with a count. Homes / Places pills hide their markers via data-*.
+   Connection: Figma Map v4 751:169; CityMap.tsx.
+   ========================================================================== */
+#main-view .city-panel .city-card { top: 16px; left: 16px; padding: 10px 16px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(40, 30, 20, 0.12); max-width: min(340px, 60%); }
+#main-view .city-panel .city-area-chip { display: grid; gap: 2px; margin: 0; font: 400 13px / 1.3 var(--font-system); color: #686868; text-transform: none; letter-spacing: 0; }
+#main-view .city-panel .city-area-chip strong { font: 590 16px / 1.2 var(--font-system); color: #2e2e2e; }
+#main-view .city-panel .city-card-body { gap: 0; }
+#main-view .city-panel .city-compass { top: auto; right: auto; left: 104px; bottom: 16px; max-width: 200px; padding: 6px 12px 6px 6px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(40, 30, 20, 0.12); font: 510 13px / 1.2 var(--font-system); }
+#main-view .city-panel .city-compass-arrow { width: 24px; height: 24px; font-size: 13px; }
+#main-view .city-panel .city-legend-wrap { left: 16px; bottom: 16px; }
+#main-view .city-panel .city-legend-toggle { width: auto; min-width: 0; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #fff; color: #2e2e2e; font: 590 13px / 1 var(--font-system); box-shadow: 0 4px 14px rgba(40, 30, 20, 0.12); }
+#main-view .city-panel .city-legend { border: 0; border-radius: 16px; box-shadow: 0 12px 32px rgba(40, 30, 20, 0.16); }
+#main-view .city-stage .city-recenter { top: 160px; bottom: auto; right: 14px; width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #2e2e2e; }
+#main-view .city-stage .home-price-pin { min-width: 0; padding: 5px 10px; border: 0; border-radius: 14px; background: #fff; color: #2e2e2e; font: 590 13px / 1.2 var(--font-system); box-shadow: 0 3px 10px rgba(40, 30, 20, 0.18); }
+#main-view .city-stage .home-price-pin.is-active { background: var(--color-green); color: #fff; box-shadow: 0 6px 16px rgba(31, 107, 69, 0.35); animation: none; }
+#main-view .city-stage .home-price-pin.is-cluster { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--color-brown); color: #fff; font: 590 14px / 1 var(--font-system); }
+#main-view .city-stage[data-homes="false"] .home-price-pin,
+#main-view .city-stage[data-homes="false"] .city-jump { display: none; }
+#main-view .city-stage[data-places="false"] .city-icon-marker:not(.is-campus) { display: none; }
+#main-view .city-panel .map-home-preview { border: 0; border-radius: 20px; background: #f8f4f0; box-shadow: none; }
+@media (max-width: 720px) {
+  #main-view .city-panel .map-layer-pills { left: 12px; right: 12px; top: auto; bottom: auto; position: static; margin: 0 0 8px; overflow-x: auto; }
+  #main-view .city-panel .city-compass { left: 16px; bottom: 60px; }
+}
+
+/* ==========================================================================
+   31. Explore: resizable map (Dec 6)
+   Syntax: --list-w comes from ExplorePage state; .is-wide is the full-width layout.
+   Logic: side by side, a 12px handle between list and map can be dragged (list 340–760px);
+   dragging further, or "Expand map", puts the map across the page and the homes in a grid below.
+   view-transition-name lets the browser morph between the two layouts.
+   Connection: ExplorePage.tsx (listW, wide, startDrag, changeWide); CityMap resizes itself through
+   its ResizeObserver.
+   ========================================================================== */
+.explore-split { grid-template-columns: minmax(0, var(--list-w, 560px)) 12px minmax(0, 1fr); gap: 12px; }
+.explore-split .result-column { view-transition-name: nq-list; }
+.explore-split .map-column { view-transition-name: nq-map; }
+.split-handle { position: sticky; top: 96px; align-self: start; height: calc(100vh - 120px); min-height: 560px; border-radius: 6px; cursor: col-resize; touch-action: none; }
+.split-handle::before { content: ""; position: absolute; left: 4px; top: 50%; width: 4px; height: 48px; margin-top: -24px; border-radius: 2px; background: #d9cfc5; transition: background-color var(--duration-micro) var(--ease-out), height var(--duration-micro) var(--ease-out); }
+.split-handle:hover::before, .split-handle:focus-visible::before { height: 72px; margin-top: -36px; background: var(--color-green); }
+.split-handle:focus-visible { outline: none; }
+.explore-split.is-wide { grid-template-columns: 1fr; gap: 24px; }
+.explore-split.is-wide .map-column { order: -1; position: relative; top: 0; height: min(72vh, 720px); }
+.explore-split.is-wide .result-column { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.explore-split.is-wide .result-column > .btn { grid-column: 1 / -1; justify-self: start; }
+.expand-pill { margin-left: auto; }
+.explore-toolbar-v41 .toolbar-filter { margin-left: 0; }
+::view-transition-old(nq-list), ::view-transition-new(nq-list), ::view-transition-old(nq-map), ::view-transition-new(nq-map) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (max-width: 900px) {
+  .explore-split { grid-template-columns: 1fr; }
+  .split-handle, .expand-pill { display: none; }
+}
+/* Dec 6 polish: layer pills never underline; the address box is white like Figma 748:1336. */
+#main-view .city-panel .map-layer-pills button, #main-view .city-panel .map-layer-pills button:hover { text-decoration: none; }
+#main-view .address-search input:not([type="checkbox"]) { background: #fff; box-shadow: none; border: 0; border-radius: 16px; }

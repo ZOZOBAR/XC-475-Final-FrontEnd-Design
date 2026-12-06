@@ -61,3 +61,7 @@ Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-f
 ## 2026-12-06 00:20 | design/v4.1 brand refresh + map v4
 Coded the Figma v4.1 pages: shared Fluent icon / ⓘ / status-card parts, new Property and Decision pages (scripted area review removed), Compare top-left cell with "+ Add a home", Shortlist and Explore restyle, Home icon rows and number tiles, sparkles helper. Map: layer pills top-right, credits behind ⓘ, lighter warm palette, weather/numbers/minimap/hint hidden. Also the Right now clock ticks every real minute. eslint, tsc and vite build pass; Playwright not run (two map specs need updating).
 Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-final_2026-12-05_2155.md)
+
+## 2026-12-06 01:00 | design/v4.1 unify pass (Figma 748:859, 11 frames)
+"Right now" rebuilt 1:1 from Figma with live data (branches, wind, size bar, two-tone bikes); one button size and card type scale everywhere; map v4 inside UI (four layers, chip corners, white/green pins, count clusters, day palette); Explore map can be dragged wider or expanded full width. eslint, tsc, build pass; Playwright not run (four old specs need updating).
+Detail: [CHANGES_LOG_design-v4-final_2026-12-06_unify.md](CHANGES_LOG_design-v4-final_2026-12-06_unify.md)
