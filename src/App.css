@@ -3779,6 +3779,16 @@ p[role="status"] {
 .listing-evidence {
   margin-top: 24px;
 }
+/* Syntax: two small rules. Logic: plain-words notes sit on their own line and wrap inside the
+   card (the old pills ran past the card edge); the "next step" block gets space below it.
+   Connection: State and .evidence-next in src/components/ListingEvidence.tsx. */
+.evidence-plain {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.evidence-next {
+  margin-block: 0 var(--space-4, 16px);
+}
 .evidence-groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

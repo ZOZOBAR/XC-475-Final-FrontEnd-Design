@@ -16,7 +16,9 @@ test("real dated MAPC records power cards, pins and home details without invente
   ).toContainText("SEPTEMBER 2026");
   const card = page.locator(".listing-card").first();
   await expect(card).toContainText("availability unknown");
-  await expect(card).toContainText("Commute unknown");
+  // Logic: every shown listing is matched to a building, and the card names it in plain words.
+  await expect(card).toContainText(/Building: .+ \(matched to City records\)/);
+  await expect(card).not.toContainText("Not verified");
   await card.getByRole("button", { name: "◎ Show on map" }).click();
   await expect(
     page.getByRole("article", { name: "Selected map home" }),

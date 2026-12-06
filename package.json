@@ -30,7 +30,8 @@
     "refresh:commute": "node scripts/import-commute.mjs && node scripts/import-commute-destinations.mjs",
     "refresh:context": "node scripts/import-context-layers.mjs",
     "refresh:buildings-index": "node --max-old-space-size=6144 scripts/build-building-index.mjs",
-    "refresh:area-amenities": "node scripts/import-area-amenities.mjs"
+    "refresh:area-amenities": "node scripts/import-area-amenities.mjs",
+    "refresh:listing-quality": "node scripts/mark-listing-quality.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

@@ -212,3 +212,12 @@ The product rules say "no safety rating". Dhruv asked for a safety score on Dec 
 - Heating, bedrooms and condition are the building's tax record, not a rental unit.
 - No transit minutes. No interior photos. Brookline has no public complaint data and stays out.
 - `public/buildings` adds 27 MB of generated JSON to the repo; `public/evidence` adds 16 MB.
+
+## Review — December 6, 2026: which listings are shown, and plain wording (Dhruv)
+
+- **Shown set:** 945 of 2,492 MAPC rows. A row is shown only if its building is confirmed (MAPC parcel id, map point and ZIP agree), its rent is at least 40% of HUD's fair rent for the ZIP and bedroom count, its post is dated September 2026, and no newer row has the same point, rent and bedrooms. Reasons and counts are in `src/data/listing-quality.json`.
+- **Why 40%:** it removes the $500 studios and similar rows (38) while keeping lower rents that could be income-restricted units. It is a judgment call; change `MIN_RENT_SHARE` and re-run.
+- **Still true:** these are dated ads, not current availability. MAPC kept a Craigslist link for 943 rows (109 of the shown ones); the one checked on Dec 6 returned 404, so the page labels it "may have expired".
+- **Address shown:** the City assessment address of the matched building. The unit is not known and the page says so.
+- **Wording:** listing cards and the listing page no longer print "Not verified", "Data unavailable" or "too few comparables". A found value has no label, an estimate says "Estimate" with its reason, and a row with nothing to show is left out. The shared status pills on other screens are unchanged (design handoff §3); this difference is flagged for Siyu.
+- **Card building line:** now reads the parcel match. Before, it used a street-address check that MAPC rows can never pass, so every card said "Not verified".

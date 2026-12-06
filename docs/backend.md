@@ -256,3 +256,20 @@ Download URLs: assessment and RentSmart as in the Dec 5 handoff; Parcels 2025 `h
 ### Address lookup
 
 `backend/address.mjs` parses a typed address, picks the ZIP files for that street from the index and returns exact matches, the street's other buildings, or street-name suggestions. It never returns a fuzzy guess as a match. `buildingAsEvidence()` lets the persona review run on a looked-up building (no rent, no routed minutes: both say so).
+
+## Listing display rules — December 6 (Dhruv)
+
+`scripts/mark-listing-quality.mjs` (`npm run refresh:listing-quality`, no arguments; run after `refresh-listing-evidence.mjs`) writes `src/data/listing-quality.json`: which listings the site shows and the one rule that holds each other one back. Nothing is deleted from the snapshot or the evidence files.
+
+| Rule | Held back |
+|---|---|
+| `building_not_confirmed`: not matched to one City parcel | 1,132 |
+| `older_post`: source post dated before 2026-09-01 | 318 |
+| `duplicate`: same point, rent and bedrooms as a newer shown listing | 59 |
+| `rent_implausible`: rent under 40% of HUD fair rent for the ZIP and bedrooms | 38 |
+| **Shown** | **945 of 2,492** |
+
+- `/api/listings` leaves held-back listings out by default. Added: `quality=all` returns every row as before; the reply gains a `quality` block (`applied`, `rules`, `counts`; `null` when the file is absent). `/api/listings/<id>` still answers for any id. No field removed.
+- Explore applies the same file to the bundled snapshot (`getAllListingHomes()` in `src/data/demo.ts`).
+- Price ranks ("vs 57 studio listings in Fenway") are still computed over all 2,492 rows.
+- Worker bundle with the new file: 2,825,779 bytes (limit 3 MB).

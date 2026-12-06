@@ -188,5 +188,19 @@
     "file": "backend/data/footprints/back-bay-amenities.geojson",
     "sha256": "14449137d0e4155b6c5421dab78f23f3ad8aaf42ce9adc9b4ec274cca6301918",
     "bytes": 9883
+  },
+  "listing-quality": {
+    "label": "NestQ listing display rules (derived)",
+    "sourceUrl": "https://github.com/VedantKejariwal/xc475Codebase/blob/mvp2/scripts/mark-listing-quality.mjs",
+    "license": "Derived from committed inputs; each keeps its own license (MAPC, City of Boston PDDL, HUD).",
+    "retrievedAt": "2026-12-06T08:50:47.310Z",
+    "observedAt": "2026-09",
+    "inputs": [
+      "src/data/listings-snapshot.json",
+      "public/evidence/*.json"
+    ],
+    "file": "src/data/listing-quality.json",
+    "sha256": "1f0351ce3fa8108ea45833d1213386059fb8932a1fb082b8252b75aaf9e98f98",
+    "bytes": 72023
   }
 }

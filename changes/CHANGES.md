@@ -53,3 +53,7 @@ Detail: [CHANGES_LOG_07-citywide-data_2026-12-05_0530.md](CHANGES_LOG_07-citywid
 ## 2026-12-06 00:30 | 08-explore-all-listings
 Asked (Dhruv): Explore showed only 2 homes for Allston under $2,000 although the site says 2,492 listings; find out why and fix it. Cause: Explore filtered an 89-home starter set (four pilot areas only), not the full snapshot. Changed on `fix/explore-all-listings`: Explore now filters all 2,492 packaged listings, draws 40 at a time with a "Show more" button and shows the full match count (Allston under $2,000 = 61); the API's newest 100 rows are merged in by id; compare pickers are shortened. Tests: see PR.
 Detail: [CHANGES_LOG_08-explore-all-listings_2026-12-06_0030.md](CHANGES_LOG_08-explore-all-listings_2026-12-06_0030.md)
+
+## 2026-12-06 04:30 | 09-listing-trust
+Asked (Dhruv): show only listings we can stand behind, name the building on each card, drop bad and duplicate rows, and replace status jargon with plain words. Changed on `fix/listing-trust`: new display rules (`scripts/mark-listing-quality.mjs`) show 945 of 2,492 MAPC rows (confirmed building, plausible rent, September post, no duplicate); `/api/listings` applies them by default with `quality=all` to opt out; cards name the matched building; the listing page leads with address, parcel id and search links and uses plain wording. Tests: see PR.
+Detail: [CHANGES_LOG_09-listing-trust_2026-12-06_0430.md](CHANGES_LOG_09-listing-trust_2026-12-06_0430.md)

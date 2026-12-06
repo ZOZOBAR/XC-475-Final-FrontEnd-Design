@@ -1,4 +1,5 @@
 import listings from "./listings-snapshot.json" with { type: "json" };
+import quality from "./listing-quality.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
 import { evidenceFor, type ListingEvidence } from "./listingEvidence";
@@ -199,7 +200,7 @@ export function attachEvidence(home: Home): Home {
   return evidence ? { ...home, evidence } : home;
 }
 /**
- * @summary Every MAPC listing in the bundled snapshot (2,492), and the small set Explore starts with.
+ * @summary Every MAPC listing the site shows (those that pass the quality rules), and the small starter set.
  * Syntax: `as Home[]` narrows the JSON's inferred literal types; a Map counts rows per
  *   "area|beds" bucket while keeping snapshot order (newest first).
  * Logic: Explore holds and filters getAllListingHomes() (every listing) and pages the cards it
@@ -210,7 +211,23 @@ export function attachEvidence(home: Home): Home {
  *   lazy card evidence has loaded (attachEvidence is a no-op before that).
  * Connection: App.tsx initial state; Explore in src/screens.tsx; backend/api.mjs.
  */
-export const getAllListingHomes = (): Home[] => (listings.homes as Home[]).map(attachEvidence);
+/**
+ * @summary The display rules for listings and their counts.
+ * Syntax: a typed view of src/data/listing-quality.json; `hidden` maps a listing id to the one
+ *   rule that holds it back.
+ * Logic: the site shows only listings with a confirmed building, a plausible rent, a post from
+ *   the file's month and no newer duplicate (945 of 2,492). The others stay in the snapshot.
+ * Connection: written by scripts/mark-listing-quality.mjs; used by getAllListingHomes() below,
+ *   the Explore banner in src/screens.tsx and /api/listings in backend/api.mjs.
+ */
+export const listingQuality = quality as unknown as {
+  capturedAt: string;
+  rules: Record<string, string>;
+  counts: { total: number; shown: number } & Record<string, number>;
+  hidden: Record<string, string>;
+};
+export const getAllListingHomes = (): Home[] =>
+  (listings.homes as Home[]).filter((h) => !listingQuality.hidden[h.id]).map(attachEvidence);
 export function starterHomes(all: Home[], perBucket = 4): Home[] {
   const seen = new Map<string, number>();
   const out: Home[] = [];

@@ -4,6 +4,7 @@ import type { Home, Preferences } from "./data/demo";
 import {
   money,
   commuteLabel,
+  listingQuality,
   listingSnapshot,
   demoAreas,
   roommates,
@@ -158,7 +159,11 @@ function Listing({
         <p>
           {home.beds} bed · {home.area}
         </p>
-        <p className="muted small">{commuteLabel(home)}</p>
+        {/* Syntax: rendered unless the home has evidence. Logic: MAPC cards with evidence carry
+            routed walk and bike times on the listing page, so the old "Commute unknown" line is
+            dropped there; sample homes keep their illustrative minutes.
+            Connection: commuteLabel() in src/data/demo.ts; evidence.commute. */}
+        {!home.evidence && <p className="muted small">{commuteLabel(home)}</p>}
         {home.listing && (
           <p className="listing-source-date">
             MAPC · observed {home.listing.observedAt} · availability unknown
@@ -187,8 +192,18 @@ function Listing({
             <li>
               {observedDays === null ? "Observation date unknown" : "Observed " + observedDays + " days ago"}
             </li>
+            {/* Syntax: one of three lines, chosen by the listing's evidence. Logic: with evidence,
+                say which building the ad was matched to (its City-record address) or that it could
+                not be identified; this replaces the old street-address check, which read "Not
+                verified" on every MAPC card because MAPC gives no street address. Homes without
+                evidence keep the API status. Connection: parcel.match / nearestParcel.address from
+                scripts/refresh-listing-evidence.mjs; useBuildingStatus() for the fallback. */}
             <li>
-              Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}
+              {home.evidence
+                ? home.evidence.parcel.match === "verified" && home.evidence.nearestParcel.address?.value
+                  ? "Building: " + home.evidence.nearestParcel.address.value + " (matched to City records)"
+                  : "Building: not identified"
+                : <>Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}</>}
             </li>
           </ul>
         )}
@@ -562,9 +577,10 @@ export function Explore(context: DemoContext) {
           <p>
             {context.examples
               ? "Five fictional homes for trying the flow."
-              : "All " +
-                listingSnapshot.homes.length.toLocaleString("en-US") +
-                " Boston listings from MAPC's September 2026 file, newest first; the filters below search every one. Asking rents and map pins are dated; current availability and the exact unit are unknown. Commute goals are not used to filter these records."}
+              : listingQuality.counts.shown.toLocaleString("en-US") +
+                " rental ads seen online in September 2026 (MAPC), each matched to a City of Boston building record. This is a dated sample, not every rental in Boston: " +
+                (listingQuality.counts.total - listingQuality.counts.shown).toLocaleString("en-US") +
+                " other ads are left out because the building could not be confirmed, the rent looked wrong, the post was older, or it repeated another ad. Whether a home is still available is unknown. Commute goals are not used to filter these ads."}
             {!context.examples && context.listingServiceMessage}
           </p>
         </div>
@@ -714,11 +730,17 @@ export function Explore(context: DemoContext) {
           </div>
           <Bento className="results-bento">
             <div className="results-heading">
-              <h2>{visible.length} homes match</h2>
+              {/* Syntax: one heading, two wordings. Logic: MAPC rows are dated ads, so the heading
+                  says so; sample homes keep "homes match". Connection: `visible` from App.tsx. */}
+              <h2>
+                {context.examples
+                  ? visible.length + " homes match"
+                  : visible.length.toLocaleString("en-US") + " ads from September 2026 match"}
+              </h2>
               <Status>
                 {shown.length < visible.length
                   ? "showing " + shown.length + " of " + visible.length.toLocaleString("en-US")
-                  : visible.length + (context.examples ? " sample" : " snapshot") + " matches"}
+                  : context.examples ? visible.length + " sample matches" : "all shown"}
               </Status>
             </div>
             <CompareProgress context={context} />
@@ -756,7 +778,7 @@ export function Explore(context: DemoContext) {
           <p>
             {context.examples
               ? "Your filters rule out our five sample homes. Try another area, budget or commute."
-              : "None of the " + listingSnapshot.homes.length.toLocaleString("en-US") + " listings in this September 2026 snapshot fit these filters. This is a dated file, not proof that no homes are available."}
+              : "None of the " + listingQuality.counts.shown.toLocaleString("en-US") + " September 2026 ads shown here fit these filters. This is a dated sample, not proof that no homes are available."}
           </p>
           <div className="action-row">
             <Button onClick={context.editPreferences}>
