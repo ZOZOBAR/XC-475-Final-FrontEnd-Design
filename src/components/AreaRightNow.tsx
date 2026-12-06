@@ -81,6 +81,33 @@ export function AreaRightNow({ area }: { area: string }) {
     };
   }, [anchor, on]);
 
+  /**
+   * Syntax: a self-rescheduling setTimeout; 60000 - (Date.now() % 60000) is the time left in the
+   *   current minute, so each tick lands on :00 and never drifts the way setInterval can.
+   * Logic: the clock, daylight marker, "min away" and "x min ago" all read `now`, so they move with
+   *   real time, independent of the 60 s data fetch (and without reloading the page). A hidden tab
+   *   skips the render; the next visible tick catches up.
+   * Connection: the Live pill (bostonClock), daylight bar and train times below; removing it brings
+   *   back the old behaviour where the time only changed when data refreshed.
+   */
+  useEffect(() => {
+    if (!on) return;
+    let id = 0;
+    const schedule = () => {
+      id = window.setTimeout(() => {
+        if (!document.hidden) setNow(Date.now());
+        schedule();
+      }, 60000 - (Date.now() % 60000) + 50);
+    };
+    const wake = () => { if (!document.hidden) setNow(Date.now()); };
+    schedule();
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [on]);
+
   const byDir = [0, 1].map((d) => (arrivals.data ?? []).filter((a) => a.directionId === d).map((a) => minutesUntil(a.at)));
   const next = (arrivals.data ?? []).map((a) => minutesUntil(a.at)).sort((a, b) => a - b)[0];
   const sun = sunTimes(new Date(now));
