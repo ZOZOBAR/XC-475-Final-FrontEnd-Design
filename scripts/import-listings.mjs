@@ -53,10 +53,9 @@ for (const r of rows) {
     excluded++;
     continue;
   }
-  const n = geo.neighborhoods.features.find(
-    (f) =>
-      pilot.includes(f.properties.name) && pointInGeometry(point, f.geometry),
-  );
+  // All of Boston: assign each listing to whichever Boston neighbourhood polygon contains it.
+  // The four pilot areas still get the full map/amenity treatment downstream.
+  const n = geo.neighborhoods.features.find((f) => pointInGeometry(point, f.geometry));
   if (!n) {
     excluded++;
     continue;
@@ -67,13 +66,15 @@ for (const r of rows) {
     !/^2026-09-\d{2}$/.test(r.created_date)
   )
     throw new Error("Invalid listing dates");
-  let url;
+  // Keep every eligible listing. Some MAPC ids are a public https URL (e.g. the original
+  // Craigslist post); many are only an internal code. We store the URL when it is a real
+  // https link, else null; the evidence step builds a live Zillow address-search link for all.
+  let url = null;
   try {
-    url = new URL(r.id);
-    if (url.protocol !== "https:") throw Error();
+    const u = new URL(r.id);
+    if (u.protocol === "https:") url = u.href;
   } catch {
-    excluded++;
-    continue;
+    url = null;
   }
   const id =
     "mapc-" + createHash("sha256").update(r.id).digest("hex").slice(0, 16);
@@ -91,7 +92,8 @@ for (const r of rows) {
     transit: "Route unverified",
     heating: null,
     listing: {
-      url: url.href,
+      url: url,
+      hasPublicLink: !!url,
       postedAt: r.post_date,
       observedAt: r.created_date,
       longitude: point[0],
@@ -100,6 +102,16 @@ for (const r of rows) {
       availability: "unknown",
       coordinateMethod:
         "MAPC source point; approximate, not a verified building or unit",
+      // New in the full feed: fields the stratified sample dropped. yearBuilt and
+      // landUse come straight from MAPC; parlocId is the MassGIS LOC_ID that joins
+      // to building footprints (footprint id = parlocId without the "M_" prefix).
+      zip: r.zip_code && r.zip_code.trim() ? r.zip_code.trim() : null,
+      yearBuilt: Number(r.yr_built) > 0 ? Number(r.yr_built) : null,
+      landUse: r.luc_adj_1 && r.luc_adj_1.trim() ? r.luc_adj_1.trim() : null,
+      parlocId:
+        r.parloc_id && r.parloc_id.trim().toUpperCase() !== "NA"
+          ? r.parloc_id.trim()
+          : null,
     },
   };
   if (
@@ -115,13 +127,14 @@ const all = [...candidates.values()].sort(
     b.listing.observedAt.localeCompare(a.listing.observedAt) ||
     a.id.localeCompare(b.id),
 );
+// Full feed: every eligible listing across all Boston neighbourhoods, grouped by
+// neighbourhood then bedroom count. The four pilot areas keep the full map/amenity treatment.
+const areasPresent = [...new Set(all.map((h) => h.area))].sort();
 const homes = [];
-for (const area of pilot)
-  for (let beds = 0; beds <= 4; beds++)
-    homes.push(
-      ...all.filter((h) => h.area === area && h.beds === beds).slice(0, 4),
-    );
-if (homes.length < 20) throw new Error("Unexpectedly small pilot");
+for (const area of areasPresent)
+  for (let beds = 0; beds <= 10; beds++)
+    homes.push(...all.filter((h) => h.area === area && h.beds === beds));
+if (homes.length < 20) throw new Error("Unexpectedly small feed");
 const snapshot = {
   schemaVersion: 1,
   source: "MAPC Metro Boston Rental Listings",
@@ -135,8 +148,9 @@ const snapshot = {
   rawRows: rows.length,
   eligiblePilotRows: all.length,
   excludedRows: excluded,
+  pilotAreas: pilot,
   coverage:
-    "Up to four latest-observed examples per bedroom count (0–4) in Allston, Brighton, Fenway and Mission Hill. Not exhaustive inventory. September 2026 observations; current availability unknown.",
+    "All eligible MAPC rental listings across every Boston neighbourhood (studio to 10 beds). The four pilot areas (Allston, Brighton, Fenway, Mission Hill) also carry the full map and amenity layer. September 2026 observations; current availability unknown.",
   homes,
 };
 await writeFile(

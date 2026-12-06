@@ -26,7 +26,11 @@
     "refresh:destinations": "node scripts/import-destinations.mjs",
     "refresh:safmr": "node scripts/import-safmr.mjs",
     "refresh:buildings": "node scripts/import-buildings.mjs",
-    "refresh:acs": "node scripts/import-acs.mjs"
+    "refresh:acs": "node scripts/import-acs.mjs",
+    "refresh:commute": "node scripts/import-commute.mjs && node scripts/import-commute-destinations.mjs",
+    "refresh:context": "node scripts/import-context-layers.mjs",
+    "refresh:buildings-index": "node --max-old-space-size=6144 scripts/build-building-index.mjs",
+    "refresh:area-amenities": "node scripts/import-area-amenities.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

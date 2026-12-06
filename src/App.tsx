@@ -9,6 +9,7 @@ import {
   defaultPreferences,
   filterHomes,
   getDemoHomes,
+  getAllListingHomes,
   getListingHomes,
   attachEvidence,
 } from "./data/demo";
@@ -23,6 +24,8 @@ import {
   type Screen,
 } from "./screens";
 import { apiGet } from "./data/api";
+import { loadCardEvidence } from "./data/listingEvidence";
+import { syncPreferences } from "./data/persona";
 import type { Home } from "./data/demo";
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import { areaProfiles } from "./data/evidence";
@@ -89,7 +92,7 @@ function readSaved(): string[] {
       ? saved.filter(
           (id): id is string =>
             typeof id === "string" &&
-            [...getDemoHomes(), ...getListingHomes()].some(
+            [...getDemoHomes(), ...getAllListingHomes()].some(
               (home) => home.id === id,
             ),
         )
@@ -118,7 +121,7 @@ export default function App() {
   const [listingServiceMessage, setListingServiceMessage] = useState("");
   useEffect(() => {
     const c = new AbortController();
-    apiGet<{ homes: Home[] }>("/api/listings?limit=100", c.signal)
+    apiGet<{ homes: Home[] }>("/api/listings?sample=4&limit=100", c.signal)
       .then((result) => {
         if (
           !Array.isArray(result.homes) ||
@@ -145,8 +148,30 @@ export default function App() {
       });
     return () => c.abort();
   }, []);
+  /* Syntax: an effect that runs once; `.then` re-maps the current homes; `.catch` ignores a failed
+     chunk download. Logic: the slim card evidence is a separate lazy chunk (not in the main
+     bundle), so after it arrives every home is re-run through attachEvidence to gain its chips
+     and scores; without it the cards simply show no evidence. Connection:
+     src/data/listingEvidence.ts loadCardEvidence(); src/data/demo.ts attachEvidence(). */
+  useEffect(() => {
+    let active = true;
+    loadCardEvidence()
+      .then(() => {
+        if (active) setListingHomes((current) => current.map(attachEvidence));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const homes = examples ? getDemoHomes() : listingHomes;
   const [preferences, setPreferences] = useState(defaultPreferences);
+  /* Syntax: effect keyed on the filter state. Logic: each filter the visitor changes becomes a
+     persona signal, so browsing builds the persona the personalised review reads.
+     Connection: src/data/persona.ts syncPreferences(); backend/persona.mjs. */
+  useEffect(() => {
+    syncPreferences(preferences, defaultPreferences);
+  }, [preferences]);
   const [selectedId, setSelectedId] = useState("024");
   const [saved, setSaved] = useState(readSaved);
   const [compare, setCompare] = useState<string[]>(

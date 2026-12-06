@@ -11,10 +11,11 @@ const data = {
   listings,
 };
 const get = (p) => route(new URL("https://test" + p), data);
-test("MAPC pilot preserves dates, unknowns, unique IDs and source coordinates", () => {
+test("MAPC snapshot preserves dates, unknowns, unique IDs and source coordinates", () => {
   assert.equal(listings.rawRows, 2542);
-  assert.equal(listings.homes.length, 70);
-  assert.equal(new Set(listings.homes.map((h) => h.id)).size, 70);
+  // Logic: every eligible Boston listing for the month is kept (not a 70-row sample any more).
+  assert.equal(listings.homes.length, 2492);
+  assert.equal(new Set(listings.homes.map((h) => h.id)).size, 2492);
   assert.ok(listings.sha256.match(/^[a-f0-9]{64}$/));
   for (const h of listings.homes) {
     assert.equal(h.commute, null);
@@ -22,7 +23,9 @@ test("MAPC pilot preserves dates, unknowns, unique IDs and source coordinates", 
     assert.equal(h.heating, null);
     assert.equal(h.listing.availability, "unknown");
     assert.ok(h.listing.observedAt.startsWith("2026-09-"));
-    assert.ok(h.listing.url.startsWith("https://"));
+    // A listing with no public ad URL (broker/MLS record) keeps url null and says so.
+    if (h.listing.hasPublicLink) assert.ok(h.listing.url.startsWith("https://"));
+    else assert.equal(h.listing.url, null);
     assert.ok(
       pointInGeometry(
         [h.listing.longitude, h.listing.latitude],
@@ -69,16 +72,29 @@ const STATES = new Set([
   "coming_later",
   "not_enough_data",
 ]);
-test("evidence file covers every listing once, approximate only, with a state on every field", () => {
+test("evidence file covers every listing once, with an honest match and a state on every field", () => {
   const all = Object.values(evidence.byNeighborhood).flat();
   assert.equal(all.length, listings.homes.length);
   assert.deepEqual(
     new Set(all.map((o) => o.listingId)),
     new Set(listings.homes.map((h) => h.id)),
   );
+  const byMatch = { verified: 0, approximate: 0, none: 0 };
   for (const o of all) {
-    assert.notEqual(o.parcel.match, "verified");
-    assert.equal(o.nearestParcel.verified, false);
+    byMatch[o.parcel.match]++;
+    // Verified only when MAPC's parcel id and the map point agree (team rule, Dec 2026).
+    assert.equal(o.nearestParcel.verified, o.parcel.match === "verified");
+    if (o.parcel.match === "verified") assert.equal(o.parcel.basis, "mapc_parcel_and_point");
+    if (o.parcel.match === "none") {
+      // No MAPC parcel → no building, no records, no maintenance score, no flags: never a neighbour's.
+      assert.equal(o.parcel.parcelId, null);
+      assert.equal(o.nearestParcel.state, "not_verified");
+      assert.equal(o.records.rentsmart.total, null);
+      assert.equal(o.ratings.maintenance.score, null);
+      assert.equal(o.ratings.price.score, null);
+      assert.equal(o.flags.length, 0);
+      assert.equal(o.nearby.tStop.state, "not_verified");
+    }
     assert.equal(o.location.precision, "approximate");
     assert.equal(o.records.rentsmart.openCount ?? null, null, "open status is not in RentSmart");
     assert.ok(!("overall" in o.ratings) && !("score" in o.ratings), "no single overall score");
@@ -87,11 +103,43 @@ test("evidence file covers every listing once, approximate only, with a state on
       if (r.score === null) assert.notEqual(r.state, "records_found");
       else assert.ok(Number.isInteger(r.score) && r.score >= 1 && r.score <= 10);
     }
-    for (const n of Object.values(o.nearby).filter((v) => typeof v === "object"))
+    // Quiet is a proxy and safety is a neighbourhood rank: neither may ever read as verified.
+    assert.equal(o.ratings.quiet.state === "records_found", false);
+    assert.equal(o.ratings.safety.state === "records_found", false);
+    if (o.ratings.safety.score !== null) assert.equal(o.ratings.safety.provisional, true);
+    for (const n of Object.values(o.nearby).filter((v) => v && typeof v === "object"))
       assert.ok(STATES.has(n.state));
-    assert.equal(o.nearby.tStop.walkMin ?? null, null, "walk minutes are not routed yet");
-    for (const f of o.flags) assert.ok(f.note.includes("approximate"));
+    for (const f of o.flags)
+      assert.match(f.note, o.parcel.match === "verified" ? /not a repair status/ : /approximate/);
   }
+  assert.deepEqual(byMatch, { verified: evidence.counts.verifiedMatches, approximate: evidence.counts.approximateMatches, none: evidence.counts.noParcelMatch });
+  assert.ok(byMatch.verified > 1000);
+});
+test("full per-neighbourhood evidence files match the slim file and carry the new fields", () => {
+  const index = JSON.parse(readFileSync("public/evidence/index.json", "utf8"));
+  let total = 0;
+  for (const [name, f] of Object.entries(index.files)) {
+    const doc = JSON.parse(readFileSync("public/" + f.file, "utf8"));
+    assert.equal(doc.listings.length, evidence.byNeighborhood[name].length);
+    assert.ok(f.bytes < 5_000_000, name + " file stays small enough to fetch on demand");
+    total += doc.listings.length;
+    for (const o of doc.listings) {
+      assert.equal(Object.keys(o.commute.destinations).length, 7);
+      for (const d of Object.values(o.commute.destinations)) {
+        assert.ok(d.walk.min >= 0 && d.bike.min >= 0);
+        assert.equal(d.transit, null, "no transit minutes are invented");
+      }
+      assert.ok(STATES.has(o.nearby.park.state) && o.nearby.park.distM >= 0);
+      assert.ok(o.streetViewUrl.startsWith("https://www.google.com/maps/"));
+      assert.ok(o.outboundUrl.startsWith("https://www.zillow.com/homes/for_rent/"));
+      assert.equal(o.availability.value, null);
+      assert.ok("safetyContext" in o);
+    }
+  }
+  assert.equal(total, listings.homes.length);
+  const areas = JSON.parse(readFileSync("public/evidence/neighborhoods.json", "utf8"));
+  assert.equal(areas.safety.caveats.length, 5);
+  assert.ok(areas.areas["back-bay"].census.measures.population.total > 10000);
 });
 test("listing detail adds priceAssessment and nearbyParcel beside an unchanged building block", () => {
   for (const h of listings.homes) {
@@ -106,12 +154,12 @@ test("listing detail adds priceAssessment and nearbyParcel beside an unchanged b
     if (p.data.fairRent.deltaPct !== null)
       assert.equal(p.data.fairRent.state, "records_found");
     const n = after.nearbyParcel;
-    assert.ok(["not_verified", "no_records_found"].includes(n.status));
+    assert.ok(["records_found", "not_verified", "no_records_found"].includes(n.status));
     if (n.data) {
-      assert.equal(n.data.matchConfidence, "approximate");
-      assert.equal(n.data.verified, false);
-      assert.match(n.note, /approximate match, \d+ m/);
-    }
+      assert.equal(n.data.verified, n.status === "records_found");
+      assert.equal(n.data.matchConfidence, n.data.verified ? "verified" : "approximate");
+      if (!n.data.verified) assert.match(n.note, /approximate match, \d+ m/);
+    } else assert.match(n.note, /no building record is attached/);
   }
 });
 test("without the evidence file the new blocks say coming_later, never a number", () => {
@@ -120,4 +168,22 @@ test("without the evidence file the new blocks say coming_later, never a number"
   assert.equal(r.priceAssessment.data, null);
   assert.equal(r.nearbyParcel.status, "coming_later");
   assert.equal(r.nearbyParcel.data, null);
+});
+test("sample=N returns a small balanced starter set and leaves paging untouched", () => {
+  const all = get("/api/listings?limit=100");
+  assert.equal(all.total, listings.homes.length);
+  assert.equal(all.totalMatching, listings.homes.length);
+  assert.equal(all.nextOffset, 100);
+  const s = get("/api/listings?sample=4&limit=100");
+  assert.ok(s.homes.length > 40 && s.homes.length <= 100);
+  assert.equal(s.total, s.homes.length);
+  assert.equal(s.totalMatching, listings.homes.length);
+  const buckets = {};
+  for (const h of s.homes) {
+    assert.ok(data.coverage.includes(h.area.toLowerCase().replaceAll(" ", "-")), h.area);
+    buckets[h.area + h.beds] = (buckets[h.area + h.beds] ?? 0) + 1;
+  }
+  assert.ok(Object.values(buckets).every((n) => n <= 4));
+  for (const q of ["sample=0", "sample=2.5", "sample=x"])
+    assert.throws(() => get("/api/listings?" + q), InputError);
 });

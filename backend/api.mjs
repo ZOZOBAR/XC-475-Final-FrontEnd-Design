@@ -175,6 +175,7 @@ function filters(url, data) {
     "limit",
     "offset",
     "address",
+    "sample",
   ];
   const seen = new Set();
   for (const [key, value] of url.searchParams) {
@@ -415,10 +416,10 @@ function densify(monthly, earliest, latest) {
 /**
  * @summary Rental-market block from the MAPC listing snapshot.
  * Syntax: `Array.from({ length: 5 }, (_, beds) => ...)` builds the 0–4 bedroom buckets.
- * Logic: filter the 70-example snapshot to this area, summarise each bedroom bucket (n, min,
- *   median, max). The snapshot keeps at most four examples per area/bedroom count, so a bucket
- *   under five rows is a sample and the block is `not_verified`. Areas outside the pilot are
- *   `data_unavailable`. The HUD SAFMR benchmark is attached when backend/data/safmr.json and
+ * Logic: filter the MAPC snapshot (every eligible Boston listing for the month) to this area and
+ *   summarise each bedroom bucket (n, min, median, max). A bucket under five rows is too thin to
+ *   call a benchmark, so the block is then `not_verified`. Areas with no listing in the snapshot
+ *   are `data_unavailable`. The HUD SAFMR benchmark is attached when backend/data/safmr.json and
  *   zip-areas.json are loaded, otherwise benchmark is null with benchmarkStatus coming_later.
  * Connection: feeds the "Rental market" at-a-glance card on the Neighborhoods page.
  */
@@ -433,9 +434,9 @@ function rentalMarket(data, id) {
       asOf: snapshot.period,
       source,
       note:
-        "MAPC pilot snapshot covers " +
-        [...areas].sort().join(", ") +
-        " only; no listing examples for this area.",
+        "No MAPC listing in this month's snapshot for this area (" +
+        areas.size +
+        " Boston areas have listings).",
     });
   const homes = snapshot.homes.filter((h) => areaSlug(h.area) === id);
   const byBeds = Array.from({ length: 5 }, (_, beds) => {
@@ -467,7 +468,7 @@ function rentalMarket(data, id) {
       asOf: snapshot.period,
       source,
       note: sample
-        ? "Up to four latest-observed examples per bedroom count: a dated sample, not a market rate. Current availability unknown."
+        ? "Some bedroom counts have fewer than five listings: a dated sample, not a market rate. Current availability unknown."
         : "Dated listing examples; current availability unknown.",
     },
   );
@@ -740,7 +741,7 @@ function listingEvidence(data, id) {
 }
 const evidenceSource = (file) => ({
   id: "listing-evidence",
-  label: "NestQ per-listing evidence (MAPC, RentSmart, City STR eligibility, HUD SAFMR, OSM)",
+  label: "NestQ per-listing evidence (MAPC, City parcels + FY2026 assessment, RentSmart, HUD SAFMR, OSM)",
   url: null,
   builtAt: file.capturedAt,
 });
@@ -776,18 +777,23 @@ function priceAssessment(data, home) {
     {
       asOf: data.listingEvidence.sources?.listings?.period ?? null,
       source: evidenceSource(data.listingEvidence),
-      note: "Benchmarks use a 70-listing MAPC sample and HUD SAFMR FY2027; not an appraisal.",
+      note:
+        "Benchmarks use the " +
+        (data.listingEvidence.counts?.listings ?? "MAPC") +
+        "-listing MAPC snapshot for one month and HUD SAFMR FY2027; not an appraisal.",
     },
   );
 }
 /**
- * @summary Nearby building records for /api/listings/:id, labeled as an approximate match.
- * Syntax: same block() contract; the data object carries `matchConfidence: "approximate"`.
- * Logic: MAPC points have no street address, so the nearest parcel is context near the listing,
- *   never "this building". Status is therefore not_verified whenever a parcel was found, and
- *   no_records_found when none was. The `building` block above is untouched and stays
- *   not_verified for MAPC rows.
- * Connection: route() /api/listings/:id; Property page "Nearby building records" section.
+ * @summary Building records for /api/listings/:id, labeled by how the building was matched.
+ * Syntax: same block() contract; `matchConfidence` is "verified" | "approximate".
+ * Logic: the evidence builder marks a match verified only when MAPC's own parcel id and the
+ *   listing's map point agree on one City parcel and the ZIP codes match; then the block is
+ *   records_found. A parcel MAPC named without that agreement stays not_verified ("approximate").
+ *   When MAPC gave no parcel, the pin is too coarse to attach any building: no_records_found with
+ *   a note saying so, never a neighbour's record. The `building` block above is untouched.
+ * Connection: route() /api/listings/:id; Property page building section;
+ *   scripts/refresh-listing-evidence.mjs sets parcel.match.
  */
 function nearbyParcel(data, home) {
   const ev = listingEvidence(data, home.id);
@@ -795,13 +801,15 @@ function nearbyParcel(data, home) {
     return block(STATUS.later, null, {
       note: "Per-listing evidence not built yet (npm run refresh:listings).",
     });
-  const hasParcel = ev.parcel.parcelId !== null && ev.nearestParcel.state !== STATUS.none;
+  const hasParcel = !!ev.parcel.parcelId && ev.parcel.match !== "none";
+  const verified = hasParcel && ev.parcel.match === "verified";
   return block(
-    hasParcel ? STATUS.unverified : STATUS.none,
+    !hasParcel ? STATUS.none : verified ? STATUS.found : STATUS.unverified,
     hasParcel
       ? {
-          matchConfidence: "approximate",
-          verified: false,
+          matchConfidence: verified ? "verified" : "approximate",
+          verified,
+          matchBasis: ev.parcel.basis ?? null,
           distanceM: ev.parcel.distanceM,
           parcelId: ev.parcel.parcelId,
           building: ev.nearestParcel,
@@ -812,11 +820,13 @@ function nearbyParcel(data, home) {
     {
       asOf: data.listingEvidence.sources?.buildings?.observedAt ?? null,
       source: evidenceSource(data.listingEvidence),
-      note: hasParcel
-        ? "Nearby building records (approximate match, " +
-          ev.parcel.distanceM +
-          " m). Not verified as this listing's building; a record is not a repair status and an owner of record is not the responsible party."
-        : "No parcel near this listing's approximate point.",
+      note: !hasParcel
+        ? "MAPC gave no parcel for this listing and its map pin is approximate, so no building record is attached."
+        : verified
+          ? "Building matched by MAPC's parcel id and the listing's map point (same City parcel, same ZIP). A record is not a repair status and an owner of record is not the responsible party."
+          : "Building records (approximate match, " +
+            ev.parcel.distanceM +
+            " m). MAPC names this parcel but the map point does not confirm it; a record is not a repair status and an owner of record is not the responsible party.",
     },
   );
 }
@@ -898,6 +908,36 @@ export function route(url, data) {
     const covered =
       !f.neighborhood ||
       snapshot.homes.some((h) => areaSlug(h.area) === f.neighborhood);
+    /**
+     * @summary Optional `sample=N` (1–10): a small, balanced starter set instead of every match.
+     * Syntax: Map counts rows per "area|beds" bucket; rows keep their snapshot order (newest first).
+     * Logic: the snapshot now holds every eligible Boston listing (2,492), far more than one
+     *   screen can draw. `sample=4` returns up to four newest listings per bedroom count for each
+     *   area with imported evidence (data.coverage), which is the set the Explore page showed
+     *   when the snapshot itself was that sample. Without `sample` the route is unchanged, so
+     *   paging with limit/offset still reaches every listing.
+     * Connection: src/App.tsx requests `/api/listings?sample=4&limit=100`; src/data/demo.ts
+     *   starterHomes() applies the same rule to the bundled snapshot before the API answers.
+     */
+    const sampleParam = url.searchParams.get("sample");
+    let chosen = matches;
+    if (sampleParam !== null) {
+      const perBucket = numberParam(url, "sample", 4, 10);
+      if (!Number.isInteger(perBucket) || perBucket < 1)
+        throw new InputError("Invalid sample size");
+      const seen = new Map();
+      chosen = [];
+      for (const id of data.coverage ?? [])
+        for (const h of matches) {
+          if (areaSlug(h.area) !== id) continue;
+          const key = id + "|" + h.beds;
+          const n = seen.get(key) ?? 0;
+          if (n < perBucket) {
+            seen.set(key, n + 1);
+            chosen.push(h);
+          }
+        }
+    }
     return {
       ...snapshot,
       status: !covered
@@ -907,10 +947,12 @@ export function route(url, data) {
           : STATUS.none,
       asOf: snapshot.period,
       source: listingSource(snapshot),
-      homes: matches.slice(offset, offset + limit),
-      total: matches.length,
+      homes: chosen.slice(offset, offset + limit),
+      total: chosen.length,
+      // Added field: how many listings match before any `sample` thinning.
+      totalMatching: matches.length,
       offset,
-      nextOffset: offset + limit < matches.length ? offset + limit : null,
+      nextOffset: offset + limit < chosen.length ? offset + limit : null,
     };
   }
   if (path === "/api/health")

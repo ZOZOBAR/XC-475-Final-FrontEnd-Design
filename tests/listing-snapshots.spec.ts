@@ -26,11 +26,13 @@ test("real dated MAPC records power cards, pins and home details without invente
     "September 2026 listing snapshot",
   );
   await expect(page.getByRole("main")).toContainText("unknown bath");
-  await expect(
-    page.getByRole("link", { name: /Recorded listing link/ }),
-  ).toHaveAttribute("href", /^https:\/\//);
+  // Syntax: `count()` reads how many links exist right now. Logic: a listing MAPC recorded
+  // without a public ad URL shows no link at all (never a made-up one); when a link exists it
+  // must be https. Connection: Home.listing.url in src/data/demo.ts; screens.tsx Property.
+  const recorded = page.getByRole("link", { name: /Recorded listing link/ });
+  if (await recorded.count()) await expect(recorded).toHaveAttribute("href", /^https:\/\//);
   await expect(page.getByRole("main")).toContainText(
-    "Public complaints are not matched to this home",
+    "Building records are shown below only where the listing could be matched to a parcel",
   );
 });
 test("sample mode stays separate and dated listings do not claim a commute match", async ({

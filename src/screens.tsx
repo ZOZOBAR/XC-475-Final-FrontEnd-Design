@@ -194,7 +194,10 @@ function Listing({
         )}
         {!compact && (
           <div className="listing-actions">
-            {home.listing && (
+            {/* Syntax: `&&` renders the link only when a URL exists. Logic: listings without a
+                public ad link (broker/MLS rows) show no source link instead of a dead one.
+                Connection: listing.url from scripts/import-listings.mjs. */}
+            {home.listing?.url && (
               <a
                 className="link-button"
                 href={safeHttpUrl(home.listing.url)}
@@ -528,7 +531,9 @@ export function Explore(context: DemoContext) {
           <p>
             {context.examples
               ? "Five fictional homes for trying the flow."
-              : "70 MAPC examples across four Boston neighborhoods. Asking rents and source coordinates are dated; current availability, exact unit and commute are unknown. Commute goals are not used to filter these records."}
+              : "A starter set from MAPC's September 2026 file (" +
+                listingSnapshot.homes.length.toLocaleString("en-US") +
+                " Boston listings in all): up to four newest per bedroom count in each neighborhood below. Asking rents and map pins are dated; current availability and the exact unit are unknown. Commute goals are not used to filter these records."}
             {!context.examples && context.listingServiceMessage}
           </p>
         </div>
@@ -777,12 +782,16 @@ function EducationalReview({ home }: { home: Home }) {
             This MAPC record was observed {home.listing.observedAt}, with a
             source post dated {home.listing.postedAt}. Its rent is an
             asking-price snapshot. Availability, unit address, condition,
-            utilities, bathroom count and commute remain unverified. Public
-            complaints are not matched to this home.
+            utilities and bathroom count remain unverified. Building records
+            are shown below only where the listing could be matched to a
+            parcel.
           </p>
-          <a href={safeHttpUrl(home.listing.url)} target="_blank" rel="noopener noreferrer">
-            Recorded listing link ↗ (may have expired)
-          </a>
+          {/* Syntax/Logic: same rule as the card: no recorded URL, no link. Connection: Home.listing.url. */}
+          {home.listing.url && (
+            <a href={safeHttpUrl(home.listing.url)} target="_blank" rel="noopener noreferrer">
+              Recorded listing link ↗ (may have expired)
+            </a>
+          )}
           <p className="small">
             AI review preview remains paused; these questions are source-aware
             guidance, not a model assessment.

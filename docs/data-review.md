@@ -160,3 +160,55 @@ Limits kept visible in the UI and API:
 - RentSmart has no open/closed status: `openCount` is null. Walk minutes and commute are not routed (`not_verified`). Parks are not in the amenity extract (`data_unavailable`). Brookline is outside Boston's datasets.
 - Scores are 1–10 ranks within small peer sets (area price ranks use 3 other listings); there is no overall score.
 - Open question for Dhruv: in all four areas the 75th percentile of open violations per unit is 0.00, so `high_violation_rate` fires on any open violation (e.g. 0.01/unit in a 69-unit building). The UI words it as "more than at least 3 in 4 buildings", which is accurate, but the threshold may deserve a floor.
+
+## Review — December 5, 2026: citywide listings, building index, context layers (Dhruv)
+
+Everything below was built from public downloads on Dec 5, 2026. Raw files are not committed; the scripts name each URL. Provenance for every output is in `backend/data/manifest.json`.
+
+### What changed, in one table
+
+| Layer | Source (licence) | Output | Result |
+|---|---|---|---|
+| Listings | MAPC Rental Listings, Sept 2026 | `src/data/listings-snapshot.json` | 2,492 listings in 24 Boston neighbourhoods (was a 70-row sample). One month of advertised units, not live availability. |
+| Building match | City of Boston Parcels 2025 + MAPC `parloc_id` (PDDL) | `backend/data/listing-buildings.json` | 1,360 verified, 97 approximate, 1,035 with no parcel. |
+| Building record | FY2026 Property Assessment (PDDL) | same file; `public/buildings/*.json` | Owner, owner-occupancy, type, units, year built/remodelled, heating, AC, parking, condition, value. |
+| Records | RentSmart, 2021-12-30 to 2026-12-03 (PDDL) | same | 312,430 rows counted per parcel by the City's six types; five most recent kept for matched listings. |
+| Commute | OSRM foot + bike (OpenStreetMap, ODbL) | `backend/data/routed-times.json` | Walk and bike minutes to 7 destinations for all 2,492 listings; nearest T stop routed on foot. No transit times. |
+| Parks | City of Boston Open Space (PDDL) | `backend/data/parks.json` | 517 parks/playgrounds/reservations; straight-line distance to the park edge. |
+| Cafes, groceries | OpenStreetMap (ODbL) | `backend/data/footprints/back-bay-amenities.geojson` | Back Bay added (48 places) through the OSM API, because Overpass was unreachable. Daily-life now covers Allston, Brighton, Fenway, Mission Hill, Back Bay. |
+| Quiet | MassDOT Road Inventory (licence not specified) + 311 and police noise reports (PDDL) | `major-roads.json`, `noise-reports.json` | Proxy score; always `not_verified`. |
+| Safety | Boston Police incident reports, 2025-12-01 to 2026-11-30 (PDDL) | `backend/data/safety-context.json` | Counts and rates per 1,000 residents for 26 areas, plus a provisional 1–10 rank. **Flagged for review, see below.** |
+| Census | ACS 2020–2024 5-year, tract (Census Bureau) | `backend/data/acs-context.json` | Real estimates for all 26 planning areas (the fixture is no longer what ships). Retrieved through Census Reporter because the Census API needs a key. |
+| Address lookup | Assessment + Parcels + RentSmart | `public/buildings/<zip>.json`, `index.json` | 79,812 residential buildings in 35 ZIP files (27 MB total, about 1 MB each, fetched on demand). |
+
+### The match rule changed, and why
+
+The Dec 5 draft marked a listing "verified" when the nearest parcel **that had a RentSmart record** was within 40 m and shared the ZIP (1,925 listings). That index held only parcels with complaints, so a listing in a clean building could inherit a neighbour's complaints. The rule now uses two independent sources:
+
+- **verified**: MAPC's own parcel id (`parloc_id`, the MassGIS LOC_ID in metres, converted to the City's feet-based LOC_ID) names the same City parcel the listing's point falls inside, and the ZIP codes match. 1,360 listings.
+- **approximate**: MAPC names a parcel but the point or ZIP does not confirm it. 97 listings.
+- **none**: MAPC gave no parcel id. These pins are coarse (up to 32 listings share one pin; many sit on public land), so **no building record, complaint history, maintenance score or flag is attached**. 1,035 listings. They still carry rent, fair-rent comparison, area price rank and pin-based context marked `not_verified`.
+
+Ved agreed to "40 m + ZIP" on Dec 5; this is stricter. It lowers the verified count from 1,925 to 1,360 and should be confirmed by the team.
+
+### Scores (each stands alone; there is no overall score)
+
+- **Price**: rank vs same-bedroom listings within 0.25 mi (needs 8) and vs the whole area.
+- **Maintenance**: violation records since 2021-12-30 ranked against buildings of the same size class in the same neighbourhood (Boston-wide when fewer than 30 peers). Replaces "violations per unit", which needed unit counts the tax file does not publish for 4+ unit buildings.
+- **Flag `high_violation_rate`**: at least 3 violation records and more than 9 in 10 comparable buildings. 245 listings flagged (6,257 of 79,813 buildings citywide). The old rule fired on any open violation.
+- **Commute**: rank of routed walk minutes to BU; minutes to all 7 destinations are stored for the persona review.
+- **Quiet**: mean of two ranks (distance to the nearest arterial or highway; noise reports within 250 m in 2026). A proxy, not a sound measurement.
+- **Daily life**: cafes and shops within 0.5 mi where an amenity extract exists; `coming_later` elsewhere.
+- **Safety (provisional)**: neighbourhood rank of police-reported violent + property incidents per 1,000 residents. Areas under 2,000 residents get no score.
+
+### Flag for the team and Professor Villegas: the safety score
+
+The product rules say "no safety rating". Dhruv asked for a safety score on Dec 5 and asked that it be flagged. What ships: a neighbourhood-level panel (counts by group, rate per 1,000, comparison with the Boston median, five caveats) and a 1–10 rank marked `provisional`, state `not_verified`, scope `neighborhood`. Known problems, visible in the data: Back Bay and Downtown rank 1/10 because shoplifting and visitors inflate a per-resident rate; reports reflect policing and reporting levels; 88% of incidents in the window have coordinates. The rank can be removed without touching anything else: delete `ratings.safety` in `scripts/refresh-listing-evidence.mjs`; the counts panel stands alone.
+
+### Known limits
+
+- Listings are one month of advertised units (Sept 2026); availability is `not_verified` everywhere.
+- Unit counts for "4-6 units" and "7 or more" tax classes are a range unless the City's Short-Term Rental file gives a number.
+- Heating, bedrooms and condition are the building's tax record, not a rental unit.
+- No transit minutes. No interior photos. Brookline has no public complaint data and stays out.
+- `public/buildings` adds 27 MB of generated JSON to the repo; `public/evidence` adds 16 MB.
