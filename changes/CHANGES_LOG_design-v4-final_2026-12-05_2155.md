@@ -58,3 +58,7 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 - Renamed `.bento` → `.nq-bento` (clashed with the existing Bento component's white panel); big numbers scoped under `#main-view` so they are not shrunk by global type rules; "No trains predicted" when MBTA returns none (Green Line shutdown Dec 4–7 at Kenmore); long alerts clamped to 3 lines; "just now" instead of "0 min ago"; refresh 30 s → 60 s.
 - Checked in the browser (1280 and phone width): Fenway right now (weather, Bluebikes, alerts, rent), Brighton trains at Warren St, Landlords building report and Brighton area view; no page errors.
 - Known: MBTA without an API key rate-limits (HTTP 429) after quick tab switching, so some areas briefly show "Not available right now". Ask the team for a free MBTA key (VITE_MBTA_KEY) before demo day.
+
+## Update 23:25 — CI lint fixes
+- CI "verify" failed at Lint (8 errors; 6 existed since Nov 29–30). Fixed: HomeStory opens the service from a lazy initial state (no setState in an effect); TopNav resets on page change by comparing the last screen during render; LandlordsPage drops the unused prop; shared helper exports in HomeStory, HomeCard and MotionParts marked with a one-line eslint note (dev-only fast-refresh rule).
+- Tests: in a clean clone with `npm ci`: `eslint .` 0 problems, `tsc -b` pass, `vite build` pass. Playwright not run here; the next CI step may flag tests written for the old service flow and pages.

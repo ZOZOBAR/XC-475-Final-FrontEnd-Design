@@ -13,11 +13,13 @@ const areaPhotos: Record<string, string> = {
   Fenway: "fenway.webp",
   Brookline: "brookline.webp",
 };
+// eslint-disable-next-line react-refresh/only-export-components -- shared with ComparePage
 export const areaPhoto = (area: string) =>
   import.meta.env.BASE_URL + "civue/photos/" + (areaPhotos[area] ?? "allston-street.webp");
 
 /** Syntax: formats "posted Sept 2026" from an ISO date. Logic: month and year are enough for a
  * dated sample. Connection: HomeCard detail line, ComparePage "Posted" row. */
+// eslint-disable-next-line react-refresh/only-export-components -- shared with ComparePage
 export const postedLabel = (home: Home) => {
   const raw = home.listing?.postedAt;
   if (!raw) return null;

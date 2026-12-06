@@ -98,6 +98,7 @@ export function CountUp({ value }: { value: string | number }) {
  *   it ~400ms later lets the page and its entrance animation finish first, so nothing stutters.
  * Connection: ExplorePage and NeighborhoodsPage mount NeighborhoodMap only when this is true.
  */
+// eslint-disable-next-line react-refresh/only-export-components -- hook shared by pages; dev-only HMR note
 export function useAfterFirstPaint(delay = 400) {
   const [ready, setReady] = useState(false);
   useEffect(() => {

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import type { DemoContext } from "../screens";
 import { lab, typeRows, monthlyRows, number } from "../data/landlordLab";
 import { landlordQuestions } from "../data/demo";
 import snapshot from "../data/landlord-snapshot.json" with { type: "json" };
@@ -20,7 +19,7 @@ type Report = (typeof lab.rentSmart.reports)[number];
  *   full RentSmart counts. A report is not proof of a problem and this is not a landlord score.
  * Connection: App.tsx "landlords" screen. Data: src/data/landlordLab.ts (RentSmart 2026-10-14).
  */
-export function LandlordsPage(_context: DemoContext) {
+export function LandlordsPage() {
   const [query, setQuery] = useState("");
   const [address, setAddress] = useState<string | null>(null);
   const [area, setArea] = useState<string | null>(null);

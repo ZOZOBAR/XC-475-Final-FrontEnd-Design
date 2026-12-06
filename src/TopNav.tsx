@@ -84,9 +84,16 @@ export function TopNav({
     });
     return () => run.cancel();
   }, [navMode, reduce]);
-  useEffect(() => {
+  /* Syntax: state that remembers the last screen, compared during render (React's pattern for
+     resetting state when a prop changes). Logic: a new page closes the phone menu and shows the
+     bar. Connection: `screen` prop from App. */
+  const [seenScreen, setSeenScreen] = useState(screen);
+  if (seenScreen !== screen) {
+    setSeenScreen(screen);
     setMenuOpen(false);
     setHidden(false);
+  }
+  useEffect(() => {
     anchorY.current = window.scrollY;
     const onScroll = () => {
       // Short pages: two guards stop the bar from hiding and popping straight back.

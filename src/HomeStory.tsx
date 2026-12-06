@@ -29,6 +29,7 @@ const openKey = "nestq-open-service";
  * Logic: storage is a convenience; if it fails the flow still works, Explore shows no summary.
  * Connection: ServiceFlow (write), ServiceSummary (read/write), reopenService (flag).
  */
+// eslint-disable-next-line react-refresh/only-export-components -- shared with Explore; dev-only HMR note
 export function readAnswers(): ServiceAnswers | null {
   try {
     const raw = localStorage.getItem(answersKey);
@@ -48,6 +49,7 @@ function writeAnswers(a: ServiceAnswers | null) {
 /** Syntax: sets a one-time flag, then navigates home.
  * Logic: Explore's "Edit answers" reopens the service on Home with the saved answers.
  * Connection: HomeStory reads and clears the flag when it mounts. */
+// eslint-disable-next-line react-refresh/only-export-components -- shared with Explore; dev-only HMR note
 export function reopenService(navigate: DemoContext["navigate"]) {
   try {
     localStorage.setItem(openKey, "1");
@@ -100,19 +102,22 @@ function useSlides(count: number, paused: boolean) {
  * Connection: rendered by Landing() in screens.tsx; finishing ServiceFlow opens Explore.
  */
 export function HomeStory({ context }: { context: DemoContext }) {
-  const [open, setOpen] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [slide, setSlide] = useSlides(slides.length, paused || open);
-  useEffect(() => {
+  /* Syntax: lazy initial state (runs once on mount). Logic: "Edit answers" on Explore leaves a
+     flag so Home opens straight into the questions; reading it here avoids a second render.
+     Connection: reopenService() below writes the flag. */
+  const [open, setOpen] = useState(() => {
     try {
       if (localStorage.getItem(openKey)) {
         localStorage.removeItem(openKey);
-        setOpen(true);
+        return true;
       }
     } catch {
-      /* ignore */
+      /* storage blocked: start closed */
     }
-  }, []);
+    return false;
+  });
+  const [paused, setPaused] = useState(false);
+  const [slide, setSlide] = useSlides(slides.length, paused || open);
   const start = () => setOpen(true);
   return (
     <main className="landing-page" aria-label="NestQ home">
