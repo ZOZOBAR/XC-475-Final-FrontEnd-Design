@@ -691,7 +691,7 @@ body {
   z-index: 1000;
   background: var(--color-page);
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   animation: flow-fade var(--duration-ui) var(--ease-out);
   font-family: var(--font-system);
   color: var(--color-ink);
@@ -704,6 +704,10 @@ body {
   align-items: center;
   gap: 24px;
   padding: 32px max(24px, calc(50% - 600px)) 0;
+}
+/* The Close link carries .supporting-text, whose bottom margin pushed it above the logo. */
+.flow-header .text-link {
+  margin: 0;
 }
 .flow-logo {
   color: var(--color-brown);
@@ -745,10 +749,6 @@ body {
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 }
-.choice-row {
-  grid-template-columns: repeat(4, 1fr);
-  margin-bottom: 32px;
-}
 .choice-card {
   display: grid;
   gap: 4px;
@@ -765,10 +765,6 @@ body {
   cursor: pointer;
   transition: box-shadow var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out), transform var(--duration-micro) var(--ease-out);
 }
-.choice-row .choice-card {
-  min-height: 0;
-  text-align: center;
-}
 .choice-card strong {
   font-weight: 500;
 }
@@ -784,19 +780,6 @@ body {
 .choice-card[aria-pressed="true"] {
   background: #eef5f0;
   box-shadow: inset 0 0 0 2px var(--color-green);
-}
-.budget-value {
-  font: var(--text-title);
-  margin: 24px 0 16px;
-}
-.budget-slider {
-  width: 100%;
-  accent-color: var(--color-green);
-}
-.budget-scale {
-  display: flex;
-  justify-content: space-between;
-  color: var(--color-muted);
 }
 .form-field {
   display: grid;
@@ -819,10 +802,83 @@ body {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--color-green);
 }
-.flow-footer {
+/* Service v4 parts (Dec 5). Syntax: classes used by ServiceFlow in src/HomeStory.tsx.
+   Logic: Back and the question number share one row above the title; compact cards for one-line
+   answers; a typed-amount field with an arrow; the finish row on question 4. No footer bar.
+   Connection: Figma 02v4 · Service 1–4 and Phone frames. */
+.flow-meta {
   display: flex;
-  justify-content: space-between;
-  padding: 24px max(24px, calc(50% - 600px)) 40px;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+.flow-meta .eyebrow {
+  margin: 0;
+}
+.flow-back.btn {
+  min-height: 40px;
+  padding: 0 16px;
+}
+.choice-card.choice-compact {
+  min-height: 0;
+  padding: 18px 24px;
+}
+.flow-amount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.flow-amount:focus-within {
+  box-shadow: inset 0 0 0 2px var(--color-green);
+}
+.flow-amount span {
+  font-weight: 500;
+}
+/* The :not() chain matches the global input rule's weight (layout.css) so this one wins. */
+.service-flow .flow-amount input:not([type="checkbox"]):not([type="range"]):not([type="radio"]) {
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  font: var(--text-body);
+  color: var(--color-ink);
+  outline: none;
+}
+.flow-amount-go {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-green);
+  color: #fff;
+  font: 500 18px / 1 var(--font-system);
+  cursor: pointer;
+}
+.form-error {
+  margin: 8px 0 0;
+  color: #b24d4d;
+}
+.flow-finish {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  margin-top: 24px;
+}
+.flow-finish .supporting-text {
+  margin: 0;
 }
 
 /* ==========================================================================
@@ -963,8 +1019,7 @@ body {
 @media (max-width: 740px) {
   #main-view h1:not(.city-stage *),
   #main-view .section-title,
-  .service-flow .section-title,
-  .budget-value {
+  .service-flow .section-title {
     font-size: 32px;
     line-height: 40px;
   }
@@ -1024,7 +1079,8 @@ body {
     gap: 24px;
     padding: 32px 24px;
   }
-  .choice-row {
+  /* Budget and bedroom answers are one line, so they stay in two columns on phones. */
+  .choice-pair {
     grid-template-columns: repeat(2, 1fr);
   }
   .answer-summary {

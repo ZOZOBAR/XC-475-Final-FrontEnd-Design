@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { DemoContext } from "./screens";
 import { areaProfile } from "./data/evidence";
 import { pilotAreas } from "./data/pilotAreas";
@@ -261,54 +261,98 @@ export function HomeStory({ context }: { context: DemoContext }) {
 }
 
 /**
- * @summary The four-question service: one question per screen, then Explore.
- * Syntax: `step` indexes the questions; `dir` (+1/-1) sets which way the next question slides.
- * Logic: area → budget → bedrooms and move-in → what matters most. Finishing writes area,
- *   budget, beds and move-in into App preferences (they filter Explore) and saves the answers.
- *   "Not sure yet" keeps every area. Esc closes.
- * Connection: opened by HomeStory; finishes with context.navigate("explore"). Figma 02 · Service.
+ * @summary The four-question "Find my neighborhood" service (Figma 02v4 · Service, Dec 5).
+ * Syntax: one component with a step index; AnimatePresence slides between questions; a timer ref
+ *   holds the short pause before moving on so it can be cancelled.
+ * Logic: one tap per question. A single-choice card shows its selected state for 0.3s, then the
+ *   next question slides in; there is no Next button. Budget offers six amounts or a typed one
+ *   (Enter or the arrow). Priorities allow two picks: the second pick finishes, and after one pick
+ *   "Show my homes" appears. Back sits beside the question number on questions 2–4 and keeps every
+ *   answer; tapping the answer that is already selected simply moves on. Finishing writes area,
+ *   budget and beds into App preferences (move-in date now lives in Explore filters) and opens
+ *   Explore. Esc closes.
+ * Connection: opened by HomeStory; finishes with context.navigate("explore"). Styles: redesign.css §6.
  */
+// 20000 = no upper limit ("$5,000+"), the same value Explore uses for "Any rent".
+const budgetPresets = [1500, 2000, 2500, 3000, 4000, 20000];
+const bedOptions = [
+  [0, "Studio or any"],
+  [1, "1 bedroom +"],
+  [2, "2 bedrooms +"],
+  [3, "3 bedrooms +"],
+] as const;
 function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [a, setA] = useState<ServiceAnswers>(
     readAnswers() ?? {
       area: "All areas",
-      budget: Math.min(context.preferences.budget, 5000),
+      budget: context.preferences.budget,
       beds: context.preferences.beds,
       moveIn: context.preferences.moveIn,
       priorities: [],
     },
   );
+  const [typed, setTyped] = useState("");
+  const [typedError, setTypedError] = useState("");
+  const pause = useRef<number | null>(null);
   const total = 4;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (pause.current !== null) window.clearTimeout(pause.current);
+    };
   }, [onClose]);
   const go = (d: number) => {
+    if (pause.current !== null) window.clearTimeout(pause.current);
+    pause.current = null;
     setDir(d);
-    setStep((s) => s + d);
+    setStep((s) => Math.min(Math.max(s + d, 0), total - 1));
   };
-  const finish = () => {
-    writeAnswers(a);
+  const finish = (answers: ServiceAnswers) => {
+    writeAnswers(answers);
     context.updatePreferences({
-      area: a.area,
-      budget: a.budget,
-      beds: a.beds,
-      moveIn: a.moveIn,
-      quiet: a.priorities.includes("quiet"),
+      area: answers.area,
+      budget: answers.budget,
+      beds: answers.beds,
+      quiet: answers.priorities.includes("quiet"),
     });
     onClose();
     context.navigate("explore");
   };
-  const toggle = (id: string) =>
-    setA((old) => ({
-      ...old,
-      priorities: old.priorities.includes(id)
-        ? old.priorities.filter((p) => p !== id)
-        : [...old.priorities, id].slice(-2),
-    }));
+  /** Syntax: merges a change into the answers, then waits 300ms. Logic: the pause lets the
+   *  reader see the selected card before the next question (or Explore) slides in.
+   *  Connection: every choice card and the typed budget below. */
+  const pick = (patch: Partial<ServiceAnswers>, done = false) => {
+    const next = { ...a, ...patch };
+    setA(next);
+    if (pause.current !== null) window.clearTimeout(pause.current);
+    pause.current = window.setTimeout(() => {
+      pause.current = null;
+      if (done || step === total - 1) finish(next);
+      else go(1);
+    }, 300);
+  };
+  /** Syntax: up to two ids; a third tap replaces the oldest. Logic: the second pick finishes. */
+  const toggle = (id: string) => {
+    const has = a.priorities.includes(id);
+    const priorities = has ? a.priorities.filter((p) => p !== id) : [...a.priorities, id].slice(-2);
+    if (!has && priorities.length === 2) pick({ priorities }, true);
+    else setA({ ...a, priorities });
+  };
+  /** Syntax: strips "$" and commas, then Number(). Logic: accept $500–$20,000, else explain. */
+  const submitTyped = (e: FormEvent) => {
+    e.preventDefault();
+    const n = Math.round(Number(typed.replace(/[$,\s]/g, "")));
+    if (!typed.trim() || !Number.isFinite(n) || n < 500 || n > 20000) {
+      setTypedError("Enter a monthly amount between $500 and $20,000, like 2,750.");
+      return;
+    }
+    setTypedError("");
+    pick({ budget: n });
+  };
   return (
     <div className="service-flow" role="dialog" aria-modal="true" aria-label="Find my neighborhood">
       <div className="flow-header">
@@ -331,7 +375,17 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           animate="center"
           exit="exit"
         >
-          <p className="eyebrow">Question {step + 1} of {total}</p>
+          {/* Syntax: a row above the title. Logic: Back (questions 2–4) and the question number
+              sit together where the eye already is, instead of a footer bar.
+              Connection: go(-1); .flow-meta in redesign.css §6. */}
+          <div className="flow-meta">
+            {step > 0 && (
+              <button className="btn btn-secondary flow-back" onClick={() => go(-1)}>
+                ← Back
+              </button>
+            )}
+            <p className="eyebrow">Question {step + 1} of {total}</p>
+          </div>
           {step === 0 && (
             <>
               <h2 className="section-title">Where would you like to live?</h2>
@@ -342,7 +396,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
                     key={name}
                     className="choice-card"
                     aria-pressed={a.area === name}
-                    onClick={() => setA({ ...a, area: name })}
+                    onClick={() => pick({ area: name })}
                   >
                     <strong>{name === "All areas" ? "Not sure yet" : name}</strong>
                     <span>
@@ -359,44 +413,53 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
             <>
               <h2 className="section-title">What can you pay each month?</h2>
               <p className="supporting-text">Your share of the rent, before utilities.</p>
-              <p className="budget-value">Up to ${a.budget.toLocaleString()}</p>
-              <input
-                className="budget-slider"
-                type="range"
-                min={1000}
-                max={5000}
-                step={100}
-                value={a.budget}
-                aria-label="Monthly budget"
-                onChange={(e) => setA({ ...a, budget: Number(e.target.value) })}
-              />
-              <div className="budget-scale"><span>$1,000</span><span>$5,000+</span></div>
+              <div className="choice-grid choice-pair">
+                {budgetPresets.map((v) => (
+                  <button
+                    key={v}
+                    className="choice-card choice-compact"
+                    aria-pressed={v === 20000 ? a.budget >= 5000 : a.budget === v}
+                    onClick={() => pick({ budget: v })}
+                  >
+                    <strong>{v === 20000 ? "$5,000+" : "Up to $" + v.toLocaleString()}</strong>
+                  </button>
+                ))}
+              </div>
+              {/* Syntax: a <form> so Enter submits. Logic: for amounts between the presets.
+                  Connection: submitTyped(); .flow-amount in redesign.css §6. */}
+              <form className="flow-amount" onSubmit={submitTyped}>
+                <span aria-hidden="true">$</span>
+                <input
+                  inputMode="numeric"
+                  aria-label="Or type a monthly amount"
+                  placeholder="Other amount, like 2,750"
+                  value={typed}
+                  onChange={(e) => {
+                    setTyped(e.target.value);
+                    setTypedError("");
+                  }}
+                />
+                <button className="flow-amount-go" aria-label="Use this amount">→</button>
+              </form>
+              {typedError && <p className="form-error" role="alert">{typedError}</p>}
             </>
           )}
           {step === 2 && (
             <>
-              <h2 className="section-title">How many bedrooms, and when?</h2>
-              <p className="supporting-text">Move-in date is optional.</p>
-              <div className="choice-grid choice-row">
-                {([[0, "Any"], [1, "1+"], [2, "2+"], [3, "3+"]] as const).map(([n, label]) => (
+              <h2 className="section-title">How many bedrooms?</h2>
+              <p className="supporting-text">Pick the smallest size that works.</p>
+              <div className="choice-grid choice-pair">
+                {bedOptions.map(([n, label]) => (
                   <button
                     key={n}
-                    className="choice-card"
+                    className="choice-card choice-compact"
                     aria-pressed={a.beds === n}
-                    onClick={() => setA({ ...a, beds: n })}
+                    onClick={() => pick({ beds: n })}
                   >
                     <strong>{label}</strong>
                   </button>
                 ))}
               </div>
-              <label className="form-field">
-                <span>Move-in date (optional)</span>
-                <input
-                  type="date"
-                  value={a.moveIn}
-                  onChange={(e) => setA({ ...a, moveIn: e.target.value })}
-                />
-              </label>
             </>
           )}
           {step === 3 && (
@@ -416,24 +479,26 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
                   </button>
                 ))}
               </div>
+              {/* Syntax: shown after the first pick. Logic: for people who care about one thing;
+                  a second pick finishes on its own. Connection: finish(). */}
+              <div className="flow-finish">
+                {a.priorities.length === 1 ? (
+                  <>
+                    <button className="btn btn-primary" onClick={() => finish(a)}>
+                      Show my homes
+                    </button>
+                    <span className="supporting-text">or pick one more</span>
+                  </>
+                ) : a.priorities.length === 0 ? (
+                  <button className="text-link" onClick={() => finish(a)}>
+                    Skip and show homes
+                  </button>
+                ) : null}
+              </div>
             </>
           )}
         </motion.div>
         </AnimatePresence>
-      </div>
-      <div className="flow-footer">
-        <button
-          className="btn btn-secondary"
-          onClick={() => (step === 0 ? onClose() : go(-1))}
-        >
-          Back
-        </button>
-        <button
-          className="btn btn-primary"
-          onClick={() => (step === total - 1 ? finish() : go(1))}
-        >
-          {step === total - 1 ? "Show my homes" : "Next"}
-        </button>
       </div>
     </div>
   );

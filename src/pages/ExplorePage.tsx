@@ -88,7 +88,10 @@ export function ExplorePage(context: DemoContext) {
               value={preferences.budget}
               onChange={(e) => updatePreferences({ budget: Number(e.target.value) })}
             >
-              {[1500, 2000, 2500, 3000, 3500, 4000, 5000, 20000].map((b) => (
+              {/* A typed budget from the service (e.g. 2,750) is added so the select can show it. */}
+              {[...new Set([1500, 2000, 2500, 3000, 3500, 4000, 5000, 20000, preferences.budget])]
+                .sort((x, y) => x - y)
+                .map((b) => (
                 <option key={b} value={b}>{b >= 20000 ? "Any rent" : "$" + b.toLocaleString()}</option>
               ))}
             </select>
@@ -104,6 +107,16 @@ export function ExplorePage(context: DemoContext) {
               <option value={2}>2+</option>
               <option value={3}>3+</option>
             </select>
+          </label>
+          {/* Syntax: a native date input. Logic: move-in left the service on Dec 5 (one tap per
+              question), so it is set here. Connection: preferences.moveIn (App state). */}
+          <label className="form-field">
+            <span>Move-in date</span>
+            <input
+              type="date"
+              value={preferences.moveIn}
+              onChange={(e) => updatePreferences({ moveIn: e.target.value })}
+            />
           </label>
           <button className="text-link" onClick={context.resetPreferences}>
             Reset filters

@@ -23,3 +23,11 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 
 ## Notes
 - Lint, build and Playwright not run.
+
+## Update 22:20 — Service (questionnaire) v4
+- Asked: no Back/Next footer; one tap per question (auto-advance); multi-select auto-finishes at its limit; budget as preset amounts plus a typed amount instead of a slider; visible Back near the question. Figma first: 02v4 · Service 1–4 and Phone frames on 673:183.
+- Files:
+  - `src/HomeStory.tsx` `ServiceFlow`: `pick()` saves and moves on after 0.3s; Back button beside "Question n of 4" (questions 2–4); budget presets [1,500 … 4,000, $5,000+ = no limit] and a typed amount ($500–$20,000, inline error otherwise); bedrooms only (move-in left the flow); priorities: 2nd pick finishes, "Show my homes" after one pick, "Skip and show homes" with none.
+  - `src/pages/ExplorePage.tsx`: move-in date added to More filters; the budget select shows a typed amount.
+  - `src/styles/redesign.css` §6: removed footer, slider and `.choice-row` rules; added `.flow-meta`, `.flow-back`, `.choice-compact`, `.choice-pair`, `.flow-amount`, `.form-error`, `.flow-finish`; Close aligned with the logo.
+- Tests: `tsc -b` pass. Browser at 1280 and 390: auto-advance Q1→Q4, invalid typed amount shows the error, "2,750" advances, Back keeps answers, 2nd priority opens Explore with the right summary.
