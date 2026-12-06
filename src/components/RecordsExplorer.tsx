@@ -144,13 +144,16 @@ export function RecordsExplorer({ area }: { area: string }) {
 
       {(view === "Reports" || view === "Public examples" || view === "Code records") && (
         <div className="filter-bar">
-          <span className="filter-label">Year</span>
-          {lab.years.map((y) => pill(String(y), y === year, () => { setYear(y); setMonth(""); }))}
+          {/* Syntax: two labelled rows. Logic: year and type read as separate choices, one per line. */}
+          <div className="filter-group">
+            <span className="filter-label">Year</span>
+            <div className="filter-pills">{lab.years.map((y) => pill(String(y), y === year, () => { setYear(y); setMonth(""); }))}</div>
+          </div>
           {view !== "Code records" && (
-            <>
+            <div className="filter-group">
               <span className="filter-label">Type</span>
-              {["All types", ...typeRows({ ...scope, type: "All types", month: "" }).map((r) => r.label)].map((t) => pill(t === "All types" ? "All" : t, t === type, () => setType(t)))}
-            </>
+              <div className="filter-pills">{["All types", ...typeRows({ ...scope, type: "All types", month: "" }).map((r) => r.label)].map((t) => pill(t === "All types" ? "All" : t, t === type, () => setType(t)))}</div>
+            </div>
           )}
         </div>
       )}

@@ -80,3 +80,6 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 - `LandlordsPage.tsx`: area view = summary + How to read this, then the explorer (the static month and type cards are gone, so no number is shown twice).
 - `redesign-pages.css` §24.
 - Tests: clean clone `eslint .` 0, `tsc -b` pass, `vite build` pass. Visual check NOT done (dev server stopped; Playwright browsers can't be downloaded here).
+
+## Update 23:42 — filter rows
+- Siyu: Year and Type pills ran together on one line. Now two labelled rows (fixed 56px label column, thin divider between). Lint and build pass.

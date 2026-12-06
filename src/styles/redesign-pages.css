@@ -1207,3 +1207,10 @@ button.type-row[aria-pressed="true"] { background: #e8f1ea; }
 @media (max-width: 900px) {
   .type-row { grid-template-columns: 130px 1fr auto; }
 }
+
+/* Year and type on separate rows with a fixed label column. */
+.records-explorer .filter-bar { display: grid; gap: 12px; padding: 16px 20px; }
+.filter-group { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 12px; }
+.filter-group + .filter-group { padding-top: 12px; border-top: 1px solid var(--color-line); }
+.filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-group .filter-label { margin: 0; }
