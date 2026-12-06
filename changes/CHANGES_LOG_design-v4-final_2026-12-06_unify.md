@@ -26,3 +26,7 @@ What was asked: map controls and hover states in the v4 style, layer switches mo
 - `CityMap.tsx`: new header row above the canvas (area · T stops · homes · from $) with the four layer switches; floating area card hidden; selected-home card is one row (area photo, price · size, nearest T and BU distance, record status, See the street, View home); "observed N days ago" moved to a tooltip.
 - `redesign-pages.css` §32–33: one state model for all map controls (white; hover #f3eee8; pressed #ebe3da + 0.96; selected green; 3px green focus ring); zoom as one white stack; round recenter; Legend/BU/pager chips; no grey veil (hint is a small dark pill); cream note for the load error; records picker and sources fold restyled. Home card uses a container query: one line per text with ellipsis, heart pinned top-right with space kept, photo-on-top under 420px.
 - Checked: eslint, tsc, vite build pass; screenshots at 1440 (Explore with a narrow list, Neighborhoods) and 390 (Explore list and map).
+
+## Update 02:20 — Explore map card bottom padding
+- The map card in Explore was cut off at the bottom: header + fixed 520px map + home card were taller than the sticky column. `redesign-pages.css` §34 makes the card a flex column; the map takes the space left, so the card keeps equal padding on all sides, side by side and in "Expand map". The map sources fold is hidden in this column (credits stay behind the map's ⓘ).
+- Checked: vite build; screenshots at 1440, side by side and full width.

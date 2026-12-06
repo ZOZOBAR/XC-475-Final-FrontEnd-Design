@@ -1712,3 +1712,24 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   #main-view .city-panel .map-layer-pills { flex-wrap: nowrap; scrollbar-width: none; }
   #main-view .city-panel .map-layer-pills button { flex: none; }
 }
+
+/* ==========================================================================
+   34. Explore map column: the map fits its card (Dec 6, 02:15)
+   Syntax: the panel becomes a flex column the height of .map-column; the canvas takes what is
+   left (flex: 1) instead of its fixed 520px.
+   Logic: before, header + 520px map + home card were taller than the sticky column, so the bottom
+   was cut off and the card lost its bottom padding. Now the card keeps the same 20px padding on
+   all four sides, and the map shrinks or grows with the window (and with "Expand map").
+   Connection: ExplorePage .map-column; CityMap's ResizeObserver resizes the WebGL canvas.
+   ========================================================================== */
+#main-view .map-column { overflow: visible; border-radius: 24px; }
+#main-view .map-column > .city-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden; }
+#main-view .map-column .city-panel > .city-toolbar,
+#main-view .map-column .city-panel > p,
+#main-view .map-column .city-panel > .map-home-preview,
+#main-view .map-column .city-panel > label,
+#main-view .map-column .city-panel > article,
+#main-view .map-column .city-panel > details { flex: none; }
+#main-view .map-column .city-panel > .city-stage { flex: 1 1 auto; min-height: 280px; }
+#main-view .map-column .city-stage .city-map { height: 100%; min-height: 280px; }
+#main-view .map-column .city-panel details.map-sources { display: none; }
