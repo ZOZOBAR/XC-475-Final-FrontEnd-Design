@@ -4,6 +4,7 @@ import type { Home, Preferences } from "./data/demo";
 import {
   money,
   commuteLabel,
+  buildingZillowUrl,
   listingQuality,
   listingSnapshot,
   demoAreas,
@@ -233,6 +234,20 @@ function Listing({
               Connection: brief 02 §6b; swap the href for a Mapillary viewer link if the team
                 prefers an open source later.
             */}
+            {/* Syntax: rendered only when a Zillow address link can be built. Logic: every shown
+                listing has a confirmed building, so every card links to Zillow's rental search
+                for that exact address. Connection: buildingZillowUrl() in src/data/demo.ts. */}
+            {buildingZillowUrl(home.evidence) && (
+              <a
+                className="link-button"
+                href={safeHttpUrl(buildingZillowUrl(home.evidence))}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Opens Zillow's rental search for this building's address"
+              >
+                This building on Zillow ↗
+              </a>
+            )}
             {home.listing && (
               <a
                 className="link-button"
@@ -578,9 +593,9 @@ export function Explore(context: DemoContext) {
             {context.examples
               ? "Five fictional homes for trying the flow."
               : listingQuality.counts.shown.toLocaleString("en-US") +
-                " rental ads seen online in September 2026 (MAPC), each matched to a City of Boston building record. This is a dated sample, not every rental in Boston: " +
+                " rental ads seen online in September 2026 (MAPC), each matched to a City of Boston building record and linked to that building on Zillow. This is a dated sample, not every rental in Boston: " +
                 (listingQuality.counts.total - listingQuality.counts.shown).toLocaleString("en-US") +
-                " other ads are left out because the building could not be confirmed, the rent looked wrong, the post was older, or it repeated another ad. Whether a home is still available is unknown. Commute goals are not used to filter these ads."}
+                " other ads are left out because the building could not be confirmed, the rent looked wrong, or it repeated another ad. Whether a home is still available is unknown. Commute goals are not used to filter these ads."}
             {!context.examples && context.listingServiceMessage}
           </p>
         </div>

@@ -215,8 +215,8 @@ export function attachEvidence(home: Home): Home {
  * @summary The display rules for listings and their counts.
  * Syntax: a typed view of src/data/listing-quality.json; `hidden` maps a listing id to the one
  *   rule that holds it back.
- * Logic: the site shows only listings with a confirmed building, a plausible rent, a post from
- *   the file's month and no newer duplicate (945 of 2,492). The others stay in the snapshot.
+ * Logic: the site shows only listings with a confirmed building, its key details, a plausible rent
+ *   and no newer duplicate (1,220 of 2,492). The others stay in the snapshot.
  * Connection: written by scripts/mark-listing-quality.mjs; used by getAllListingHomes() below,
  *   the Explore banner in src/screens.tsx and /api/listings in backend/api.mjs.
  */
@@ -226,6 +226,21 @@ export const listingQuality = quality as unknown as {
   counts: { total: number; shown: number } & Record<string, number>;
   hidden: Record<string, string>;
 };
+/**
+ * @summary A Zillow rental search for the exact building a listing was matched to, or null.
+ * Syntax: optional chaining reads the matched address and ZIP from the evidence; the address is
+ *   URL-encoded into Zillow's public "for_rent" search path.
+ * Logic: only a confirmed building gets a link, built from its City-record address and ZIP (the
+ *   same form scripts/refresh-listing-evidence.mjs writes as outboundUrl). It opens Zillow's
+ *   search for that address; NestQ cannot confirm what Zillow shows there.
+ * Connection: listing cards in src/screens.tsx and the listing page in ListingEvidence.tsx.
+ */
+export function buildingZillowUrl(evidence: ListingEvidence | undefined): string | null {
+  const address = evidence?.parcel.match === "verified" ? evidence.nearestParcel.address?.value : null;
+  if (!address) return null;
+  const zip = evidence?.fairRent.zip ?? "";
+  return "https://www.zillow.com/homes/for_rent/" + encodeURIComponent((address + ", Boston, MA " + zip).trim()) + "/";
+}
 export const getAllListingHomes = (): Home[] =>
   (listings.homes as Home[]).filter((h) => !listingQuality.hidden[h.id]).map(attachEvidence);
 export function starterHomes(all: Home[], perBucket = 4): Home[] {

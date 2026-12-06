@@ -256,7 +256,7 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
         <p className="small">
           {ev.outboundUrl && (
             <a href={safeHttpUrl(ev.outboundUrl)} target="_blank" rel="noopener noreferrer">
-              {verified ? "Search this address for current rentals" : (ev.outboundLabel ?? "See current rentals")} ↗
+              {verified ? "This building on Zillow" : (ev.outboundLabel ?? "See current rentals")} ↗
             </a>
           )}
           {ev.streetViewUrl && (

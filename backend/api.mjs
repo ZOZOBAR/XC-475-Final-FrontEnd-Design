@@ -901,8 +901,8 @@ export function route(url, data) {
      * @summary Listings held back by the quality rules are left out unless `quality=all`.
      * Syntax: `hiddenBy` is an object keyed by listing id (or empty when the file is absent);
      *   `quality` is an optional query value, only "all" changes anything.
-     * Logic: by default the list holds listings with a confirmed building, a plausible rent, a
-     *   post from the file's month and no newer duplicate. `quality=all` returns every eligible
+     * Logic: by default the list holds listings with a confirmed building, its key details, a
+     *   plausible rent and no newer duplicate. `quality=all` returns every eligible
      *   MAPC row as before. `/api/listings/<id>` still answers for any id.
      * Connection: src/data/listing-quality.json from scripts/mark-listing-quality.mjs, loaded by
      *   backend/datasets.mjs; src/data/demo.ts applies the same list to the bundled snapshot.

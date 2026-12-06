@@ -193,15 +193,15 @@
     "label": "NestQ listing display rules (derived)",
     "sourceUrl": "https://github.com/VedantKejariwal/xc475Codebase/blob/mvp2/scripts/mark-listing-quality.mjs",
     "license": "Derived from committed inputs; each keeps its own license (MAPC, City of Boston PDDL, HUD).",
-    "retrievedAt": "2026-12-06T08:50:47.310Z",
+    "retrievedAt": "2026-12-06T09:51:16.815Z",
     "observedAt": "2026-09",
     "inputs": [
       "src/data/listings-snapshot.json",
       "public/evidence/*.json"
     ],
     "file": "src/data/listing-quality.json",
-    "sha256": "1f0351ce3fa8108ea45833d1213386059fb8932a1fb082b8252b75aaf9e98f98",
-    "bytes": 72023
+    "sha256": "5f6f82b92174fdaade298fbcf34e724a494564f6ac70e2de414f7b233b355282",
+    "bytes": 61839
   },
   "isd-violations": {
     "label": "City of Boston Inspectional Services, Building and Property Violations",

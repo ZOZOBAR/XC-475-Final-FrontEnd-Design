@@ -264,15 +264,17 @@ Download URLs: assessment and RentSmart as in the Dec 5 handoff; Parcels 2025 `h
 | Rule | Held back |
 |---|---|
 | `building_not_confirmed`: not matched to one City parcel | 1,132 |
-| `older_post`: source post dated before 2026-09-01 | 318 |
-| `duplicate`: same point, rent and bedrooms as a newer shown listing | 59 |
+| `duplicate`: same point, rent and bedrooms as a newer shown listing | 102 |
 | `rent_implausible`: rent under 40% of HUD fair rent for the ZIP and bedrooms | 38 |
-| **Shown** | **945 of 2,492** |
+| `missing_details`: matched building has no address or building type | 0 |
+| **Shown** | **1,220 of 2,492** |
+
+August posts are kept (changed 2026-12-06 05:30 at Dhruv's request; the first version held them back). Every shown listing has a Zillow address-search link built from the matched building's address.
 
 - `/api/listings` leaves held-back listings out by default. Added: `quality=all` returns every row as before; the reply gains a `quality` block (`applied`, `rules`, `counts`; `null` when the file is absent). `/api/listings/<id>` still answers for any id. No field removed.
 - Explore applies the same file to the bundled snapshot (`getAllListingHomes()` in `src/data/demo.ts`).
 - Price ranks ("vs 57 studio listings in Fenway") are still computed over all 2,492 rows.
-- Worker bundle with the new file: 2,825,779 bytes (limit 3 MB).
+- Worker bundle with the new file: about 2.83 MB (limit 3 MB).
 
 ## City building-code violations with open/closed status — December 6 (Dhruv)
 

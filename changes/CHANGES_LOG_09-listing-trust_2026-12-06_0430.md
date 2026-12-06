@@ -45,3 +45,14 @@ for the team.
 ## Notes
 - Price ranks still compare against all 2,492 rows, including ones no longer shown.
 - The hosted Worker must be redeployed for the API to apply the rules; the site applies them itself.
+
+## Update 05:35
+Dhruv: 945 is too thin; keep August ads, keep only listings whose building and key details are
+confirmed, and give every listing a Zillow link for the same building.
+- `scripts/mark-listing-quality.mjs`: dropped the `older_post` rule; added `missing_details`
+  (no address or building type; currently 0 rows). Shown set is now 1,220 of 2,492
+  (1,132 unconfirmed, 102 duplicates, 38 implausible rents held back).
+- `src/data/demo.ts` `buildingZillowUrl()`, `src/screens.tsx`, `src/components/ListingEvidence.tsx`:
+  "This building on Zillow" on every card and on the listing page.
+- The Zillow link is an address search. It could not be checked against Zillow itself.
+- Tests: see PR body.

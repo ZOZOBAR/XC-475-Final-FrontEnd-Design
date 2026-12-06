@@ -196,7 +196,7 @@ test("sample=N returns a small balanced starter set and leaves paging untouched"
  *   row as before, a bad value is rejected, and a held-back id is still served on its own URL.
  * Connection: scripts/mark-listing-quality.mjs, backend/datasets.mjs, /api/listings in api.mjs.
  */
-test("quality rules hold back unconfirmed, implausible, older and duplicate listings by default", () => {
+test("quality rules hold back unconfirmed, implausible, incomplete and duplicate listings by default", () => {
   const quality = JSON.parse(readFileSync("src/data/listing-quality.json", "utf8"));
   const withQuality = { ...data, listingQuality: quality };
   const ask = (p) => route(new URL("https://test" + p), withQuality);
@@ -204,7 +204,7 @@ test("quality rules hold back unconfirmed, implausible, older and duplicate list
   const c = quality.counts;
   assert.equal(c.total, listings.homes.length);
   assert.equal(c.shown + hiddenIds.length, c.total);
-  assert.equal(c.building_not_confirmed + c.rent_implausible + c.older_post + c.duplicate, hiddenIds.length);
+  assert.equal(c.building_not_confirmed + c.rent_implausible + c.missing_details + c.duplicate, hiddenIds.length);
   const shown = ask("/api/listings?limit=100");
   assert.equal(shown.totalMatching, c.shown);
   assert.equal(shown.quality.applied, true);
@@ -214,9 +214,8 @@ test("quality rules hold back unconfirmed, implausible, older and duplicate list
   assert.equal(all.quality.applied, false);
   assert.throws(() => ask("/api/listings?quality=some"), InputError);
   assert.ok(ask("/api/listings/" + hiddenIds[0]).home);
-  // Every shown listing is from the file's month and has no twin at the same point, rent and beds.
+  // No shown listing has a twin at the same point, rent and beds.
   const kept = listings.homes.filter((h) => !quality.hidden[h.id]);
-  assert.ok(kept.every((h) => h.listing.postedAt >= "2026-09-01"));
   assert.equal(new Set(kept.map((h) => [h.listing.latitude, h.listing.longitude, h.rent, h.beds].join())).size, kept.length);
   assert.equal(get("/api/listings").quality, null);
 });
