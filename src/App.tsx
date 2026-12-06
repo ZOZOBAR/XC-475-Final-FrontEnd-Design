@@ -1,4 +1,5 @@
 import {
+  useMemo,
   lazy,
   Suspense,
   useEffect,
@@ -10,7 +11,6 @@ import {
   filterHomes,
   getDemoHomes,
   getAllListingHomes,
-  getListingHomes,
   attachEvidence,
 } from "./data/demo";
 import {
@@ -24,9 +24,9 @@ import {
   type Screen,
 } from "./screens";
 import { apiGet } from "./data/api";
+import type { Home } from "./data/demo";
 import { loadCardEvidence } from "./data/listingEvidence";
 import { syncPreferences } from "./data/persona";
-import type { Home } from "./data/demo";
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import { areaProfiles } from "./data/evidence";
 import { publicAsset } from "./data/assets";
@@ -117,11 +117,19 @@ export default function App() {
       return false;
     }
   });
-  const [listingHomes, setListingHomes] = useState(getListingHomes);
+  const [listingHomes, setListingHomes] = useState(getAllListingHomes);
   const [listingServiceMessage, setListingServiceMessage] = useState("");
+  /* Syntax: an effect that runs once; a Map from id to the API's copy of a home; `.catch` keeps
+     the packaged data and sets a note. Logic: Explore holds and filters the whole packaged MAPC
+     snapshot (2,492 listings). The API can return at most 100 rows per request, so its newest
+     100 are merged over the packaged rows by id instead of replacing the list; the earlier
+     `/api/listings?sample=4` request replaced it with a starter set and hid most matches
+     (Allston under $2,000 showed 2 of 61). A wrong-shaped answer is ignored.
+     Connection: backend/api.mjs /api/listings; src/data/demo.ts attachEvidence();
+     tests/security.spec.ts rewrites this answer to check data links stay http(s) only. */
   useEffect(() => {
     const c = new AbortController();
-    apiGet<{ homes: Home[] }>("/api/listings?sample=4&limit=100", c.signal)
+    apiGet<{ homes: Home[] }>("/api/listings?limit=100", c.signal)
       .then((result) => {
         if (
           !Array.isArray(result.homes) ||
@@ -136,9 +144,10 @@ export default function App() {
           )
         )
           throw new Error("Invalid listing response");
-        // Syntax: map attachEvidence over the API homes. Logic: the API list stays lean; evidence
-        // is merged by id on the client. Connection: src/data/demo.ts attachEvidence().
-        setListingHomes(result.homes.map(attachEvidence));
+        const fresh = new Map(result.homes.map((h) => [h.id, h]));
+        setListingHomes((current) =>
+          current.map((h) => (fresh.has(h.id) ? attachEvidence(fresh.get(h.id) as Home) : h)),
+        );
       })
       .catch(() => {
         if (!c.signal.aborted)
@@ -190,7 +199,10 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [optedIn, setOptedInState] = useState(false);
   const [introduction, setIntroduction] = useState("");
-  const visible = filterHomes(homes, preferences);
+  /* Syntax: useMemo recomputes only when the home list or a filter changes.
+     Logic: every listing that passes the filters, across the full snapshot; Explore pages the
+     cards itself. Connection: src/data/demo.ts filterHomes(); Explore in src/screens.tsx. */
+  const visible = useMemo(() => filterHomes(homes, preferences), [homes, preferences]);
   const selected = homes.find((h) => h.id === selectedId) ?? homes[0];
   const home =
     screen === "explore" &&
@@ -229,7 +241,7 @@ export default function App() {
       }
       setSelectedId("");
       setCompare(
-        (value ? getDemoHomes() : getListingHomes())
+        (value ? getDemoHomes() : getAllListingHomes())
           .slice(0, 2)
           .map((h) => h.id),
       );

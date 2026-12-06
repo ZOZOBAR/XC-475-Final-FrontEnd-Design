@@ -1,5 +1,5 @@
 import { safeHttpUrl, streetViewUrl } from "./data/safe";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Home, Preferences } from "./data/demo";
 import {
   money,
@@ -487,10 +487,41 @@ export function Landing(context: DemoContext) {
 /** Syntax: CSS variables make one grid resizable; pointer/keyboard share a setter.
  * Logic: results and map use the same filters; empty results offer recovery.
  * Connection: a result commits its ID before navigating to Property. */
+/**
+ * @summary Homes offered in a Compare picker: compared and saved homes, then the first matches.
+ * Syntax: a Set of wanted ids; `filter` keeps snapshot order.
+ * Logic: keeps the two selects short now that `context.homes` holds every listing.
+ * Connection: Compare screen selects; App.tsx context.
+ */
+function compareChoices(context: DemoContext): Home[] {
+  const ids = new Set([...context.compare, ...context.saved, ...context.visible.slice(0, 60).map((h) => h.id)]);
+  return context.homes.filter((h) => ids.has(h.id));
+}
+/** Syntax: a module constant. Logic: cards and pins drawn per "page" of Explore results.
+ * Connection: Explore below. */
+const EXPLORE_PAGE = 40;
 export function Explore(context: DemoContext) {
   const [mapPercent, setMapPercent] = useState(60);
   const layout = useRef<HTMLDivElement>(null);
   const { visible, home, preferences, updatePreferences, navigate } = context;
+  /**
+   * Syntax: `shownFor` remembers which filter set the "show more" count belongs to; comparing it
+   *   with the current filters during render resets the count without an effect.
+   * Logic: `visible` is every listing that passes the filters (up to 2,492). Drawing them all at
+   *   once stalls the page and the map, so the list and the map pins show the first
+   *   EXPLORE_PAGE and a button adds the next page. The heading always gives the full count.
+   *   The selected home is kept in the shown set so its pin and card never disappear.
+   * Connection: App.tsx `visible`; the results list, NeighborhoodMap `homes` and the button below.
+   */
+  const filterKey = [preferences.area, preferences.budget, preferences.beds, preferences.commute, context.examples].join("|");
+  const [shownFor, setShownFor] = useState({ key: filterKey, count: EXPLORE_PAGE });
+  const shownCount = shownFor.key === filterKey ? shownFor.count : EXPLORE_PAGE;
+  const shown = useMemo(() => {
+    const page = visible.slice(0, shownCount);
+    return page.some((h) => h.id === home.id) || !visible.some((h) => h.id === home.id)
+      ? page
+      : [home, ...page];
+  }, [visible, shownCount, home]);
   const changeWidth = (value: number) =>
     setMapPercent(Math.max(30, Math.min(70, value)));
   /**
@@ -531,9 +562,9 @@ export function Explore(context: DemoContext) {
           <p>
             {context.examples
               ? "Five fictional homes for trying the flow."
-              : "A starter set from MAPC's September 2026 file (" +
+              : "All " +
                 listingSnapshot.homes.length.toLocaleString("en-US") +
-                " Boston listings in all): up to four newest per bedroom count in each neighborhood below. Asking rents and map pins are dated; current availability and the exact unit are unknown. Commute goals are not used to filter these records."}
+                " Boston listings from MAPC's September 2026 file, newest first; the filters below search every one. Asking rents and map pins are dated; current availability and the exact unit are unknown. Commute goals are not used to filter these records."}
             {!context.examples && context.listingServiceMessage}
           </p>
         </div>
@@ -639,7 +670,7 @@ export function Explore(context: DemoContext) {
           <NeighborhoodMap
             area={preferences.area}
             onAreaChange={context.setAreaFilter}
-            homes={visible}
+            homes={shown}
             selectedHomeId={home.id}
             onHomeSelect={(id) => {
               context.select(id);
@@ -685,13 +716,14 @@ export function Explore(context: DemoContext) {
             <div className="results-heading">
               <h2>{visible.length} homes match</h2>
               <Status>
-                {visible.length} {context.examples ? "sample" : "snapshot"}{" "}
-                matches
+                {shown.length < visible.length
+                  ? "showing " + shown.length + " of " + visible.length.toLocaleString("en-US")
+                  : visible.length + (context.examples ? " sample" : " snapshot") + " matches"}
               </Status>
             </div>
             <CompareProgress context={context} />
             <div className="result-list">
-              {visible.map((item) => (
+              {shown.map((item) => (
                 <Listing
                   key={item.id}
                   home={item}
@@ -704,6 +736,17 @@ export function Explore(context: DemoContext) {
                   }}
                 />
               ))}
+              {/* Syntax: rendered only while more matches remain. Logic: adds the next page of
+                  cards and pins (newest first), so every matching listing can be reached.
+                  Connection: `shownFor` above. */}
+              {shown.length < visible.length && (
+                <Button
+                  kind="outline"
+                  onClick={() => setShownFor({ key: filterKey, count: shownCount + EXPLORE_PAGE })}
+                >
+                  Show {Math.min(EXPLORE_PAGE, visible.length - shown.length)} more homes
+                </Button>
+              )}
             </div>
           </Bento>
         </div>
@@ -713,7 +756,7 @@ export function Explore(context: DemoContext) {
           <p>
             {context.examples
               ? "Your filters rule out our five sample homes. Try another area, budget or commute."
-              : "No records in this bounded September snapshot fit these filters. Only Allston, Brighton, Fenway and Mission Hill are included; this is not proof that no homes are available."}
+              : "None of the " + listingSnapshot.homes.length.toLocaleString("en-US") + " listings in this September 2026 snapshot fit these filters. This is a dated file, not proof that no homes are available."}
           </p>
           <div className="action-row">
             <Button onClick={context.editPreferences}>
@@ -1045,7 +1088,10 @@ export function Compare(context: DemoContext) {
                   )
                 }
               >
-                {context.homes
+                {/* Syntax: a Set of ids, then filter. Logic: with every listing loaded, the picker
+                    offers this home, saved homes and the first 60 current matches, not 2,492
+                    options. Connection: App.tsx `visible`, `saved`, `compare`. */}
+                {compareChoices(context)
                   .filter(
                     (h) => h.id === home.id || !context.compare.includes(h.id),
                   )

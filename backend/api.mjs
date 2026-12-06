@@ -916,8 +916,9 @@ export function route(url, data) {
      *   area with imported evidence (data.coverage), which is the set the Explore page showed
      *   when the snapshot itself was that sample. Without `sample` the route is unchanged, so
      *   paging with limit/offset still reaches every listing.
-     * Connection: src/App.tsx requests `/api/listings?sample=4&limit=100`; src/data/demo.ts
-     *   starterHomes() applies the same rule to the bundled snapshot before the API answers.
+     * Connection: src/data/demo.ts starterHomes() applies the same rule to the bundled snapshot.
+     *   Explore (src/App.tsx) no longer requests it: it filters the whole snapshot in the browser
+     *   and merges `/api/listings?limit=100` over it.
      */
     const sampleParam = url.searchParams.get("sample");
     let chosen = matches;
