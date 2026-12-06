@@ -176,6 +176,7 @@ function filters(url, data) {
     "offset",
     "address",
     "sample",
+    "quality",
   ];
   const seen = new Set();
   for (const [key, value] of url.searchParams) {
@@ -896,8 +897,23 @@ export function route(url, data) {
       limit < 1
     )
       throw new InputError("Invalid pagination or bedroom count");
+    /**
+     * @summary Listings held back by the quality rules are left out unless `quality=all`.
+     * Syntax: `hiddenBy` is an object keyed by listing id (or empty when the file is absent);
+     *   `quality` is an optional query value, only "all" changes anything.
+     * Logic: by default the list holds listings with a confirmed building, its key details, a
+     *   plausible rent and no newer duplicate. `quality=all` returns every eligible
+     *   MAPC row as before. `/api/listings/<id>` still answers for any id.
+     * Connection: src/data/listing-quality.json from scripts/mark-listing-quality.mjs, loaded by
+     *   backend/datasets.mjs; src/data/demo.ts applies the same list to the bundled snapshot.
+     */
+    const qualityParam = url.searchParams.get("quality");
+    if (qualityParam !== null && qualityParam !== "all" && qualityParam !== "shown")
+      throw new InputError("quality must be all or shown");
+    const hiddenBy = qualityParam === "all" ? {} : (data.listingQuality?.hidden ?? {});
     const matches = snapshot.homes.filter(
       (h) =>
+        !hiddenBy[h.id] &&
         h.rent <= budget &&
         h.beds >= beds &&
         (!f.neighborhood ||
@@ -952,6 +968,14 @@ export function route(url, data) {
       total: chosen.length,
       // Added field: how many listings match before any `sample` thinning.
       totalMatching: matches.length,
+      // Added field: the display rules and how many listings each one holds back (null if absent).
+      quality: data.listingQuality
+        ? {
+            applied: qualityParam !== "all",
+            rules: data.listingQuality.rules,
+            counts: data.listingQuality.counts,
+          }
+        : null,
       offset,
       nextOffset: offset + limit < chosen.length ? offset + limit : null,
     };

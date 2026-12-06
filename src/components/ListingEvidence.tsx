@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Home } from "../data/demo";
 import { money } from "../data/demo";
 import { safeHttpUrl } from "../data/safe";
+import { isdFor, isdWindow, loadIsdViolations, type IsdViolations } from "../data/isdViolations";
 import {
   evidenceFile,
   evidenceFor,
   loadAreaEvidence,
-  statusOf,
   type EvidenceFlag,
   type EvidenceState,
   type ListingEvidence,
@@ -14,14 +14,12 @@ import {
   type Rating,
   type Valued,
 } from "../data/listingEvidence";
-import { StatusLabel } from "./StatusLabel";
 
 /**
- * @summary StatusLabel for any evidence state, including "not_enough_data".
- * Syntax: small wrapper component; `statusOf()` maps the state to StatusLabel's enum and note.
- * Logic: records_found renders nothing (the value is the message); every gap gets one of the four
- *   Design System phrases, so no number or blank is ever shown without its state.
- * Connection: used by every row below; StatusLabel.tsx owns the wording.
+ * @summary A plain-words note for an evidence state on listing cards and the listing page.
+ * Syntax: small component returning a muted text span or nothing.
+ * Logic: a found value needs no label; an estimate, an empty search or a gap gets everyday words.
+ * Connection: used by every row below; `plainState` holds the wording.
  */
 function State({
   state,
@@ -34,17 +32,27 @@ function State({
   have?: number;
   need?: number;
 }) {
-  const s = statusOf(state, { have, need });
-  return <StatusLabel status={s.status} note={s.note ?? note ?? null} />;
+  /* Syntax: `plainState` maps each evidence state to everyday words, or null for "say nothing".
+     Logic: listing surfaces no longer show the shared status pills ("Not verified", "Data
+     unavailable", "too few comparables"); a found value needs no label, an estimate says
+     "Estimate", and the reason follows in plain text that wraps inside the card. `have`/`need`
+     are accepted for callers but not printed. Connection: Row and the chips below; the shared
+     StatusLabel pills are unchanged on the other screens (design handoff §3). */
+  void have;
+  void need;
+  const label = plainState[state];
+  const text = [label, note].filter(Boolean).join(" · ");
+  return text ? <span className="muted small evidence-plain">{text}</span> : null;
 }
+const plainState: Record<EvidenceState, string | null> = {
+  records_found: null,
+  no_records_found: "None on record",
+  not_verified: "Estimate",
+  data_unavailable: "No data",
+  not_enough_data: "Not enough similar homes nearby to compare",
+  coming_later: "Not available yet",
+};
 
-/**
- * @summary Plain-language helpers for the evidence values.
- * Syntax: pure functions returning strings; `Math.abs` drops the sign for "below/above" wording.
- * Logic: say direction in words ("28% below HUD fair rent") and keep every distance labeled
- *   straight-line, since nothing is routed yet.
- * Connection: ListingEvidenceChips and ListingEvidenceSection below.
- */
 const fairRentText = (d: number) =>
   d === 0
     ? "At HUD fair rent"
@@ -98,36 +106,25 @@ export function ListingEvidenceChips({
   const { fairRent, ratings, flags } = evidence;
   return (
     <ul className="evidence-chips" aria-label="Listing evidence">
-      <li className="evidence-chip price">
-        {fairRent.deltaPct !== null ? (
-          fairRentText(fairRent.deltaPct)
-        ) : (
-          <>
-            HUD fair rent <State state={fairRent.state} />
-          </>
-        )}
-      </li>
-      <li className="evidence-chip">
-        Price vs {area}{" "}
-        {scoreText(ratings.priceAreaBenchmark) ?? (
-          <State
-            state={ratings.priceAreaBenchmark.state}
-            have={ratings.priceAreaBenchmark.have}
-          />
-        )}
-      </li>
-      <li className="evidence-chip">
-        Daily life{" "}
-        {scoreText(ratings.dailyLife) ?? (
-          <State state={ratings.dailyLife.state} />
-        )}
-      </li>
-      <li className="evidence-chip">
-        <span className="chip-text">
-          Maintenance {scoreText(ratings.maintenance)}
-        </span>{" "}
-        <State state={ratings.maintenance.state} />
-      </li>
+      {fairRent.deltaPct !== null && (
+        <li className="evidence-chip price">{fairRentText(fairRent.deltaPct)}</li>
+      )}
+      {/* Syntax: each chip renders only when its score exists. Logic: a card shows what is known;
+          a category with no score is left off instead of printing a status. Connection: ratings
+          from scripts/refresh-listing-evidence.mjs. */}
+      {scoreText(ratings.priceAreaBenchmark) && (
+        <li className="evidence-chip">
+          Price vs {area} {scoreText(ratings.priceAreaBenchmark)}
+        </li>
+      )}
+      {scoreText(ratings.dailyLife) && (
+        <li className="evidence-chip">Daily life {scoreText(ratings.dailyLife)}</li>
+      )}
+      {scoreText(ratings.maintenance) && (
+        <li className="evidence-chip">
+          <span className="chip-text">Maintenance {scoreText(ratings.maintenance)}</span>
+        </li>
+      )}
       {flags.map((f) => (
         <li
           key={f.type}
@@ -158,6 +155,10 @@ function Row({
   state: EvidenceState;
   note?: string | null;
 }) {
+  /* Syntax: an early `return null` renders nothing. Logic: a row with no value is left out,
+     unless the search itself found nothing ("None on record"), which is worth saying.
+     Connection: every facts-list in the section below. */
+  if ((value === null || value === "" || value === false) && state !== "no_records_found") return null;
   return (
     <div>
       <dt>{term}</dt>
@@ -201,6 +202,23 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
       active = false;
     };
   }, [home.id, home.area]);
+  /* Syntax: state holds the building's City violation record once the shared file has loaded.
+     Logic: only a listing with a confirmed building is looked up, by its parcel id; a failed
+     download leaves `isd` undefined and the row is not drawn. Connection: isdViolations.ts. */
+  const [isd, setIsd] = useState<IsdViolations | undefined>(undefined);
+  const matchedId = home.evidence?.parcel.match === "verified" ? home.evidence.parcel.parcelId : null;
+  useEffect(() => {
+    let active = true;
+    if (!matchedId) return;
+    loadIsdViolations()
+      .then(() => {
+        if (active) setIsd(isdFor(matchedId));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [matchedId]);
   const ev = full?.listingId === home.id ? full : home.evidence;
   if (!ev) return null;
   const { fairRent, ratings, nearby, nearestParcel: np, records, flags } = ev;
@@ -215,11 +233,50 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
     >
       <h2 id="listing-evidence-title">Listing evidence</h2>
       <p className="muted small">
-        Each category stands alone; there is no overall score. Scores rank this
-        listing 1–10 against peers: higher means lower rent, fewer violation
-        records than similar buildings, a shorter walk, or more cafés and
-        shops nearby.
+        Scores run 1–10 against similar listings and buildings; higher is
+        better. There is no overall score.
       </p>
+      {/* Syntax: the address line renders for a matched building; each link only when its URL
+          exists. Logic: the next step for a renter comes first: which building this is, a live
+          search for that address, the street view, and the September ad if MAPC kept its link
+          (it has usually expired). Connection: nearestParcel/outboundUrl/streetViewUrl from
+          scripts/refresh-listing-evidence.mjs; home.listing.url from scripts/import-listings.mjs. */}
+      <div className="evidence-next">
+        {verified && np.address?.value && (
+          <p>
+            <strong>
+              {np.address.value}
+              {fairRent.zip ? ", Boston " + fairRent.zip : ""}
+            </strong>{" "}
+            <span className="muted small">
+              building matched to City records (parcel {ev.parcel.parcelId}); the unit is not known
+            </span>
+          </p>
+        )}
+        <p className="small">
+          {ev.outboundUrl && (
+            <a href={safeHttpUrl(ev.outboundUrl)} target="_blank" rel="noopener noreferrer">
+              {verified ? "This building on Zillow" : (ev.outboundLabel ?? "See current rentals")} ↗
+            </a>
+          )}
+          {ev.streetViewUrl && (
+            <>
+              {" · "}
+              <a href={safeHttpUrl(ev.streetViewUrl)} target="_blank" rel="noopener noreferrer">
+                Street View ↗
+              </a>
+            </>
+          )}
+          {home.listing?.url && (
+            <>
+              {" · "}
+              <a href={safeHttpUrl(home.listing.url)} target="_blank" rel="noopener noreferrer">
+                September ad (may have expired) ↗
+              </a>
+            </>
+          )}
+        </p>
+      </div>
       <div className="evidence-groups">
         <div className="evidence-group">
           <h3>Price assessment</h3>
@@ -250,21 +307,15 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
               }
               state={ratings.priceAreaBenchmark.state}
             />
-            <div>
-              <dt>Within 0.25 mi</dt>
-              <dd>
-                {scoreText(ratings.price)
-                  ? scoreText(ratings.price) +
-                    " · " +
-                    plain(ratings.price.basis)
-                  : null}{" "}
-                <State
-                  state={ratings.price.state}
-                  have={ratings.price.have}
-                  need={ratings.price.need}
-                />
-              </dd>
-            </div>
+            <Row
+              term="Price vs homes within 0.25 mi"
+              value={
+                scoreText(ratings.price)
+                  ? scoreText(ratings.price) + " · " + plain(ratings.price.basis)
+                  : null
+              }
+              state={ratings.price.state}
+            />
           </dl>
         </div>
         <div className="evidence-group">
@@ -299,7 +350,7 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
                     : "")
               }
               state={ratings.commute.state}
-              note={ratings.commute.score === null ? "routing unavailable" : "routed on foot; no transit times yet"}
+              note={ratings.commute.score === null ? null : "walking route; no transit times yet"}
             />
             <Row
               term="Quiet"
@@ -308,17 +359,17 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
                 scoreText(ratings.quiet) + (ratings.quiet.basis ? " · " + ratings.quiet.basis : "")
               }
               state={ratings.quiet.state}
-              note={ratings.quiet.note ?? "proxy, not a sound measurement"}
+              note="from road type and noise complaints, not a sound measurement"
             />
             {ratings.safety && (
               <Row
-                term={"Safety records · " + home.area}
+                term={"Safety · " + home.area + " as a whole"}
                 value={
                   scoreText(ratings.safety) &&
-                  scoreText(ratings.safety) + " (provisional)" + (ratings.safety.basis ? " · " + ratings.safety.basis : "")
+                  scoreText(ratings.safety) + (ratings.safety.basis ? " · " + ratings.safety.basis : "")
                 }
                 state={ratings.safety.state}
-                note={ratings.safety.note ?? "neighbourhood level, not this building"}
+                note={"police reports per resident for the neighborhood; the same for every home in " + home.area}
               />
             )}
           </dl>
@@ -389,7 +440,7 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
           </h3>
           <p className="muted small">
             {verified
-              ? "MAPC's parcel id and this listing's map point agree on this City parcel. These are the building's records, not a specific unit's. A record is not a repair status."
+              ? "City records for the building this ad was matched to, not for a specific unit. A record does not say whether something was repaired."
               : noParcel
                 ? (np.note ?? "No building could be matched to this listing.") + " Ask for the exact address."
                 : "MAPC names this parcel, but the map point does not confirm it. A record is not a repair status."}
@@ -422,17 +473,46 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
               <Row
                 term="Owner of record"
                 {...valued(np.ownerOfRecord, String)}
-                note={
-                  np.ownerOfRecord?.state === "records_found"
-                    ? "not the responsible party"
-                    : np.ownerOfRecord?.note
-                }
+                note={np.ownerOfRecord?.state === "records_found" ? "the owner on the tax record, who may not manage the building" : null}
               />
+              {/* Syntax: drawn once `isd` has loaded for a matched building. Logic: the City's
+                  Building and Property Violations file is the one source here that says open or
+                  closed; show the counts and dates, list the open ones, and say "None on record"
+                  when the building has none. Connection: public/buildings/violations.json. */}
+              {isd && matchedId === ev.parcel.parcelId && (
+                <div>
+                  <dt>Building-code violations (City inspectors)</dt>
+                  <dd>
+                    {isd.open + isd.closed === 0 ? (
+                      <span className="muted small evidence-plain">
+                        None on record since {isdWindow()?.from.slice(0, 4) ?? "2009"}
+                      </span>
+                    ) : (
+                      <>
+                        {isd.open} open, {isd.closed} closed
+                        {isd.firstDate && isd.latestDate ? " · " + isd.firstDate + " to " + isd.latestDate : ""}
+                        {isd.openItems.length > 0 && (
+                          <ul className="evidence-open-items">
+                            {isd.openItems.map((item, i) => (
+                              <li key={i}>
+                                Open{item[0] ? " since " + item[0] : ""}: {item[2] || item[1]}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <span className="muted small evidence-plain">
+                          for the building, not a unit; open means the City's case is open
+                        </span>
+                      </>
+                    )}
+                  </dd>
+                </div>
+              )}
               <Row term="Land use" {...valued(np.landUse, String)} />
               <Row term="Year built" {...valued(np.yearBuilt, String)} />
               {np.heating && <Row term="Heating (building record)" {...valued(np.heating, String)} />}
               <Row
-                term="RentSmart records"
+                term="Housing violations and complaints (RentSmart)"
                 value={
                   rs.total
                     ? rs.total +
@@ -447,13 +527,11 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
                     : null
                 }
                 state={rs.state}
-                note={rs.total ? "open or closed status not in source" : null}
+                note={rs.total ? "this source does not say whether they were resolved" : null}
               />
             </dl>
           ) : (
-            <p>
-              <State state={np.state ?? "no_records_found"} />
-            </p>
+            <p className="muted small">No building details on record.</p>
           )}
         </div>
         <div className="evidence-group">
@@ -472,30 +550,12 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
             </ul>
           ) : (
             <p className="muted small">
-              None of the flag checks matched (problem property, violation
-              records above 9 in 10 similar buildings).
+              No warning signs found: not on the City's problem-property list,
+              and not among the buildings with the most violation records.
             </p>
           )}
         </div>
       </div>
-      {/* Syntax: links render only when the full evidence carries them. Logic: the original ad
-          has usually expired, so offer a live search for the matched address (or the area) and
-          the street-level photo. Connection: outboundUrl/streetViewUrl from the evidence build. */}
-      {ev.outboundUrl && (
-        <p className="small">
-          <a href={safeHttpUrl(ev.outboundUrl)} target="_blank" rel="noopener noreferrer">
-            {ev.outboundLabel ?? "See current rentals"} ↗
-          </a>
-          {ev.streetViewUrl && (
-            <>
-              {" · "}
-              <a href={safeHttpUrl(ev.streetViewUrl)} target="_blank" rel="noopener noreferrer">
-                Street View near this pin ↗
-              </a>
-            </>
-          )}
-        </p>
-      )}
       <p className="muted small evidence-sources">
         Built {evidenceFile.capturedAt.slice(0, 10)} from MAPC listings (
         {src.listings.period}), City of Boston parcels, FY2026 assessment and

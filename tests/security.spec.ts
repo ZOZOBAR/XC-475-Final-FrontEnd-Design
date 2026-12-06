@@ -458,7 +458,9 @@ test("links that come from data are http(s) only", async ({ page }) => {
   const source = page.locator("a", { hasText: "Source post" });
   await expect(source.first()).toBeVisible();
   // The anchors render, but with no href at all: plain text, nothing to click through.
-  expect(await source.evaluateAll((anchors) => anchors.filter((a) => a.hasAttribute("href")).length)).toBe(0);
+  // Syntax: `expect.poll` re-reads until it holds. Logic: cards first render from the packaged
+  // snapshot (real https links) and the API answer is merged in a moment later, so wait for it.
+  await expect.poll(() => source.evaluateAll((anchors) => anchors.filter((a) => a.hasAttribute("href")).length)).toBe(0);
   await expectSafeLinks(page, "explore with hostile listing links");
   // A real http(s) link from data still works, and Street View links are still built.
   await expect(page.locator("a", { hasText: "See the street" }).first()).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=-?\d+\.\d+,-?\d+\.\d+$/);

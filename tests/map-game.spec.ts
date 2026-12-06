@@ -318,7 +318,7 @@ test("listing cards show nearest T, destination km, observation age and building
   await expect(facts).toContainText(/Nearest T: .+ · (under )?\d+(\.\d)? km/);
   await expect(facts).toContainText(/BU Charles River Campus: (under )?\d+(\.\d)? km straight line/);
   await expect(facts).toContainText(/Observed \d+ days ago/);
-  await expect(facts).toContainText(/Building record: (Not verified|No records found|Data unavailable)/, { timeout: 10000 });
+  await expect(facts).toContainText(/Building: .+ \(matched to City records\)|Building: not identified|Building record: (Not verified|No records found|Data unavailable)/, { timeout: 10000 });
   // The selected home's map popover repeats them and keeps the Street View link.
   const preview = mapRegion(page).getByRole("article", { name: "Selected map home" });
   await expect(preview).toContainText(/Nearest T:/);

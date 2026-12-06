@@ -188,5 +188,43 @@
     "file": "backend/data/footprints/back-bay-amenities.geojson",
     "sha256": "14449137d0e4155b6c5421dab78f23f3ad8aaf42ce9adc9b4ec274cca6301918",
     "bytes": 9883
+  },
+  "listing-quality": {
+    "label": "NestQ listing display rules (derived)",
+    "sourceUrl": "https://github.com/VedantKejariwal/xc475Codebase/blob/mvp2/scripts/mark-listing-quality.mjs",
+    "license": "Derived from committed inputs; each keeps its own license (MAPC, City of Boston PDDL, HUD).",
+    "retrievedAt": "2026-12-06T09:51:16.815Z",
+    "observedAt": "2026-09",
+    "inputs": [
+      "src/data/listings-snapshot.json",
+      "public/evidence/*.json"
+    ],
+    "file": "src/data/listing-quality.json",
+    "sha256": "5f6f82b92174fdaade298fbcf34e724a494564f6ac70e2de414f7b233b355282",
+    "bytes": 61839
+  },
+  "isd-violations": {
+    "label": "City of Boston Inspectional Services, Building and Property Violations",
+    "sourceUrl": "https://data.boston.gov/dataset/building-and-property-violations1",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-06T09:03:00Z",
+    "observedAt": "2009-12-01 to 2026-12-02",
+    "rawSha256": "8cbd8e415ab900263ab8c07362a6a72b76cff36f252d60fb6a59c4e9897c77c7",
+    "rawBytes": 4113360,
+    "file": "public/buildings/violations.json",
+    "sha256": "3eb8ad508d6686eb84e5cf58b06b85b7af96139e984b9e82be755aec4660549b",
+    "bytes": 424946,
+    "note": "Raw CSV is not committed; re-download from sourceUrl. Joined to building ids through Live SAM Addresses."
+  },
+  "sam-addresses": {
+    "label": "City of Boston Live Street Address Management (SAM) Addresses",
+    "sourceUrl": "https://data.boston.gov/dataset/live-street-address-management-sam-addresses",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-06T09:03:00Z",
+    "observedAt": "live file, last modified 2026-12-06",
+    "rawSha256": "359d5da80c481db69f874bd4f9aed081e0224353263d8ecfcac14e672465526e",
+    "rawBytes": 122308120,
+    "file": null,
+    "note": "Build-time input only (sam_address_id -> map_par_id); not committed or served."
   }
 }

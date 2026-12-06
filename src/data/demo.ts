@@ -1,4 +1,5 @@
 import listings from "./listings-snapshot.json" with { type: "json" };
+import quality from "./listing-quality.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
 import { evidenceFor, type ListingEvidence } from "./listingEvidence";
@@ -199,7 +200,7 @@ export function attachEvidence(home: Home): Home {
   return evidence ? { ...home, evidence } : home;
 }
 /**
- * @summary Every MAPC listing in the bundled snapshot (2,492), and the small set Explore starts with.
+ * @summary Every MAPC listing the site shows (those that pass the quality rules), and the small starter set.
  * Syntax: `as Home[]` narrows the JSON's inferred literal types; a Map counts rows per
  *   "area|beds" bucket while keeping snapshot order (newest first).
  * Logic: Explore holds and filters getAllListingHomes() (every listing) and pages the cards it
@@ -210,7 +211,38 @@ export function attachEvidence(home: Home): Home {
  *   lazy card evidence has loaded (attachEvidence is a no-op before that).
  * Connection: App.tsx initial state; Explore in src/screens.tsx; backend/api.mjs.
  */
-export const getAllListingHomes = (): Home[] => (listings.homes as Home[]).map(attachEvidence);
+/**
+ * @summary The display rules for listings and their counts.
+ * Syntax: a typed view of src/data/listing-quality.json; `hidden` maps a listing id to the one
+ *   rule that holds it back.
+ * Logic: the site shows only listings with a confirmed building, its key details, a plausible rent
+ *   and no newer duplicate (1,220 of 2,492). The others stay in the snapshot.
+ * Connection: written by scripts/mark-listing-quality.mjs; used by getAllListingHomes() below,
+ *   the Explore banner in src/screens.tsx and /api/listings in backend/api.mjs.
+ */
+export const listingQuality = quality as unknown as {
+  capturedAt: string;
+  rules: Record<string, string>;
+  counts: { total: number; shown: number } & Record<string, number>;
+  hidden: Record<string, string>;
+};
+/**
+ * @summary A Zillow rental search for the exact building a listing was matched to, or null.
+ * Syntax: optional chaining reads the matched address and ZIP from the evidence; the address is
+ *   URL-encoded into Zillow's public "for_rent" search path.
+ * Logic: only a confirmed building gets a link, built from its City-record address and ZIP (the
+ *   same form scripts/refresh-listing-evidence.mjs writes as outboundUrl). It opens Zillow's
+ *   search for that address; NestQ cannot confirm what Zillow shows there.
+ * Connection: listing cards in src/screens.tsx and the listing page in ListingEvidence.tsx.
+ */
+export function buildingZillowUrl(evidence: ListingEvidence | undefined): string | null {
+  const address = evidence?.parcel.match === "verified" ? evidence.nearestParcel.address?.value : null;
+  if (!address) return null;
+  const zip = evidence?.fairRent.zip ?? "";
+  return "https://www.zillow.com/homes/for_rent/" + encodeURIComponent((address + ", Boston, MA " + zip).trim()) + "/";
+}
+export const getAllListingHomes = (): Home[] =>
+  (listings.homes as Home[]).filter((h) => !listingQuality.hidden[h.id]).map(attachEvidence);
 export function starterHomes(all: Home[], perBucket = 4): Home[] {
   const seen = new Map<string, number>();
   const out: Home[] = [];

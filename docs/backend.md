@@ -256,3 +256,32 @@ Download URLs: assessment and RentSmart as in the Dec 5 handoff; Parcels 2025 `h
 ### Address lookup
 
 `backend/address.mjs` parses a typed address, picks the ZIP files for that street from the index and returns exact matches, the street's other buildings, or street-name suggestions. It never returns a fuzzy guess as a match. `buildingAsEvidence()` lets the persona review run on a looked-up building (no rent, no routed minutes: both say so).
+
+## Listing display rules — December 6 (Dhruv)
+
+`scripts/mark-listing-quality.mjs` (`npm run refresh:listing-quality`, no arguments; run after `refresh-listing-evidence.mjs`) writes `src/data/listing-quality.json`: which listings the site shows and the one rule that holds each other one back. Nothing is deleted from the snapshot or the evidence files.
+
+| Rule | Held back |
+|---|---|
+| `building_not_confirmed`: not matched to one City parcel | 1,132 |
+| `duplicate`: same point, rent and bedrooms as a newer shown listing | 102 |
+| `rent_implausible`: rent under 40% of HUD fair rent for the ZIP and bedrooms | 38 |
+| `missing_details`: matched building has no address or building type | 0 |
+| **Shown** | **1,220 of 2,492** |
+
+August posts are kept (changed 2026-12-06 05:30 at Dhruv's request; the first version held them back). Every shown listing has a Zillow address-search link built from the matched building's address.
+
+- `/api/listings` leaves held-back listings out by default. Added: `quality=all` returns every row as before; the reply gains a `quality` block (`applied`, `rules`, `counts`; `null` when the file is absent). `/api/listings/<id>` still answers for any id. No field removed.
+- Explore applies the same file to the bundled snapshot (`getAllListingHomes()` in `src/data/demo.ts`).
+- Price ranks ("vs 57 studio listings in Fenway") are still computed over all 2,492 rows.
+- Worker bundle with the new file: about 2.83 MB (limit 3 MB).
+
+## City building-code violations with open/closed status — December 6 (Dhruv)
+
+`scripts/import-isd-violations.mjs` (`npm run refresh:isd-violations -- <violations.csv> <sam_addresses.csv>`) writes `public/buildings/violations.json` (425 kB, static, not in the Worker).
+
+- **Join:** `violations.sam_id` → `SAM.sam_address_id` → `SAM.map_par_id` → the building id used in `public/buildings/`. No address or name matching.
+- **Result:** 17,529 source rows; 14,319 joined to 8,714 residential buildings (520 open on 468 buildings, 13,799 closed), 2009-12-01 to 2026-12-02. Left out and counted: 18 duplicates, 96 with no `sam_id`, 808 whose `sam_id` is not in the live SAM file, 2,288 on non-residential parcels.
+- **Shape:** `byBuilding[id] = [open, closed, firstDate, latestDate]`; `openItems[id]` = up to five `[date, code, text]`.
+- **Use:** `src/data/isdViolations.ts` fetches the file on the listing page for a listing with a confirmed building. Any building id from the address lookup can use the same file.
+- The SAM file (122 MB) is a build-time input only.

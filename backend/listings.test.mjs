@@ -187,3 +187,35 @@ test("sample=N returns a small balanced starter set and leaves paging untouched"
   for (const q of ["sample=0", "sample=2.5", "sample=x"])
     assert.throws(() => get("/api/listings?" + q), InputError);
 });
+
+/**
+ * Syntax: builds a second data object that also holds src/data/listing-quality.json, then calls
+ *   the pure route() with and without `quality=all`.
+ * Logic: with the quality file loaded, the default list holds only shown listings (each one's
+ *   reason is absent from `hidden`), counts add up to the snapshot, `quality=all` returns every
+ *   row as before, a bad value is rejected, and a held-back id is still served on its own URL.
+ * Connection: scripts/mark-listing-quality.mjs, backend/datasets.mjs, /api/listings in api.mjs.
+ */
+test("quality rules hold back unconfirmed, implausible, incomplete and duplicate listings by default", () => {
+  const quality = JSON.parse(readFileSync("src/data/listing-quality.json", "utf8"));
+  const withQuality = { ...data, listingQuality: quality };
+  const ask = (p) => route(new URL("https://test" + p), withQuality);
+  const hiddenIds = Object.keys(quality.hidden);
+  const c = quality.counts;
+  assert.equal(c.total, listings.homes.length);
+  assert.equal(c.shown + hiddenIds.length, c.total);
+  assert.equal(c.building_not_confirmed + c.rent_implausible + c.missing_details + c.duplicate, hiddenIds.length);
+  const shown = ask("/api/listings?limit=100");
+  assert.equal(shown.totalMatching, c.shown);
+  assert.equal(shown.quality.applied, true);
+  assert.ok(shown.homes.every((h) => !quality.hidden[h.id]));
+  const all = ask("/api/listings?limit=100&quality=all");
+  assert.equal(all.totalMatching, c.total);
+  assert.equal(all.quality.applied, false);
+  assert.throws(() => ask("/api/listings?quality=some"), InputError);
+  assert.ok(ask("/api/listings/" + hiddenIds[0]).home);
+  // No shown listing has a twin at the same point, rent and beds.
+  const kept = listings.homes.filter((h) => !quality.hidden[h.id]);
+  assert.equal(new Set(kept.map((h) => [h.listing.latitude, h.listing.longitude, h.rent, h.beds].join())).size, kept.length);
+  assert.equal(get("/api/listings").quality, null);
+});
