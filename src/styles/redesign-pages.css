@@ -975,9 +975,9 @@
 .right-now-head .supporting-text { margin: 4px 0 0; }
 .live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 22px; background: #fff; font-weight: 600; white-space: nowrap; }
 .live-pill span { width: 9px; height: 9px; border-radius: 50%; background: #d64545; }
-.bento { display: grid; gap: 20px; margin-bottom: 20px; }
-.bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.bento-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nq-bento { display: grid; gap: 20px; margin-bottom: 20px; }
+.nq-bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nq-bento-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bento-card { display: grid; align-content: start; gap: 14px; padding: 26px; border-radius: 24px; background: #fff; }
 .bento-card h3 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 20px / 28px var(--font-system); }
 .bento-card h3 img { width: 28px; height: 28px; }
@@ -993,8 +993,8 @@
 .big-pair { display: flex; gap: 40px; }
 .big-pair > div { display: grid; gap: 2px; }
 .tick-label { padding-left: 8px; border-left: 3px solid var(--color-green); color: var(--color-muted); font-weight: 500; font-size: 14px; }
-.big-number { font: 600 52px / 1 var(--font-system); letter-spacing: -0.02em; }
-.big-number small { font-size: 20px; font-weight: 500; color: var(--color-muted); letter-spacing: 0; }
+#main-view .big-number { font: 600 52px / 1 var(--font-system); letter-spacing: -0.02em; }
+#main-view .big-number small { font-size: 20px; font-weight: 500; color: var(--color-muted); letter-spacing: 0; }
 .arrival-strip { position: relative; height: 54px; border-bottom: 1px solid var(--color-line); }
 .arrival-strip span { position: absolute; bottom: 0; width: 8px; height: 36px; margin-left: -4px; border-radius: 3px; background: var(--color-green); }
 .arrival-strip em { position: absolute; bottom: -20px; left: 0; font-style: normal; font-size: 12px; color: var(--color-muted); }
@@ -1043,7 +1043,7 @@
 .fit-good { color: var(--color-green); }
 .fit-think { color: #b37a2a; }
 @media (max-width: 900px) {
-  .bento-3, .bento-2, .fit-row-v4 { grid-template-columns: 1fr; }
+  .nq-bento-3, .nq-bento-2, .fit-row-v4 { grid-template-columns: 1fr; }
   .place-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .day-timeline { grid-template-columns: 1fr 1fr; row-gap: 24px; }
   .day-timeline li::before { display: none; }
@@ -1074,7 +1074,7 @@
 .record-rows { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .record-rows li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--color-line); }
 .lr-owner { font-size: 20px; line-height: 28px; }
-.lr-num { font-size: 44px; }
+#main-view .lr-num { font-size: 44px; }
 .mini-bars, .month-bars { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
 .mini-bars span { flex: 1; border-radius: 4px; background: #bfd9c8; }
 .mini-bars span.is-peak { background: var(--color-green); }
@@ -1094,3 +1094,6 @@
   .lr-area-top { grid-template-columns: 1fr; }
   .type-bars li { grid-template-columns: 140px 1fr auto; }
 }
+
+/* Long MBTA alerts: three lines, the full text stays in the title tooltip. */
+.status-rows span.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

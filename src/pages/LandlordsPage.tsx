@@ -173,7 +173,7 @@ function AddressResult({ address, records }: { address: string; records: Report[
           <p className="supporting-text">{area}{parcel?.propertyType ? " · " + pretty(parcel.propertyType) : ""}</p>
         </div>
       </header>
-      <div className="bento bento-3">
+      <div className="nq-bento nq-bento-3">
         <article className="bento-card lr-status">
           <h3>{plural(records.length, "city record")}{years.length === 1 ? ", " + (records.length > 1 ? "all " : "") + "in " + years[0] : ", " + years[0] + "–" + years[years.length - 1]}</h3>
           <ul className="status-rows">
@@ -210,7 +210,7 @@ function AddressResult({ address, records }: { address: string; records: Report[
           <p className="source-line">RentSmart · snapshot Oct 14 2026</p>
         </article>
       </div>
-      <div className="bento bento-3">
+      <div className="nq-bento nq-bento-3">
         <article className="bento-card">
           <h3><img src={emoji("bust_in_silhouette_3d.png")} alt="" />Owner of record</h3>
           <strong className="lr-owner">{owner ?? "Not listed"}</strong>
@@ -272,7 +272,7 @@ function AreaResult({ area }: { area: string }) {
           <p className="supporting-text">Area counts, not about one building. January to mid-October.</p>
         </div>
       </header>
-      <div className="bento lr-area-top">
+      <div className="nq-bento lr-area-top">
         <article className="bento-card lr-status">
           <strong className="big-number">{number(total)}</strong>
           <span className="supporting-text">city reports so far this year</span>
@@ -297,7 +297,7 @@ function AreaResult({ area }: { area: string }) {
           <p className="source-line">City of Boston RentSmart · monthly counts</p>
         </article>
       </div>
-      <div className="bento bento-2">
+      <div className="nq-bento nq-bento-2">
         <article className="bento-card">
           <h3><img src={emoji("clipboard_3d.png")} alt="" />What gets reported</h3>
           <ul className="type-bars">

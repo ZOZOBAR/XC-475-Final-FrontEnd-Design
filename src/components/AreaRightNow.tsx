@@ -24,14 +24,18 @@ const anchors: Record<string, { stop: string; stopName: string; lat: number; lng
 type Feed<T> = { data: T | null; at: number | null; failed: boolean };
 const empty = <T,>(): Feed<T> => ({ data: null, at: null, failed: false });
 const minutesUntil = (iso: string) => Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000));
-const ago = (at: number | null) => (at === null ? "" : Math.max(0, Math.round((Date.now() - at) / 60000)) + " MIN AGO");
+const ago = (at: number | null) => {
+  if (at === null) return "";
+  const m = Math.max(0, Math.round((Date.now() - at) / 60000));
+  return m === 0 ? "JUST NOW" : m + " MIN AGO";
+};
 const metres = (a: { lat: number; lng: number }, b: { latitude: number; longitude: number }) =>
   Math.hypot((a.lat - b.latitude) * 111320, (a.lng - b.longitude) * 82000);
 
 /**
  * @summary "<Area> right now": live trains, weather, daylight, bikes, plus the rent snapshot.
  * Syntax: one effect loads four public feeds (MBTA, NWS, Bluebikes; daylight is computed) and
- *   refreshes every 30 s while the tab is visible; each feed keeps its own state so one failure
+ *   refreshes every 60 s while the tab is visible; each feed keeps its own state so one failure
  *   never blanks the others.
  * Logic: Flighty-style bento. First card states the situation in plain words; the others show one
  *   big number each, and every card ends with its source and age in small caps. Rent uses the
@@ -70,7 +74,7 @@ export function AreaRightNow({ area }: { area: string }) {
       );
     };
     tick();
-    const id = window.setInterval(tick, 30000);
+    const id = window.setInterval(tick, 60000); // 60 s: MBTA allows ~20 calls a minute without a key
     return () => {
       ctrl.abort();
       window.clearInterval(id);
@@ -99,15 +103,15 @@ export function AreaRightNow({ area }: { area: string }) {
         <span className="live-pill"><span aria-hidden="true" />{on ? "Live · " + bostonClock(new Date(now)) : "Live data off"}</span>
       </header>
 
-      <div className="bento bento-3">
+      <div className="nq-bento nq-bento-3">
         {/* Syntax: status card. Logic: one plain sentence per feed. Connection: all feeds above. */}
         <article className="bento-card bento-status">
           <h3><span className={"status-dot" + (busy ? " is-busy" : "")} aria-hidden="true" />{busy ? "Heads up on the T" : "A normal day"}</h3>
           <ul className="status-rows">
-            <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{next !== undefined ? "Next train at " + anchor.stopName + " in " + next + " min." : arrivals.failed ? "Not available right now." : "Checking " + anchor.stopName + "…"}</span></div></li>
+            <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{next !== undefined ? "Next train at " + anchor.stopName + " in " + next + " min." : arrivals.failed ? "Not available right now." : arrivals.data ? "No trains predicted at " + anchor.stopName + " right now." : "Checking " + anchor.stopName + "…"}</span></div></li>
             <li><img src={emoji("sun_behind_small_cloud_3d.png")} alt="" /><div><strong>Weather</strong><span>{temp != null ? Math.round(temp) + "°C, " + (weather.data?.description ?? "").toLowerCase() + "." : weather.failed ? "Not available right now." : "Checking…"}</span></div></li>
             <li><img src={emoji("bicycle_3d.png")} alt="" /><div><strong>Bikes</strong><span>{docks.data?.[0] ? docks.data[0].bikes + " bikes at " + docks.data[0].name + "." : docks.failed ? "Not available right now." : "Checking…"}</span></div></li>
-            <li><img src={emoji("warning_3d.png")} alt="" /><div><strong>Alerts</strong><span>{alerts.data ? (alerts.data.length ? alerts.data[0].text : "No alerts at " + anchor.stopName + ".") : "Checking…"}</span></div></li>
+            <li><img src={emoji("warning_3d.png")} alt="" /><div><strong>Alerts</strong><span className="clamp" title={alerts.data?.[0]?.text}>{alerts.data ? (alerts.data.length ? alerts.data[0].text : "No alerts at " + anchor.stopName + ".") : alerts.failed ? "Not available right now." : "Checking…"}</span></div></li>
           </ul>
         </article>
 
@@ -147,7 +151,7 @@ export function AreaRightNow({ area }: { area: string }) {
         </article>
       </div>
 
-      <div className="bento bento-2">
+      <div className="nq-bento nq-bento-2">
         <article className="bento-card">
           <h3><img src={emoji("house_3d.png")} alt="" />Rent in {area}</h3>
           {median !== null ? (
