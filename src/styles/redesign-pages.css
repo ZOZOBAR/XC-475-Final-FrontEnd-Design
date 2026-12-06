@@ -1156,3 +1156,54 @@
 .landlords-page-v3 .landlord-lab .lab-chart-head { padding: 0; background: transparent; border-radius: 0; }
 .landlords-page-v3 .landlord-lab .lab-chart-head h3,
 .landlords-page-v3 .landlord-lab .lab-chart-head h2 { font: 600 20px / 28px var(--font-system); }
+
+/* ==========================================================================
+   24. Records explorer v4 (Landlords area view)
+   Syntax: .records-explorer with pill tabs, a filter bar of pills, BarCard cards.
+   Logic: the old LandlordLab interactions in the v4 look: pills instead of selects, clickable
+   bars (dark = focused), a Chart / Numbers switch per card, quiet hints and source links.
+   Connection: src/components/RecordsExplorer.tsx.
+   ========================================================================== */
+.records-explorer { display: grid; gap: 16px; margin-top: 40px; }
+.explorer-head .supporting-text { margin: 4px 0 0; }
+.pill-row, .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pill { padding: 8px 16px; border: 0; border-radius: 20px; background: #fff; color: var(--color-ink); font: 500 15px / 20px var(--font-system); cursor: pointer; transition: background-color var(--duration-micro) var(--ease-out); }
+.pill:hover { background: #efe8e1; }
+.pill[aria-pressed="true"], .pill[aria-selected="true"] { background: var(--color-green); color: #fff; }
+.pill-tab { padding: 10px 18px; font-weight: 600; }
+.filter-bar { padding: 14px 18px; border-radius: 20px; background: #fff; }
+.filter-bar .pill { background: #f3eee8; padding: 6px 14px; font-size: 14px; }
+.filter-bar .pill[aria-pressed="true"] { background: var(--color-green); }
+.filter-label { margin: 0 4px 0 8px; color: #8a8580; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.filter-label:first-child { margin-left: 0; }
+.focus-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 4px 0; color: var(--color-muted); }
+.focus-line strong { color: var(--color-ink); font-size: 20px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mini-switch { display: inline-flex; padding: 3px; border-radius: 16px; background: #f3eee8; }
+.mini-switch button { padding: 4px 12px; border: 0; border-radius: 13px; background: transparent; color: var(--color-muted); font: 500 13px / 18px var(--font-system); cursor: pointer; }
+.mini-switch button[aria-pressed="true"] { background: #fff; color: var(--color-ink); }
+.month-bars.is-interactive > button { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; padding: 0 0 20px; border: 0; background: transparent; cursor: pointer; }
+.month-bars.is-interactive > button:hover span { background: #5e9e78; }
+.month-bars.is-interactive > button[aria-pressed="true"] span { background: var(--color-green); }
+.type-row { display: grid; grid-template-columns: 200px 1fr auto; gap: 16px; align-items: center; width: 100%; padding: 6px 8px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; }
+button.type-row { cursor: pointer; }
+button.type-row:hover { background: #f6f1ec; }
+button.type-row[aria-pressed="true"] { background: #e8f1ea; }
+.type-row > span:first-child { display: grid; }
+.type-row small { color: #8a8580; font-size: 13px; }
+.type-bars li { display: block; }
+.hint { font-size: 13px; color: #8a8580; }
+.num-table { width: 100%; border-collapse: collapse; }
+.num-table th, .num-table td { padding: 8px 4px; border-bottom: 1px solid var(--color-line); text-align: left; }
+.num-table td:last-child, .num-table th:last-child { text-align: right; }
+.num-table tr.is-selected td { color: var(--color-green); font-weight: 600; }
+.explorer-search input:not([type="checkbox"]):not([type="range"]):not([type="radio"]) { width: 100%; height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: #f8f4f0; box-shadow: inset 0 0 0 1px var(--color-line); font: var(--text-body); }
+.chain { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chain li { padding: 6px 12px; border-radius: 14px; background: #f3eee8; font-weight: 500; font-size: 14px; }
+.chain li + li::before { content: "→ "; color: #8a8580; }
+.source-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.source-list a, a.source-line { color: var(--color-green); text-decoration: none; }
+.records-explorer .action-row { display: flex; gap: 16px; align-items: center; }
+@media (max-width: 900px) {
+  .type-row { grid-template-columns: 130px 1fr auto; }
+}

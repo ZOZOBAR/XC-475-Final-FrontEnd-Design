@@ -73,3 +73,10 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 - Siyu: the explorer still looked like a different product. Its default "Neighborhood reports" view repeated the v4 area view (monthly trend + type bars) in the old style.
 - `LandlordsPage.tsx`: the folded full records explorer is no longer rendered; the lazy import is removed. `LandlordLab.tsx` and the legacy Landlords screen stay in the code. Next: rebuild its unique parts (city code records, public examples, sources & method) as v4 cards.
 - Tests: clean clone `eslint .` 0 problems, `vite build` pass.
+
+## Update 23:45 — records explorer rebuilt in v4
+- Siyu: keep every interaction of the old explorer, but in the new look.
+- `src/components/RecordsExplorer.tsx` (new): five pill tabs (Reports, Code records, Students, Public examples, Sources); year and type pills; focus line with Clear; clickable month bars and type rows that filter each other; Chart / Numbers switch on every chart card; "Read the public examples" and "How are records connected?"; code families + listed problem properties; student trend + top ZIPs; example search with honest empty states; sources and method with links. Same data adapters as LandlordLab.
+- `LandlordsPage.tsx`: area view = summary + How to read this, then the explorer (the static month and type cards are gone, so no number is shown twice).
+- `redesign-pages.css` §24.
+- Tests: clean clone `eslint .` 0, `tsc -b` pass, `vite build` pass. Visual check NOT done (dev server stopped; Playwright browsers can't be downloaded here).

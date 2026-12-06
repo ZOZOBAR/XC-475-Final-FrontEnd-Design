@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { lab, typeRows, monthlyRows, number } from "../data/landlordLab";
 import { landlordQuestions } from "../data/demo";
 import snapshot from "../data/landlord-snapshot.json" with { type: "json" };
+import { RecordsExplorer } from "../components/RecordsExplorer";
 
 
 type Report = (typeof lab.rentSmart.reports)[number];
@@ -118,13 +119,6 @@ const typeColor: Record<string, string> = {
   "Enforcement Violations": "#2E5B44",
   "Housing Violations": "#8FBFA2",
   "Building Violations": "#C2DDCB",
-};
-const typeNote: Record<string, string> = {
-  "Enforcement Violations": "Mostly trash and recycling",
-  "Sanitation Requests": "Rodents, dumping",
-  "Housing Complaints": "Heat, pests, repairs",
-  "Housing Violations": "Confirmed by an inspector",
-  "Building Violations": "Building code",
 };
 /** Syntax: keyword tests on the record text. Logic: tour questions follow what was reported here;
  *  the general list fills any gap. Connection: AddressResult "Ask on the tour". */
@@ -244,11 +238,13 @@ function AddressResult({ address, records }: { address: string; records: Report[
 }
 
 /**
- * @summary Area view (Figma 07v4 · area): total, monthly bars, report types, how to read.
- * Syntax: monthlyRows/typeRows from landlordLab for the area in 2026.
- * Logic: one big number with three plain sentences; the busiest month is dark green and the
- *   current (partial) month is outlined. "Source rows" are called "city reports" on screen.
- * Connection: LandlordsPage "browse an area".
+ * @summary Area view (Figma 07v4 · area): a summary row, then the interactive records explorer.
+ * Syntax: typeRows/monthlyRows for the plain-words summary; RecordsExplorer for the charts.
+ * Logic: the summary card says the total, what most reports are, housing-related counts and the
+ *   busiest month; "How to read this" sits beside it. Everything you can click (year, type,
+ *   month focus, Chart/Numbers, examples, code records, students, sources) is in the explorer,
+ *   so the same numbers are never shown twice.
+ * Connection: LandlordsPage "browse an area"; src/components/RecordsExplorer.tsx.
  */
 function AreaResult({ area }: { area: string }) {
   const scope = { area, year: 2026, type: "All types", month: "" };
@@ -257,7 +253,6 @@ function AreaResult({ area }: { area: string }) {
   const total = rows.reduce((s, r) => s + r.value, 0);
   const peak = months.reduce((a, b) => (b.value > a.value ? b : a), months[0] ?? { label: "", value: 1 });
   const housing = rows.filter((r) => /Housing/.test(r.label));
-  const monthName = (m: string) => new Date(m + "-15").toLocaleString("en-US", { month: "short" });
   return (
     <section className="lr-result" aria-label={"Records in " + area}>
       <header className="lr-head">
@@ -267,7 +262,7 @@ function AreaResult({ area }: { area: string }) {
           <p className="supporting-text">Area counts, not about one building. January to mid-October.</p>
         </div>
       </header>
-      <div className="nq-bento lr-area-top">
+      <div className="nq-bento nq-bento-2">
         <article className="bento-card lr-status">
           <strong className="big-number">{number(total)}</strong>
           <span className="supporting-text">city reports so far this year</span>
@@ -276,35 +271,6 @@ function AreaResult({ area }: { area: string }) {
             <li><img src={emoji("office_building_3d.png")} alt="" /><div><strong>Housing-related</strong><span>{housing.map((h) => number(h.value) + " " + h.label.toLowerCase()).join(" and ") || "None"}.</span></div></li>
             <li><img src={emoji("spiral_calendar_3d.png")} alt="" /><div><strong>Busiest month</strong><span>{peak.label ? new Date(peak.label + "-15").toLocaleString("en-US", { month: "long" }) : "—"}.</span></div></li>
           </ul>
-        </article>
-        <article className="bento-card">
-          <h3><img src={emoji("spiral_calendar_3d.png")} alt="" />Reports by month</h3>
-          <div className="month-bars">
-            {months.map((m, i) => (
-              <div key={m.label}>
-                {m === peak && <em>{number(m.value)}</em>}
-                <span className={(m === peak ? "is-peak" : "") + (i === months.length - 1 ? " is-partial" : "")} style={{ height: (m.value / (peak.value || 1)) * 100 + "%" }} />
-                <small>{monthName(m.label)}</small>
-              </div>
-            ))}
-          </div>
-          <p className="supporting-text">The latest month is partial (snapshot Oct 14).</p>
-          <p className="source-line">City of Boston RentSmart · monthly counts</p>
-        </article>
-      </div>
-      <div className="nq-bento nq-bento-2">
-        <article className="bento-card">
-          <h3><img src={emoji("clipboard_3d.png")} alt="" />What gets reported</h3>
-          <ul className="type-bars">
-            {rows.slice(0, 5).map((r) => (
-              <li key={r.label}>
-                <span><strong>{r.label}</strong><small>{typeNote[r.label] ?? ""}</small></span>
-                <span className="dock-bar"><span style={{ width: (r.value / (rows[0]?.value || 1)) * 100 + "%" }} /></span>
-                <strong>{number(r.value)}</strong>
-              </li>
-            ))}
-          </ul>
-          <p className="source-line">RentSmart · source rows, not unique cases</p>
         </article>
         <article className="bento-card">
           <h3><img src={emoji("information_3d.png")} alt="" />How to read this</h3>
@@ -316,6 +282,7 @@ function AreaResult({ area }: { area: string }) {
           </ul>
         </article>
       </div>
+      <RecordsExplorer area={area} />
     </section>
   );
 }
