@@ -36,6 +36,9 @@ test("real dated MAPC records power cards, pins and home details without invente
   await expect(page.getByRole("main")).toContainText(
     "Building records are shown below only where the listing could be matched to a parcel",
   );
+  // Logic: a matched building also shows the City's open/closed building-code violation record
+  // (or "None on record"), loaded from public/buildings/violations.json.
+  await expect(page.locator(".listing-evidence")).toContainText("Building-code violations (City inspectors)", { timeout: 15000 });
 });
 test("sample mode stays separate and dated listings do not claim a commute match", async ({
   page,

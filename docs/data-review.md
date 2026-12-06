@@ -221,3 +221,13 @@ The product rules say "no safety rating". Dhruv asked for a safety score on Dec 
 - **Address shown:** the City assessment address of the matched building. The unit is not known and the page says so.
 - **Wording:** listing cards and the listing page no longer print "Not verified", "Data unavailable" or "too few comparables". A found value has no label, an estimate says "Estimate" with its reason, and a row with nothing to show is left out. The shared status pills on other screens are unchanged (design handoff §3); this difference is flagged for Siyu.
 - **Card building line:** now reads the parcel match. Before, it used a street-address check that MAPC rows can never pass, so every card said "Not verified".
+
+## Review — December 6, 2026: instructor datasets and the open/closed violation join (Dhruv)
+
+- **Building and Property Violations (Ziba, Wayne Yeh):** added, joined through SAM as the earlier Spark project described. It is small (17,529 rows since 2009) and mostly building-code cases (780 CMR: work without a permit, unsafe structure), not the housing and sanitary records. Its value is the `status` field: it is the only City source here that says open or closed. 188 of the 945 shown listings sit in a building with a record; 12 have an open one.
+- **SAM addresses:** the `sam_id` → parcel bridge that the earlier research could not find is in the live file (`map_par_id`). 808 violation rows carry a `sam_id` that is no longer in it.
+- **RentSmart:** already the main source for housing violations and complaints (312,430 rows since 2021-12-30); it has no open/closed field.
+- **Property Assessment, Parcels:** already the base of the building index (79,812 residential buildings keyed by parcel id). The site uses Parcels 2025, not 2023.
+- **311:** already used for noise reports; Siyu's wider 311 classification is not imported.
+- **Not added:** housing court (no bulk download; masscourts.org is search-only), Problem Properties page (the City's flag is already in the STR eligibility file), University Accountability reports (they list student addresses, which this repo must not hold; only neighborhood or ZIP totals could be used).
+- **Unique id:** the City parcel id (`GIS_ID` / `map_par_id`) is the one key every source is joined on.

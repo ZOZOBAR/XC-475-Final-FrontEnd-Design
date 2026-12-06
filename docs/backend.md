@@ -273,3 +273,13 @@ Download URLs: assessment and RentSmart as in the Dec 5 handoff; Parcels 2025 `h
 - Explore applies the same file to the bundled snapshot (`getAllListingHomes()` in `src/data/demo.ts`).
 - Price ranks ("vs 57 studio listings in Fenway") are still computed over all 2,492 rows.
 - Worker bundle with the new file: 2,825,779 bytes (limit 3 MB).
+
+## City building-code violations with open/closed status — December 6 (Dhruv)
+
+`scripts/import-isd-violations.mjs` (`npm run refresh:isd-violations -- <violations.csv> <sam_addresses.csv>`) writes `public/buildings/violations.json` (425 kB, static, not in the Worker).
+
+- **Join:** `violations.sam_id` → `SAM.sam_address_id` → `SAM.map_par_id` → the building id used in `public/buildings/`. No address or name matching.
+- **Result:** 17,529 source rows; 14,319 joined to 8,714 residential buildings (520 open on 468 buildings, 13,799 closed), 2009-12-01 to 2026-12-02. Left out and counted: 18 duplicates, 96 with no `sam_id`, 808 whose `sam_id` is not in the live SAM file, 2,288 on non-residential parcels.
+- **Shape:** `byBuilding[id] = [open, closed, firstDate, latestDate]`; `openItems[id]` = up to five `[date, code, text]`.
+- **Use:** `src/data/isdViolations.ts` fetches the file on the listing page for a listing with a confirmed building. Any building id from the address lookup can use the same file.
+- The SAM file (122 MB) is a build-time input only.

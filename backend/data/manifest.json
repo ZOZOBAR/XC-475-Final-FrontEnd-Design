@@ -202,5 +202,29 @@
     "file": "src/data/listing-quality.json",
     "sha256": "1f0351ce3fa8108ea45833d1213386059fb8932a1fb082b8252b75aaf9e98f98",
     "bytes": 72023
+  },
+  "isd-violations": {
+    "label": "City of Boston Inspectional Services, Building and Property Violations",
+    "sourceUrl": "https://data.boston.gov/dataset/building-and-property-violations1",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-06T09:03:00Z",
+    "observedAt": "2009-12-01 to 2026-12-02",
+    "rawSha256": "8cbd8e415ab900263ab8c07362a6a72b76cff36f252d60fb6a59c4e9897c77c7",
+    "rawBytes": 4113360,
+    "file": "public/buildings/violations.json",
+    "sha256": "3eb8ad508d6686eb84e5cf58b06b85b7af96139e984b9e82be755aec4660549b",
+    "bytes": 424946,
+    "note": "Raw CSV is not committed; re-download from sourceUrl. Joined to building ids through Live SAM Addresses."
+  },
+  "sam-addresses": {
+    "label": "City of Boston Live Street Address Management (SAM) Addresses",
+    "sourceUrl": "https://data.boston.gov/dataset/live-street-address-management-sam-addresses",
+    "license": "Open Data Commons Public Domain Dedication and License (PDDL)",
+    "retrievedAt": "2026-12-06T09:03:00Z",
+    "observedAt": "live file, last modified 2026-12-06",
+    "rawSha256": "359d5da80c481db69f874bd4f9aed081e0224353263d8ecfcac14e672465526e",
+    "rawBytes": 122308120,
+    "file": null,
+    "note": "Build-time input only (sam_address_id -> map_par_id); not committed or served."
   }
 }

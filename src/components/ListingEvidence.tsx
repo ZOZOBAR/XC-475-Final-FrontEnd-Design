@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Home } from "../data/demo";
 import { money } from "../data/demo";
 import { safeHttpUrl } from "../data/safe";
+import { isdFor, isdWindow, loadIsdViolations, type IsdViolations } from "../data/isdViolations";
 import {
   evidenceFile,
   evidenceFor,
@@ -201,6 +202,23 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
       active = false;
     };
   }, [home.id, home.area]);
+  /* Syntax: state holds the building's City violation record once the shared file has loaded.
+     Logic: only a listing with a confirmed building is looked up, by its parcel id; a failed
+     download leaves `isd` undefined and the row is not drawn. Connection: isdViolations.ts. */
+  const [isd, setIsd] = useState<IsdViolations | undefined>(undefined);
+  const matchedId = home.evidence?.parcel.match === "verified" ? home.evidence.parcel.parcelId : null;
+  useEffect(() => {
+    let active = true;
+    if (!matchedId) return;
+    loadIsdViolations()
+      .then(() => {
+        if (active) setIsd(isdFor(matchedId));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [matchedId]);
   const ev = full?.listingId === home.id ? full : home.evidence;
   if (!ev) return null;
   const { fairRent, ratings, nearby, nearestParcel: np, records, flags } = ev;
@@ -457,11 +475,44 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
                 {...valued(np.ownerOfRecord, String)}
                 note={np.ownerOfRecord?.state === "records_found" ? "the owner on the tax record, who may not manage the building" : null}
               />
+              {/* Syntax: drawn once `isd` has loaded for a matched building. Logic: the City's
+                  Building and Property Violations file is the one source here that says open or
+                  closed; show the counts and dates, list the open ones, and say "None on record"
+                  when the building has none. Connection: public/buildings/violations.json. */}
+              {isd && matchedId === ev.parcel.parcelId && (
+                <div>
+                  <dt>Building-code violations (City inspectors)</dt>
+                  <dd>
+                    {isd.open + isd.closed === 0 ? (
+                      <span className="muted small evidence-plain">
+                        None on record since {isdWindow()?.from.slice(0, 4) ?? "2009"}
+                      </span>
+                    ) : (
+                      <>
+                        {isd.open} open, {isd.closed} closed
+                        {isd.firstDate && isd.latestDate ? " · " + isd.firstDate + " to " + isd.latestDate : ""}
+                        {isd.openItems.length > 0 && (
+                          <ul className="evidence-open-items">
+                            {isd.openItems.map((item, i) => (
+                              <li key={i}>
+                                Open{item[0] ? " since " + item[0] : ""}: {item[2] || item[1]}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <span className="muted small evidence-plain">
+                          for the building, not a unit; open means the City's case is open
+                        </span>
+                      </>
+                    )}
+                  </dd>
+                </div>
+              )}
               <Row term="Land use" {...valued(np.landUse, String)} />
               <Row term="Year built" {...valued(np.yearBuilt, String)} />
               {np.heating && <Row term="Heating (building record)" {...valued(np.heating, String)} />}
               <Row
-                term="RentSmart records"
+                term="Housing violations and complaints (RentSmart)"
                 value={
                   rs.total
                     ? rs.total +
@@ -476,7 +527,7 @@ export function ListingEvidenceSection({ home }: { home: Home }) {
                     : null
                 }
                 state={rs.state}
-                note={rs.total ? "open or closed status not in source" : null}
+                note={rs.total ? "this source does not say whether they were resolved" : null}
               />
             </dl>
           ) : (

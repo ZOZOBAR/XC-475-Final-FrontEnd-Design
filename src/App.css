@@ -3786,6 +3786,10 @@ p[role="status"] {
   display: block;
   overflow-wrap: anywhere;
 }
+.evidence-open-items {
+  margin: var(--space-1, 4px) 0;
+  padding-left: 1.1em;
+}
 .evidence-next {
   margin-block: 0 var(--space-4, 16px);
 }

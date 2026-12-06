@@ -57,3 +57,7 @@ Detail: [CHANGES_LOG_08-explore-all-listings_2026-12-06_0030.md](CHANGES_LOG_08-
 ## 2026-12-06 04:30 | 09-listing-trust
 Asked (Dhruv): show only listings we can stand behind, name the building on each card, drop bad and duplicate rows, and replace status jargon with plain words. Changed on `fix/listing-trust`: new display rules (`scripts/mark-listing-quality.mjs`) show 945 of 2,492 MAPC rows (confirmed building, plausible rent, September post, no duplicate); `/api/listings` applies them by default with `quality=all` to opt out; cards name the matched building; the listing page leads with address, parcel id and search links and uses plain wording. Tests: see PR.
 Detail: [CHANGES_LOG_09-listing-trust_2026-12-06_0430.md](CHANGES_LOG_09-listing-trust_2026-12-06_0430.md)
+
+## 2026-12-06 05:20 | 10-isd-violations
+Asked (Dhruv): use the instructor's datasets and combine them per building under one id. Changed on `feat/isd-violations`: the City's Building and Property Violations (17,529 rows, the only source with open/closed status) is joined to building ids through SAM addresses and shown on the listing page for matched buildings; 14,319 rows on 8,714 residential buildings, 468 with an open record. Other instructor datasets reviewed in `docs/data-review.md`. Tests: see PR.
+Detail: [CHANGES_LOG_10-isd-violations_2026-12-06_0520.md](CHANGES_LOG_10-isd-violations_2026-12-06_0520.md)

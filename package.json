@@ -31,7 +31,8 @@
     "refresh:context": "node scripts/import-context-layers.mjs",
     "refresh:buildings-index": "node --max-old-space-size=6144 scripts/build-building-index.mjs",
     "refresh:area-amenities": "node scripts/import-area-amenities.mjs",
-    "refresh:listing-quality": "node scripts/mark-listing-quality.mjs"
+    "refresh:listing-quality": "node scripts/mark-listing-quality.mjs",
+    "refresh:isd-violations": "node scripts/import-isd-violations.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
