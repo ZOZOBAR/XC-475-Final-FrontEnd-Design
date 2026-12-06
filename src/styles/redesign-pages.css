@@ -1149,3 +1149,10 @@
   background: #f8f4f0;
   box-shadow: inset 0 0 0 1px var(--color-line);
 }
+/* The explorer's own title and intro repeat the page header above, so they are hidden here; its
+   chart headers lose the tan bar to match the v4 cards. */
+.landlords-page-v3 .landlord-lab .page-heading,
+.landlords-page-v3 .landlord-lab .lab-intro { display: none; }
+.landlords-page-v3 .landlord-lab .lab-chart-head { padding: 0; background: transparent; border-radius: 0; }
+.landlords-page-v3 .landlord-lab .lab-chart-head h3,
+.landlords-page-v3 .landlord-lab .lab-chart-head h2 { font: 600 20px / 28px var(--font-system); }
