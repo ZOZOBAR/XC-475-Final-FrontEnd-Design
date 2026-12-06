@@ -1097,3 +1097,55 @@
 
 /* Long MBTA alerts: three lines, the full text stays in the title tooltip. */
 .status-rows span.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ==========================================================================
+   23. Landlords: fold spacing and the full records explorer in the v4 style
+   Syntax: rules scoped to .landlords-page-v3 so the explorer elsewhere is untouched.
+   Logic: folds get breathing room; the older explorer (LandlordLab) picks up the v4 look —
+   transparent page, white 24px cards with no shadow, green data colour, pill tabs, smaller
+   title because it sits inside a fold. Structure and features are unchanged.
+   Connection: LandlordsPage.tsx (details.fold-row), LandlordLab.tsx, LandlordPlot.tsx.
+   ========================================================================== */
+.landlords-page-v3 .fold-row { margin-top: 12px; }
+.landlords-page-v3 .lr-result .fold-row:first-of-type { margin-top: 20px; }
+.landlords-page-v3 details.fold-row[open] { background: transparent; padding-left: 0; padding-right: 0; }
+.landlords-page-v3 details.fold-row[open] > summary { padding-left: 24px; border-radius: 16px; background: #efe8e1; }
+.landlords-page-v3 .landlord-lab {
+  --color-data: #1f6b45;
+  --color-attention: #2e5b44;
+  margin: 20px 0 0;
+  padding: 0;
+  background: transparent;
+}
+.landlords-page-v3 .landlord-lab .page-heading { margin: 0 0 8px; }
+.landlords-page-v3 .landlord-lab .page-heading h1 { font: 600 32px / 40px var(--font-system); letter-spacing: -0.02em; }
+.landlords-page-v3 .landlord-lab .bento,
+.landlords-page-v3 .landlord-lab .lab-plot,
+.landlords-page-v3 .landlord-lab .lab-filters,
+.landlords-page-v3 .landlord-lab .lab-insight,
+.landlords-page-v3 .landlord-lab .lab-metrics > * {
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: none;
+}
+.landlords-page-v3 .landlord-lab .lab-intro,
+.landlords-page-v3 .landlord-lab .lab-boundary { border-radius: 16px; background: #f3eee8; box-shadow: none; }
+.landlords-page-v3 .landlord-lab .segmented { gap: 8px; background: transparent; box-shadow: none; }
+.landlords-page-v3 .landlord-lab .segmented button {
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: none;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.landlords-page-v3 .landlord-lab .segmented button[aria-pressed="true"],
+.landlords-page-v3 .landlord-lab .segmented button[aria-selected="true"] { background: var(--color-green); color: #fff; text-decoration: none; }
+.landlords-page-v3 .landlord-lab select,
+.landlords-page-v3 .landlord-lab input:not([type="checkbox"]):not([type="range"]):not([type="radio"]) {
+  border: 0;
+  border-radius: 14px;
+  background: #f8f4f0;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}

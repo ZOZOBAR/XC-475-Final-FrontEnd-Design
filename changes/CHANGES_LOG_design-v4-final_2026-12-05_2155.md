@@ -62,3 +62,9 @@ Class feedback: the fold-to-dot nav animation was too much. Siyu's fix: keep the
 ## Update 23:25 — CI lint fixes
 - CI "verify" failed at Lint (8 errors; 6 existed since Nov 29–30). Fixed: HomeStory opens the service from a lazy initial state (no setState in an effect); TopNav resets on page change by comparing the last screen during render; LandlordsPage drops the unused prop; shared helper exports in HomeStory, HomeCard and MotionParts marked with a one-line eslint note (dev-only fast-refresh rule).
 - Tests: in a clean clone with `npm ci`: `eslint .` 0 problems, `tsc -b` pass, `vite build` pass. Playwright not run here; the next CI step may flag tests written for the old service flow and pages.
+
+## Update 23:30 — Landlords folds and explorer style
+- Asked: folds under the building report touched each other; the full records explorer must match v4.
+- Landlords opens on the first area's v4 view (was an empty page until a search).
+- `redesign-pages.css` §23: 12px between folds; the explorer (LandlordLab) inside the fold gets transparent background, white 24px cards without shadow, green data colour (#1F6B45) for its line and bar charts, pill tabs, light inputs, 32px title. Structure and features unchanged.
+- Tests: clean clone `eslint .` 0 problems, `vite build` pass. Visual check not done (dev server stopped).
