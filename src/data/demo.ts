@@ -202,12 +202,13 @@ export function attachEvidence(home: Home): Home {
  * @summary Every MAPC listing in the bundled snapshot (2,492), and the small set Explore starts with.
  * Syntax: `as Home[]` narrows the JSON's inferred literal types; a Map counts rows per
  *   "area|beds" bucket while keeping snapshot order (newest first).
- * Logic: drawing 2,492 cards and pins at once stalls the page, so the Explore list starts from
- *   up to four newest listings per bedroom count in each area the dropdown offers (the same rule
- *   as `/api/listings?sample=4`). getAllListingHomes() is for id lookups (saved homes, deep
- *   links) and for a future paged or per-neighbourhood list. Evidence is attached by App.tsx once
- *   the lazy card evidence has loaded (attachEvidence is a no-op before that).
- * Connection: App.tsx initial state and its `/api/listings?sample=4` request; backend/api.mjs.
+ * Logic: Explore holds and filters getAllListingHomes() (every listing) and pages the cards it
+ *   draws, so a filter such as "Allston, up to $2,000" finds all 61 matches. starterHomes() /
+ *   getListingHomes() (up to four newest per bedroom count in the four pilot areas, the same rule
+ *   as `/api/listings?sample=4`) are kept for callers that want a small balanced set; Explore no
+ *   longer uses them because they hid most matches. Evidence is attached by App.tsx once the
+ *   lazy card evidence has loaded (attachEvidence is a no-op before that).
+ * Connection: App.tsx initial state; Explore in src/screens.tsx; backend/api.mjs.
  */
 export const getAllListingHomes = (): Home[] => (listings.homes as Home[]).map(attachEvidence);
 export function starterHomes(all: Home[], perBucket = 4): Home[] {
