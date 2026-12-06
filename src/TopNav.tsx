@@ -207,7 +207,10 @@ export function TopNav({
           >
             {item[0].toUpperCase() + item.slice(1)}
             {item === "shortlist" && savedCount > 0 && (
-              <span className="saved-count">{savedCount}</span>
+              /* Syntax: key={savedCount} remounts the span when the number changes.
+                 Logic: the remount replays the CSS pop, so a new save is noticed; aria-label reads
+                 the number as a count. Connection: .saved-count in redesign.css section 3. */
+              <span key={savedCount} className="saved-count" aria-label={savedCount + " saved"}>{savedCount}</span>
             )}
           </button>
         ))}

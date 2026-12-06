@@ -275,6 +275,52 @@ body {
   opacity: 0;
   transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms var(--ease-out);
 }
+/* Shortlist count: amber corner badge (Dec 6, option C). Syntax: absolute inside the Shortlist
+   button (position: relative above); a 2px brown ring cuts it out of the bar. Logic: amber is the
+   app's "look here" colour, so the count is the one focal point in the nav; it no longer sits in
+   the text line, so it cannot drop below the baseline, and the underline centres on the word.
+   It pops once when the number changes (key remount in TopNav.tsx); no pop for reduced motion.
+   Connection: <span className="saved-count"> in src/TopNav.tsx. */
+.app-shell .top-nav .nav-links > button {
+  display: inline-flex;
+  align-items: center;
+}
+.app-shell .top-nav .saved-count {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #e8a33d;
+  color: #2e2e2e;
+  font: 700 11px / 1 var(--font-system);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #6e5546;
+  animation: saved-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-shell .top-nav.nav-glass .saved-count,
+.app-shell .top-nav.nav-top .saved-count {
+  box-shadow: none;
+}
+/* Phone menu panel: rows are full width, so the badge follows the word instead of the far corner. */
+.app-shell .top-nav.nav-open .saved-count {
+  position: static;
+  margin-left: 8px;
+  box-shadow: none;
+}
+@keyframes saved-pop {
+  0% { transform: scale(0.4); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .top-nav .saved-count { animation: none; }
+}
 @media (max-width: 740px) {
   .app-shell .top-nav .nav-underline {
     display: none;

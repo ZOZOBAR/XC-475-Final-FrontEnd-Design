@@ -35,3 +35,10 @@
 
 ## Update 16:55
 - Moved the small sun/moon from before the DAY/NIGHT tag to the empty right end of the daylight row, 28px (was 20px), so the tag and title keep their old place and the row stays balanced (Siyu's note). Checked at 1440px and 375px; eslint, tsc, build pass.
+
+## Update 17:05
+- Shortlist count is now an amber corner badge (Siyu chose option C of four rendered on the real nav: centered green, quiet glass, corner badge, plain number). It sat on the text baseline before, so it dropped below the label.
+- src/styles/redesign.css: nav buttons are inline-flex; `.saved-count` is absolute at the button's top-right, 18px, amber #e8a33d with dark text and a 2px brown ring, tabular numbers; ring off on the transparent/glass Home bar; inline after the word in the phone menu; pops (scale 0.4 → 1, 360ms) when the number changes, off for reduced motion.
+- src/TopNav.tsx: `key={savedCount}` replays the pop; aria-label "N saved".
+- Because the badge is out of the text flow, the orange underline now centres on the word (measured 556 vs 557 px).
+- Checked at 1440px (other page, Shortlist, Home hero) and 375px menu; eslint, tsc, build pass.
