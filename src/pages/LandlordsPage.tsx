@@ -70,11 +70,11 @@ export function LandlordsPage() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (query.trim().length >= 3) {
-            setChecked(query.trim());
-            setAddress(null);
-            setArea(null);
-          }
+          // Logic: an empty or too-short box still answers ("Type a street address…") instead
+          // of doing nothing, so the button never feels dead.
+          setChecked(query.trim());
+          setAddress(null);
+          if (query.trim()) setArea(null);
         }}
       >
         <label className="sr-only" htmlFor="address-field">Address or owner</label>
@@ -115,7 +115,7 @@ export function LandlordsPage() {
         ))}
       </div>
 
-      {checked && !address && (
+      {checked !== null && !address && (
         <BuildingCheck query={checked} onSearch={(a) => { setQuery(a); setChecked(a); }} />
       )}
       {address && <AddressResult address={address} records={records} />}

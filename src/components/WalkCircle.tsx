@@ -73,7 +73,7 @@ export function WalkCircle({ home }: { home: Home }) {
                 <>
                   <button
                     type="button"
-                    className="walk-toggle"
+                    className="btn btn-secondary walk-toggle"
                     aria-expanded={isOpen}
                     aria-controls={listId}
                     onClick={() => {
@@ -93,7 +93,7 @@ export function WalkCircle({ home }: { home: Home }) {
                       ))}
                       {!full && list.length > LIST_LIMIT && (
                         <li className="walk-list-more">
-                          <button type="button" className="walk-toggle" onClick={() => setFull(true)}>
+                          <button type="button" className="btn btn-secondary walk-toggle" onClick={() => setFull(true)}>
                             Show {list.length - LIST_LIMIT} more
                           </button>
                         </li>

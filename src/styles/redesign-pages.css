@@ -945,8 +945,8 @@
 }
 /* Syntax: .walk-toggle is the card's one button; .walk-list is the list it opens; .walk-beyond
      is the "nearest is further away" line.
-   Logic: the toggle is a quiet text button (44 px tall on touch widths) so the card keeps one
-     clear value; the list is plain rows with a hairline between them, name left, minutes right,
+   Logic: the toggle is the shared raised secondary button (.btn.btn-secondary) at a compact size,
+     44 px tall on touch widths, so it presses and lifts like every other button (.ux-profile.md); the list is plain rows with a hairline between them, name left, minutes right,
      and no nested relief inside the card. An open card keeps its place in the grid and grows.
    Connection: src/components/WalkCircle.tsx. */
 .walk-grid {
@@ -957,20 +957,6 @@
 }
 .walk-toggle {
   justify-self: start;
-  min-height: 32px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--color-green);
-  font: 600 14px / 20px var(--font-system);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.walk-toggle:focus-visible {
-  outline: 3px solid var(--color-green);
-  outline-offset: 2px;
-  border-radius: 6px;
 }
 .walk-list {
   margin: 0;
@@ -1000,7 +986,8 @@
   font: 400 13px / 18px var(--font-system);
 }
 @media (max-width: 740px) {
-  .walk-toggle {
+  /* The shared button is 42 px tall; the id raises this rule above the shared one for 44 px. */
+  #main-view .walk-toggle {
     min-height: 44px;
   }
   .walk-card.is-open {
