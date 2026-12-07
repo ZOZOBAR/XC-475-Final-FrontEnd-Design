@@ -35,3 +35,7 @@ Siyu's pass: less text, fold by default, fewer empty blocks, clearer weight.
 - Compare positions: one Fluent emoji per measure.
 - Price check axis: last inner tick hidden on phones (it collided with the end label).
 - Tests: tsc, lint, build pass; listing-review + v4-demo-path desktop 11/11; home-graphs-bird + city-map pass; full suite before this pass: 111 passed, 0 failed.
+
+## Update 10:26
+- Compare: the summary box (2 of 2 homes) now matches the photos' top and bottom edges; its height is read from the first photo (ResizeObserver), the cell uses the photo cells' 24px top padding. On phones the box keeps only the count so it stays level with the shorter photos.
+- Property: Price check and Getting there are the same height; the fold and source line sit at the bottom of each card.

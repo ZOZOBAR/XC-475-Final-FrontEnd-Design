@@ -2360,3 +2360,20 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .records-flag { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; background: #f6e3d3; color: #7a3a14; font: 590 15px / 20px var(--font-system); }
 #main-view .records-flag img, #main-view .records-flag .nq-emoji { width: 20px; height: 20px; }
 #main-view .pos-head strong { display: inline-flex; align-items: center; gap: 8px; }
+/* Dec 7 (Siyu: line the summary up with the photos). Syntax: the beige box moves from the table
+   cell to .compare-summary-box, whose height is set to the photo's (ComparePage photoRef).
+   Logic: the cell keeps the same top padding as the photo cells, so top and bottom edges meet. */
+.compare-v41 thead .compare-summary-cell { background: transparent; border-radius: 0; padding: 24px 12px 20px; }
+.compare-summary-box { box-sizing: border-box; padding: 20px; border-radius: 16px; background: #f8f4f0; }
+.compare-summary-box > * { display: block; }
+/* Dec 7 (Siyu: same height). Price check and Getting there stretch to the taller one; the fold and
+   source line sit at the bottom of each, so the extra space is inside the card, not under it. */
+.home-charts { align-items: stretch; }
+.home-charts > .chart-card { display: flex; flex-direction: column; }
+.home-charts > .chart-card > details.fold-row { margin-top: auto; }
+.compare-v41 .compare-table thead th.compare-summary-cell { padding-top: 24px; }
+/* Phones: the photos are short, so the box keeps only the count (and the add button) to stay level. */
+@media (max-width: 900px) {
+  .compare-summary-box { padding: 14px; }
+  .compare-summary-box > .nq-emoji, .compare-summary-box > img, .compare-summary-box > .supporting-text { display: none; }
+}
