@@ -33,7 +33,7 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 ## Next
 - **Live now (Dec 7):** https://nestq.org, HTTPS enforced, built from `demo-day` at `fee5145` without `VITE_AI_API`, calling our Worker (AI off). The Worker accepts nestq.org, www.nestq.org and the github.io origin.
 - **Ved:** switch the AI on when ready: steps, rollback and the table of caps are in `docs/backend.md` → "Switching the AI features on for the live site, and back off".
-- **Open:** `npm run check:pages` fails on an out-of-date wordmark assertion; the tab title still ends "/ MVP1".
+- **Open:** `npm run check:pages` fails on an out-of-date wordmark assertion. The tab title is fixed in `demo-day` but the live site shows it only after the next publish.
 - **Then PR 5** (`feat/sign-in`, first to cut): accounts that can own a visitor's rows (`account_id` is already on every visitor table). Also still open from the brief: the data notice, the "delete my data" button, the instructor check.
 
 ## Decisions from Ved (Dec 6)
