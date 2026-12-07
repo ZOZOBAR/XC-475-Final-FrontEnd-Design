@@ -2184,6 +2184,19 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   color: var(--color-muted);
 }
 
+/* Dec 7 (Siyu approved the reference). Syntax: one-column grid; `order` puts Building records (2nd
+   child) first; its rows and the three tour questions flow in columns.
+   Logic: no empty block beside a short card; records full width in two columns, questions as a strip.
+   Connection: .property-pair-v41 in src/pages/PropertyPage.tsx; one column under 900px. */
+.property-pair-v41 { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.property-pair-v41 > :nth-child(2) { order: -1; }
+.property-pair-v41 > :nth-child(2) .status-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+.property-pair-v41 > :first-child .dot-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; list-style: none; }
+.property-pair-v41 > :first-child .dot-list li { margin: 0; padding: 10px 14px; border-radius: 12px; background: #f3eee8; }
+.property-pair-v41 > :first-child .dot-list li::before { display: none; }
+@media (max-width: 900px) {
+  .property-pair-v41 > :nth-child(2) .status-rows, .property-pair-v41 > :first-child .dot-list { grid-template-columns: minmax(0, 1fr); }
+}
 /* Dec 7. Police-report rate, said plainly. Syntax: .rate-head puts the big number and its unit on one
    line; .rate-bars is two rows (label | bar | value), the second the Boston median in grey.
    Logic: the number sits next to a typical neighborhood so it isn't abstract. Connection: SafetyCard. */

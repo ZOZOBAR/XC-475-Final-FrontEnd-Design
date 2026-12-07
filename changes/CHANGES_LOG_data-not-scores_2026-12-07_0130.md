@@ -30,3 +30,10 @@ Siyu: instead of us scoring homes and areas, give users the numbers with a refer
 - Property police row: "reports per 1,000 residents" + "Below/Close to/Above a typical Boston neighborhood".
 - Files: src/data/neighborhoodContext.ts (cityMedian on the panel), NeighborhoodsPage.tsx, PropertyPage.tsx, redesign-pages.css (.rate-head, .rate-bars).
 - Tests: tsc, lint, build pass; listing page, home and neighborhoods layout pass; Neighborhoods tab test still fails as on clean demo-day.
+
+## Update 01:56
+- Siyu approved a visual reference (inline mock) for two layout fixes:
+  - Explore card: meta line is size · matched address (area if no match); HUD fair-rent fact moved to its own chip, "↓ n% under fair rent" (blue) / "↑ n% over" (warm), arrow + words, full HUD wording in the chip's title. Nothing truncated now.
+  - Property lower section: Building records first and full width, rows in two columns; "Before you tour, ask" as a strip of three under it. Repeated per-row caveats removed; the one caveat stays in the card intro; owner row keeps "who may not manage the building".
+- Police bar in neutral ink (green read as "good" at 82.3).
+- Tests: tsc, lint, build pass; v4-demo-path desktop 7/7 except the Neighborhoods tab test (fails on clean demo-day); card assertion updated to the chip.

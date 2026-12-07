@@ -64,7 +64,10 @@ test("Explore offers exactly the five areas and shows quality-rule listings with
   const card = page.locator(".home-card").first();
   // Logic: every shown listing has a verified building, so the card names its City-record address
   // and the rent against HUD fair rent. Cards carry no status pill and no score.
-  await expect(card.locator(".home-card-meta").nth(1)).toHaveText(/.+ · (\d+% (below|above) HUD fair rent|At HUD fair rent)/);
+  // Dec 7: size · address on the meta line, the HUD fact in its own chip (full wording in its title).
+  await expect(card.locator(".home-card-meta")).toHaveText(/^(Studio|\d+ beds?) · .+/);
+  await expect(card.locator(".rent-chip")).toHaveText(/^(↓ \d+% under|↑ \d+% over) fair rent$|^At fair rent$/);
+  await expect(card.locator(".rent-chip")).toHaveAttribute("title", /HUD fair rent/);
   await expect(card).not.toContainText("/10");
   await expect(page.locator(".home-card")).toHaveCount(6);
   await page.getByRole("button", { name: /Show \d+ more homes/ }).click();
