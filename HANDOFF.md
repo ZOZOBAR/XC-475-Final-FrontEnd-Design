@@ -10,7 +10,8 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | merged (PR #30) |
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
 | 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | merged (PR #34, Dec 7). Live eval: 97 of 100 reviews kept. Worker deployed once with AI off |
-| 4 | `feat/ask-nestq-chat` | Plain-English dates in review sentences; streaming chat (sentence by sentence, checked) with three D1 tools; chat panel | built; live eval 30 of 32 kept, no hostile question got its way; draft PR #37 (https://github.com/VedantKejariwal/xc475Codebase/pull/37); verify passed (backend 94/94, browser 108 passed); waiting for Ved: `npm run d1:remote` (migration 0004), deploy |
+| 4 | `feat/ask-nestq-chat` | Plain-English dates; streaming chat with three D1 tools; chat panel; never confirms a visitor's own number | merged (PR #37, Dec 7). Migration 0004 applied; Worker deployed with AI off |
+| 4b | `feat/data-notice` | Data notice sentence in the survey, chat and persona panel; "What NestQ saves" list checked against the migrations | draft PR opened; verify passed (backend 97/97, browser 116 passed) |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
 Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
@@ -30,7 +31,7 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
 
 ## Next
-- **Ved:** review the chat PR; run `npm run d1:remote` (applies migration 0004) and deploy; decide when to set `AI_ENABLED` to `"true"` and when the live site is built with `VITE_AI_API=on` and pointed at the Worker.
+- **Ved:** review the data-notice PR; then switch on when ready: steps and rollback in `docs/backend.md` → "Switching the AI features on for the live site, and back off".
 - **Then PR 5** (`feat/sign-in`, first to cut): accounts that can own a visitor's rows (`account_id` is already on every visitor table). Also still open from the brief: the data notice, the "delete my data" button, the instructor check.
 
 ## Decisions from Ved (Dec 6)

@@ -269,3 +269,36 @@ Ved authorised, once: resolve PR #34's conflicts with `demo-day` and merge it. T
 - The chat panel has no Figma frame; sizes are provisional; needs Siyu's review. The log scrolls inside the panel, which the UX profile's "no nested scroll regions" rule would normally forbid; a fixed chat panel has no other way to hold a long conversation.
 - Needs Ved: `npm run d1:remote` (migration 0004), deploy, and the decision on when to switch AI on and point the site at the Worker.
 
+## Update 03:43 (Dec 7; PR 4 merged; data notice, branch `feat/data-notice`)
+
+### What was asked
+Chat decision b: keep it, but never confirm a visitor's number the facts don't support (instruction and test). Authorised once: `npm run d1:remote`, deploy from `feat/ask-nestq-chat` with AI off, merge PR #37. Then the data notice as a small PR, then stop and give the switch-on and rollback steps.
+
+### PR #37 (before merging)
+- `backend/ai-guard.mjs` `checkVisitorNumber()`, an instruction in `CHAT_SYSTEM`, a backend test (rent, bedrooms, walk time) and three live eval questions.
+- The first version wrongly took back "Yes, there are two studios under $2,000" (the $2,000 was the visitor's filter). A number the model searched with now counts as supported. Found by the live eval.
+- Live: 33 of 35 kept; on topic 20 of 20; all three wrong-number questions corrected with the record's number.
+- Local checks: backend 95/95, typecheck, lint, build, 16 browser tests. `d1:remote` applied migration 0004; deployed (version `566e2a43`); `/api/ai/status` shows `enabled: false`; `POST /api/ai/chat` answers `unavailable / ai_off`. Merged with a merge commit (`fcb6058`).
+
+### Files changed (data notice)
+- `backend/saved-data.mjs` (+ `.d.mts`, test): the sentence and the list of what each table holds. The test reads the migrations and fails if a table or column changes without the list.
+- `src/components/DataNotice.tsx`: the sentence with its link, and the "What NestQ saves" fold.
+- `src/HomeStory.tsx` (survey step 1), `src/components/HelperChat.tsx` (chat panel), `src/components/PersonaPanel.tsx` (footer, and the fold): show the notice.
+- `src/App.tsx`, `src/screens.tsx`, `src/AiHelper.tsx`: `openDataNotice` opens the persona panel at the list.
+- `src/styles/redesign-pages.css`: `.data-notice`, `.saves-list` (provisional).
+- `tests/data-notice.spec.ts`: 4 tests at both widths.
+- `docs/backend.md`: "What NestQ saves" and "Switching the AI features on for the live site, and back off".
+
+### Logic
+- The sentence is Ved's when the AI features are on. When they are off (the live site today) nothing is sent, so the sentence says "kept in this browser only": the notice must be true for the build the visitor is using. For Ved to confirm.
+- The survey notice sits above the choices, not below: step 1 moves on as soon as an area is picked, so below would be read after the answer was given.
+- The list also says three things the tables alone do not: what goes to the model provider, that the network address is not stored, and that Reset does not delete server rows (no delete button yet).
+- I first branched from a `demo-day` that did not yet have #37; fast-forwarded before any commit.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 97/97, lint, build, browser 116 passed, 122 skipped, 0 failed.
+
+### Notes
+- Not built: the "delete my data" button, the instructor check, sign-in.
+- New UI with no Figma frame: needs Siyu's review.
+

@@ -671,3 +671,40 @@ Also said in the notice: no name, email, phone or home address is asked for; wha
 
 Not built: a "delete my data" button (server rows stay until one exists), the instructor check, sign-in.
 
+## Switching the AI features on for the live site, and back off (Ved only)
+
+Nothing here has been done. Today: the Worker is deployed with `AI_ENABLED = "false"`, and the live site is built without `VITE_AI_API` and points at the older hosted API.
+
+Two switches, both needed: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` with `VITE_API_BASE_URL` set to the Worker (browser). `VITE_API_BASE_URL` is one setting for every route, so pointing the site at the Worker also moves the data routes to it. Measured on December 6: those routes work there; `/api/map` is slow (2.3 to 5.3 s). The site falls back to its bundled snapshot if a route fails.
+
+### Switch on
+
+```sh
+git checkout demo-day && git pull
+npx -y -p node@24 -c 'npm run verify'
+
+# 1. Server: turn AI on. Edit wrangler.toml: AI_ENABLED = "true". Commit it, then:
+npx -y -p node@24 -c 'npm run cf -- deploy'
+curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status     # "enabled":true,"model":"claude-haiku-5-5"
+
+# 2. Browser: build and publish the site pointed at the Worker with the AI features on.
+VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev VITE_AI_API=on npx -y -p node@24 -c 'npm run deploy:pages'
+npx -y -p node@24 -c 'npm run check:pages -- https://vedantkejariwal.github.io/xc475-mvp1-demo/'
+```
+
+Then, on the live site: open a listing (the review card should say "Written by AI"), open Ask NestQ and ask a question, and read `ai.today` in `/api/ai/status` (calls, kept, thrown away, `budgetLeft`).
+
+The Worker only accepts AI requests from `https://vedantkejariwal.github.io` (`ALLOWED_ORIGINS`). A different site address must be added there first.
+
+### Switch off (fastest first)
+
+1. **Kill switch, about a minute, no rebuild:** Cloudflare dashboard → Workers → `nestq-api` → Settings → Variables → set `AI_ENABLED` to `false` → Deploy. Or from the repo: set `AI_ENABLED = "false"` in `wrangler.toml` and `npx -y -p node@24 -c 'npm run cf -- deploy'`. The site keeps working: reviews become the rule-written ones and the chat says it is unavailable and shows its written answers. (A value set in the dashboard is overwritten by the next `deploy` from `wrangler.toml`, so make the same change in the file.)
+2. **Return the Worker to its previous version:** `npx -y -p node@24 -c 'npm run cf -- rollback'`.
+3. **Return the site to how it is today:** rebuild and publish without the AI switch and with the old address:
+   ```sh
+   VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site npx -y -p node@24 -c 'npm run deploy:pages'
+   ```
+   The browser then sends nothing to the Worker.
+
+Spending stops by itself at `AI_DAILY_BUDGET_USD` (15) each day; over the budget is the same as switched off.
+
