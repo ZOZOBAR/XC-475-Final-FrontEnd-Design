@@ -145,6 +145,33 @@ export function describePersona(p) {
 }
 
 const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+/**
+ * @summary Rewrites computer-style dates in a sentence as plain English.
+ * Syntax: three `replace` passes with regular expressions. `(?<![\d-])` and `(?![\d-])` stop a
+ *   match inside a longer run of digits, so a street range like "2031-2309" is left alone.
+ * Logic: 1) a range ("in 2026-01-01 to 2026-11-30", "between 2022-08-22 and 2026-11-02") is
+ *   given to the month: "from January to November 2026", "between August 2022 and November
+ *   2026". 2) a single date keeps its day: "since December 30, 2021". 3) "Advertised 2026-09"
+ *   becomes "Advertised in September 2026". Anything that is not a real month is left as it is.
+ * Connection: every sentence of explainListing() and reviewListing() passes through here, so the
+ *   rule-written review, the records list and the packet sent to the model read the same
+ *   (backend/ai-review.mjs uses it for its building-code line too).
+ */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ISO_DAY = "(?<![\\d-])((?:19|20)\\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])(?![\\d-])";
+export function plainDates(text) {
+  if (typeof text !== "string") return text;
+  const month = (m) => MONTHS[Number(m) - 1];
+  return text
+    .replace(new RegExp("(\\bin |\\bbetween |\\bfrom )?" + ISO_DAY + " (to|and) " + ISO_DAY, "g"), (_, lead, y1, m1, _d1, join, y2, m2) => {
+      const span = y1 === y2 ? (m1 === m2 ? month(m1) + " " + y1 : month(m1) + " " + join + " " + month(m2) + " " + y2) : month(m1) + " " + y1 + " " + join + " " + month(m2) + " " + y2;
+      return (lead === "in " ? (y1 === y2 && m1 === m2 ? "in " : "from ") : lead ?? "") + span;
+    })
+    .replace(new RegExp(ISO_DAY, "g"), (_, y, m, d) => month(m) + " " + Number(d) + ", " + y)
+    .replace(/\bAdvertised ((?:19|20)\d{2})-(0[1-9]|1[0-2])(?![\d-])/g, (_, y, m) => "Advertised in " + month(m) + " " + y);
+}
+const plainAll = (items) => items.map((item) => (typeof item === "string" ? plainDates(item) : { ...item, text: plainDates(item.text) }));
 const unverified = (state) => state === "not_verified";
 const caveat = (state) => (unverified(state) ? " (not verified: this listing's map pin is approximate)" : "");
 const fit = (topic, verdict, text, source) => ({ topic, verdict, text, source: source ?? null });
@@ -180,7 +207,7 @@ export function explainListing(ev) {
   if (pa?.medianRent) out.push({ topic: "price", state: pa.state, text: `Among ${pa.basis.replace(/^vs /, "")} advertised in the same month, the middle rent was ${money(pa.medianRent)}.` });
   if (ev.availability?.note) out.push({ topic: "availability", state: "not_verified", text: ev.availability.note });
   for (const f of ev.flags ?? []) out.push({ topic: "flag", state: unverified(rs?.state) ? "not_verified" : "records_found", text: `Flag: ${f.evidence}. ${f.note}` });
-  return out;
+  return plainAll(out);
 }
 
 /**
@@ -285,7 +312,7 @@ export function reviewListing(persona, ev) {
   const headline = !stated
     ? "Tell us what matters to you (budget, where you need to be, quiet, and so on) and this review will compare this home against it."
     : `Of the ${stated} thing${stated === 1 ? "" : "s"} you told us, this home matches ${yes}${no.length ? ` and misses ${no.length} (${no.map((f) => f.topic).join(", ")})` : ""}${mustMiss.length ? ". It misses something you marked essential" : ""}.`;
-  return { headline, basedOn: describePersona(p), fits, basics, unknowns: [...new Set(unknowns)], questions: [...new Set(questions)], disclaimer: DISCLAIMER, generatedBy: "rules", schemaVersion: 1 };
+  return { headline: plainDates(headline), basedOn: describePersona(p), fits: plainAll(fits), basics, unknowns: plainAll([...new Set(unknowns)]), questions: plainAll([...new Set(questions)]), disclaimer: DISCLAIMER, generatedBy: "rules", schemaVersion: 1 };
 }
 
 /**
@@ -300,7 +327,7 @@ export function reviewListing(persona, ev) {
 export function buildModelPacket(persona, ev) {
   const review = reviewListing(persona, ev);
   const packet = {
-    listing: { id: ev.listingId, title: ev.title, rent: ev.rent, beds: ev.beds, neighborhood: ev.neighborhood, observed: ev.observedDate, match: ev.parcel?.match },
+    listing: { id: ev.listingId, title: ev.title, rent: ev.rent, beds: ev.beds, neighborhood: ev.neighborhood, observed: plainDates(ev.observedDate), match: ev.parcel?.match },
     renterSaid: review.basedOn,
     checks: review.fits.map(({ topic, verdict, text }) => ({ topic, verdict, text })),
     records: review.basics.map(({ topic, state, text }) => ({ topic, state, text })),

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
 import { CAPS, REVIEW_SYSTEM, reviewPacket, reserveCall, cleanGuesses, cleanAnswers } from "./ai-review.mjs";
 import { costMicroUsd, DEFAULT_MAX_OUTPUT_TOKENS } from "./ai-model.mjs";
-import { emptyPersona } from "./persona.mjs";
+import { emptyPersona, plainDates, reviewListing } from "./persona.mjs";
 import { openLocalD1, migrate } from "./d1-local.mjs";
 import { buildLoad, toSql } from "../scripts/lib/d1-facts.mjs";
 import { readSources } from "../scripts/load-d1.mjs";
@@ -262,5 +262,32 @@ test("no owner name or internal terms reach the model; a cut-off answer is never
   assert.ok(!JSON.stringify(body).includes("this home is\""), "no part of the cut-off answer is returned");
   assert.equal((await t.db.prepare("SELECT n FROM ai_checks WHERE outcome = 'max_tokens'").first()).n, 1);
   assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM reviews").first()).n, 0);
+});
+
+/**
+ * Syntax: node:test; a regular expression looks for computer-style dates (2026-01-31).
+ * Logic: dates in review sentences read as plain English, in the rule-written review and in
+ *   what the model is sent, for every in-scope listing. Street ranges ("2031-2309") are not dates.
+ * Connection: plainDates() in backend/persona.mjs; reviewPacket() in ai-review.mjs.
+ */
+test("dates in review sentences are plain English, in the rules and in the model's packet", () => {
+  assert.equal(plainDates("filed within 250 m in 2026-01-01 to 2026-11-30."), "filed within 250 m from January to November 2026.");
+  assert.equal(plainDates("(2025-12-01 to 2026-11-30)"), "(December 2025 to November 2026)");
+  assert.equal(plainDates("between 2022-08-22 and 2026-11-02"), "between August 2022 and November 2026");
+  assert.equal(plainDates("since 2021-12-30"), "since December 30, 2021");
+  assert.equal(plainDates("Advertised 2026-09; it may no longer be available."), "Advertised in September 2026; it may no longer be available.");
+  assert.equal(plainDates("at 2031-2309 Commonwealth Av"), "at 2031-2309 Commonwealth Av");
+  const wants = { ...emptyPersona(), budget: 2500, beds: 1, destination: "bu-charles-river", maxCommuteMin: 20, priorities: Object.fromEntries(Object.keys(emptyPersona().priorities).map((k) => [k, 1])) };
+  const iso = /(?<![\d-])(19|20)\d{2}-(0[1-9]|1[0-2])-\d{2}(?![\d-])/;
+  let checked = 0;
+  for (const row of load.listings.filter((l) => l.in_scope)) {
+    const f = JSON.parse(row.facts_json);
+    const { packet } = reviewPacket(wants, { area: null, beds: null, budget: null }, f);
+    const review = reviewListing(wants, f);
+    const sentences = [...packet.checks, ...packet.records, ...review.fits, ...review.basics].map((r) => r.text).concat(packet.unknown, packet.questions, review.unknowns, review.questions, [String(packet.listing.observed)]);
+    for (const text of sentences) assert.ok(!iso.test(text), text);
+    checked++;
+  }
+  assert.ok(checked > 600);
 });
 
