@@ -11,7 +11,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
 | 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | merged (PR #34, Dec 7). Live eval: 97 of 100 reviews kept. Worker deployed once with AI off |
 | 4 | `feat/ask-nestq-chat` | Plain-English dates; streaming chat with three D1 tools; chat panel; never confirms a visitor's own number | merged (PR #37, Dec 7). Migration 0004 applied; Worker deployed with AI off |
-| 4b | `feat/data-notice` | Data notice sentence in the survey, chat and persona panel; "What NestQ saves" list checked against the migrations | draft PR #39 (https://github.com/VedantKejariwal/xc475Codebase/pull/39); verify passed (backend 97/97, browser 116 passed) |
+| 4b | `feat/data-notice` | Data notice sentence in the survey, chat and persona panel; "What NestQ saves" list checked against the migrations | merged (PR #39, Dec 7) |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
 Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
@@ -31,7 +31,9 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
 
 ## Next
-- **Ved:** review the data-notice PR; then switch on when ready: steps and rollback in `docs/backend.md` → "Switching the AI features on for the live site, and back off".
+- **Live now (Dec 7):** https://nestq.org, HTTPS enforced, built from `demo-day` at `fee5145` without `VITE_AI_API`, calling our Worker (AI off). The Worker accepts nestq.org, www.nestq.org and the github.io origin.
+- **Ved:** switch the AI on when ready: steps, rollback and the table of caps are in `docs/backend.md` → "Switching the AI features on for the live site, and back off".
+- **Open:** `npm run check:pages` fails on an out-of-date wordmark assertion; the tab title still ends "/ MVP1".
 - **Then PR 5** (`feat/sign-in`, first to cut): accounts that can own a visitor's rows (`account_id` is already on every visitor table). Also still open from the brief: the data notice, the "delete my data" button, the instructor check.
 
 ## Decisions from Ved (Dec 6)
