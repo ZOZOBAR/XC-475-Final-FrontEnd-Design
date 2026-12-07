@@ -43,12 +43,12 @@ export function PreferencesDialog({
         }}
       >
         <div className="dialog-top">
-          <span className="mono muted">YOUR RENTER PROFILE</span>
+          <span className="mono muted">Your renter profile</span>
           <Button kind="text" onClick={onClose} aria-label="Close preferences">
             ✕
           </Button>
         </div>
-        <h2 id="preferences-title">TELL US WHAT MATTERS.</h2>
+        <h2 id="preferences-title">Tell us what matters.</h2>
         <p>Start with a sentence. Check the labels before exploring.</p>
         <label>
           Your preferences
@@ -68,9 +68,9 @@ export function PreferencesDialog({
             );
           }}
         >
-          EXTRACT DEMO LABELS →
+          Extract demo labels
         </Button>
-        <p className="mono muted">RULE-BASED PREVIEW / NO LIVE AI CALL</p>
+        <p className="mono muted">Rule-based preview / no live AI call</p>
         <p role="status" className="form-notice">
           {notice}
         </p>
@@ -128,7 +128,7 @@ export function PreferencesDialog({
           hiding homes.
         </p>
         <div className="action-row">
-          <Button type="submit">APPLY & EXPLORE →</Button>
+          <Button type="submit">Apply & explore</Button>
           <Button
             kind="text"
             onClick={() => {
@@ -136,7 +136,7 @@ export function PreferencesDialog({
               setNotice("Default BU demo preferences restored.");
             }}
           >
-            RESET
+            Reset
           </Button>
         </div>
       </form>

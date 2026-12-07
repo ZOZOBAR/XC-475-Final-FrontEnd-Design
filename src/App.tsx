@@ -11,7 +11,9 @@ import {
   filterHomes,
   getDemoHomes,
   getAllListingHomes,
+  getInterfaceHomes,
   attachEvidence,
+  variedHomes,
 } from "./data/demo";
 import {
   Compare,
@@ -27,7 +29,19 @@ import { apiGet } from "./data/api";
 import type { Home } from "./data/demo";
 import { loadCardEvidence } from "./data/listingEvidence";
 import { syncPreferences } from "./data/persona";
+import { offeredArea } from "./data/pilotAreas";
 import { PreferencesDialog } from "./components/PreferencesDialog";
+import { AiHelper } from "./AiHelper";
+import { MotionConfig } from "motion/react";
+import { TopNav } from "./TopNav";
+import { ClickSpark } from "./motion/ClickSpark";
+import { ExplorePage } from "./pages/ExplorePage";
+import { NeighborhoodsPage } from "./pages/NeighborhoodsPage";
+import { ComparePage } from "./pages/ComparePage";
+import { ShortlistPage } from "./pages/ShortlistPage";
+import { LandlordsPage } from "./pages/LandlordsPage";
+import { PropertyPage } from "./pages/PropertyPage";
+import { DecisionPage } from "./pages/DecisionPage";
 import { areaProfiles } from "./data/evidence";
 import { publicAsset } from "./data/assets";
 import brand from "./data/brand.json" with { type: "json" };
@@ -117,7 +131,11 @@ export default function App() {
       return false;
     }
   });
-  const [listingHomes, setListingHomes] = useState(getAllListingHomes);
+  /* Syntax: lazy initial state from a function. Logic: the interface holds the shown listings of
+     the five offered areas (640 of the 1,220 that pass the quality rule); the API merge below
+     only refreshes rows already in this list, so it cannot bring another area back in.
+     Connection: getInterfaceHomes() in src/data/demo.ts; interfaceAreas in src/data/pilotAreas.ts. */
+  const [listingHomes, setListingHomes] = useState(getInterfaceHomes);
   const [listingServiceMessage, setListingServiceMessage] = useState("");
   /* Syntax: an effect that runs once; a Map from id to the API's copy of a home; `.catch` keeps
      the packaged data and sets a note. Logic: Explore holds and filters the whole packaged MAPC
@@ -184,7 +202,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState("024");
   const [saved, setSaved] = useState(readSaved);
   const [compare, setCompare] = useState<string[]>(
-    homes.slice(0, 2).map((h) => h.id),
+    // Listing records: two homes from different areas, so the default pair is a real comparison.
+    // Sample homes keep their first two (tests select by those ids). See variedHomes() in demo.ts.
+    (examples ? homes.slice(0, 2) : variedHomes(homes, 2)).map((h) => h.id),
   );
   /**
    * Syntax: a record from home id to "saving" or "error"; absent means settled (saved or not).
@@ -241,9 +261,9 @@ export default function App() {
       }
       setSelectedId("");
       setCompare(
-        (value ? getDemoHomes() : getAllListingHomes())
-          .slice(0, 2)
-          .map((h) => h.id),
+        (value ? getDemoHomes().slice(0, 2) : variedHomes(getInterfaceHomes(), 2)).map(
+          (h) => h.id,
+        ),
       );
     },
     home,
@@ -317,9 +337,16 @@ export default function App() {
     setCompare,
     editPreferences: () => setEditing(true),
     resetPreferences: () => setPreferences(defaultPreferences),
+    /* Syntax: offeredArea() maps any area name to one of the five or "All areas".
+       Logic: preferences can arrive from saved answers written by an older version of the site;
+       an area the interface no longer offers (Brookline, Dorchester…) becomes "All areas".
+       Connection: src/data/pilotAreas.ts; ServiceSummary restores saved answers through here. */
     updatePreferences: (patch) =>
-      setPreferences((old) => ({ ...old, ...patch })),
-    setAreaFilter: (area) => setPreferences((old) => ({ ...old, area })),
+      setPreferences((old) => {
+        const next = { ...old, ...patch };
+        return { ...next, area: offeredArea(next.area) };
+      }),
+    setAreaFilter: (area) => setPreferences((old) => ({ ...old, area: offeredArea(area) })),
     setOptedIn: (value) => {
       setOptedInState(value);
       if (!value) setIntroduction("");
@@ -332,15 +359,22 @@ export default function App() {
       ),
     notify: setNotice,
   };
+  /* Syntax: screen name → page component. Logic: Nov 29 redesign pages (src/pages) replace
+     Explore, Compare, Shortlist, Neighborhoods and Landlords; the older screens stay imported
+     in `legacyViews` so the team can switch back while reviewing. Dec 6 (v4.1): Property and
+     Decision moved to src/pages too; the old ones are kept in legacyViews.
+     Connection: Figma page "v4.1 · Brand refresh" (748:859). */
+  const legacyViews = { Explore, Compare, Shortlist, Landlords, Neighborhoods, Property, Decision };
+  void legacyViews;
   const View = {
     landing: Landing,
-    explore: Explore,
-    property: Property,
-    compare: Compare,
-    decision: Decision,
-    shortlist: Shortlist,
-    landlords: Landlords,
-    neighborhoods: Neighborhoods,
+    explore: ExplorePage,
+    property: PropertyPage,
+    compare: ComparePage,
+    decision: DecisionPage,
+    shortlist: ShortlistPage,
+    landlords: LandlordsPage,
+    neighborhoods: NeighborhoodsPage,
   }[screen];
   // Syntax: a class sets inherited CSS tokens. Logic: selected area guides the
   // palette; all-area comparison stays neutral. Connection: screens share state.
@@ -353,7 +387,13 @@ export default function App() {
     areaProfiles.find((profile) => profile.name === activeArea)?.theme ??
     "neutral";
   return (
-    <div className={"app-shell theme-" + theme} data-area-theme={theme}>
+    /* Syntax: MotionConfig wraps the app. Logic: reducedMotion="user" follows the system setting,
+       so people who turn on Reduce Motion get fades only. Connection: every motion.* element. */
+    <MotionConfig reducedMotion="user">
+    <div
+      className={"app-shell screen-" + screen + " theme-" + theme}
+      data-area-theme={theme}
+    >
       <a
         className="skip-link"
         href="#main-view"
@@ -364,48 +404,9 @@ export default function App() {
       >
         Skip to content
       </a>
-      <nav className="top-nav" aria-label="Main navigation">
-        <button
-          className="wordmark"
-          onClick={() => navigate("landing")}
-          aria-label={brand.name + " home"}
-        >
-          {brand.name}
-        </button>
-        <div className="nav-links">
-          {(["explore", "shortlist", "compare"] as const).map((item) => (
-            <button
-              key={item}
-              aria-current={
-                screen === item ||
-                (item === "explore" && screen === "property") ||
-                (item === "shortlist" && screen === "decision")
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => navigate(item)}
-            >
-              {item[0].toUpperCase() + item.slice(1)}
-              {item === "shortlist" && saved.length > 0 && (
-                <span className="saved-count">{saved.length}</span>
-              )}
-            </button>
-          ))}
-          <button
-            aria-current={screen === "neighborhoods" ? "page" : undefined}
-            onClick={() => navigate("neighborhoods")}
-          >
-            Neighborhoods
-          </button>
-          <button
-            aria-current={screen === "landlords" ? "page" : undefined}
-            onClick={() => navigate("landlords")}
-          >
-            Landlords
-          </button>
-        </div>
-        <span className="nav-location">Boston, MA</span>
-      </nav>
+      {/* Syntax: <TopNav> owns its own scroll state. Logic: folding the bar re-renders only the bar,
+          not the page under it, so the 0.5s morph keeps every frame. Connection: src/TopNav.tsx. */}
+      <TopNav screen={screen} navigate={navigate} savedCount={saved.length} />
       <div id="main-view" tabIndex={-1}>
         <Suspense
           fallback={
@@ -435,6 +436,8 @@ export default function App() {
           Photo credits ↗
         </a>
       </footer>
+      <AiHelper navigate={navigate} />
+      <ClickSpark />
       <div
         className={"toast " + (notice ? "visible" : "")}
         role="status"
@@ -454,5 +457,6 @@ export default function App() {
         />
       )}
     </div>
+    </MotionConfig>
   );
 }

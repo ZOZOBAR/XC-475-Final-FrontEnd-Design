@@ -11,14 +11,22 @@ import { Segmented } from "./Segmented";
 /** Syntax: a selected ID resolves against the current array, never a stale scope.
  * Logic: one list and one inspector replace six nested, expanding record cards.
  * Connection: both the lab and renter context reuse the same public examples. */
-export function RecordBrowser({ reports }: { reports: LabReport[] }) {
+/* Syntax: `onClear?` is an optional callback prop. Logic: an empty list is never a dead end, so when
+   the caller can reset its filters the message carries a one-click "Clear all filters" button.
+   Connection: LandlordLab.tsx passes its filter reset; NeighborhoodEvidencePanel has no filters. */
+export function RecordBrowser({ reports, onClear }: { reports: LabReport[]; onClear?: () => void }) {
   const [selected, setSelected] = useState("");
   const report = reports.find((r) => r.id === selected) ?? reports[0];
   if (!report)
     return (
       <p className="empty-records">
-        No examples in this bounded selection. Clear a filter; this does not
-        mean no reports exist.
+        No examples in this bounded selection. This does not mean no reports
+        exist.{" "}
+        {onClear && (
+          <button className="link-button" onClick={onClear}>
+            Clear all filters
+          </button>
+        )}
       </p>
     );
   return (
@@ -93,7 +101,7 @@ export function RecordCard({ report }: { report: LabReport }) {
             <span className="mono">✦ Scripted AI review preview</span>
             <p role="status">{recordReview(report, version)}</p>
             <button onClick={() => setVersion((v) => v + 1)}>
-              Another record scenario →
+              Another record scenario
             </button>
           </div>
         </>

@@ -3,7 +3,7 @@ import quality from "./listing-quality.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
 import { evidenceFor, type ListingEvidence } from "./listingEvidence";
-import { pilotAreas } from "./pilotAreas";
+import { pilotAreas, interfaceAreaNames, isInterfaceArea } from "./pilotAreas";
 
 /** Syntax: `type` describes object shapes; `export` shares them with other files.
  * Logic: one contract keeps screens independent of where records come from.
@@ -59,39 +59,13 @@ export type Roommate = {
   tags: string[];
 };
 
-/** Syntax: a shared array is imported by each control and the text parser.
- * Logic: keep the available areas consistent, including empty-result areas.
- * Connection: Home, Explore and the preference dialog use the same choices. */
-export const demoAreas = [
-  "All areas",
-  "Allston",
-  "Brookline",
-  "Fenway",
-  "Brighton",
-  "Back Bay",
-  "Bay Village",
-  "Beacon Hill",
-  "Charlestown",
-  "Chinatown",
-  "Dorchester",
-  "Downtown",
-  "East Boston",
-  "Harbor Islands",
-  "Hyde Park",
-  "Jamaica Plain",
-  "Leather District",
-  "Longwood",
-  "Mattapan",
-  "Mission Hill",
-  "North End",
-  "Roslindale",
-  "Roxbury",
-  "South Boston",
-  "South Boston Waterfront",
-  "South End",
-  "West End",
-  "West Roxbury",
-];
+/** Syntax: a shared array is imported by each control and the text parser; the spread copies the
+ *   five names from pilotAreas.ts.
+ * Logic: every area picker offers "All areas" plus the five interface areas, never Brookline or
+ *   another Boston area (brief 11). The listing data itself stays citywide.
+ * Connection: Explore filters, the preference dialog and parsePreferences(); the list lives in
+ *   src/data/pilotAreas.ts (interfaceAreas). */
+export const demoAreas = ["All areas", ...interfaceAreaNames];
 
 export const defaultPreferences: Preferences = {
   budget: 3000,
@@ -243,6 +217,15 @@ export function buildingZillowUrl(evidence: ListingEvidence | undefined): string
 }
 export const getAllListingHomes = (): Home[] =>
   (listings.homes as Home[]).filter((h) => !listingQuality.hidden[h.id]).map(attachEvidence);
+/**
+ * @summary The listings the interface shows: quality-rule listings in the five offered areas.
+ * Syntax: one more `.filter` over getAllListingHomes().
+ * Logic: Dhruv's quality rule decides which ads are shown (1,220 citywide); the five-area decision
+ *   narrows what the interface offers (640). Nothing is removed from the snapshot, the evidence
+ *   files or /api/listings.
+ * Connection: App.tsx initial home list and the default Compare pair; AreaRightNow rent card.
+ */
+export const getInterfaceHomes = (): Home[] => getAllListingHomes().filter((h) => isInterfaceArea(h.area));
 export function starterHomes(all: Home[], perBucket = 4): Home[] {
   const seen = new Map<string, number>();
   const out: Home[] = [];
@@ -269,7 +252,7 @@ export const listingSnapshot = listings;
  */
 export const commuteLabel = (home: Home) =>
   home.commute === null
-    ? "Commute unknown · routing not connected"
+    ? "Travel time not available yet"
     : home.commute + " min → BU · illustrative estimate";
 /**
  * @summary Formats a number as whole US dollars ("$2,450").
@@ -277,6 +260,28 @@ export const commuteLabel = (home: Home) =>
  * Logic: one formatter so every rent and budget reads the same.
  * Connection: screens.tsx, GeographyMap, CityMap, NeighborhoodBackend and NeighborhoodForYou.
  */
+/**
+ * @summary Bedroom count in words: 0 is "Studio", never "0 beds".
+ * Syntax: nested ternary on a number; template literal for the plural.
+ * Logic: a studio has no separate bedroom, so the record's 0 is shown as the word people use.
+ * Connection: listing card, Property, Decision (src/screens.tsx) and both map previews.
+ */
+export const bedsLabel = (beds: number) =>
+  beds === 0 ? "Studio" : beds === 1 ? "1 bed" : `${beds} beds`;
+/**
+ * @summary Picks `count` homes from different areas so a default row does not look like duplicates.
+ * Syntax: generic over anything with an `area`; a Set remembers the areas already taken.
+ * Logic: first pass takes the first home of each new area, in list order; if there are fewer areas
+ *   than `count`, the remaining slots are filled in list order. Nothing is invented or re-ranked:
+ *   it only chooses which existing records are shown first.
+ * Connection: Landing "Homes worth exploring" (src/screens.tsx) and the default Compare pair
+ *   (src/App.tsx) for listing records. Sample homes keep their original order.
+ */
+export const variedHomes = <T extends { area: string }>(homes: T[], count: number): T[] => {
+  const seen = new Set<string>();
+  const picked = homes.filter((h) => !seen.has(h.area) && seen.add(h.area)).slice(0, count);
+  return picked.concat(homes.filter((h) => !picked.includes(h)).slice(0, count - picked.length));
+};
 export const money = (amount: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",

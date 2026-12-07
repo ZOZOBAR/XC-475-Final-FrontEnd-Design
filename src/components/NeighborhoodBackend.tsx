@@ -120,18 +120,30 @@ export function NeighborhoodBackend({
       <StatusLabel status="data_unavailable" />
     </p>
   ) : (
-    <p className="muted">Loading…</p>
+    /* Syntax: three empty spans drawn as bars by .nq-skeleton (layout.css); the sr-only span is the
+       text a screen reader gets. Logic: a card that is waiting shows the shape of its rows, and the
+       bars only appear after 100 ms so a fast answer never flashes a loader. Connection: replaces
+       the "Loading…" line in the three At-a-glance cards. */
+    <div className="nq-skeleton" role="status" aria-busy="true">
+      <span className="sr-only">Loading</span>
+      <span />
+      <span />
+      <span />
+    </div>
   );
   return (
     <section className="neighborhood-live dashboard" aria-label="Connected neighborhood evidence">
       <header className="dashboard-head">
+        {/*
+          Syntax: each dashboard section opens with one <h2> and one caption line.
+          Logic (clean demo, 2026-11-16): the header used to stack an eyebrow, a paragraph, a second
+            eyebrow and a subtitle before the first card. Now it is "At a glance" plus one line; the
+            fit-basis sentence joins the other caveats at the end of the dashboard.
+          Connection: section rhythm in src/styles/layout.css (.dashboard-head, .glance-head).
+        */}
         <div>
-          <span className="mono">NEIGHBORHOOD EVALUATION</span>
-          <h2>{area} · shared public evidence</h2>
-          <p>
-            Fit basis: your explicit neighborhood choice. Budget, quietness and commute fit remain
-            unknown without current listings and routing.
-          </p>
+          <h2>At a glance</h2>
+          <p>The essentials, before the details.</p>
         </div>
         {current && (
           <span className="evidence-badge unknown">
@@ -150,10 +162,6 @@ export function NeighborhoodBackend({
           with no data shows the phrase and the block's note, never a placeholder number.
         Connection: rentalMarket/commute/transit blocks from backend/api.mjs; StatusLabel phrases.
       */}
-      <div className="glance-head">
-        <span className="mono">AT A GLANCE</span>
-        <p>The essentials, before the details</p>
-      </div>
       <div className="glance-grid">
         <article className="glance-card">
           <h3>Rental market</h3>
@@ -271,8 +279,8 @@ export function NeighborhoodBackend({
         Connection: NeighborhoodMap picks the city map (CityMap) or the flat GeographyMap fallback; evidence block from the API.
       */}
       <div className="glance-head">
-        <span className="mono">NEIGHBORHOOD CONTEXT</span>
-        <p>Explore the area · location, connections and nearby places</p>
+        <h2>Explore the area</h2>
+        <p>Location, connections and nearby places.</p>
       </div>
       <div className="explore-area">
         <NeighborhoodMap area={area} onAreaChange={onAreaChange} />
@@ -314,7 +322,7 @@ export function NeighborhoodBackend({
           </dl>
           <p className="small muted">Current housing availability and rent: unknown.</p>
           <button className="link-button" onClick={() => setExpanded(true)}>
-            View full review →
+            View full review
           </button>
         </aside>
       </div>
@@ -335,7 +343,7 @@ export function NeighborhoodBackend({
       {expanded && (
         <div id="detailed-analysis" className="detailed-analysis">
           <div className="glance-head">
-            <span className="mono">DETAILED ANALYSIS</span>
+            <h2>Detailed analysis</h2>
             <p>Public evidence from the shared snapshot, then rental analysis and comparison.</p>
           </div>
           <section className="bento analysis-block" aria-label="Public evidence overview">
@@ -575,7 +583,8 @@ export function NeighborhoodBackend({
         </div>
       )}
       <p className="small muted">
-        Unknown is not zero. A closed record does not prove repair. Ownership does not establish
+        Fit basis: your explicit neighborhood choice. Budget, quietness and commute fit remain unknown
+        without current listings and routing. Unknown is not zero. A closed record does not prove repair. Ownership does not establish
         managing-landlord responsibility. Report-derived addresses are separate from fictional sample
         homes.
       </p>

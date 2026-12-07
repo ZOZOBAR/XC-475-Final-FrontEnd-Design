@@ -61,3 +61,43 @@ Detail: [CHANGES_LOG_09-listing-trust_2026-12-06_0430.md](CHANGES_LOG_09-listing
 ## 2026-12-06 05:20 | 10-isd-violations
 Asked (Dhruv): use the instructor's datasets and combine them per building under one id. Changed on `feat/isd-violations`: the City's Building and Property Violations (17,529 rows, the only source with open/closed status) is joined to building ids through SAM addresses and shown on the listing page for matched buildings; 14,319 rows on 8,714 residential buildings, 468 with an open record. Other instructor datasets reviewed in `docs/data-review.md`. Tests: see PR.
 Detail: [CHANGES_LOG_10-isd-violations_2026-12-06_0520.md](CHANGES_LOG_10-isd-violations_2026-12-06_0520.md)
+
+## 2026-11-16 09:50 | design/neumorphic-1to1
+Siyu asked for the frontend to follow her Figma neumorphic design, then for one consistent type, colour and control system. Added `src/styles/neumorphic.css` (Figma-measured nav, button states, cards, wells, inputs; later: sticky nav, one tab control, compact buttons, neighbourhood colours, radius scale, motion tokens, two layout repairs) and `src/styles/typography.css` (13 type roles on three families: DM Sans, IBM Plex Sans, IBM Plex Mono), both imported in `src/main.tsx`. Removed six unused font files and three unused token aliases; three ALL-CAPS button labels are now sentence case (two components, matching strings in `tests/demo.spec.ts`). Tests: state-contract passed at 09:50; one map zoom spec failed at 10:40 and is not fixed; nothing was run after the 14:55 and 17:47 updates; full `npm run verify` not run. Not committed.
+Detail: [CHANGES_LOG_design-neumorphic-1to1_2026-11-16_0950.md](CHANGES_LOG_design-neumorphic-1to1_2026-11-16_0950.md)
+
+## 2026-11-16 18:05 | design/clean-demo
+Siyu asked for a clear, simple interface on a copy of the current version: layouts strictly from her Figma frames, combined with the Neighborhood pages PDF, less text, frontend only. On local branch `design/clean-demo` (not committed): new `src/styles/layout.css`; Explore rebuilt with one search card, results left and map right; result cards reduced to title, meta line, price and actions; the public-context card kept in full on Property and Neighborhoods, shortened on Compare and Shortlist, removed elsewhere; map credits and the older Neighborhoods charts folded behind disclosures; Neighborhoods story panel in the neighbourhood colour; Compare and Shortlist follow their Figma sections. The bundled snapshot asset was built so the dev server needs no API. Tests: `tsc -b` and `eslint .` pass; no Playwright spec run, and several will fail by design because they assert removed or folded copy. Not committed.
+Detail: [CHANGES_LOG_design-clean-demo_2026-11-16_1805.md](CHANGES_LOG_design-clean-demo_2026-11-16_1805.md)
+
+## 2026-11-16 22:15 | design/clean-demo (supersedes the "Not committed." notes in the two entries above)
+Siyu asked for the MVP2 screens to follow her Figma frames and the Neighborhood pages PDF: less text, a clear primary and secondary level, one type and colour system, and button states that give real feedback. Frontend only; no route, screen, response field, backend file or dataset was touched. Added `src/styles/typography.css` (one role table), `src/styles/neumorphic.css` (Figma-measured shadow, radius and motion tokens) and `src/styles/layout.css` (the page work), plus `.ux-profile.md` and a `CLAUDE.md` section pointing at it. Deleted six unused font files. Tests: `tsc -b` and `eslint .` pass; `npm run verify` was NOT run and several Playwright specs assert copy this branch folds, so they need reconciling before review. Commit c6c6ae8.
+Detail: [CHANGES_LOG_design-clean-demo_2026-11-16_1805.md](CHANGES_LOG_design-clean-demo_2026-11-16_1805.md)
+
+## 2026-11-29 23:30 | design/v3 (Figma v3 redesign)
+Built the Nov 29 Figma redesign locally: new Home and four-question service, "Homes for you" Explore with the 3D map kept, Neighborhoods guides (Fenway template, four areas), Compare, Shortlist, Landlords address search, floating-island nav with three states, helper dot, three type sizes. `tsc -b` passes; lint and Playwright not run; not committed.
+Detail: [CHANGES_LOG_design-v3_2026-11-29_2330.md](CHANGES_LOG_design-v3_2026-11-29_2330.md)
+
+## 2026-12-05 21:55 | design/v4 final pass (nav)
+Replaced the fold-to-dot nav with hide-on-scroll: the bar slides up while reading down and comes back on any scroll up; Home hero states unchanged; short pages never hide it. `tsc -b` passes; checked in the browser with real wheel scrolling; lint and Playwright not run.
+Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-final_2026-12-05_2155.md)
+
+## 2026-12-06 00:20 | design/v4.1 brand refresh + map v4
+Coded the Figma v4.1 pages: shared Fluent icon / ⓘ / status-card parts, new Property and Decision pages (scripted area review removed), Compare top-left cell with "+ Add a home", Shortlist and Explore restyle, Home icon rows and number tiles, sparkles helper. Map: layer pills top-right, credits behind ⓘ, lighter warm palette, weather/numbers/minimap/hint hidden. Also the Right now clock ticks every real minute. eslint, tsc and vite build pass; Playwright not run (two map specs need updating).
+Detail: [CHANGES_LOG_design-v4-final_2026-12-05_2155.md](CHANGES_LOG_design-v4-final_2026-12-05_2155.md)
+
+## 2026-12-06 01:00 | design/v4.1 unify pass (Figma 748:859, 11 frames)
+"Right now" rebuilt 1:1 from Figma with live data (branches, wind, size bar, two-tone bikes); one button size and card type scale everywhere; map v4 inside UI (four layers, chip corners, white/green pins, count clusters, day palette); Explore map can be dragged wider or expanded full width. eslint, tsc, build pass; Playwright not run (four old specs need updating).
+Detail: [CHANGES_LOG_design-v4-final_2026-12-06_unify.md](CHANGES_LOG_design-v4-final_2026-12-06_unify.md)
+
+## 2026-12-06 16:50 | design-v4-polish (nav underline, weather icon, live dot)
+Pinned the nav's orange underline inside the bar (no more flying when scrolling or when the bar hides), made the big weather icon follow the reported sky (cloud, rain, snow, fog, sun/moon) with a small sun/moon kept in the daylight bar, and added a soft breathing ring to the Live dot. eslint, tsc and build pass; ad-hoc Playwright checks pass; full suite not run here. Commit: see git log.
+Detail: [CHANGES_LOG_design-v4-polish_2026-12-06_1650.md](CHANGES_LOG_design-v4-polish_2026-12-06_1650.md)
+
+## 2026-12-06 17:45 | ui-state-audit
+Audited every screen in five data states at 1280px and 375px before handing data/backend work to the team. Fixed sideways scroll on phones (Explore, Property, Landlords) and the raw "Failed to fetch dynamically imported module" text when API and snapshot both fail. Added docs/frontend-ui-contract.md (what each screen expects, two traps, open findings) and scripts/ui-state-sweep.mjs. eslint and npm run build pass; sweep shows 0 problems in every state. Commit: see git log.
+Detail: [CHANGES_LOG_ui-state-audit_2026-12-06_1745.md](CHANGES_LOG_ui-state-audit_2026-12-06_1745.md)
+
+## 2026-12-06 20:44 | 11-v4-ui-on-citywide-data.md
+Asked: one branch, mergeable into `mvp2`, with Siyu's v4 interface on Dhruv's citywide data, for Demo Day. Done on `feat/v4-on-citywide-data`: `design/ultimate` merged into a branch off `mvp2`; the interface offers exactly five areas (Allston, Brighton, Fenway, Back Bay, Mission Hill; 640 shown listings); the v4 Explore, listing and Compare pages show the per-listing evidence (matched building, fair rent, T stop and BU walk, category scores, building records); Mission Hill and Back Bay have guides (drafts to review); the safety rank is shown as built with its labels and caveats; small grey and amber text meets AA contrast. Two new cards need Siyu's review. Persona review and address lookup screens were cut (separate brief). `npm run verify` passes under Node 24 (backend 41/41, lint, build, browser 78 passed, 122 skipped, 0 failed); 51 tests written for the old screens are parked with owners. Commits `bb7f1b7` … `ea9a69c` plus the docs commit; draft PR into `mvp2`, not merged, not deployed.
+Detail: [CHANGES_LOG_11-v4-ui-on-citywide-data_2026-12-06_2044.md](CHANGES_LOG_11-v4-ui-on-citywide-data_2026-12-06_2044.md)

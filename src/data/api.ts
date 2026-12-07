@@ -195,11 +195,18 @@ export async function apiGet<T>(
     }
   }
   signal?.throwIfAborted();
-  const { localRoute } = await import("./localApi");
-  const local = await localRoute<unknown>(path).catch((error: Error) => {
-    if (error.message === FILTERS) throw error;
-    return null;
-  });
+  /* Syntax: `import()` is awaited inside a promise chain so one `.catch` covers both the chunk
+     download and the route call. Logic (merge of the Nov 16 hardening and Siyu's Dec 6 audit): a
+     failed chunk download (offline, or an old tab after a new deploy) used to reach the page as the
+     browser's raw "Failed to fetch dynamically imported module: <url>"; it now ends in the same
+     plain sentence as any other outage. A 400 from the local route still passes through.
+     Connection: src/data/localApi.ts; every retry box that prints the error message. */
+  const local = await import("./localApi")
+    .then(({ localRoute }) => localRoute<unknown>(path))
+    .catch((error: Error) => {
+      if (error.message === FILTERS) throw error;
+      return null;
+    });
   if (local === null || !valid(local)) {
     hosted = null;
     throw failure;

@@ -68,9 +68,8 @@ export function NeighborhoodForYou({
     >
       <div className="edit-heading">
         <span className="mono">
-          YOUR NEIGHBORHOOD EDIT / {area.toUpperCase()}
+          Your neighborhood edit / {area}
         </span>
-        <span className="edit-sticker">make it yours ✳</span>
       </div>
       <AreaPersonality area={area} />
       <div className="edit-tags">
@@ -123,7 +122,7 @@ export function NeighborhoodForYou({
       <div className="edit-notebook" aria-live="polite">
         {lens === "Your routine" ? (
           <>
-            <span className="mono">PICTURE A NORMAL TUESDAY</span>
+            <span className="mono">Picture a normal Tuesday</span>
             <h3>{profile.routine}</h3>
             <p>
               {preferences.quiet
@@ -134,7 +133,7 @@ export function NeighborhoodForYou({
           </>
         ) : lens === "Your budget" ? (
           <>
-            <span className="mono">THE NUMBERS, IN CONTEXT</span>
+            <span className="mono">The numbers, in context</span>
             <h3>
               {matches.length
                 ? matches.length +
@@ -154,7 +153,7 @@ export function NeighborhoodForYou({
           </>
         ) : (
           <>
-            <span className="mono">TAKE THESE TO A VIEWING</span>
+            <span className="mono">Take these to a viewing</span>
             <h3>A few questions worth asking.</h3>
             <ol>
               {prompts.map((q) => (

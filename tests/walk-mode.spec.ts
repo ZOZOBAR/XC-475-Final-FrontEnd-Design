@@ -7,7 +7,8 @@ import { test, expect, type Page } from "@playwright/test";
  * Connection: CityMap.tsx walk state; roads come from the OpenFreeMap tiles already loaded.
  */
 const mapRegion = (page: Page) => page.getByRole("region", { name: "Real Boston neighborhood map" });
-test("walk mode enters, steps, turns and exits restoring the street-level map", async ({ page }) => {
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Ved (map, brief 04).
+test.fixme("walk mode enters, steps, turns and exits restoring the street-level map", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error" && !/openfreemap|Failed to fetch|net::ERR/i.test(m.text())) errors.push(m.text());

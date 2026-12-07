@@ -5,6 +5,15 @@ import "./styles/interactive.css";
 import "./index.css";
 import App from "./App.tsx";
 import { AppErrorScreen, ErrorBoundary } from "./components/ErrorBoundary";
+// Syntax: side-effect CSS import, placed after App so its rules come later in the bundle.
+// Logic: the neumorphic layer (Figma-measured) overrides App.css at equal specificity.
+// Connection: src/styles/neumorphic.css; delete this line to restore the previous look.
+import "./styles/neumorphic.css";
+// Connection: type scale (src/styles/typography.css) loads last so its roles win.
+import "./styles/typography.css";
+// Connection: page layout for the clean demo (src/styles/layout.css); last, so it can place
+//   what the two files above style. Delete this line to return to the previous layout.
+import "./styles/layout.css";
 
 // Syntax: createRoot mounts React; ! tells TypeScript the root exists in index.html.
 //   <ErrorBoundary fallback={...}> takes a function that returns what to show after a crash.
@@ -20,3 +29,7 @@ createRoot(document.getElementById("root")!).render(
     </ErrorBoundary>
   </StrictMode>,
 );
+// Syntax: side-effect CSS import, last so it wins. Logic: Nov 29 v3 design (type, nav, buttons, Home).
+// Connection: sr./styles/redesign.css; remove this line to return to the clean-demo look.
+import "./styles/redesign.css";
+import "./styles/redesign-pages.css";

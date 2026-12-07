@@ -100,7 +100,7 @@ Five Wikimedia Commons photos (CC0 / CC licenses, author, date and source record
 | Area | Tool / service |
 |---|---|
 | Frontend | **React** 19.2 · **TypeScript** 6.0 · **Vite** 8.3 · plain CSS with a token layer (`src/styles/tokens.css`) · **Recharts** 3.10 for charts |
-| Fonts | **DM Sans** (display) and **IBM Plex Sans** (body), self-hosted in `public/fonts/` with licenses; IBM Plex Mono, Inter, Azeret, Barlow retained from earlier design rounds |
+| Fonts | **DM Sans** (display) and **IBM Plex Sans** (body), self-hosted in `public/fonts/` with licenses; **IBM Plex Mono** for eyebrows and data labels; three families in total (Inter, Azeret and Barlow were removed on 2026-11-16) |
 | Backend — local | **Node 24** HTTP server (`backend/server.mjs`); **native `node:sqlite`** (`DatabaseSync`, WAL) as import/dev store; one pure `route()` in `backend/api.mjs` |
 | Backend — production | **Cloudflare Workers via "Sites"** — read-only Worker with a gzip snapshot embedded (`scripts/build-api-worker.mjs`, ~2.3 MB of a 3 MB limit); CORS locked to the Pages origin; URL `nestq-neighborhood-api.snowyoasis13.chatgpt.site` |
 | Frontend hosting | **GitHub Pages** from the public repo `xc475-mvp1-demo` (`npm run deploy:pages`, `npm run check:pages`); `build-info.json` manifest |

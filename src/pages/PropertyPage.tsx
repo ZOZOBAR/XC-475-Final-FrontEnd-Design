@@ -1,0 +1,285 @@
+import { useState } from "react";
+import { bedsLabel, buildingZillowUrl, commuteLabel, landlordQuestions, money } from "../data/demo";
+import type { DemoContext } from "../screens";
+import { NeighborhoodMap } from "../components/NeighborhoodMap";
+import { WalkCircle } from "../components/WalkCircle";
+import { Emoji } from "../components/BrandUi";
+import { StatusLabel } from "../components/StatusLabel";
+import { evidenceMeta, statusOf, type Rating } from "../data/listingEvidence";
+import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
+import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel, scoreText } from "../data/evidenceText";
+import { safeHttpUrl, streetViewUrl } from "../data/safe";
+import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
+
+/**
+ * @summary A home's page (Figma v4.1 · Property 749:340). Replaces Property() in screens.tsx.
+ * Syntax: function component; `checks` is local state for the "To verify" ticks (this visit only).
+ * Logic: title → area photo + cream status card (price, three icon rows, Save / Compare) → three
+ *   cards (At a glance, Costs, To verify) → shared map → 15-minute walk (reserved) → Before you
+ *   tour + Building records → actions → one fold for what the page can't tell you.
+ *   Removed on Dec 6: the scripted "public context" review (NeighborhoodEvidence) and the
+ *   EducationalReview panel; area facts live on Neighborhoods. Unknowns stay "not listed".
+ * Connection: App.tsx "property" screen; data from context.home (src/data/demo.ts); photo from
+ *   HomeCard.areaPhoto (the old HomePhoto path was broken on the live site). Styles §26.
+ */
+/**
+ * @summary One row of the "How it compares" card: a category, its 1–10 score and what it is based on.
+ * Syntax: a list item in Siyu's `.status-rows` pattern (icon, bold label, grey line). `statusOf()`
+ *   maps the evidence state to one of the five shared status phrases.
+ * Logic: a score is printed only when the data has one, with its basis sentence from the data
+ *   build. No score means no number: the row shows the status phrase instead ("Data unavailable",
+ *   "Not verified"…). A score that is itself an estimate (quiet) keeps its "Not verified" label
+ *   next to the number. Each category stands alone; there is no overall score.
+ * Connection: PropertyPage below; ratings from scripts/refresh-listing-evidence.mjs.
+ */
+function ScoreRow({ icon, label, rating, note }: { icon: string; label: string; rating: Rating | undefined; note?: string }) {
+  if (!rating) return null;
+  const score = scoreText(rating);
+  const status = statusOf(rating.state, { have: rating.have, need: rating.need });
+  return (
+    <li>
+      <Emoji name={icon} />
+      <div>
+        <strong>{label}{score ? " · " + score : ""}</strong>
+        <span>
+          {score ? [plainBasis(rating.basis), note].filter(Boolean).join(" · ") + " " : ""}
+          {/* The reason sits beside the pill as plain text: a pill never wraps, so a long note
+              inside it made the phone page scroll sideways. */}
+          <StatusLabel status={status.status} />{status.note ? " " + status.note : ""}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+export function PropertyPage(context: DemoContext) {
+  const { home, preferences, navigate } = context;
+  const [checks, setChecks] = useState<string[]>([]);
+  const saved = context.saved.includes(home.id);
+  const kind = home.beds === 0 ? "Studio" : bedsLabel(home.beds);
+  const posted = postedLabel(home);
+  const baths = home.baths === null || home.baths === undefined ? "bath not listed" : home.baths + " bath";
+  const verify = ["Unit address and floor", "Total move-in costs", "Heat and hot water", "Who handles repairs"];
+  /* Syntax: two hooks, then plain values derived from the evidence; every one is null when the
+       data has nothing, and the JSX below falls back to the original v4 wording.
+     Logic (brief 11): Dhruv's per-listing evidence fills Siyu's existing slots. `address` exists
+       only for a verified building match. `tLine` is the nearest T stop with its routed walk,
+       `buWalk` the routed walk to BU from the full evidence file. Sample homes have no evidence,
+       so the page looks exactly as it did.
+     Connection: src/data/useListingEvidence.ts, src/data/evidenceText.ts; files in
+       public/evidence/ and public/buildings/violations.json. */
+  const ev = useFullEvidence(home);
+  const isd = useIsdViolations(ev);
+  const address = matchedAddress(ev);
+  const np = ev?.nearestParcel;
+  const rs = ev?.records.rentsmart;
+  const tStop = ev?.nearby.tStop;
+  const tLine = tStop?.name ? tStop.name + (tStop.walkMin != null ? " · " + tStop.walkMin + " min walk" : "") : null;
+  const buWalk = ev?.commute?.routedMin != null ? ev.commute.routedMin + " min walk to " + ev.commute.destination : null;
+  const fair = ev?.fairRent;
+  const zillow = safeHttpUrl(buildingZillowUrl(ev));
+  const street = home.listing ? streetViewUrl(home.listing.latitude, home.listing.longitude) : undefined;
+  return (
+    <main className="page property-v41" key={home.id}>
+      {/* Section: back link and title */}
+      <header className="page-header">
+        <button className="text-link back-link" onClick={() => navigate("explore")}>← Back to homes</button>
+        <h1>{kind} in {home.area}</h1>
+      </header>
+
+      {/* Section: photo + status card. Syntax: two-column grid that stacks on phones.
+          Logic: the price and three plain facts first; buttons below them. */}
+      <div className="property-top-v41">
+        <figure className="property-photo-v41">
+          <img src={areaPhoto(home.area)} alt={areaPhotoAlt(home.area)} />
+        </figure>
+        <section className="nq-status nq-status-tall" aria-label="Summary">
+          <div className="nq-status-body">
+            <p className="property-price-v41">{money(home.rent)}</p>
+            <p className="supporting-text">
+              per month · {home.rent <= preferences.budget ? "within" : "above"} your {money(preferences.budget)} budget
+            </p>
+            <ul className="status-rows">
+              <li><Emoji name="house" /><div><strong>{kind} · {baths}</strong><span>{home.listing ? (posted ? posted + " listing snapshot" : "Listing snapshot") : "Sample home"}</span></div></li>
+              {/* Syntax: `??` falls back to the original line when the evidence has no value.
+                  Logic: the nearest T stop and the walk to BU are routed on foot; there are no transit
+                  times, and the row says so. The third row names the matched building (City record
+                  address) when the match is verified; otherwise it keeps the original caution.
+                  Connection: tLine, buWalk, address above. */}
+              <li><Emoji name="metro" /><div><strong>{tLine ?? (home.transit || "Route not verified")}</strong><span>{buWalk ? buWalk + " · no transit times yet" : commuteLabel(home)}</span></div></li>
+              {address ? (
+                <li><Emoji name="office_building" /><div><strong>{address}{fair?.zip ? ", Boston " + fair.zip : ""}</strong><span>Building matched to City records. The unit is not known.</span></div></li>
+              ) : (
+                <li><Emoji name="clipboard" /><div><strong>Condition and lease unverified</strong><span>Ask before you pay anything</span></div></li>
+              )}
+            </ul>
+            <div className="page-actions">
+              <button className="btn btn-primary" aria-pressed={saved} onClick={() => context.toggleSave(home.id)}>
+                <Emoji name={saved ? "red_heart" : "white_heart"} size={20} />
+                {saved ? "Saved" : "Save home"}
+              </button>
+              <button className="btn btn-secondary" onClick={() => context.addCompare(home.id)}>Compare</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Section: three cards. Logic: what we know, what it costs, what to check. */}
+      <div className="nq-bento nq-bento-3 property-cards-v41">
+        <article className="bento-card">
+          <h3><Emoji name="information" size={28} />At a glance</h3>
+          <ul className="status-rows">
+            <li><Emoji name="house" /><div><strong>Home</strong><span>{kind} · {baths}</span></div></li>
+            <li><Emoji name="metro" /><div><strong>Getting around</strong><span>{tLine ?? (home.transit || "Route not verified")}</span></div></li>
+            <li><Emoji name="spiral_calendar" /><div><strong>Lease</strong><span>Terms and availability not verified</span></div></li>
+          </ul>
+        </article>
+        <article className="bento-card">
+          <h3><Emoji name="bar_chart" size={28} />Costs</h3>
+          <strong className="big-number">{money(home.rent)}</strong>
+          <span className="supporting-text">rent per month</span>
+          {/* Syntax: rendered only when both the HUD figure and the gap exist.
+              Logic: the asking rent against HUD's Small Area Fair Market Rent for this ZIP and
+              bedroom count: a voucher benchmark, not a market median, and the line names it.
+              Connection: fairRent from scripts/refresh-listing-evidence.mjs (backend/data/safmr.json). */}
+          {fair && fair.deltaPct !== null && fair.hudSafmr !== null && (
+            <p>{fairRentText(fair.deltaPct)} for a {bedLabel(home.beds)} in ZIP {fair.zip} ({money(fair.hudSafmr)}).</p>
+          )}
+          <p>Fees, deposit and utilities aren't in the listing. Ask for the full move-in cost.</p>
+          <p className="source-line">{home.listing ? "MAPC listing · observed " + home.listing.observedAt.slice(0, 10) + (fair?.hudSafmr ? " · " + evidenceMeta.sources.safmr.kind : "") : "Sample home"}</p>
+        </article>
+        <article className="bento-card">
+          <h3><Emoji name="check_mark_button" size={28} />To verify</h3>
+          <ul className="check-list-v41">
+            {verify.map((v) => (
+              <li key={v}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={checks.includes(v)}
+                    onChange={() => setChecks((c) => (c.includes(v) ? c.filter((x) => x !== v) : [...c, v]))}
+                  />
+                  {v}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </article>
+        {/*
+          Syntax: a fourth card, drawn only when the home has evidence; ScoreRow is defined above.
+          Logic (brief 11; NEW CARD, needs Siyu's review): Dhruv's category scores, one row each,
+            added at the end of this section as the contract allows. Each is a 1–10 rank against
+            similar listings or buildings; a category without a score shows its status instead.
+            There is deliberately no total.
+          Connection: ev.ratings from public/evidence/<area>.json; tests/layout-baseline.json
+            records the new "How it compares" heading.
+        */}
+        {/* Syntax: the inline `gridColumn: "1 / -1"` makes this one card span the whole row.
+            Logic: a fourth card in a three-column row would sit alone at one-third width; spanning
+            the row keeps the grid tidy without adding a CSS rule. Flagged for Siyu with the card. */}
+        {ev && (
+          <article className="bento-card" style={{ gridColumn: "1 / -1" }}>
+            <h3><Emoji name="clipboard" size={28} />How it compares</h3>
+            <ul className="status-rows">
+              <ScoreRow icon="house" label={"Price vs " + home.area} rating={ev.ratings.priceAreaBenchmark} />
+              <ScoreRow icon="house" label="Price vs homes within 0.25 mi" rating={ev.ratings.price} />
+              <ScoreRow icon="wrench" label="Building upkeep" rating={ev.ratings.maintenance} />
+              <ScoreRow icon="shopping_cart" label="Daily life" rating={ev.ratings.dailyLife} />
+              <ScoreRow icon="metro" label="Walk to BU" rating={ev.ratings.commute} />
+              <ScoreRow icon="crescent_moon" label="Quiet" rating={ev.ratings.quiet} note="from road type and noise reports, not a sound measurement" />
+              {/* Syntax: one more ScoreRow, present only when the evidence carries a safety rating.
+                  Logic (Ved's decision 2): the provisional neighborhood rank from police reports is
+                  shown as built, with its "Not verified" label, and worded so it cannot read as a
+                  verdict on this home: the label names the area "as a whole" and the note says it
+                  is the same for every home there. The full panel and caveats are on Neighborhoods.
+                  Connection: ev.ratings.safety; SafetyCard in src/pages/NeighborhoodsPage.tsx. */}
+              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} note={"provisional rank from police reports per resident; the same for every home in " + home.area + ", not about this building. Details on Neighborhoods"} />
+            </ul>
+            <p className="supporting-text">Each score is 1 to 10 against similar listings or buildings. Higher is better. There is no overall score.</p>
+            <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
+          </article>
+        )}
+      </div>
+
+      {/* Section: the shared map (CityMap via NeighborhoodMap), this home only. */}
+      <NeighborhoodMap area={home.area} homes={[home]} selectedHomeId={home.id} onHomeSelect={context.select} />
+
+      {/* Section: reserved 15-minute walk (src/data/walkCircle.ts). */}
+      <WalkCircle home={home} />
+
+      {/* Section: tour questions + building records */}
+      <div className="property-pair-v41">
+        <article className="bento-card">
+          <h3><Emoji name="speech_balloon" size={28} />Before you tour</h3>
+          <ul className="dot-list">
+            {landlordQuestions.map((q) => <li key={q}>{q}</li>)}
+          </ul>
+        </article>
+        {/*
+          Syntax: one card, two versions chosen by `address` (a verified building match or not).
+          Logic (brief 11): with a verified match the card shows the City's records for that
+            building: what it is, RentSmart violations and complaints (this source has no
+            open/closed field, and the row says so), the City inspectors' building-code cases with
+            open and closed counts, the owner of record (labelled as not necessarily the manager),
+            and any flag as an observation. A record is not a repair status. Without a match the
+            original card stays. Links open Zillow's search for the address and Street View.
+          Connection: ev.nearestParcel / ev.records (public/evidence/<area>.json), isd from
+            public/buildings/violations.json, buildingZillowUrl() in src/data/demo.ts.
+        */}
+        {address && np && rs ? (
+          <article className="bento-card bento-sand">
+            <h3><Emoji name="office_building" size={28} />Building records</h3>
+            <p>City records for the building this ad was matched to, not for a unit. A record does not say whether something was repaired.</p>
+            <ul className="status-rows">
+              <li><Emoji name="house" /><div><strong>{address}</strong><span>{[np.buildingType?.value, np.yearBuilt?.value ? "built " + np.yearBuilt.value : null, np.unitsInBuilding?.value ? np.unitsInBuilding.value + " units" : null].filter(Boolean).join(" · ")}</span></div></li>
+              <li><Emoji name="clipboard" /><div><strong>Housing violations and complaints</strong><span>{rs.total
+                ? rs.total + " on record" + (rs.byType ? " (" + Object.entries(rs.byType).map(([k, v]) => v + " " + (reportLabel[k] ?? k)).join(", ") + ")" : "") + (rs.earliestDate ? ", " + rs.earliestDate + " to " + rs.latestDate : rs.latestDate ? ", latest " + rs.latestDate : "") + ". RentSmart does not say whether they were resolved."
+                : <StatusLabel status={statusOf(rs.state).status} />}</span></div></li>
+              {isd && (
+                <li><Emoji name="wrench" /><div><strong>Building-code violations</strong><span>{isd.open + isd.closed === 0
+                  ? <StatusLabel status="no_records_found" />
+                  : isd.open + " open, " + isd.closed + " closed" + (isd.firstDate && isd.latestDate ? ", " + isd.firstDate + " to " + isd.latestDate : "") + ". Open means the City's case is open; for the building, not a unit."}</span></div></li>
+              )}
+              <li><Emoji name="bust_in_silhouette" /><div><strong>Owner of record</strong><span>{np.ownerOfRecord?.value
+                ? np.ownerOfRecord.value + ". The owner on the tax record, who may not manage the building."
+                : <StatusLabel status={statusOf(np.ownerOfRecord?.state ?? "data_unavailable").status} />}</span></div></li>
+              {ev.flags.map((f) => (
+                <li key={f.type}><Emoji name="warning" /><div><strong>Flag: {flagLabel(f)}</strong><span>{f.evidence}. An observation, not a verdict.</span></div></li>
+              ))}
+            </ul>
+            <p>
+              {zillow && <a className="text-link" href={zillow} target="_blank" rel="noopener noreferrer">This building on Zillow ↗</a>}
+              {zillow && street ? " " : ""}
+              {street && <a className="text-link" href={street} target="_blank" rel="noopener noreferrer">Street View ↗</a>}
+            </p>
+            <button className="btn btn-primary" onClick={() => navigate("landlords")}>Check this building →</button>
+            <p className="source-line">City of Boston RentSmart, Assessment FY2026, building violations · built {evidenceMeta.sources.parcelsAndReports.capturedAt.slice(0, 10)}</p>
+          </article>
+        ) : (
+          <article className="bento-card bento-sand">
+            <h3><Emoji name="office_building" size={28} />Building records</h3>
+            <p>See what the City of Boston has recorded at an address, in plain words.</p>
+            <button className="btn btn-primary" onClick={() => navigate("landlords")}>Check this building →</button>
+            <p className="source-line">City of Boston RentSmart · snapshot Oct 14 2026</p>
+          </article>
+        )}
+      </div>
+
+      <div className="page-actions">
+        <button className="btn btn-primary" onClick={() => navigate("decision")}>Review decision checklist</button>
+        <button className="btn btn-secondary" onClick={() => navigate("explore")}>Back to homes</button>
+      </div>
+
+      {/* Section: what this page can't tell you, folded (v4.1: no small print by default). */}
+      <details className="fold-row">
+        <summary>What this page can't tell you yet</summary>
+        <p>
+          Whether the unit is still available, {address ? "which unit in the building it is" : "its exact address"}, bathrooms, heating, transit
+          times, and whether a city record is about this exact unit. The photo shows the area, not the
+          apartment.{home.listing?.url ? " " : ""}
+          {home.listing?.url && <a href={safeHttpUrl(home.listing.url)} target="_blank" rel="noopener noreferrer">September ad (may have expired) ↗</a>}
+        </p>
+      </details>
+    </main>
+  );
+}
