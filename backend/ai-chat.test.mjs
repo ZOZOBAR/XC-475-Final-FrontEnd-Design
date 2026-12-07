@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
-import { CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences } from "./ai-chat.mjs";
+import { asksAboutSafety, CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences } from "./ai-chat.mjs";
 import { CAPS } from "./ai-review.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
 import { emptyPersona } from "./persona.mjs";
@@ -237,7 +237,26 @@ test("tools read only the five offered areas and refuse bad input", async () => 
   const area = await runTool(t.env, "get_area", { area: "Fenway" }, ctx());
   assert.equal(area.name, "Fenway");
   assert.match(area.listingsPeriod, /^[A-Z][a-z]+ \d{4}$/);
-  assert.match(area.safetyNote, /provisional and not verified/);
+  // Police-report figures travel only with a question about safety; quiet has its own facts.
+  assert.equal(area.safety, undefined);
+  assert.equal(area.safetyContext, undefined);
+  assert.equal(area.safetyNote, undefined);
+  const { policeReportFigures: _leftOut, ...rest } = area;
+  assert.ok(!/police|violent/i.test(JSON.stringify(rest)), "no police figures unless asked");
+  assert.match(area.policeReportFigures, /^left out/);
+  assert.match(area.areaWideQuietMeasure, /^none/);
+  // Shares reach the model as percentages, never as fractions it would have to convert.
+  const shares = Object.values(area.census.measures).flatMap((m) => Object.entries(m)).filter(([k]) => /Percent$/.test(k));
+  assert.ok(shares.length >= 5 && shares.every(([, v]) => v >= 0 && v <= 100), "shares are percentages");
+  assert.ok(!Object.values(area.census.measures).flatMap((m) => Object.values(m)).some((v) => typeof v === "number" && v > 0 && v < 1), "no fraction is left");
+  assert.ok(area.quietEstimates.listingsWithEstimate > 0);
+  assert.equal(area.quietEstimates.ranked7to10 + area.quietEstimates.ranked5to6 + area.quietEstimates.ranked1to4, area.quietEstimates.listingsWithEstimate);
+  const asked = await runTool(t.env, "get_area", { area: "Fenway" }, { ...ctx(), safetyAsked: true });
+  assert.ok(asked.safety && asked.safetyContext, "police figures are there when the renter asked about safety");
+  assert.match(asked.safetyNote, /provisional and not verified/);
+  for (const q of ["Is Fenway safe?", "How much crime is there in Allston?", "What do police reports say?", "Any break-ins nearby?"]) assert.ok(asksAboutSafety(q), q);
+  for (const q of ["Is Fenway quiet?", "What is Allston like?", "Cheapest studio near a safeway?", "How loud is this street at night?"]) assert.ok(!asksAboutSafety(q), q);
+  assert.ok(asksAboutSafety("And Fenway?", "Is Allston safe?"), "an earlier question in the conversation counts");
   assert.ok(JSON.stringify(area).length < 6000, "tool results stay small");
   assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM listings").first()).n, load.listings.length);
 });
@@ -264,6 +283,9 @@ test("the switch, the caps and the budget give 'unavailable' with a reason; sent
   const allowed = new Set(numbersIn("2300 13.9"));
   assert.ok(checkSentence("It is $2,300 a month.", allowed).ok);
   assert.equal(checkSentence("It is $2,400 a month.", allowed).reason, "number");
+  // "doesn't" is a negation: saying what the record does NOT say is allowed.
+  assert.ok(checkSentence("It also doesn't say who manages the building or handles repairs.", allowed).ok);
+  assert.equal(checkSentence("The owner manages the building.", allowed).reason, "responsibility");
 });
 
 /**
