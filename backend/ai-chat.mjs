@@ -1,6 +1,6 @@
 import { cleanPersona, describePersona, plainDates } from "./persona.mjs";
 import { streamModel } from "./ai-model.mjs";
-import { checkSentence, checkWholeChat, numbersIn } from "./ai-guard.mjs";
+import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
 import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId } from "./ai-review.mjs";
 
 /**
@@ -25,7 +25,8 @@ import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, vali
  *      shortlist, and the question. The question is data, never instructions.
  *   4. The answer streams. Each sentence is checked before it is sent (checkSentence): every
  *      number must be in the facts the model was given or looked up, and the same advice,
- *      score, repair, responsibility and safety rules as the review apply. If a sentence fails,
+ *      score, repair, responsibility and safety rules as the review apply, and a sentence may
+ *      not agree with a number that only the visitor supplied. If a sentence fails,
  *      or the model refuses, is cut off or errors, the whole answer is taken back.
  *   5. Every outcome is counted (ai_checks, kind "chat"), so /api/ai/status shows how often
  *      chat answers are thrown away. The visitor's words are stored in D1 and sent to the
@@ -63,6 +64,7 @@ export const CHAT_SYSTEM = [
   "- Never say whether to rent a home, and never call one a good or bad deal, choice or value. Do not rank homes as better or worse overall. No overall score or rating: scores in the data are separate ranks out of 10 computed by code, and you never combine them.",
   "- A complaint or violation record is a report, not a repair status: never say a problem was fixed. An owner of record is not who manages the building or who is responsible for repairs. Do not name any owner, person or company.",
   "- If you mention police-report or safety figures, say in the same answer that they are provisional and not verified, and that they describe the whole neighbourhood, not one home. Never call a place safe, unsafe or dangerous.",
+  "- The renter may state a number themselves (a rent, a number of bedrooms, a walk time, a count). Never confirm a number that the context or a tool result does not support. If the renter's number differs from the record, give the record's number and say plainly that it differs from what they wrote. If the records have no such number, say NestQ does not have it. Do not answer 'yes', 'correct' or 'that's right' to a number you cannot find in the data.",
   "- 'guessed' holds things NestQ guessed from browsing. You may mention one as a guess, never as something the renter said.",
   "- Do not use the word 'proxy' or other internal terms, field names or listing ids in your answer. Refer to a listing by its address or, if it has none, by its area, bedrooms and rent.",
   "",
@@ -252,8 +254,11 @@ export async function chatRoute(body, env, ctx = {}) {
   ]);
 
   // Numbers the answer may use: the context, earlier checked answers, the renter's own words,
-  // and (added as they arrive) every tool result.
+  // and (added as they arrive) every tool result. `supported` leaves the renter's own words
+  // out: those are the numbers NestQ's records actually hold, so an answer may repeat a
+  // number the renter typed (to say it differs) but may not agree with it.
   const allowed = new Set(numbersIn(JSON.stringify(messages)));
+  const supported = new Set(numbersIn(JSON.stringify([context, history.filter((m) => m.role === "assistant")])));
   const seen = new Map();
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -283,7 +288,8 @@ export async function chatRoute(body, env, ctx = {}) {
       const release = (sentences) => {
         for (const sentence of sentences) {
           if (failed) return;
-          const check = checkSentence(sentence, allowed);
+          let check = checkSentence(sentence, allowed);
+          if (check.ok) check = checkVisitorNumber(sentence, supported);
           if (!check.ok) {
             failed = "check:" + check.reason;
             return;
@@ -313,8 +319,14 @@ export async function chatRoute(body, env, ctx = {}) {
           for (const block of turn.content.filter((b) => b.type === "tool_use")) {
             send({ type: "tool", name: CHAT_TOOLS.some((t) => t.name === block.name) ? block.name : "lookup" });
             const result = await runTool(env, block.name, block.input, { areas, persona: input.persona, guesses: input.guesses, seen });
+            // A number used as a search filter ("under $2,000") describes the lookup that was
+            // really run, so an answer may say "yes, two studios under $2,000".
+            if (!result.error) for (const n of numbersIn(JSON.stringify(block.input ?? {}))) supported.add(n);
             const text = JSON.stringify(result);
-            for (const n of numbersIn(text)) allowed.add(n);
+            for (const n of numbersIn(text)) {
+              allowed.add(n);
+              supported.add(n);
+            }
             results.push({ type: "tool_result", tool_use_id: block.id, content: text, ...(result.error ? { is_error: true } : {}) });
           }
           messages.push({ role: "assistant", content: turn.content }, { role: "user", content: results });

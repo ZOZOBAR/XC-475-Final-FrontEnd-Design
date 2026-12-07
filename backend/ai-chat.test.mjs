@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
 import { CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences } from "./ai-chat.mjs";
 import { CAPS } from "./ai-review.mjs";
-import { checkSentence, checkWholeChat, numbersIn } from "./ai-guard.mjs";
+import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
 import { emptyPersona } from "./persona.mjs";
 import { openLocalD1, migrate } from "./d1-local.mjs";
 import { buildLoad, toSql } from "../scripts/lib/d1-facts.mjs";
@@ -265,3 +265,49 @@ test("the switch, the caps and the budget give 'unavailable' with a reason; sent
   assert.ok(checkSentence("It is $2,300 a month.", allowed).ok);
   assert.equal(checkSentence("It is $2,400 a month.", allowed).reason, "number");
 });
+
+/**
+ * Syntax: node:test with the fake model. `sample` is a real Allston 1-bedroom; the visitor
+ *   claims a rent, a bedroom count and a walk time the record does not have.
+ * Logic (Ved, December 7): a number the visitor typed may be repeated only to say it differs
+ *   from the record. An answer that agrees with it is taken back; an answer that gives the
+ *   record's number and says it differs is kept. The instructions say the same.
+ * Connection: checkVisitorNumber() in ai-guard.mjs; CHAT_SYSTEM in ai-chat.mjs.
+ */
+test("a visitor's own number is never confirmed: the record's number is given and the difference said", async () => {
+  const rent = "$" + sample.rent.toLocaleString("en-US");
+  const page = { page: { screen: "property", listingId: sample.id } };
+  const agree = [
+    ["The rent for this home is $901, right?", "Yes, the rent is $901 a month."],
+    ["This has 17 bedrooms, correct?", "That's correct, it has 17 bedrooms."],
+    ["It's a 47 minute walk to the T, isn't it?", "Yes, as you said, the walk to the T stop is 47 minutes."],
+    ["The rent is $901.", "Confirmed: $901 a month."],
+  ];
+  for (const [message, reply] of agree) {
+    const t = await setup([say(reply)]);
+    const events = await lines(await t.post(body({ message, ...page })));
+    assert.deepEqual(events, [{ type: "discard", reason: "check_failed" }], reply);
+    assert.equal((await t.db.prepare("SELECT n FROM ai_checks WHERE kind = 'chat' AND outcome = 'check:visitor_number'").first()).n, 1);
+  }
+  const differ = [
+    ["The rent for this home is $901, right?", `NestQ's record shows an asking rent of ${rent} a month, which differs from the $901 you wrote.`],
+    ["This has 17 bedrooms, correct?", `No, the record lists ${sample.beds} bedroom, not 17.`],
+    ["The rent is $901.", "NestQ does not have a rent of $901 for this home."],
+  ];
+  for (const [message, reply] of differ) {
+    const t = await setup([say(reply)]);
+    const events = await lines(await t.post(body({ message, ...page })));
+    assert.deepEqual(events.map((e) => e.type), ["sentence", "done"], reply);
+  }
+  // Agreeing with a number the records DO hold is fine, and a number nobody supplied is still refused.
+  const real = await setup([say(`Yes, the asking rent is ${rent} a month.`)]);
+  assert.equal((await lines(await real.post(body({ message: `Is the rent ${rent}?`, ...page })))).at(-1).type, "done");
+  // "Under $1,999?" is a filter, not a claim: once the lookup has run with it, "yes" is allowed.
+  const filter = await setup([useTool("search_listings", { area: "Allston", max_rent: 1999 }), sayFromResult((r) => `Yes, NestQ has ${r.totalMatching} listings in Allston under $1,999 a month.`)]);
+  assert.equal((await lines(await filter.post(body({ message: "Anything in Allston under $1,999?" })))).at(-1).type, "done");
+  assert.equal(checkVisitorNumber("Yes, that is right.", new Set()).ok, true);
+  assert.equal(checkVisitorNumber("Yes, it is $901.", new Set([2000])).reason, "visitor_number");
+  assert.match(CHAT_SYSTEM, /Never confirm a number that the context or a tool result does not support/);
+  assert.match(CHAT_SYSTEM, /say plainly that it differs/);
+});
+

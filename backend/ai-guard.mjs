@@ -68,6 +68,23 @@ export function checkSentence(text, allowed) {
   if (SAFETY_VERDICT.test(text)) return fail("safety", "verdict");
   return { ok: true };
 }
+/**
+ * @summary Stops an answer from agreeing with a number only the visitor supplied.
+ * Syntax: `supported` is the Set of numbers found in NestQ's records for this conversation (the
+ *   context, earlier checked answers and lookup results); the visitor's own numbers are not in it.
+ * Logic: a visitor may type "the rent is $900". The answer may repeat that number to say it
+ *   differs from the record, but must not confirm it. A sentence fails when it uses a number
+ *   the records do not have AND agrees with it ("yes", "correct", "that's right", "confirmed",
+ *   "as you said") without a negation in the same sentence.
+ * Connection: backend/ai-chat.mjs, after checkSentence(); reason code `visitor_number`.
+ */
+const CONFIRMS = /\b(yes|yep|yeah|correct|right|indeed|exactly|confirm(?:ed|s)?|true|accurate|as you (?:said|say|mentioned|noted))\b/i;
+const DENIES = /\b(not|n't|no|never|cannot|differs?|different|instead|but|however|actually|rather|unlike)\b/i;
+export function checkVisitorNumber(text, supported) {
+  const unsupported = numbersIn(text).find((n) => !supported.has(n));
+  if (unsupported !== undefined && CONFIRMS.test(text) && !DENIES.test(text)) return { ok: false, reason: "visitor_number", detail: String(unsupported) };
+  return { ok: true };
+}
 export function checkWholeChat(text) {
   const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
   if (typeof text !== "string" || !text.trim()) return fail("empty");

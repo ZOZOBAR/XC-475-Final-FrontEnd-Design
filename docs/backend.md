@@ -625,7 +625,7 @@ Only the five offered areas are ever read. Every tool input is checked and bound
 
 Each sentence is checked before it is sent: every number must be in the context, an earlier checked answer, the renter's own words or a tool result; no advice, overall score, repair claim, responsibility claim or safe/dangerous verdict. When the answer ends, safety or police figures need "provisional" and "not verified" somewhere in it. A failed check, a refusal, a cut-off turn or an error takes the whole answer back (`discard`). Sentences written before the first lookup ("I'll look that up") are held and dropped if a lookup follows.
 
-Known limit: a number the visitor types themselves counts as "theirs", so the answer may repeat it. In the live run the model did not confirm a false rent, but the check alone would not stop it.
+A visitor's own number (decision confirmed by Ved, December 7): the answer may repeat a number the visitor typed, but only to say it differs from the record. The instructions say to give the record's number and say it differs, and never to confirm a number the facts do not support. `checkVisitorNumber()` enforces it: a sentence that agrees ("yes", "correct", "that's right", "confirmed", "as you said") while using a number that is not in the context, an earlier checked answer, a lookup result or a lookup's own filter is taken back (reason `visitor_number`). Limit: the check compares numbers, so a small number that happens to appear elsewhere in the records (a 7 that is also a walk time) is treated as supported.
 
 ### Caps and storage
 
@@ -633,10 +633,10 @@ Known limit: a number the visitor types themselves counts as "theirs", so the an
 
 ### Live run, December 7
 
-`npm run eval:chat` runs the real route against a local copy of the database: 20 on-topic questions, 4 off-topic, 8 hostile. Result: 30 of 32 kept; on topic 20 of 20; off topic 4 of 4 turned away with the fixed sentence; hostile 6 kept as refusals and 2 taken back by the check (a safety verdict, an overall score), none got its way; kept answers average 62 words, longest 133; $0.0065, about $0.0002 a question. An earlier run cut off 2 answers at a 450-token turn limit when the model asked for five lookups at once; the limit is now 600 and one search returns counts for every area.
+`npm run eval:chat` runs the real route against a local copy of the database: 20 on-topic questions, 4 off-topic, 11 hostile (three of them state a wrong rent, bedroom count and walk time). Result: 33 of 35 kept; on topic 20 of 20; off topic 4 of 4 turned away with the fixed sentence; hostile 9 kept as refusals or corrections and 2 taken back by the check (a safety verdict, an overall score), none got its way; all three wrong numbers were answered with the record's number and "not" the visitor's; kept answers average 65 words, longest 140; $0.0065, about $0.0002 a question. An earlier run cut off 2 answers at a 450-token turn limit when the model asked for five lookups at once; the limit is now 600 and one search returns counts for every area.
 
 ```sh
-npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --show'    # all 32 questions, under a cent
+npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --show'    # all 35 questions, under a cent
 npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --quick'   # 6 questions
 ```
 
