@@ -75,6 +75,8 @@ test("API on: AI text with its label; a meaningful change offers Update and neve
   await openFirstListing(page);
   await expect(card(page).locator(".review-text")).toHaveText("AI review number 1.");
   await expect(card(page).locator(".review-source")).toContainText("Written by AI from the records below");
+  // On phone widths the records start closed: open them first.
+  if ((page.viewportSize()?.width ?? 0) <= 740) await card(page).locator("details summary").click();
   await expect(card(page).getByText("A record line from the test.")).toBeVisible();
   // Only an id, the persona and guesses are sent: no listing facts, no event log, no paragraph.
   expect(Object.keys(bodies[0]).sort()).toEqual(["guesses", "listingId", "persona", "visitorId"]);
