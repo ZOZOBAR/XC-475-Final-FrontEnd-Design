@@ -32,7 +32,8 @@
     "refresh:buildings-index": "node --max-old-space-size=6144 scripts/build-building-index.mjs",
     "refresh:area-amenities": "node scripts/import-area-amenities.mjs",
     "refresh:listing-quality": "node scripts/mark-listing-quality.mjs",
-    "refresh:isd-violations": "node scripts/import-isd-violations.mjs"
+    "refresh:isd-violations": "node scripts/import-isd-violations.mjs",
+    "refresh:walk-places": "node scripts/import-walk-places.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

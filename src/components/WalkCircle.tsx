@@ -1,25 +1,28 @@
+/**
+ * @summary "Within a 15-minute walk": eight cards, each with a walking time and, for places, a
+ *   list the visitor can open.
+ * Syntax: a function component; `useState` holds which card's list is open (one at a time);
+ *   `aria-expanded` and `aria-controls` tie each button to its list for screen readers.
+ * Logic: each card shows the nearest place's walking minutes and how many are in range. A card
+ *   with places gets a "Show all" button that opens the full list (name and minutes) inside the
+ *   card. When nothing of that kind is inside 15 minutes the card says so and names the nearest
+ *   one further away. T stop and BU show their one routed time and name. Unknown stays "—".
+ * Connection: src/data/walkCircle.ts getWalkCircle(); evidence from useFullEvidence(); places
+ *   from useWalkPlaces() (public/walk/<area>.json). Styles: .walk-* in
+ *   src/styles/redesign-pages.css. Rendered by src/pages/PropertyPage.tsx.
+ */
+import { useState } from "react";
 import type { Home } from "../data/demo";
 import { getWalkCircle, walkCategories } from "../data/walkCircle";
 import { useFullEvidence } from "../data/useListingEvidence";
+import { useWalkPlaces } from "../data/walkPlaces";
 
 const emoji = (file: string) => import.meta.env.BASE_URL + "design/emoji/" + file;
+const LIST_LIMIT = 12;
 
-/**
- * @summary "Within a 15-minute walk" on a home's page (Figma 08v4, reserved for the data team).
- * Syntax: one <section> with a list of eight cards; each card is an icon, a label, a number and a
- *   0–15 minute bar. `places[id].nearestMinutes` drives both the number and the bar width.
- * Logic: while the record is "pending" (no source yet) every card shows "—" and an empty bar, and
- *   one line explains why; nothing is estimated. When data arrives the same cards fill in, with
- *   the source and date in small caps underneath.
- * Connection: rendered by Property() in src/screens.tsx after the map row; data contract in
- *   src/data/walkCircle.ts; icons in public/design/emoji; styles in redesign-pages.css §20.
- */
 export function WalkCircle({ home }: { home: Home }) {
-  /* Syntax: a hook returning the home's full evidence once its area file has loaded.
-     Logic: the nearest T stop comes with the slim card evidence; the BU walk needs the full file,
-     so that card fills in a moment later. Sample homes have no evidence and stay "pending".
-     Connection: src/data/useListingEvidence.ts; getWalkCircle() in src/data/walkCircle.ts. */
-  const walk = getWalkCircle(home, useFullEvidence(home));
+  const walk = getWalkCircle(home, useFullEvidence(home), useWalkPlaces(home));
+  const [open, setOpen] = useState<string | null>(null);
   const ready = walk.status === "ok";
   return (
     <section className="walk-circle" aria-labelledby="walk-circle-title">
@@ -31,21 +34,65 @@ export function WalkCircle({ home }: { home: Home }) {
         {walkCategories.map((c) => {
           const p = walk.places[c.id];
           const min = ready ? p.nearestMinutes : null;
+          const list = ready ? (p.list ?? []) : [];
+          const noneInRange = ready && p.count === 0;
+          const isOpen = open === c.id;
+          const listId = "walk-list-" + c.id;
           return (
-            <li key={c.id} className={"walk-card" + (min === null ? " is-pending" : "")}>
+            <li
+              key={c.id}
+              className={"walk-card" + (min === null && !noneInRange ? " is-pending" : "") + (isOpen ? " is-open" : "")}
+            >
               <span className="walk-label">
                 <img src={emoji(c.icon)} alt="" width={28} height={28} loading="lazy" />
                 {c.label}
               </span>
               <strong className="walk-value">
-                {min === null ? "—" : min + " min"}
-                {min !== null && p.count !== null && (
-                  <small>nearest · {p.count} in range</small>
-                )}
+                {min !== null ? min + " min" : noneInRange ? "None" : "—"}
+                {min !== null && p.count !== null && <small>nearest · {p.count} in range</small>}
+                {min !== null && p.count === null && p.nearestName && <small>{p.nearestName}</small>}
+                {noneInRange && <small>within 15 min</small>}
               </strong>
               <span className="walk-bar" aria-hidden="true">
                 <span style={{ width: min === null ? 0 : Math.min(min / 15, 1) * 100 + "%" }} />
               </span>
+              {/* Syntax: rendered only when the category has none in range but a routed nearest
+                  one. Logic: say plainly how far the nearest one is instead of leaving a gap.
+                  Connection: `beyond` from getWalkCircle(). */}
+              {noneInRange && p.beyond && (
+                <span className="walk-beyond">
+                  Nearest: {p.beyond.name}, {p.beyond.minutes} min
+                </span>
+              )}
+              {/* Syntax: a toggle button and the list it controls. Logic: one list open at a
+                  time; the list shows every place in range, nearest first, capped at LIST_LIMIT
+                  with a count of the rest. Connection: `list` from getWalkCircle(). */}
+              {list.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className="walk-toggle"
+                    aria-expanded={isOpen}
+                    aria-controls={listId}
+                    onClick={() => setOpen(isOpen ? null : c.id)}
+                  >
+                    {isOpen ? "Hide list" : list.length === 1 ? "Show it" : "Show all " + list.length}
+                  </button>
+                  {isOpen && (
+                    <ul className="walk-list" id={listId} aria-label={c.label + " within a 15-minute walk"}>
+                      {list.slice(0, LIST_LIMIT).map((place, i) => (
+                        <li key={place.name + i}>
+                          <span>{place.name}</span>
+                          <span className="walk-list-min">{place.minutes} min</span>
+                        </li>
+                      ))}
+                      {list.length > LIST_LIMIT && (
+                        <li className="walk-list-more">and {list.length - LIST_LIMIT} more</li>
+                      )}
+                    </ul>
+                  )}
+                </>
+              )}
             </li>
           );
         })}

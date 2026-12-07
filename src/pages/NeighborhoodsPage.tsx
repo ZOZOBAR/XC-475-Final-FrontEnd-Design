@@ -275,7 +275,10 @@ function SafetyCard({ area }: { area: string }) {
             {score === null
               ? "No rank for this area. "
               : "Provisional rank of " + area + " among Boston neighborhoods. 10 means the fewest reports per resident. "}
-            <StatusLabel status="not_verified" /> Provisional, under team review.
+            {/* Syntax: the shared pill style with its own word. Logic (Dhruv, 2026-12-06): the rank
+                is labelled "Provisional" rather than "Not verified"; the sentence beside it is
+                unchanged in meaning. Connection: .status-label styles; tests/v4-demo-path.spec.ts. */}
+            <span className="status-label" data-status="not_verified">Provisional</span> Under team review.
           </span>
           <ul className="status-rows">
             <li><Emoji name="clipboard" /><div><strong>Reports to police, {panel.window}</strong><span>{n(s.counts.violent)} violent · {n(s.counts.property)} property · {n(s.counts.otherReports)} other reports (not in the rank)</span></div></li>

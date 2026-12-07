@@ -93,17 +93,25 @@ test("a listing page shows its evidence with statuses, building records and no o
   await expect(compares).toContainText(/Price vs Back Bay · \d+\/10/);
   await expect(compares).toContainText("There is no overall score.");
   await expect(compares).not.toContainText(/overall score:|total score|\bOverall\b \d/i);
-  // The safety row is about the neighborhood and is labelled as not verified.
+  // The safety row is about the neighborhood and is labelled as an area-level figure.
   const safety = compares.locator("li", { hasText: "Safety · Back Bay as a whole" });
   await expect(safety).toContainText("the same for every home in Back Bay, not about this building");
-  await expect(safety.locator(".status-label")).toHaveText(/Not verified/);
+  await expect(safety.locator(".status-label")).toHaveText("Area-level");
 
   // Reserved walk section: the two routed times exist, the other six stay unknown.
   const walk = main.getByRole("region", { name: "Within a 15-minute walk" });
   await expect(walk.locator(".walk-card", { hasText: "T stop" })).toContainText(/\d+ min/);
   await expect(walk.locator(".walk-card", { hasText: "BU" })).toContainText(/\d+ min/, { timeout: 15000 });
-  await expect(walk.locator(".walk-card", { hasText: "Pharmacy" })).toContainText("—");
-  await expect(walk.locator(".walk-card.is-pending")).toHaveCount(6);
+  // Logic: the six place cards are filled from public/walk/<area>.json: each shows routed minutes
+  // or "None" within 15 minutes, never a dash, and a card with places opens a named list.
+  await expect(walk.locator(".walk-card.is-pending")).toHaveCount(0, { timeout: 15000 });
+  for (const label of ["Groceries", "Pharmacy", "Cafés", "Laundry", "Gym", "Park"])
+    await expect(walk.locator(".walk-card", { hasText: label })).toContainText(/\d+ min|None/);
+  const cafes = walk.locator(".walk-card", { hasText: "Cafés" });
+  await cafes.getByRole("button", { name: /Show/ }).click();
+  await expect(cafes.locator(".walk-list li").first()).toContainText(/\d+ min/);
+  await cafes.getByRole("button", { name: "Hide list" }).click();
+  await expect(cafes.locator(".walk-list")).toHaveCount(0);
 
   // Building records: RentSmart counts with the "not resolved" caveat, open/closed building-code
   // violations (or the shared "No records found"), and the owner-of-record caveat.
@@ -154,8 +162,8 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
 
     const card = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports and safety rank" }) });
     await expect(card.locator(".big-number")).toHaveText(/^\d{1,2}\/10$/, { timeout: 15000 });
-    await expect(card.locator(".status-label")).toHaveText("Not verified");
-    await expect(card).toContainText("Provisional, under team review.");
+    await expect(card.locator(".status-label")).toHaveText("Provisional");
+    await expect(card).toContainText("Under team review.");
     await expect(card).toContainText("It says nothing about a building or a street");
     await expect(card.locator(".source-line")).toContainText(/Boston Police Department/i);
   }

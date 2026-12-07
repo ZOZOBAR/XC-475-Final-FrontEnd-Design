@@ -943,6 +943,61 @@
   border-radius: 3px;
   background: var(--color-green);
 }
+/* Syntax: .walk-toggle is the card's one button; .walk-list is the list it opens; .walk-beyond
+     is the "nearest is further away" line.
+   Logic: the toggle is a quiet text button (44 px tall on touch widths) so the card keeps one
+     clear value; the list is plain rows with a hairline between them, name left, minutes right,
+     and no nested relief inside the card. An open card keeps its place in the grid and grows.
+   Connection: src/components/WalkCircle.tsx. */
+.walk-card {
+  align-content: start;
+}
+.walk-toggle {
+  justify-self: start;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-green);
+  font: 600 14px / 20px var(--font-system);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.walk-toggle:focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.walk-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.walk-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-line);
+  font: 400 14px / 20px var(--font-system);
+  overflow-wrap: anywhere;
+}
+.walk-list-min {
+  flex: none;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.walk-list-more,
+.walk-beyond {
+  color: var(--color-muted);
+  font: 400 13px / 18px var(--font-system);
+}
+@media (max-width: 740px) {
+  .walk-toggle {
+    min-height: 44px;
+  }
+}
 .walk-note {
   margin: 16px 0 0;
   color: var(--color-brown);
