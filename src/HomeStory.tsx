@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { step as stepMotion, layoutSoft } from "./motion/presets";
 import { Reveal, CountUp } from "./motion/MotionParts";
 import { Emoji, InfoTip } from "./components/BrandUi";
+import { applySignal, emptyPersona, personaItems, removeItem, type Persona } from "../backend/persona.mjs";
+import { getPersona, recordSignal, removePersonaItem, understandWords, WORDS_MAX } from "./data/persona";
 
 /**
  * @summary Answers from the "Find my neighborhood" service, kept for the Explore summary.
@@ -283,7 +285,8 @@ export function HomeStory({ context }: { context: DemoContext }) {
 }
 
 /**
- * @summary The four-question "Find my neighborhood" service (Figma 02v4 · Service, Dec 5).
+ * @summary The "Find my neighborhood" service: four one-tap questions (Figma 02v4 · Service,
+ *   Dec 5) and, since brief 12, a fifth step for the visitor's own words.
  * Syntax: one component with a step index; AnimatePresence slides between questions; a timer ref
  *   holds the short pause before moving on so it can be cancelled.
  * Logic: one tap per question. A single-choice card shows its selected state for 0.3s, then the
@@ -293,7 +296,14 @@ export function HomeStory({ context }: { context: DemoContext }) {
  *   answer; tapping the answer that is already selected simply moves on. Finishing writes area,
  *   budget and beds into App preferences (move-in date now lives in Explore filters) and opens
  *   Explore. Esc closes.
- * Connection: opened by HomeStory; finishes with context.navigate("explore"). Styles: redesign.css §6.
+ *   Step 5 (Ved, Dec 7; changes Siyu's survey, so it needs her review): questions 1 to 4 still
+ *   move on by themselves; step 5 does not. It has a labelled multi-line box (500 characters,
+ *   with a count), "Finish" and "Skip" side by side so skipping is as easy as answering. After
+ *   Finish, NestQ shows what it understood as a list the visitor can trim, and only "Use these"
+ *   applies it. The words are the same persona paragraph the panel edits: one value, pre-filled
+ *   here when it exists. Sizes of the new step are provisional (no Figma frame).
+ * Connection: opened by HomeStory; finishes with context.navigate("explore"). Styles: redesign.css §6
+ *   and .flow-words in redesign-pages.css. Words: src/data/persona.ts (understandWords, recordSignal).
  */
 // 20000 = no upper limit ("$5,000+"), the same value Explore uses for "Any rent".
 const budgetPresets = [1500, 2000, 2500, 3000, 4000, 20000];
@@ -318,7 +328,11 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
   const [typed, setTyped] = useState("");
   const [typedError, setTypedError] = useState("");
   const pause = useRef<number | null>(null);
-  const total = 4;
+  const total = 5;
+  // Step 5: the visitor's own words (pre-filled with the saved paragraph), and, after Finish,
+  // a throwaway persona holding only what was understood from them, until the visitor confirms.
+  const [words, setWords] = useState(() => getPersona().paragraph ?? "");
+  const [understood, setUnderstood] = useState<Persona | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -353,9 +367,48 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
     if (pause.current !== null) window.clearTimeout(pause.current);
     pause.current = window.setTimeout(() => {
       pause.current = null;
-      if (done || step === total - 1) finish(next);
-      else go(1);
+      // `done` (the second priority) used to finish; it now moves on to step 5 like the rest.
+      void done;
+      go(1);
     }, 300);
+  };
+  /**
+   * Syntax: async because reading the words may be a server call; `applySignal` on an empty
+   *   persona gives a scratch copy that holds only what the words produced.
+   * Logic: Finish with an empty box is the same as Skip, except that clearing a saved paragraph
+   *   removes it. Otherwise read the words and show the result for the visitor to check;
+   *   nothing is saved yet.
+   * Connection: the step 5 form; understandWords() in src/data/persona.ts.
+   */
+  const readWords = async (e: FormEvent) => {
+    e.preventDefault();
+    const text = words.trim();
+    if (!text) {
+      if (getPersona().paragraph) removePersonaItem("paragraph");
+      finish(a);
+      return;
+    }
+    const answers = await understandWords(text);
+    setUnderstood(applySignal(emptyPersona(), { type: "freeText", text, answers }));
+  };
+  /**
+   * Syntax: turns the scratch persona back into a plain answers object (only fields that are set).
+   * Logic: saves the words and the items the visitor kept as things they said. A budget, size
+   *   or offered area from the words also replaces the earlier answer to that question, so the
+   *   Explore filters and the persona agree on the last thing the visitor said.
+   * Connection: "Use these and show homes"; recordSignal() stores the one shared paragraph.
+   */
+  const applyUnderstood = (u: Persona) => {
+    const answers: Record<string, unknown> = { priorities: Object.fromEntries(Object.entries(u.priorities).filter(([, v]) => v > 0)) };
+    if (u.budget) answers.budget = u.budget;
+    if (u.beds !== null) answers.beds = u.beds;
+    if (u.destination) answers.destination = u.destination;
+    if (u.destination) answers.commuteMode = u.commuteMode;
+    if (u.maxCommuteMin) answers.maxCommuteMin = u.maxCommuteMin;
+    if (u.areas.length) answers.areas = u.areas;
+    recordSignal({ type: "freeText", text: words.trim(), answers });
+    const area = u.areas.find((name) => interfaceAreaNames.includes(name));
+    finish({ ...a, budget: u.budget ?? a.budget, beds: u.beds ?? a.beds, area: area ?? a.area });
   };
   /** Syntax: up to two ids; a third tap replaces the oldest. Logic: the second pick finishes. */
   const toggle = (id: string) => {
@@ -402,7 +455,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               Connection: go(-1); .flow-meta in redesign.css §6. */}
           <div className="flow-meta">
             {step > 0 && (
-              <button className="btn btn-secondary flow-back" onClick={() => go(-1)}>
+              <button className="btn btn-secondary flow-back" onClick={() => (understood ? setUnderstood(null) : go(-1))}>
                 ← Back
               </button>
             )}
@@ -509,18 +562,79 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               <div className="flow-finish">
                 {a.priorities.length === 1 ? (
                   <>
-                    <button className="btn btn-primary" onClick={() => finish(a)}>
-                      Show my homes
+                    <button className="btn btn-primary" onClick={() => go(1)}>
+                      Continue
                     </button>
                     <span className="supporting-text">or pick one more</span>
                   </>
                 ) : a.priorities.length === 0 ? (
-                  <button className="text-link" onClick={() => finish(a)}>
-                    Skip and show homes
+                  <button className="text-link" onClick={() => go(1)}>
+                    Skip this question
                   </button>
                 ) : null}
               </div>
             </>
+          )}
+          {/* Section: step 5, the visitor's own words (brief 12; Ved, Dec 7).
+              Syntax: a <form> with a visible <label> bound to the textarea; the hint and the
+                count sit under it and are tied to it with aria-describedby. Enter adds a line;
+                the buttons submit or skip.
+              Logic: optional. Finish and Skip are the same size, side by side. The box never
+                shows an error: empty is allowed and the length is capped by the control.
+              Connection: readWords() above; .flow-words in redesign-pages.css. */}
+          {step === 4 && !understood && (
+            <form className="flow-words" onSubmit={readWords}>
+              <h2 className="section-title">Anything else, in your own words?</h2>
+              <label htmlFor="flow-words-box">What you're looking for</label>
+              <textarea
+                id="flow-words-box"
+                rows={4}
+                maxLength={WORDS_MAX}
+                value={words}
+                aria-describedby="flow-words-hint flow-words-count"
+                onChange={(e) => setWords(e.target.value)}
+              />
+              <div className="flow-words-meta">
+                <p id="flow-words-hint" className="supporting-text">For example: quiet 2 bed near BU under $2,800. Leave out your name and address.</p>
+                <p id="flow-words-count" className="supporting-text">{words.length} / {WORDS_MAX}</p>
+              </div>
+              <div className="flow-finish">
+                <button className="btn btn-primary">Finish</button>
+                <button type="button" className="btn btn-secondary" onClick={() => finish(a)}>Skip</button>
+              </div>
+            </form>
+          )}
+          {/* Section: what NestQ understood, before it is applied.
+              Syntax: personaItems() turns the scratch persona into labelled rows; Remove edits
+                only the scratch copy. Logic: the visitor sees and can trim the result first;
+                "Use these" saves it, "Edit my words" goes back to the box with the text intact.
+                When nothing was understood the words are still kept and the visitor is told so.
+              Connection: applyUnderstood() above; the same rows appear later in PersonaPanel.tsx. */}
+          {step === 4 && understood && (
+            <div className="flow-words" role="group" aria-labelledby="flow-understood-title">
+              <h2 id="flow-understood-title" className="section-title">Here's what NestQ understood</h2>
+              {personaItems(understood, new Date().toISOString()).length > 0 ? (
+                <>
+                  <p className="supporting-text">Remove anything that's wrong. You can change these later.</p>
+                  <ul className="persona-items">
+                    {personaItems(understood, new Date().toISOString()).map((item) => (
+                      <li key={item.key}>
+                        <div><strong>{item.label}</strong></div>
+                        <button className="text-link" aria-label={"Remove " + item.label} onClick={() => setUnderstood(removeItem(understood, item.key))}>Remove</button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="supporting-text">We couldn't pick out a budget, size, place or priority. Your words are still saved with your answers.</p>
+              )}
+              <div className="flow-finish">
+                <button className="btn btn-primary" onClick={() => applyUnderstood(understood)}>
+                  {personaItems(understood, new Date().toISOString()).length > 0 ? "Use these and show homes" : "Show my homes"}
+                </button>
+                <button className="btn btn-secondary" onClick={() => setUnderstood(null)}>Edit my words</button>
+              </div>
+            </div>
           )}
         </motion.div>
         </AnimatePresence>

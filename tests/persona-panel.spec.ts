@@ -26,7 +26,7 @@ async function openPanel(page: Page) {
 test("empty panel explains itself; the visitor's words become removable items", async ({ page }) => {
   await openPanel(page);
   await expect(panel(page).getByText("Nothing yet.")).toBeVisible();
-  await expect(panel(page).getByRole("button", { name: "Answer four questions" })).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Answer five questions" })).toBeVisible();
   // The button is never disabled: an empty box explains what to write.
   await panel(page).getByRole("button", { name: "Read my words" }).click();
   await expect(panel(page).getByRole("alert")).toContainText("Write a few words first");

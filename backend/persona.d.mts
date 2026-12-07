@@ -33,7 +33,7 @@ export type PersonaItem = { key: string; label: string; source: "said" | "guesse
 export type PersonaSignal =
   | { type: "survey"; answers: Record<string, unknown>; at?: string }
   | { type: "filter"; key: string; value: unknown; at?: string }
-  | { type: "freeText"; text: string; at?: string }
+  | { type: "freeText"; text: string; answers?: Record<string, unknown>; at?: string }
   | { type: "reset" };
 export type ReviewFit = { topic: string; verdict: "match" | "mismatch" | "mixed" | "unknown"; text: string; source: string | null };
 export type Review = {
