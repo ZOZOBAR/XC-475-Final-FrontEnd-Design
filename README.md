@@ -16,13 +16,13 @@ Checked against GitHub, the config files and the two deployed services on **Dece
 
 | Feature | State | Detail |
 | --- | --- | --- |
-| Five-area interface (Allston, Brighton, Fenway, Back Bay, Mission Hill) on citywide data | **Live** | PR #28. The live site is built from `demo-day`. |
+| Five-area interface (Allston, Brighton, Fenway, Back Bay, Mission Hill) on citywide data | **Live** | PR #28. The live site is built from `demo-day` at `558e471`, the commit before the AI review was merged. |
 | Per-listing evidence: matched building, HUD fair rent, routed walk times, category scores, building records, open and closed code violations | **Live** | PRs #22–#26, #28 |
 | Places within a 15-minute walk; address check on 79,812 buildings | **Live** | PR #33 |
 | Five-step survey and the "What NestQ thinks you want" panel | **Live, in your browser only** | PR #32. Sending activity to a server is switched off (`VITE_AI_API` is empty). |
-| 1,220 pre-written listing summaries | **Merged, not on a screen yet** | PR #31. The file ships with the site; no page reads it on `demo-day`. |
+| 1,220 pre-written listing summaries | **Merged, not on the live site** | PR #31. The file ships with the site. Only the AI review route on our Worker serves them (PR #34), and the live site does not call that Worker. |
 | Our own API on a Cloudflare Worker with a D1 database | **Deployed, not used by the live site** | PR #30, `https://nestq-api.vedantkejariwal.workers.dev`. The live site still calls the older hosted API. |
-| AI review on the listing page | **In an open draft PR, switched off** | PR #34. `AI_ENABLED` is `"false"`; the Worker reports `ai.enabled: false`. |
+| AI review on the listing page | **Merged, switched off** | PR #34, merged into `demo-day` on December 7. `AI_ENABLED` is `"false"` and the Worker reports `ai.enabled: false`. The live site has not been rebuilt since the merge, so the review card is not on it yet. |
 | Ask NestQ chat, sign-in | **Planned** | Not built. |
 
 A Worker is a small program that runs on Cloudflare's servers. D1 is Cloudflare's hosted SQLite database.
@@ -56,7 +56,7 @@ Also in the app, not pictured: **Shortlist** (saved homes, kept in this browser 
 - **A complaint is not a repair status,** and an owner of record is not the responsible landlord. City records do not say whether anything was fixed.
 - **There is no overall score.** Each category stands alone. The safety figure is about the whole neighborhood, and is labelled provisional and under team review.
 - **Every dataset has a manifest row:** source URL, licence text (or "not specified"), retrieval time and sha256, in [`backend/data/manifest.json`](backend/data/manifest.json).
-- **The AI may only reword facts** (PR #34, off). An answer with a number that is not in the listing's facts is thrown away and the rule-written review is shown instead.
+- **The AI may only reword facts** (merged, switched off). An answer with a number that is not in the listing's facts is thrown away and the rule-written review is shown instead.
 
 ## How it works
 
@@ -76,7 +76,7 @@ flowchart LR
 
 Public data is downloaded by scripts, reviewed, and committed as a dated snapshot with a manifest (source URL, license, retrieval time, sha256). One pure `route()` in `backend/api.mjs` answers every `/api` request, whether it runs in the local Node server, the Cloudflare Worker or, as a fallback, the browser. Live weather, trains and bikes go straight from the browser to the public APIs and are never stored. Details: [docs/backend.md](docs/backend.md).
 
-### AI path (PR #34, open and switched off)
+### AI path (merged, switched off)
 
 ```mermaid
 flowchart LR
@@ -90,7 +90,7 @@ flowchart LR
   K -- no --> R
 ```
 
-The browser cannot send facts; they are read from D1. A cut-off, refused or failed answer is never shown. This describes the PR, not the live site.
+The browser cannot send facts; they are read from D1. A cut-off, refused or failed answer is never shown. With AI off, every request takes the "no" branch and the visitor reads the rule-written review. The code is on `demo-day`; the live site does not use it yet.
 
 ## The data
 
@@ -227,9 +227,9 @@ Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Agen
 
 ## What's next
 
-1. Review and merge the AI review (PR #34), then switch it on for Demo Day with a daily budget.
+1. Rebuild the live site from `demo-day` with the review card, then switch the AI on for Demo Day under its daily budget (`AI_DAILY_BUDGET_USD`, now 15).
 2. Point the live site at our own Worker.
-3. Show the pre-written summaries on the listing page.
+3. Show the pre-written summaries on the live listing page (they need step 2).
 4. Ask NestQ chat, then optional sign-in.
 5. Import Back Bay area records and footprints; resolve the two building-match review lists.
 6. A data notice and a "delete my data" button before any activity is stored on a server.
