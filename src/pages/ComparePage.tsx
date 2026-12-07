@@ -5,7 +5,7 @@ import type { DemoContext } from "../screens";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 import { Emoji, StatusCard } from "../components/BrandUi";
 import { fairRentText, matchedAddress, statusPhraseFor } from "../data/evidenceText";
-import { ScoreProfileCard } from "../components/HomeCharts";
+import { PositionCompareCard } from "../components/HomeCharts";
 
 /**
  * @summary Compare page (Figma 05 · Compare, node 677:298).
@@ -159,18 +159,14 @@ export function ComparePage(context: DemoContext) {
       {/* Section: one graph per home (Dhruv, Dec 7; NEW SECTION, needs Siyu's look).
           Syntax: drawn when at least one compared home is a real listing with evidence; each card
           gets the other home so it can mark where it is ahead.
-          Logic: the table above compares facts; these two cards compare the five 1-10 scores on
-          one scale, one card per home, so each graph is that home's own. No total, no winner.
-          Connection: ScoreProfileCard in src/components/HomeCharts.tsx. */}
+          Logic (Dec 7, Siyu): the table above compares facts; this card shows where each home sits
+          among similar homes, both on one line per measure, left = better for a renter. No
+          "n/10", no total, no winner. Connection: PositionCompareCard in HomeCharts.tsx. */}
       {chosen.some((h) => h.evidence) && (
         <section className="compare-charts" aria-labelledby="compare-charts-title">
-          <h2 id="compare-charts-title" className="section-title">How each home scores</h2>
-          <p className="supporting-text">One graph per home, on the same 1 to 10 scale.</p>
-          <div className="home-charts">
-            {chosen.map((h) => (
-              <ScoreProfileCard key={h.id} home={h} other={chosen.find((x) => x !== h)} />
-            ))}
-          </div>
+          <h2 id="compare-charts-title" className="section-title">Where each home sits</h2>
+          <p className="supporting-text">Among similar homes in each area. Left is better for you.</p>
+          <PositionCompareCard homes={chosen} />
         </section>
       )}
 

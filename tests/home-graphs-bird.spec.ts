@@ -168,25 +168,20 @@ test("a size with too few ads says so instead of drawing a thin graph", async ({
   await expect(price).toContainText("A fair picture needs at least 8 ads");
 });
 
-test("Compare has one score graph per home, with no total and no winner", async ({ page }) => {
+test("Compare places both homes on one line per measure, with no scores, total or winner", async ({ page }) => {
+  // Dec 7 (Siyu): ranks drawn as positions ("Where each home sits"), never printed as n/10.
   await exploreArea(page, "Mission Hill");
   await page.locator(".home-card").first().getByRole("button", { name: /View details/ }).click();
   await page.locator("main.property-v41").getByRole("button", { name: "Compare", exact: true }).click();
-  const section = page.getByRole("region", { name: "How each home scores" });
-  const cards = section.locator('[data-chart="scores"]');
-  await expect(cards).toHaveCount(2);
-  for (const card of await cards.all()) {
-    // Five home-level scores each; the neighborhood safety rank is not one of them.
-    await expect(card.locator(".score-bars li")).toHaveCount(5);
-    await expect(card).not.toContainText("Safety");
-    await expect(card.locator(".score-bars")).toContainText(/\d{1,2}\/10|Data unavailable|Not verified|Coming later|No records found/);
-    await expect(card.locator(".chart-lead")).toHaveText(/Ahead on \d of \d scores against /);
-    await expect(card).toContainText("There is no overall score.");
-  }
-  // "Ahead" is a strict win: the two cards can never both be ahead on the same row.
-  const aheadRows = async (i: number) => cards.nth(i).locator(".score-bars li", { hasText: "Ahead" }).locator("span > strong").allInnerTexts();
-  const [a, b] = [await aheadRows(0), await aheadRows(1)];
-  expect(a.filter((label) => b.includes(label))).toEqual([]);
+  const section = page.getByRole("region", { name: "Where each home sits" });
+  const card = section.locator('[data-chart="positions"]');
+  await expect(card).toHaveCount(1);
+  await expect(card.locator(".pos-rows > li")).toHaveCount(5);
+  await expect(card).not.toContainText("Safety");
+  await expect(card).not.toContainText(/\d{1,2}\/10/);
+  await expect(card.locator(".pos-legend > span")).toHaveCount(2);
+  await card.locator("summary", { hasText: "How to read this" }).click();
+  await expect(card).toContainText("There is no overall score, and neither home is picked for you.");
   expect((await section.innerText())).not.toMatch(/\bNaN\b|\bundefined\b|\bnull\b|winner|overall score:/i);
   await noSidewaysScroll(page);
 });

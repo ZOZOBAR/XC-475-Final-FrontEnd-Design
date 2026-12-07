@@ -101,7 +101,8 @@ test("a listing page shows its evidence with statuses, building records and no o
 
   // Next to similar homes (Dec 7, was "How it compares"): numbers with their reference, no 1–10 scores.
   const compares = main.locator(".bento-card", { has: page.getByRole("heading", { name: "Next to similar homes" }) });
-  await expect(compares.locator("li", { hasText: "Rent vs Back Bay" })).toContainText(/median \$[\d,]+|Data unavailable|Not verified/);
+  // Dec 7: rent and travel moved to the Price check / Getting there graphs; this card keeps records, places, noise, police.
+  await expect(compares.locator("li", { hasText: "Building records" })).toHaveCount(1);
   await expect(compares).not.toContainText(/\d+\/10/);
   await expect(compares).toContainText("There is no overall score.");
   await expect(compares).not.toContainText(/overall score:|total score|\bOverall\b \d/i);

@@ -2314,3 +2314,33 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 @media (max-width: 760px) {
   .app-shell .site-footer { padding-bottom: 96px; }
 }
+
+/* Dec 7. "Where each home sits" (Compare). Syntax: .pos-line is a 2px track with a middle tick
+   (.pos-mid) and one absolutely placed dot per home (.pos-dot.is-0 green, .is-1 warm grey).
+   Logic: a position reads as fast as a score without grading the home; words under the line name
+   both ends; the dot colours repeat in the legend and next to each home's word.
+   Connection: PositionCompareCard in src/components/HomeCharts.tsx. */
+.pos-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 6px; }
+#main-view .pos-legend span { display: inline-flex; align-items: center; gap: 8px; font: 590 15px / 20px var(--font-system); }
+.pos-rows { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.pos-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+#main-view .pos-head strong { font: 590 16px / 20px var(--font-system); }
+#main-view .pos-head span { display: inline-flex; gap: 16px; flex-wrap: wrap; }
+#main-view .pos-head em { display: inline-flex; align-items: center; gap: 6px; font: 400 14px / 18px var(--font-system); font-style: normal; color: #686868; }
+.pos-line { position: relative; height: 22px; margin: 6px 8px 0; }
+.pos-line::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 2px; border-radius: 1px; background: #ddd3c8; }
+.pos-mid { position: absolute; left: 50%; top: 3px; width: 2px; height: 16px; background: #a89c90; }
+.pos-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-green); flex: none; }
+.pos-dot.is-1 { background: #9c8f84; }
+.pos-dot.is-2 { background: #c9a36a; }
+.pos-line .pos-dot { position: absolute; top: 2px; width: 14px; height: 14px; margin-left: -9px; border: 2px solid #fff; box-sizing: content-box; }
+.pos-ends { display: grid; grid-template-columns: 1fr auto 1fr; margin: 2px 0 0; }
+#main-view .pos-ends span { font: 400 12px / 16px var(--font-system); color: #7a726b; }
+#main-view .pos-ends span:last-child { text-align: right; }
+/* Dec 7. Two graphs side by side keep their own height (no empty block under the shorter one). */
+.home-charts { align-items: start; }
+.fact-text .pos-line { margin: 8px 8px 0; max-width: 320px; }
+.fact-text .pos-ends { max-width: 336px; }
+/* Second home = ring (Dec 7): when both homes sit at the same place, the green dot shows inside it. */
+.pos-dot.is-1 { box-sizing: content-box; background: transparent; border: 3px solid #9c8f84; width: 6px; height: 6px; }
+.pos-line .pos-dot.is-1 { width: 12px; height: 12px; margin-left: -9px; top: 2px; border: 3px solid #9c8f84; background: transparent; box-shadow: 0 0 0 2px #fff; }

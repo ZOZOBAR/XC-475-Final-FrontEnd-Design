@@ -8,7 +8,7 @@ import { StatusLabel } from "../components/StatusLabel";
 import { ListingReviewCard } from "../components/ListingReviewCard";
 import { evidenceMeta, statusOf, type Rating } from "../data/listingEvidence";
 import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
-import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel } from "../data/evidenceText";
+import { bedLabel, fairRentText, flagLabel, matchedAddress, reportLabel } from "../data/evidenceText";
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 import { flyBirdToShortlist } from "../motion/BirdFlight";
@@ -36,9 +36,14 @@ import { PriceCheckCard, TravelTimesCard } from "../components/HomeCharts";
  * Connection: PropertyPage below; facts from public/evidence/<area>.json (ratings.*.basis,
  *   medianRent, nearby, commute, safetyContext, flags); styles .fact-rows in redesign-pages.css.
  */
-function FactRow({ icon, label, value, context, tag, rating }: {
-  icon: string; label: string; value: string | null; context?: string | null; tag?: string; rating?: Rating;
+function FactRow({ icon, label, value, context, tag, rating, ends }: {
+  icon: string; label: string; value: string | null; context?: string | null; tag?: string; rating?: Rating; ends?: [string, string];
 }) {
+  /* Syntax: `ends` names the better (left) and worse (right) end; the dot sits at (10 - rank) / 9.
+     Logic (Dec 7): the same position line as Compare's "Where each home sits", one dot, so this
+       home's place among similar homes reads at a glance. Only drawn when a rank exists.
+     Connection: .pos-line styles in redesign-pages.css. */
+  const rank = typeof rating?.score === "number" ? Math.max(1, Math.min(10, Math.round(rating.score))) : null;
   const status = rating ? statusOf(rating.state, { have: rating.have, need: rating.need }) : null;
   return (
     <li>
@@ -47,6 +52,12 @@ function FactRow({ icon, label, value, context, tag, rating }: {
         <small>{label}{tag && value ? <span className="status-label" data-status="not_verified">{tag}</span> : null}</small>
         {value ? <strong>{value}</strong> : status && <strong><StatusLabel status={status.status} /></strong>}
         {(value ? context : status?.note ?? rating?.note) && <span>{value ? context : status?.note ?? rating?.note}</span>}
+        {value && ends && rank !== null && (
+          <>
+            <div className="pos-line" aria-hidden="true"><b className="pos-mid" /><i className="pos-dot" style={{ left: ((10 - rank) / 9) * 100 + "%" }} /></div>
+            <div className="pos-ends"><span>{ends[0]}</span><span>middle</span><span>{ends[1]}</span></div>
+          </>
+        )}
       </div>
     </li>
   );
@@ -211,31 +222,25 @@ export function PropertyPage(context: DemoContext) {
                   the Boston median (area-level, same for every home there).
                 Connection: FactRow above; Building records card below has the full record list. */}
             <ul className="fact-rows">
-              <FactRow icon="house" label={"Rent vs " + home.area}
-                value={ev.ratings.priceAreaBenchmark.medianRent ? money(home.rent) + " · median " + money(ev.ratings.priceAreaBenchmark.medianRent) : null}
-                context={plainBasis(ev.ratings.priceAreaBenchmark.basis).replace(/^vs /, "Median of ")}
-                rating={ev.ratings.priceAreaBenchmark} />
               <FactRow icon="wrench" label="Building records"
                 value={ev.ratings.maintenance.basis ? ev.ratings.maintenance.basis.split(" vs ")[0] : null}
                 context={upkeepFlag ? upkeepFlag.split("; ")[1] ?? null : ev.ratings.maintenance.basis?.split(" vs ")[1] ? "Across " + ev.ratings.maintenance.basis.split(" vs ")[1] : null}
-                rating={ev.ratings.maintenance} />
+                rating={ev.ratings.maintenance} ends={["fewer records", "more records"]} />
               <FactRow icon="shopping_cart" label="Daily life" value={ev.ratings.dailyLife.basis ?? null}
-                context="OpenStreetMap places, straight-line" rating={ev.ratings.dailyLife} />
-              <FactRow icon="metro" label="Walk to BU"
-                value={ev.commute?.routedMin != null ? ev.commute.routedMin + " min walk" : null}
-                context="Walking route; no transit times yet" rating={ev.ratings.commute} />
+                context="OpenStreetMap places, straight-line" rating={ev.ratings.dailyLife} ends={["more places", "fewer places"]} />
               <FactRow icon="crescent_moon" label="Noise" tag="Estimate"
                 value={ev.nearby.majorRoad?.distM != null ? ev.nearby.majorRoad.distM + " m to a major road" : null}
                 context={ev.nearby.noiseReports?.value != null ? ev.nearby.noiseReports.value + " noise reports within " + (ev.nearby.noiseReports.radiusM ?? 250) + " m · not a sound measurement" : null}
-                rating={ev.ratings.quiet} />
+                rating={ev.ratings.quiet} ends={["quieter", "louder"]} />
               <FactRow icon="information" label={"Police reports · " + home.area} tag="Area-level"
                 value={ev.safetyContext?.per1000?.violentPlusProperty != null ? ev.safetyContext.per1000.violentPlusProperty + " reports per 1,000 residents" : null}
                 context={(ev.safetyContext?.vsCityMedian != null ? (ev.safetyContext.vsCityMedian < 0.9 ? "Below" : ev.safetyContext.vsCityMedian > 1.1 ? "Above" : "Close to") + " a typical Boston neighborhood · " : "") + "the same for every home in " + home.area + ", not about this building"}
                 rating={ev.ratings.safety} />
             </ul>
             <p className="supporting-text">
-              Real numbers, not scores: read each against the grey line under it. There is no overall
-              score. Police reports are for the whole area; the comparison is on Neighborhoods.
+              Real numbers, not scores. The line shows where this home sits among similar homes (left is
+              better for you), from rounded ranks: an overview. Rent and travel times are in the graphs
+              below. Police reports are for the whole area; the comparison is on Neighborhoods. There is no overall score.
             </p>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
           </article>
