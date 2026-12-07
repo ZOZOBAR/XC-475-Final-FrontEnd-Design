@@ -45,16 +45,36 @@ try {
         (await page.title()).startsWith(brand.name),
         "Old branding still served",
       );
-      assert.equal(await page.locator(".wordmark").innerText(), brand.name);
+      // Syntax: getAttribute reads the button's accessible name; naturalWidth > 0 means the
+      //   image really loaded.
+      // Logic: since Dec 6 the nav shows the NestQ mark only, with no "NestQ" text, so the old
+      //   innerText check always failed. Check what is there now: the button is named
+      //   "NestQ home" and its mark has loaded.
+      // Connection: the .wordmark button and .wordmark-mark image in src/TopNav.tsx.
+      assert.equal(
+        await page.locator(".wordmark").getAttribute("aria-label"),
+        brand.name + " home",
+      );
+      assert(
+        await page
+          .locator(".wordmark .wordmark-mark")
+          .evaluate((img) => img.decode().then(() => img.naturalWidth > 0)),
+        "Nav mark did not load on " + screen,
+      );
+      // Logic: the home page's headline is no longer the tagline (the v4 home story has its
+      //   own headline); the tagline is now in the home page's tab title, so check it there.
+      // Connection: document.title is set in src/App.tsx; the headline is in src/HomeStory.tsx.
       if (screen === "landing")
-        assert.equal(await page.locator("main h1").innerText(), brand.tagline);
+        assert.equal(await page.title(), brand.name + " — " + brand.tagline);
       assert(
         (
           await page
             .locator("main h1")
             .first()
             .evaluate((el) => getComputedStyle(el).fontFamily)
-        ).includes("DM Sans"),
+        ).includes("SF Pro Text"),
+        // The v4 interface sets headings in the system stack (--font-system in
+        // src/styles/redesign.css), not DM Sans; "SF Pro Text" is that stack's marker.
         "Wrong heading font",
       );
       if (["explore", "neighborhoods"].includes(screen))
@@ -62,16 +82,27 @@ try {
           .locator(".map-source-links a")
           .first()
           .waitFor({ state: "attached" });
-      await page
-        .locator("main img:not(.leaflet-tile)")
-        .evaluateAll((images) =>
-          Promise.all(images.map((img) => img.decode())),
-        );
+      // Syntax: evaluateAll runs in the page with every matching image; img.decode() resolves
+      //   when the image is ready to draw and rejects when the file is broken.
+      // Logic: an image marked loading="lazy" that is off screen (or hidden at this width) has
+      //   not been asked for by the browser, so its decode() never settles: the check used to
+      //   wait on it for ever on the home page at phone width. Those are skipped; every image
+      //   the browser did ask for must load.
+      // Connection: photos and markers under public/; lazy images are set in the page components.
       assert(
         await page
           .locator("main img:not(.leaflet-tile)")
           .evaluateAll((images) =>
-            images.every((img) => img.complete && img.naturalWidth > 0),
+            Promise.all(
+              images
+                .filter((img) => img.loading !== "lazy" || img.complete)
+                .map((img) =>
+                  img.decode().then(
+                    () => img.naturalWidth > 0,
+                    () => false,
+                  ),
+                ),
+            ).then((loaded) => loaded.every(Boolean)),
           ),
         "Broken marker asset on " + screen,
       );
