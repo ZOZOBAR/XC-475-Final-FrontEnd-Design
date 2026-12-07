@@ -457,4 +457,4 @@ Body `{ visitorId, events?: [up to 40], persona?: {…} }` → `200 { saved, dro
 
 ### Not built here (follow-ups)
 
-The data notice, the "delete my data" button and the instructor check. Reading the paragraph with a model (PR 3; rules read it for now). Guessed priority order and hover recording.
+The data notice, the "delete my data" button and the instructor check. Reading the paragraph with a model (PR 3; rules read it for now; the words are entered in the survey's fifth step or the panel, 500 characters at most). Guessed priority order and hover recording.

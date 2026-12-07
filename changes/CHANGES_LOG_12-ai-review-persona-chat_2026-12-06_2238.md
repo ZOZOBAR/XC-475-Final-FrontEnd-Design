@@ -88,3 +88,33 @@ Part B of the brief: a persona that learns from what the visitor says and does, 
 - Not built: the data notice, the "delete my data" button, the instructor check.
 - "Reset" clears the browser copy and sends the empty persona; rows already stored on the server stay until "delete my data" exists.
 
+## Update 00:03 (Dec 7; PR 2 follow-up: the paragraph as a fifth survey step)
+
+### What was asked
+Ved confirmed decisions 2 to 5 of PR #32 and changed decision 1: the paragraph is a real fifth step of the survey, not only a box in the panel. PR 1 results and the merge of `demo-day` (with the summaries, PR #31) were also brought into this branch.
+
+### Files changed
+- `src/HomeStory.tsx`: the survey has five steps. Questions 1 to 4 auto-advance as before; question 4's buttons now read "Continue" and "Skip this question" because they lead to step 5 instead of finishing. Step 5 has a labelled box, a hint, a count, "Finish" and "Skip", then a "Here's what NestQ understood" list with Remove, "Use these and show homes" and "Edit my words".
+- `src/data/persona.ts`: `understandWords()` (reads words without saving) and `WORDS_MAX` (500, shared with the panel).
+- `backend/persona.mjs`, `backend/persona.d.mts`: a `freeText` signal may carry already-checked `answers`, so what the visitor kept is what gets saved.
+- `src/components/PersonaPanel.tsx`: 500-character limit; "Answer five questions".
+- `src/styles/redesign-pages.css`: `.flow-words` (provisional sizes).
+- `tests/survey-five-steps.spec.ts`: new, 3 tests at both widths. `tests/persona-panel.spec.ts`: wording.
+
+### Logic
+- One paragraph: step 5 and the panel read and write the same persona field; step 5 is pre-filled when it exists.
+- Nothing is saved until "Use these". Removed items are not applied. A budget, size or offered area from the words replaces the earlier answer to that question, so the Explore filters and the persona agree on the last thing said.
+- Finish with an empty box is the same as Skip (and removes a paragraph the visitor cleared).
+- On this branch the words are read by the existing rules. PR 3 swaps in the checked model reading behind the same function.
+
+### What worked / what didn't
+- No test walked the survey before, so there was nothing to update for "five steps"; the new spec covers it.
+- Two controls were under 44 px because of a shared button rule; fixed and asserted in the test.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 68/68, lint, build, browser 90 passed, 122 skipped, 0 failed.
+
+### Notes
+- Step 5 changes Siyu's survey and has no Figma frame: needs her review.
+- On a phone the character count wraps under the hint with more space than needed; cosmetic, left for Siyu's pass.
+
