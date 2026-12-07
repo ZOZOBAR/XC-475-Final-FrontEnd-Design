@@ -224,24 +224,31 @@ export function PropertyPage(context: DemoContext) {
             <ul className="fact-rows">
               <FactRow icon="wrench" label="Building records"
                 value={ev.ratings.maintenance.basis ? ev.ratings.maintenance.basis.split(" vs ")[0] : null}
-                context={upkeepFlag ? upkeepFlag.split("; ")[1] ?? null : ev.ratings.maintenance.basis?.split(" vs ")[1] ? "Across " + ev.ratings.maintenance.basis.split(" vs ")[1] : null}
+                context={upkeepFlag && /have (\d+) or fewer/.test(upkeepFlag) ? "Most similar buildings: " + upkeepFlag.match(/have (\d+) or fewer/)![1] + " or fewer" : null}
                 rating={ev.ratings.maintenance} ends={["fewer records", "more records"]} />
               <FactRow icon="shopping_cart" label="Daily life" value={ev.ratings.dailyLife.basis ?? null}
-                context="OpenStreetMap places, straight-line" rating={ev.ratings.dailyLife} ends={["more places", "fewer places"]} />
+                context={null} rating={ev.ratings.dailyLife} ends={["more places", "fewer places"]} />
               <FactRow icon="crescent_moon" label="Noise" tag="Estimate"
                 value={ev.nearby.majorRoad?.distM != null ? ev.nearby.majorRoad.distM + " m to a major road" : null}
-                context={ev.nearby.noiseReports?.value != null ? ev.nearby.noiseReports.value + " noise reports within " + (ev.nearby.noiseReports.radiusM ?? 250) + " m · not a sound measurement" : null}
+                context={ev.nearby.noiseReports?.value != null ? ev.nearby.noiseReports.value + " noise reports within " + (ev.nearby.noiseReports.radiusM ?? 250) + " m" : null}
                 rating={ev.ratings.quiet} ends={["quieter", "louder"]} />
               <FactRow icon="information" label={"Police reports · " + home.area} tag="Area-level"
                 value={ev.safetyContext?.per1000?.violentPlusProperty != null ? ev.safetyContext.per1000.violentPlusProperty + " reports per 1,000 residents" : null}
-                context={(ev.safetyContext?.vsCityMedian != null ? (ev.safetyContext.vsCityMedian < 0.9 ? "Below" : ev.safetyContext.vsCityMedian > 1.1 ? "Above" : "Close to") + " a typical Boston neighborhood · " : "") + "the same for every home in " + home.area + ", not about this building"}
+                context={(ev.safetyContext?.vsCityMedian != null ? (ev.safetyContext.vsCityMedian < 0.9 ? "Below" : ev.safetyContext.vsCityMedian > 1.1 ? "Above" : "Close to") + " typical Boston · " : "") + "whole area, not this building"}
                 rating={ev.ratings.safety} />
             </ul>
-            <p className="supporting-text">
-              Real numbers, not scores. The line shows where this home sits among similar homes (left is
-              better for you), from rounded ranks: an overview. Rent and travel times are in the graphs
-              below. Police reports are for the whole area; the comparison is on Neighborhoods. There is no overall score.
-            </p>
+            {/* Syntax: the shared fold. Logic (Dec 7): the caveats sit behind one line, as on Compare,
+                so the card shows only facts at first. Connection: .fold-row styles. */}
+            <details className="fold-row">
+              <summary>How to read this</summary>
+              <p>
+                Real numbers, not scores. The line shows where this home sits among similar homes (left is
+                better for you), from rounded ranks: an overview. Places are from OpenStreetMap, counted in a
+                straight line; noise is estimated from road type and noise reports, not a sound measurement.
+                Rent and travel times are in the graphs below. Police reports are for the whole area; the
+                comparison is on Neighborhoods. There is no overall score.
+              </p>
+            </details>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
           </article>
         )}
@@ -294,22 +301,25 @@ export function PropertyPage(context: DemoContext) {
             <h3><Emoji name="office_building" size={28} />Building records</h3>
             {/* Dec 7 (Siyu: less text): one caveat said once here; rows below carry only the facts. */}
             <p>City records for this building, not the unit. A record does not say whether something was repaired.</p>
+            {/* Syntax: one line per flag, above the rows. Logic (Dec 7): the flag is the one thing to
+                notice, so it leads as a short warm line (its full sentence in the tooltip); the four
+                record rows then sit evenly in two columns. Connection: ev.flags; .records-flag CSS. */}
+            {ev.flags.map((f) => (
+              <p key={f.type} className="records-flag" title={f.evidence}><Emoji name="warning" />{flagLabel(f)}</p>
+            ))}
             <ul className="status-rows">
               <li><Emoji name="house" /><div><strong>{address}</strong><span>{[np.buildingType?.value, np.yearBuilt?.value ? "built " + np.yearBuilt.value : null, np.unitsInBuilding?.value ? np.unitsInBuilding.value + " units" : null].filter(Boolean).join(" · ")}</span></div></li>
               <li><Emoji name="clipboard" /><div><strong>Housing violations and complaints</strong><span>{rs.total
-                ? rs.total + " on record" + (rs.byType ? " (" + Object.entries(rs.byType).map(([k, v]) => v + " " + (reportLabel[k] ?? k)).join(", ") + ")" : "") + (rs.earliestDate ? ", " + rs.earliestDate + " to " + rs.latestDate : rs.latestDate ? ", latest " + rs.latestDate : "") 
+                ? rs.total + " on record" + (rs.byType && Object.keys(rs.byType).length === 1 ? " · " + (reportLabel[Object.keys(rs.byType)[0]] ?? Object.keys(rs.byType)[0]) : "") + (rs.earliestDate ? " · " + rs.earliestDate.slice(0, 4) + "–" + rs.latestDate?.slice(0, 4) : "") 
                 : <StatusLabel status={statusOf(rs.state).status} />}</span></div></li>
               {isd && (
                 <li><Emoji name="wrench" /><div><strong>Building-code violations</strong><span>{isd.open + isd.closed === 0
                   ? <StatusLabel status="no_records_found" />
-                  : isd.open + " open, " + isd.closed + " closed" + (isd.firstDate && isd.latestDate ? ", " + isd.firstDate + " to " + isd.latestDate : "") }</span></div></li>
+                  : isd.open + " open, " + isd.closed + " closed" + (isd.firstDate && isd.latestDate ? " · " + (isd.firstDate.slice(0, 4) === isd.latestDate.slice(0, 4) ? isd.firstDate.slice(0, 4) : isd.firstDate.slice(0, 4) + "–" + isd.latestDate.slice(0, 4)) : "") }</span></div></li>
               )}
               <li><Emoji name="bust_in_silhouette" /><div><strong>Owner of record</strong><span>{np.ownerOfRecord?.value
-                ? np.ownerOfRecord.value + ", on the tax record; who may not manage the building"
+                ? np.ownerOfRecord.value + " · may not manage the building"
                 : <StatusLabel status={statusOf(np.ownerOfRecord?.state ?? "data_unavailable").status} />}</span></div></li>
-              {ev.flags.map((f) => (
-                <li key={f.type}><Emoji name="warning" /><div><strong>Flag: {flagLabel(f)}</strong><span>{f.evidence}</span></div></li>
-              ))}
             </ul>
             <p>
               {zillow && <a className="text-link" href={zillow} target="_blank" rel="noopener noreferrer">This building on Zillow ↗</a>}

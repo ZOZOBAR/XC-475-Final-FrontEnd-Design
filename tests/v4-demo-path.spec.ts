@@ -108,7 +108,7 @@ test("a listing page shows its evidence with statuses, building records and no o
   await expect(compares).not.toContainText(/overall score:|total score|\bOverall\b \d/i);
   // The safety row is about the neighborhood and is labelled as an area-level figure.
   const safety = compares.locator("li", { hasText: "Police reports · Back Bay" });
-  await expect(safety).toContainText("the same for every home in Back Bay, not about this building");
+  await expect(safety).toContainText("whole area, not this building");
   await expect(safety.locator(".status-label")).toHaveText("Area-level");
 
   // Reserved walk section: the two routed times exist, the other six stay unknown.
@@ -192,7 +192,8 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
   // Back Bay's live cards use its own station, never Fenway's Kenmore (contract trap 2).
   await expect(page.getByRole("heading", { name: "Next trains · Copley" })).toBeVisible();
   // Its area records are not imported: the map says so instead of showing an empty picker.
-  await expect(page.locator(".record-select-label")).toContainText("Data unavailable");
+  // Dec 7: one quiet line (.record-note) with the status pill.
+  await expect(page.locator(".record-note")).toContainText("Data unavailable");
   // The rent card counts the listings Explore shows.
   await expect(page.locator(".rn-card", { hasText: "Rent in Back Bay" })).toContainText("median of 31 listings");
   await expectNoRawGaps(page);

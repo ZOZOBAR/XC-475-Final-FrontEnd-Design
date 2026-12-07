@@ -2344,3 +2344,19 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 /* Second home = ring (Dec 7): when both homes sit at the same place, the green dot shows inside it. */
 .pos-dot.is-1 { box-sizing: content-box; background: transparent; border: 3px solid #9c8f84; width: 6px; height: 6px; }
 .pos-line .pos-dot.is-1 { width: 12px; height: 12px; margin-left: -9px; top: 2px; border: 3px solid #9c8f84; background: transparent; box-shadow: 0 0 0 2px #fff; }
+/* Dec 7. Price check axis on phones: the last inner tick collided with the end label ($2,600$2,900);
+   hide it under 520px. Connection: .rent-hist-axis in HomeCharts.tsx PriceCheckCard. */
+@media (max-width: 520px) { .rent-hist-axis small:nth-last-child(2):not(:first-child) { display: none; } }
+/* Dec 7. Map: an area without records gets one quiet line, not a full-width field (CityMap). */
+#main-view .record-note { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; color: #686868; }
+#main-view .record-note .status-label { flex: none; width: auto; }
+/* Dec 7. Getting there rows: name and distance on one line, tighter rows, so the card is about as
+   tall as Price check beside it (no empty block). Connection: TravelTimesCard (data-chart="travel"). */
+.chart-card[data-chart="travel"] .type-bars { gap: 10px; }
+.chart-card[data-chart="travel"] .type-row > span:first-child { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+@media (min-width: 901px) { .chart-card[data-chart="travel"] .travel-bars .type-row { grid-template-columns: 220px 1fr 64px; } }
+.chart-card .fold-row { margin-top: 4px; }
+/* Dec 7. Building records flag: one warm line above the rows (PropertyPage). */
+#main-view .records-flag { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; background: #f6e3d3; color: #7a3a14; font: 590 15px / 20px var(--font-system); }
+#main-view .records-flag img, #main-view .records-flag .nq-emoji { width: 20px; height: 20px; }
+#main-view .pos-head strong { display: inline-flex; align-items: center; gap: 8px; }

@@ -143,10 +143,14 @@ export function PriceCheckCard({ home, evidence }: { home: Home; evidence: Listi
           <li><i className="key-hud" aria-hidden="true" />HUD fair rent <strong>{money(hist.hud)}</strong>{hist.hudOnAxis ? "" : " (off the chart)"}</li>
         )}
       </ul>
-      <p className="supporting-text">
-        Rents are grouped in bands; a taller bar means more ads. {ads(hist.below)} ask less than this home and {hist.above} ask more.
-        Repeated ads and rents too low to be real are left out.{hist.hud !== null ? " HUD fair rent is a voucher benchmark for ZIP " + zip + ", not a market price." : ""}
-      </p>
+      {/* Dec 7 (Siyu: fold by default): the reading notes sit behind one line, like every chart. */}
+      <details className="fold-row">
+        <summary>How to read this</summary>
+        <p>
+          Rents are grouped in bands; a taller bar means more ads. {ads(hist.below)} ask less than this home and {hist.above} ask more.
+          Repeated ads and rents too low to be real are left out.{hist.hud !== null ? " HUD fair rent is a voucher benchmark for ZIP " + zip + ", not a market price." : ""}
+        </p>
+      </details>
       <p className="source-line">{source}</p>
     </article>
   );
@@ -193,9 +197,10 @@ export function TravelTimesCard({ evidence }: { evidence: ListingEvidence | unde
           );
         })}
       </ul>
-      <p className="supporting-text">
-        Routed on streets and paths from the home's approximate location, not door to door. Bus and subway times are not in the data yet.
-      </p>
+      <details className="fold-row">
+        <summary>How to read this</summary>
+        <p>Routed on streets and paths from the home's approximate location, not door to door. Bus and subway times are not in the data yet.</p>
+      </details>
       <p className="source-line">OSRM · OpenStreetMap · built {captured}</p>
     </article>
   );
@@ -290,7 +295,7 @@ export function PositionCompareCard({ homes }: { homes: Home[] }) {
           return (
             <li key={key}>
               <div className="pos-head">
-                <strong>{rows[0][k].label === "Price" ? "Rent" : rows[0][k].label}</strong>
+                <strong><Emoji name={POSITION_ICON[key]} size={22} />{rows[0][k].label === "Price" ? "Rent" : rows[0][k].label}</strong>
                 {/* Logic: the end labels under the line already say which way is better, so words
                     appear only for a home with no rank (its status phrase). */}
                 <span>{homes.map((h, i) => rows[i][k].score === null
@@ -323,3 +328,5 @@ export function PositionCompareCard({ homes }: { homes: Home[] }) {
   );
 }
 const SCORE_ROWS_KEYS = Object.keys(POSITION_ENDS);
+/* Dec 7: one Fluent emoji per measure, the same ones the Property page uses for these facts. */
+const POSITION_ICON: Record<string, string> = { priceAreaBenchmark: "house", maintenance: "wrench", dailyLife: "shopping_cart", commute: "metro", quiet: "crescent_moon" };

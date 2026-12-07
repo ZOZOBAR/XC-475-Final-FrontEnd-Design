@@ -48,8 +48,9 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
   const [shownFacts, setShownFacts] = useState<PersonaFacts | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  // Syntax: the function runs once, on first render. Logic: wider than a phone = records open.
-  const [recordsOpen] = useState(() => window.matchMedia("(min-width: 741px)").matches);
+  // Syntax: a constant start state. Logic (Dec 7, Siyu: fold by default, less text first): the
+  // records start closed on every width; the summary line says how many there are.
+  const [recordsOpen] = useState(false);
   const request = useRef(0);
 
   /** Syntax: async, no state changes: it only returns what to show. Logic: read the persona at

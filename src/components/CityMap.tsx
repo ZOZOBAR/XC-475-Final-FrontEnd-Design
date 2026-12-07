@@ -2647,8 +2647,9 @@ export function CityMap({
               Connection: data.coverage from /api/map; pilotAreas vs interfaceAreas in
               src/data/pilotAreas.ts; follow-up for Dhruv and Ved to import Back Bay. */}
           {records && properties.length === 0 && area !== "All areas" && !data.coverage.includes(id) && (
-            <p className="record-select-label">
-              Recorded addresses in {area}: <StatusLabel status="data_unavailable" /> Area records are not imported for this neighborhood yet.
+            <p className="record-note">
+              {/* Dec 7: one quiet line instead of a full-width field; the status stays visible. */}
+              <StatusLabel status="data_unavailable" /> Building records for {area} aren't on this map yet.
             </p>
           )}
           {records && !(properties.length === 0 && area !== "All areas" && !data.coverage.includes(id)) && (
