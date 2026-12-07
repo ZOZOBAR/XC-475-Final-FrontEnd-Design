@@ -72,6 +72,8 @@ export type DemoContext = {
   addCompare: (id: string) => void;
   setCompare: (ids: string[]) => void;
   editPreferences: () => void;
+  /** Opens "What NestQ thinks you want" (src/components/PersonaPanel.tsx). */
+  openPersona: () => void;
   resetPreferences: () => void;
   setAreaFilter: (area: string) => void;
   updatePreferences: (patch: Partial<Preferences>) => void;

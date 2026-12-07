@@ -28,7 +28,9 @@ import {
 import { apiGet } from "./data/api";
 import type { Home } from "./data/demo";
 import { loadCardEvidence } from "./data/listingEvidence";
-import { syncPreferences } from "./data/persona";
+import { recordEvent, removePersonaItem, syncPreferences } from "./data/persona";
+import { PersonaPanel } from "./components/PersonaPanel";
+import { patchAnswers, reopenService } from "./HomeStory";
 import { offeredArea } from "./data/pilotAreas";
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import { AiHelper } from "./AiHelper";
@@ -216,6 +218,7 @@ export default function App() {
    */
   const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "error">>({});
   const [editing, setEditing] = useState(false);
+  const [personaOpen, setPersonaOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [optedIn, setOptedInState] = useState(false);
   const [introduction, setIntroduction] = useState("");
@@ -230,6 +233,58 @@ export default function App() {
     !visible.some((h) => h.id === selected.id)
       ? visible[0]
       : selected;
+  /**
+   * Syntax: a small helper plus one effect. `home.listing` exists only for real listings, so
+   *   the fictional sample homes never count. The effect's cleanup runs when the visitor leaves
+   *   the listing page or opens another home.
+   * Logic (brief 12, learning persona): opening a real listing is one "open" event; leaving it
+   *   after 30 seconds or more adds a "dwell" event with the seconds spent (capped at an hour).
+   *   Each event carries the home's area, bedrooms and asking rent as shown, and is turned into
+   *   points later by backend/persona.mjs. One click is worth 1 point and changes no review.
+   * Connection: src/data/persona.ts recordEvent(); toggleSave and the compare actions below
+   *   record "shortlist", "unshortlist" and "compare" the same way.
+   */
+  const note = (type: "open" | "shortlist" | "unshortlist" | "compare" | "dwell", id: string, seconds?: number) => {
+    const h = homes.find((x) => x.id === id);
+    if (h?.listing) recordEvent({ type, listingId: h.id, area: h.area, beds: h.beds, rent: h.rent, ...(seconds ? { seconds } : {}) });
+  };
+  useEffect(() => {
+    if (screen !== "property" || !home.listing) return;
+    const id = home.id;
+    const started = Date.now();
+    note("open", id);
+    return () => {
+      const seconds = Math.min(3600, Math.round((Date.now() - started) / 1000));
+      if (seconds >= 30) note("dwell", id, seconds);
+    };
+  }, [screen, home.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /**
+   * Syntax: `key` is an item key from the persona panel ("budget", "areas", "priority:quiet"…).
+   * Logic: removing a stated answer must also put the matching Explore filter and saved service
+   *   answer back to "no preference"; otherwise the next filter sync or the next visit to
+   *   Explore would bring the answer straight back. Guesses and the visitor's own words have no
+   *   filter, so only the persona changes.
+   * Connection: PersonaPanel onRemove; src/data/persona.ts removePersonaItem(); HomeStory
+   *   patchAnswers(); defaultPreferences in src/data/demo.ts.
+   */
+  const removePersonaAnswer = (key: string) => {
+    removePersonaItem(key);
+    if (key === "budget") {
+      setPreferences((old) => ({ ...old, budget: defaultPreferences.budget }));
+      patchAnswers((a) => ({ ...a, budget: 20000 }));
+    } else if (key === "beds") {
+      setPreferences((old) => ({ ...old, beds: defaultPreferences.beds }));
+      patchAnswers((a) => ({ ...a, beds: 0 }));
+    } else if (key === "areas") {
+      setPreferences((old) => ({ ...old, area: "All areas" }));
+      patchAnswers((a) => ({ ...a, area: "All areas" }));
+    } else if (key === "maxCommuteMin") setPreferences((old) => ({ ...old, commute: defaultPreferences.commute }));
+    else if (key === "moveIn") setPreferences((old) => ({ ...old, moveIn: "" }));
+    else if (key === "priority:quiet") {
+      setPreferences((old) => ({ ...old, quiet: false }));
+      patchAnswers((a) => ({ ...a, priorities: a.priorities.filter((p) => p !== "quiet") }));
+    }
+  };
   useEffect(() => {
     try {
       localStorage.setItem("civue-demo-saved", JSON.stringify(saved));
@@ -296,6 +351,7 @@ export default function App() {
             delete rest[id];
             return rest;
           });
+          note(removing ? "unshortlist" : "shortlist", id);
           setNotice(
             removing
               ? "Home removed. You can save it again."
@@ -312,6 +368,7 @@ export default function App() {
     },
     toggleCompare: (id) => {
       const selectedNow = compare.includes(id);
+      if (!selectedNow) note("compare", id);
       setCompare((old) =>
         old.includes(id)
           ? old.filter((item) => item !== id)
@@ -328,6 +385,7 @@ export default function App() {
       );
     },
     addCompare: (id) => {
+      note("compare", id);
       setCompare((old) =>
         old.includes(id) ? old : old.length < 2 ? [...old, id] : [old[0], id],
       );
@@ -336,6 +394,7 @@ export default function App() {
     },
     setCompare,
     editPreferences: () => setEditing(true),
+    openPersona: () => setPersonaOpen(true),
     resetPreferences: () => setPreferences(defaultPreferences),
     /* Syntax: offeredArea() maps any area name to one of the five or "All areas".
        Logic: preferences can arrive from saved answers written by an older version of the site;
@@ -417,6 +476,21 @@ export default function App() {
         >
           <View {...context} />
         </Suspense>
+        {/* Syntax: rendered only while open, inside #main-view so the shared button and link
+            styles apply; a modal <dialog> still sits above the whole page.
+            Logic (brief 12): the editable persona. Removing an answer goes through
+            removePersonaAnswer above; the empty state's button reopens the four questions.
+            Connection: src/components/PersonaPanel.tsx; opened by context.openPersona. */}
+        {personaOpen && (
+          <PersonaPanel
+            onClose={() => setPersonaOpen(false)}
+            onRemove={removePersonaAnswer}
+            onAnswer={() => {
+              setPersonaOpen(false);
+              reopenService(navigate);
+            }}
+          />
+        )}
       </div>
       <footer className="site-footer">
         <span>

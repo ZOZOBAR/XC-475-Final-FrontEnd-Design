@@ -405,3 +405,56 @@ One plain-language generic summary (no persona) per shown listing, written once 
 - **Staleness:** `factsHash` is per listing; `dataVersion` names the capture times of the evidence files, `src/data/listing-quality.json` and `public/buildings/violations.json`. After any refresh of those, run `node scripts/prewrite-summaries.mjs verify`: it lists every summary whose facts changed, and `backend/summaries.test.mjs` (in `npm run test:backend`) fails until they are rewritten.
 - **Not wired to a screen.** Loading: fetch `ai/listing-summaries.json` once and read `summaries[listingId]?.text`; show nothing when an id is missing.
 - **Provenance:** `listing-summaries` row in `backend/data/manifest.json`.
+
+## Learning persona — December 6 (brief 12, PR 2)
+
+What NestQ believes a visitor wants, built from what they said and what they did, shown to them and editable.
+
+### Files
+
+- `backend/persona.mjs` (extended; Dhruv's existing functions are unchanged): the points rules, `applyEvent`, `observePersona`, `personaFacts`, `meaningfulChange`, `personaItems`, `removeItem`, `cleanEvent`, `cleanPersona`. Types in `backend/persona.d.mts`.
+- `backend/persona-learning.test.mjs`: one test per rule, with a fixed clock.
+- `backend/d1/migrations/0002_visitors_events.sql`: `visitors`, `events`, `persona_snapshots`.
+- `backend/ai-routes.mjs` `saveActivity()`: `POST /api/ai/events`.
+- `src/data/persona.ts` (browser store), `src/data/aiApi.ts` (visitor id and sending), `src/components/PersonaPanel.tsx` (the panel), `tests/persona-panel.spec.ts`.
+
+### Points (not model weights)
+
+"Points" are plain sums kept by ordinary code. They have nothing to do with an AI model's weights, and a model never sees them: it will only be given the resulting facts (`personaFacts()`).
+
+| What the visitor does (real listings only) | Points |
+|---|---|
+| Saves a home to the shortlist (removing it cancels the save) | 5 |
+| Adds a home to Compare | 3 |
+| Opens a home | 1 |
+| Reads a home for 30 seconds or more / 90 seconds or more | +1 / +2 |
+| Opens an area's guide on Neighborhoods | 0.5 |
+| Hover (supported, not recorded by any screen yet) | 0.1 |
+
+- Fading: points halve every 7 days. The same action on the same home within 30 minutes counts once. The newest 200 events are kept.
+- A guess (area, bedrooms, budget) appears only when its top answer has at least 5 points (rounded to one decimal, so a home saved just now counts) and at least 40% of the points for that question. The budget guess is the points-weighted middle asking rent, rounded to $50.
+- What the visitor said always beats a guess: a stated answer hides the guess for the same question. A removed guess stays removed until Reset.
+- `meaningfulChange(before, after)` lists the reasons a saved review would be stale: anything stated changed, the shortlist changed, a guess appeared, went or flipped, the budget guess moved by $200 or more, or the top three priorities changed order. One click, a hover or a long read returns no reason. PR 3 uses this before regenerating a review.
+
+### Where the persona lives
+
+- Always in the visitor's browser (`localStorage["nestq.persona.v1"]`). Everything in this PR works with no server.
+- Only when the site is built with `VITE_AI_API=on` (the default is off, so the live site sends nothing new): activity and the stated persona are also sent to `POST /api/ai/events` under a random visitor id (`localStorage["nestq.visitor.v1"]`, made by `crypto.randomUUID()`, not derived from the person or device). For testing one browser without a rebuild: `localStorage["nestq-ai-api"] = "on"`.
+
+### `POST /api/ai/events`
+
+Body `{ visitorId, events?: [up to 40], persona?: {…} }` → `200 { saved, dropped, personaSaved }`.
+
+- Passes the POST gate first (allowed `Origin`, JSON, at most 16 kB).
+- Any other key is refused (400), so a browser cannot send listing facts. `visitorId` must be 16 to 64 characters of `a-z 0-9 -`.
+- Each event goes through `cleanEvent()` (known type, valid time, plain listing id, numbers in range); the rest are dropped and counted. The persona goes through `cleanPersona()` (known fields only) and is stored only when it differs from the last one stored.
+- At most 2,000 events per visitor per day (429 after that). No database bound: 503.
+- Stored: event type, listing id, area, bedrooms, rent, seconds, times; the stated persona including the visitor's own paragraph. Not stored: name, email, IP address, points. The paragraph is never written to a log. Each table has an empty `account_id` column for later sign-in.
+
+### After this PR is on the Worker (Ved)
+
+`npm run d1:remote` applies any new migration and reloads the facts, so running it again is enough: `npx -y -p node@24 -c 'npm run d1:remote'`, then `npx -y -p node@24 -c 'npm run cf -- deploy'`. To let the site send activity, build it with `VITE_AI_API=on` and `VITE_API_BASE_URL` set to the Worker's address, and add the site's origin to `ALLOWED_ORIGINS`.
+
+### Not built here (follow-ups)
+
+The data notice, the "delete my data" button and the instructor check. Reading the paragraph with a model (PR 3; rules read it for now; the words are entered in the survey's fifth step or the panel, 500 characters at most). Guessed priority order and hover recording.

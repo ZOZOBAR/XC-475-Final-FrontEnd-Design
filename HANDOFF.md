@@ -8,7 +8,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 | PR | Branch | Contains | Status |
 |---|---|---|---|
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | draft PR #30 (https://github.com/VedantKejariwal/xc475Codebase/pull/30), verify passed, waiting for Ved's Cloudflare steps |
-| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, "What NestQ thinks you want" panel, paragraph step | not started |
+| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, `POST /api/ai/events`, "What NestQ thinks you want" panel with the paragraph box | verify passed (backend 65/65, browser 84 passed); draft PR #32 (https://github.com/VedantKejariwal/xc475Codebase/pull/32) |
 | 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review route and card, model paragraph parse, `CLAUDE.md` line | not started; needs the API key secret |
 | 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
@@ -22,9 +22,16 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 4. Checked locally: `npm run d1:local`, `wrangler dev`, `npm run cf:check` (2,033 KiB gzip).
 5. Docs: `docs/backend.md` "Cloudflare Worker and D1", `docs/data-review.md`, `changes/`.
 
+## Done (PR 2)
+1. Engine: `backend/persona.mjs` second half (points, fading, guesses, `meaningfulChange`, `personaItems`, `removeItem`, `cleanEvent`, `cleanPersona`); tests in `backend/persona-learning.test.mjs`.
+2. Server: migration `0002_visitors_events.sql`; `POST /api/ai/events`.
+3. Browser: `src/data/aiApi.ts` (off unless `VITE_AI_API=on`), `src/data/persona.ts`, `src/components/PersonaPanel.tsx`, event recording in `src/App.tsx`.
+4. Docs: `docs/backend.md` "Learning persona"; change log "Update 23:16".
+5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
+
 ## Next
-- **Ved:** review and merge PR #30.
-- **Then PR 2** (`feat/persona-learning`, from `feat/cf-worker-d1`): extend `backend/persona.mjs` with an observed layer. Call the scoring "points", never "weights"; the model only ever sees the resulting persona facts. Points: shortlist 5, compare 3, open 1, 30 s on a listing +1 (max +2), map area 0.5, hover 0.1; halve every 7 days; a guess needs 5 points and a 40% share; stated beats guessed; a removed guess stays removed. Migration `0002` for `visitors`, `persona_snapshots`, `events`.
+- **Ved:** review and merge PR #30, then PR #32.
+- **Then PR 3** (`feat/ai-review`, from `feat/persona-learning`): model client (official `@anthropic-ai/sdk`, `claude-haiku-5-5` from `AI_MODEL`), `checkAnswer` guardrails, caps and the $5 daily budget in D1 (`0003_…`), review route and card, model reading of the paragraph, check-fail logging, `scripts/eval-ai.mjs` reporting the fail and fallback rate, the "AI generation is paused" line in `CLAUDE.md`. Use `meaningfulChange()` before regenerating a review. Needs Ved to run `wrangler secret put ANTHROPIC_API_KEY` himself; code and tests can be written first with a fake model client.
 
 ## Decisions from Ved (Dec 6)
 - Budget $5 a day as a config value (`AI_DAILY_BUDGET_USD`); keep the kill switch (`AI_ENABLED`).
