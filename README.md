@@ -46,6 +46,8 @@ On a phone the same pages stack into one column:
 | --- | --- |
 | ![Explore on a phone](docs/images/readme/v4-explore-390.png) | ![Listing page on a phone](docs/images/readme/v4-listing-390.png) |
 
+The screenshots were taken from `demo-day` at `558e471`, the build the live site runs. The review card merged after that (PR #34) is not pictured.
+
 Also in the app, not pictured: **Shortlist** (saved homes, kept in this browser only), **Decision check**, and **Landlords** (dated public records and "Check this address").
 
 ## Why you can trust it
