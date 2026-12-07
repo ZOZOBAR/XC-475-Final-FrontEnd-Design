@@ -97,6 +97,28 @@ type NwsObservation = {
   properties?: { timestamp?: string; textDescription?: string | null; temperature?: NwsValue; windSpeed?: NwsValue; windGust?: NwsValue; visibility?: NwsValue };
 };
 type NwsHourly = { properties?: { periods?: { startTime: string; temperature: number | null; temperatureUnit: string; shortForecast: string | null }[] } };
+/**
+ * @summary Finds the latest real wind speed when the newest KBOS report left it blank.
+ * Syntax: `?limit=6` asks NWS for the six newest reports; numberOrNull() rejects junk values.
+ * Logic: special 5-minute reports often carry gusts but no sustained wind, so the tile showed "—"
+ *   on a windy day. Take the newest report from the last 90 minutes that has a wind speed; if none, stay null.
+ * Connection: called by fromNws() below; feeds windKmh, which LiveStrip.tsx / AreaRightNow.tsx show in the Wind tile.
+ */
+async function recentWind(signal: AbortSignal, latest: string): Promise<number | null> {
+  try {
+    const list = await getJson<{ features?: NwsObservation[] }>(KBOS.replace("/latest", "?limit=6"), signal, nwsHeaders);
+    const cutoff = Date.parse(latest) - 90 * 60 * 1000;
+    for (const item of Array.isArray(list.features) ? list.features : []) {
+      const p = item?.properties;
+      if (!isRecord(p) || !isDateText(p.timestamp) || Date.parse(p.timestamp) < cutoff) continue;
+      const v = numberOrNull(p.windSpeed?.value);
+      if (v !== null) return v;
+    }
+  } catch (e) {
+    if (signal.aborted) throw e;
+  }
+  return null;
+}
 async function fromNws(signal: AbortSignal): Promise<Weather> {
   const observation = (await getJson<NwsObservation>(KBOS, signal, nwsHeaders)).properties;
   // Syntax: isDateText() is "a string Date.parse understands"; numberOrNull/textOrNull coerce a
@@ -123,13 +145,15 @@ async function fromNws(signal: AbortSignal): Promise<Weather> {
       source = "NWS forecast";
     }
   }
+  let windKmh = numberOrNull(observation.windSpeed?.value);
+  if (windKmh === null) windKmh = await recentWind(signal, observation.timestamp);
   return {
     ...presetFrom({ text: description, visibilityM: numberOrNull(observation.visibility?.value), gustKmh: numberOrNull(observation.windGust?.value) }),
     temperatureC: temperatureC === null ? null : Math.round(temperatureC),
     description,
     observedAt: observation.timestamp,
     // NWS reports wind in km/h (unitCode wmoUnit:km_h-1); a missing reading stays null.
-    windKmh: observation.windSpeed?.value == null ? null : Math.round(observation.windSpeed.value),
+    windKmh: windKmh === null ? null : Math.round(windKmh),
     gustKmh: observation.windGust?.value == null ? null : Math.round(observation.windGust.value),
     source,
     sourceUrl: "https://www.weather.gov/documentation/services-web-api",
