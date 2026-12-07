@@ -35,7 +35,8 @@ import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, vali
  *   `stream` result as a streaming response.
  */
 export const CHAT = Object.freeze({ maxChars: 500, toolRounds: 3, historyMessages: 6, maxTokens: 450, searchLimit: 5, shortlistMax: 8 });
-export const SCREENS = Object.freeze(["home", "explore", "neighborhoods", "landlords", "property", "compare", "shortlist", "other"]);
+// The page names the browser uses (Screen in src/screens.tsx); anything else becomes "other".
+export const SCREENS = Object.freeze(["landing", "explore", "property", "compare", "decision", "shortlist", "landlords", "neighborhoods", "other"]);
 const validId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id);
 
 /* The instructions never change between requests, so they and the tool list can be cached.

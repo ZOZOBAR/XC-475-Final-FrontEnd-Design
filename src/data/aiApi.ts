@@ -151,3 +151,77 @@ export async function readParagraph(text: string): Promise<{ source: "ai" | "rul
   const result = await postAi<{ source: "ai" | "rules"; answers: Record<string, unknown> }>("/api/ai/paragraph", { visitorId: visitorId(), text });
   return result && result.answers && typeof result.answers === "object" ? result : null;
 }
+
+/**
+ * @summary Sends one chat question and reports the answer as it arrives.
+ * Syntax: `response.body.getReader()` reads the reply piece by piece; `TextDecoder` turns bytes
+ *   into text; each complete line is one JSON object (see backend/ai-chat.mjs). `onEvent` is
+ *   called for every line. The promise resolves with how the exchange ended.
+ * Logic: the browser sends ids, the persona and the question, never listing facts or earlier
+ *   messages (the server keeps those). The result is "done" (a full, checked answer),
+ *   "discarded" (the answer failed a check and must be taken back) or "unavailable" with a
+ *   reason (switched off, a limit, the network). It never throws, so the panel always has a
+ *   state to show.
+ * Connection: src/AiHelper.tsx; route POST /api/ai/chat.
+ */
+export type ChatListing = { id: string; area: string; rent: number; beds: number; address: string | null };
+export type ChatEvent = { type: "tool"; name: string } | { type: "sentence"; text: string };
+export type ChatEnd = { end: "done"; listings: ChatListing[] } | { end: "discarded"; reason: string } | { end: "unavailable"; reason: string };
+export async function askNestq(
+  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[] },
+  onEvent: (event: ChatEvent) => void,
+): Promise<ChatEnd> {
+  if (!aiApiOn()) return { end: "unavailable", reason: "ai_off" };
+  const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = input.persona;
+  void _events;
+  void _signals;
+  void _paragraph;
+  // Once the answer has started arriving, a failure means "take it back", not "unavailable".
+  let streaming = false;
+  try {
+    const response = await fetch((import.meta.env.VITE_API_BASE_URL || "") + "/api/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        visitorId: visitorId(),
+        conversationId: input.conversationId,
+        message: input.message,
+        persona: stated,
+        guesses: input.guesses,
+        page: { screen: input.screen, ...(input.listingId ? { listingId: input.listingId } : {}) },
+        shortlist: input.shortlist.slice(0, 8),
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!response.ok) return { end: "unavailable", reason: response.status === 400 ? "bad_request" : "network" };
+    if (!(response.headers.get("content-type") ?? "").includes("ndjson") || !response.body) {
+      const reply = (await response.json()) as { reason?: string };
+      return { end: "unavailable", reason: typeof reply.reason === "string" ? reply.reason : "network" };
+    }
+    streaming = true;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = "";
+    let end: ChatEnd | null = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      pending += decoder.decode(value ?? new Uint8Array(), { stream: !done });
+      const lines = pending.split("\n");
+      pending = done ? "" : (lines.pop() ?? "");
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line) as { type: string; text?: string; name?: string; reason?: string; listings?: ChatListing[] };
+        if (event.type === "sentence" && typeof event.text === "string") onEvent({ type: "sentence", text: event.text });
+        else if (event.type === "tool" && typeof event.name === "string") onEvent({ type: "tool", name: event.name });
+        else if (event.type === "discard") end = { end: "discarded", reason: event.reason ?? "check_failed" };
+        else if (event.type === "done") end = { end: "done", listings: Array.isArray(event.listings) ? event.listings : [] };
+      }
+      if (done) break;
+    }
+    // A stream that stops without saying how it ended is not a checked answer.
+    return end ?? { end: "discarded", reason: "model_unavailable" };
+  } catch {
+    return streaming ? { end: "discarded", reason: "model_unavailable" } : { end: "unavailable", reason: "network" };
+  }
+}
+

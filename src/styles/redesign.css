@@ -1079,6 +1079,197 @@ body {
   box-shadow: inset 0 0 0 2px var(--color-green);
 }
 
+/* --------------------------------------------------------------------------
+   Ask NestQ live chat (brief 12, part D). Sizes are provisional: there is no Figma frame for
+   the chat. Syntax: plain classes scoped under .helper-chat. Logic: the log is the one part
+   that scrolls (the panel is a fixed overlay, so the page behind does not move); the form
+   stays in view under it. Controls are at least 44px tall. Connection: HelperChat.tsx.
+   -------------------------------------------------------------------------- */
+/* The panel's close button: a 44px target without moving the header (negative margins). */
+.helper-panel header .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -12px -10px 0;
+}
+.helper-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.helper-panel:has(.helper-chat) {
+  max-height: min(640px, calc(100dvh - 120px));
+}
+.helper-chat-source,
+.helper-chat-status {
+  margin: 0;
+  font: var(--text-body);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-muted);
+}
+.helper-chat-status {
+  min-height: 17px;
+}
+.helper-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 96px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+.helper-chat-log:focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.helper-chat-log p {
+  margin: 0;
+  font: var(--text-body);
+}
+.helper-chat-you {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-green);
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.helper-chat-answer {
+  align-self: flex-start;
+  max-width: 94%;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--color-tan);
+  overflow-wrap: anywhere;
+}
+.helper-chat-answer.is-removed {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-muted);
+}
+/* Waiting for the first sentence: three quiet dots, no layout change when text arrives. */
+.helper-chat-wait::before {
+  content: "• • •";
+  letter-spacing: 2px;
+  color: var(--color-muted);
+  animation: helper-chat-pulse 1.2s ease-in-out infinite;
+}
+@keyframes helper-chat-pulse {
+  50% { opacity: 0.35; }
+}
+.helper-chat-homes {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+.helper-chat-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-green);
+  font: var(--text-body);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.helper-chat-link:hover {
+  color: var(--color-green-hover);
+}
+.helper-chat-link[aria-disabled="true"],
+.helper-chat-send[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.helper-chat-unavailable {
+  display: grid;
+  gap: 12px;
+}
+.helper-chat-form {
+  display: grid;
+  gap: 6px;
+}
+.helper-chat-form label {
+  font: var(--text-body);
+  font-weight: 500;
+}
+.helper-chat-form textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid #8a8580;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-ink);
+  font: var(--text-body);
+  font-size: 16px;
+  resize: none;
+}
+.helper-chat-form textarea:focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 1px;
+}
+.helper-chat-form textarea[aria-invalid="true"] {
+  border-color: #a3261d;
+}
+.helper-chat-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+}
+.helper-chat-meta p {
+  margin: 0;
+  font-size: 12px;
+}
+.helper-chat-error {
+  color: #a3261d;
+}
+.helper-chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.helper-chat-send {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-green);
+  color: #fff;
+  font: var(--text-body);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out), transform 100ms var(--ease-out);
+}
+.helper-chat-send:hover:not([aria-disabled="true"]) {
+  background: var(--color-green-hover);
+}
+.helper-chat-send:active:not([aria-disabled="true"]) {
+  background: var(--color-green-pressed);
+  transform: scale(0.96);
+}
+.helper-chat-send:focus-visible,
+.helper-chat-link:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .helper-chat-wait::before { animation: none; }
+  .helper-chat-send { transition: none; }
+}
+
 /* ==========================================================================
    9. Phones (740px and below)
    ========================================================================== */
