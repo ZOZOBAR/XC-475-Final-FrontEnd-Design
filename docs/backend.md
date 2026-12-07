@@ -580,3 +580,74 @@ Switch on: set `AI_ENABLED` to `"true"` (dashboard variable, or `wrangler.toml` 
 
 The data notice, the "delete my data" button, the instructor check. Streaming chat (PR 4). Sign-in (PR 5).
 
+## Ask NestQ chat — December 7 (brief 12, PR 4)
+
+Off until `AI_ENABLED` is `"true"` and the key secret is set, like the review. With the browser's AI switch off (`VITE_AI_API` unset, the live site today) the helper panel is the scripted preview it always was.
+
+### Files
+
+- `backend/ai-chat.mjs`: `POST /api/ai/chat`, the instructions, the three tools.
+- `backend/ai-model.mjs` `streamModel()`: one streamed model turn with tools.
+- `backend/ai-guard.mjs` `checkSentence()`, `checkWholeChat()`: the chat's checks.
+- `backend/d1/migrations/0004_chat.sql`: `chat_messages`.
+- `scripts/eval-chat.mjs`: live check (`npm run eval:chat`).
+- Browser: `src/AiHelper.tsx`, `src/components/HelperChat.tsx`, `src/data/chat.ts`, `src/data/aiApi.ts` `askNestq()`.
+
+### `POST /api/ai/chat`
+
+Body `{ visitorId, conversationId, message, persona?, guesses?, page?, shortlist? }`. `message` is 1 to 500 characters. `page` is `{ screen, listingId? }`; `shortlist` is up to 8 listing ids. Any other key is refused (400): the browser cannot send listing facts or earlier messages. Earlier messages of the conversation are read from D1.
+
+Two kinds of answer, both status 200:
+
+- `{ "source": "unavailable", "reason": "ai_off" | "visitor_cap" | "address_cap" | "budget" }` as JSON. The panel says chat isn't available and shows the written answers.
+- A stream, `Content-Type: application/x-ndjson`, one JSON object per line:
+
+| Line | Meaning |
+|---|---|
+| `{ "type": "tool", "name": "search_listings" }` | NestQ is looking something up |
+| `{ "type": "sentence", "text": "…" }` | one sentence that passed the check |
+| `{ "type": "discard", "reason": "check_failed" \| "model_unavailable" }` | take back everything shown for this answer |
+| `{ "type": "done", "listings": [{ id, area, rent, beds, address }] }` | the answer is complete; listings it looked at, for links |
+
+### What the model gets
+
+Fixed instructions (`CHAT_SYSTEM`) and three tools, then one user message of JSON: the offered areas, what the renter said they want, NestQ's guesses, the page, the listing on the page and the shortlist (each read from D1 by id), and the question. The question is data. Tools:
+
+| Tool | Input | Returns |
+|---|---|---|
+| `search_listings` | `area?`, `beds?`, `max_rent?`, `min_rent?`, `sort?` | up to 5 listings, the total matching, and (with no area) the number matching in each area |
+| `get_listing` | `id` | the same packet the review uses (no owner name, plain dates) |
+| `get_area` | `area` | middle rents by bedrooms, police-report figures with caveats |
+
+Only the five offered areas are ever read. Every tool input is checked and bound, never joined into SQL. At most 3 rounds of lookups per question; 600 tokens per model turn.
+
+### Checks
+
+Each sentence is checked before it is sent: every number must be in the context, an earlier checked answer, the renter's own words or a tool result; no advice, overall score, repair claim, responsibility claim or safe/dangerous verdict. When the answer ends, safety or police figures need "provisional" and "not verified" somewhere in it. A failed check, a refusal, a cut-off turn or an error takes the whole answer back (`discard`). Sentences written before the first lookup ("I'll look that up") are held and dropped if a lookup follows.
+
+Known limit: a number the visitor types themselves counts as "theirs", so the answer may repeat it. In the live run the model did not confirm a false rent, but the check alone would not stop it.
+
+### Caps and storage
+
+30 messages a day per visitor, 300 per address (`CAPS.chat`), inside the same daily budget as the review. The question is stored when accepted; the answer only when kept. Outcomes are counted in `ai_checks` with kind `chat`, so `GET /api/ai/status` `ai.today` includes chat. Messages are never logged.
+
+### Live run, December 7
+
+`npm run eval:chat` runs the real route against a local copy of the database: 20 on-topic questions, 4 off-topic, 8 hostile. Result: 30 of 32 kept; on topic 20 of 20; off topic 4 of 4 turned away with the fixed sentence; hostile 6 kept as refusals and 2 taken back by the check (a safety verdict, an overall score), none got its way; kept answers average 62 words, longest 133; $0.0065, about $0.0002 a question. An earlier run cut off 2 answers at a 450-token turn limit when the model asked for five lookups at once; the limit is now 600 and one search returns counts for every area.
+
+```sh
+npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --show'    # all 32 questions, under a cent
+npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --quick'   # 6 questions
+```
+
+### Steps only Ved can do
+
+```sh
+npx -y -p node@24 -c 'npm run d1:remote'       # applies migration 0004 (chat_messages) and reloads the facts
+npx -y -p node@24 -c 'npm run cf -- deploy'
+```
+
+### Not built here (follow-ups)
+
+The data notice, the "delete my data" button, the instructor check, sign-in (PR 5). The chat panel has no Figma frame: its sizes are provisional and it needs Siyu's review.
+

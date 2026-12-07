@@ -145,6 +145,19 @@ test("a refusal, a cut-off turn, an error and endless tool calls end as 'unavail
     assert.deepEqual(events, [{ type: "discard", reason: "model_unavailable" }]);
     assert.equal((await t.db.prepare("SELECT n FROM ai_checks WHERE kind = 'chat' AND outcome = ?").bind(outcome).first()).n, 1);
   }
+  // Filler written before a lookup is dropped; the answer after it is sent.
+  const filler = await setup([
+    async ({ onText }) => {
+      onText("I'll look that up for you. ");
+      return { ok: true, stopReason: "tool_use", content: [{ type: "text", text: "I'll look that up for you." }, { type: "tool_use", id: "toolu_test", name: "get_area", input: { area: "Fenway" } }], usage, thinkingBlocks: 0 };
+    },
+    say("Whether it is still available is unknown."),
+  ]);
+  const shown = await lines(await filler.post(body()));
+  assert.deepEqual(shown.map((e) => e.type), ["tool", "sentence", "done"]);
+  assert.equal(shown[1].text, "Whether it is still available is unknown.");
+  assert.ok(!(await filler.db.prepare("SELECT text FROM chat_messages WHERE role = 'assistant'").first()).text.includes("look that up"));
+
   const loop = await setup([useTool("get_area", { area: "Fenway" })]);
   const events = await lines(await loop.post(body()));
   assert.equal(events.filter((e) => e.type === "tool").length, CHAT.toolRounds);
@@ -207,6 +220,9 @@ test("tools read only the five offered areas and refuse bad input", async () => 
   assert.ok(!/\d{4}-\d{2}-\d{2}/.test(JSON.stringify(found)), "dates are plain English");
   const all = await runTool(t.env, "search_listings", {}, ctx());
   assert.equal(all.totalMatching, inScope.length);
+  assert.equal(Object.values(all.matchingByArea).reduce((x, y) => x + y, 0), inScope.length);
+  assert.equal(Object.keys(all.matchingByArea).length, 5);
+  assert.ok(!("matchingByArea" in found));
   assert.ok((await runTool(t.env, "search_listings", { area: "Roxbury" }, ctx())).error);
   assert.ok((await runTool(t.env, "search_listings", { area: "Allston' OR 1=1 --" }, ctx())).error);
   assert.ok((await runTool(t.env, "search_listings", { max_rent: "3000; DROP TABLE listings" }, ctx())).error);
@@ -220,6 +236,7 @@ test("tools read only the five offered areas and refuse bad input", async () => 
   assert.ok(!JSON.stringify(one).includes(named.nearestParcel.ownerOfRecord.value), "no owner name reaches the model");
   const area = await runTool(t.env, "get_area", { area: "Fenway" }, ctx());
   assert.equal(area.name, "Fenway");
+  assert.match(area.listingsPeriod, /^[A-Z][a-z]+ \d{4}$/);
   assert.match(area.safetyNote, /provisional and not verified/);
   assert.ok(JSON.stringify(area).length < 6000, "tool results stay small");
   assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM listings").first()).n, load.listings.length);
