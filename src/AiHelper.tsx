@@ -41,7 +41,7 @@ const answers: { q: string; a: string; go?: Screen; label?: string }[] = [
   },
 ];
 
-export function AiHelper({ navigate, page, openHome }: { navigate: (s: Screen) => void; page: ChatPage; openHome: (id: string) => boolean }) {
+export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigate: (s: Screen) => void; page: ChatPage; openHome: (id: string) => boolean; openDataNotice: () => void }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   // Syntax: read once per mount. Logic: the build setting (or the test switch) picks the mode.
@@ -132,6 +132,7 @@ export function AiHelper({ navigate, page, openHome }: { navigate: (s: Screen) =
                 return opened;
               }}
               fallback={written}
+              openDataNotice={openDataNotice}
             />
           ) : (
             <>

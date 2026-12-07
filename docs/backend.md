@@ -651,6 +651,63 @@ npx -y -p node@24 -c 'npm run cf -- deploy'
 
 The data notice, the "delete my data" button, the instructor check, sign-in (PR 5). The chat panel has no Figma frame: its sizes are provisional and it needs Siyu's review.
 
+## What NestQ saves (the data notice) — December 7 (brief 12)
+
+Shown to visitors in the persona panel ("What NestQ saves"), linked from one sentence in the survey's first step, the chat panel and the persona panel. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
+
+With the browser's AI switch off (`VITE_AI_API` unset, the live site today) nothing about a visitor is sent to the server, and the sentence says the answers stay in the browser. With it on, the server saves, under a random id with no name or email:
+
+| Table | What it holds | Migration |
+|---|---|---|
+| `visitors` | the random id made in the browser; first and last seen; an empty account field | 0002 |
+| `persona_snapshots` | the stated answers, removed guesses and the visitor's own paragraph, as JSON, with a fingerprint and the time; one row per change | 0002 |
+| `events` | open, shortlist, unshortlist, compare, dwell (seconds), mapArea; listing id, area, bedrooms, rent; browser time and received time | 0002 |
+| `chat_messages` | each accepted question and each answer that was shown, with the conversation id and time | 0004 |
+| `reviews` | AI review text, listing id, model, fingerprints of the persona and the listing facts, the id that first asked | 0003 |
+| `usage` | per day: calls, tokens, cost and last time, for the whole site, per visitor id, and per network address stored only as a daily hash | 0003 |
+| `ai_checks` | per day: how many answers were kept or thrown away and why; not linked to a visitor | 0003 |
+
+Also said in the notice: no name, email, phone or home address is asked for; what the visitor wants and their question are sent to the model provider (Anthropic) to write an answer; the network address itself is not stored and nothing typed is logged; Reset clears the browser copy only.
+
+Not built: a "delete my data" button (server rows stay until one exists), the instructor check, sign-in.
+
+## Switching the AI features on for the live site, and back off (Ved only)
+
+Nothing here has been done. Today: the Worker is deployed with `AI_ENABLED = "false"`, and the live site is built without `VITE_AI_API` and points at the older hosted API.
+
+Two switches, both needed: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` with `VITE_API_BASE_URL` set to the Worker (browser). `VITE_API_BASE_URL` is one setting for every route, so pointing the site at the Worker also moves the data routes to it. Measured on December 6: those routes work there; `/api/map` is slow (2.3 to 5.3 s). The site falls back to its bundled snapshot if a route fails.
+
+### Switch on
+
+```sh
+git checkout demo-day && git pull
+npx -y -p node@24 -c 'npm run verify'
+
+# 1. Server: turn AI on. Edit wrangler.toml: AI_ENABLED = "true". Commit it, then:
+npx -y -p node@24 -c 'npm run cf -- deploy'
+curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status     # "enabled":true,"model":"claude-haiku-5-5"
+
+# 2. Browser: build and publish the site pointed at the Worker with the AI features on.
+VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev VITE_AI_API=on npx -y -p node@24 -c 'npm run deploy:pages'
+npx -y -p node@24 -c 'npm run check:pages -- https://vedantkejariwal.github.io/xc475-mvp1-demo/'
+```
+
+Then, on the live site: open a listing (the review card should say "Written by AI"), open Ask NestQ and ask a question, and read `ai.today` in `/api/ai/status` (calls, kept, thrown away, `budgetLeft`).
+
+The Worker only accepts AI requests from `https://vedantkejariwal.github.io` (`ALLOWED_ORIGINS`). A different site address must be added there first.
+
+### Switch off (fastest first)
+
+1. **Kill switch, about a minute, no rebuild:** Cloudflare dashboard → Workers → `nestq-api` → Settings → Variables → set `AI_ENABLED` to `false` → Deploy. Or from the repo: set `AI_ENABLED = "false"` in `wrangler.toml` and `npx -y -p node@24 -c 'npm run cf -- deploy'`. The site keeps working: reviews become the rule-written ones and the chat says it is unavailable and shows its written answers. (A value set in the dashboard is overwritten by the next `deploy` from `wrangler.toml`, so make the same change in the file.)
+2. **Return the Worker to its previous version:** `npx -y -p node@24 -c 'npm run cf -- rollback'`.
+3. **Return the site to how it is today:** rebuild and publish without the AI switch and with the old address:
+   ```sh
+   VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site npx -y -p node@24 -c 'npm run deploy:pages'
+   ```
+   The browser then sends nothing to the Worker.
+
+Spending stops by itself at `AI_DAILY_BUDGET_USD` (15) each day; over the budget is the same as switched off.
+
 ## Own domain: nestq.org — December 7 (Dhruv)
 
 The site is published to **https://nestq.org/**. Hosting is still GitHub Pages (public repo `xc475-mvp1-demo`, branch `gh-pages`); only the address changed.
