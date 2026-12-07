@@ -247,6 +247,25 @@ No data file, script or score changed in this step. This records what the new in
 - **Not on screen in this step:** the persona-based review and the address lookup (their routes and data are unchanged; a separate brief covers their v4 screens).
 
 
+## Review — December 6, 2026: the D1 copy of the shown listings' facts (brief 12, PR 1)
+
+- **What it is:** a derived copy for the AI routes, not a new dataset. `scripts/load-d1.mjs` reads `public/evidence/<area>.json`, `src/data/listing-quality.json`, `public/buildings/violations.json` and `public/evidence/neighborhoods.json` and writes SQL for Cloudflare D1. The files remain the single source; their manifests are unchanged.
+- **Nothing is computed.** Each listing's facts are the evidence object as published, plus the matched building's building-code violations copied from `violations.json` (same parcel-id lookup as the listing page). A listing with no matched parcel gets `null`, never zero. Search columns are copies of values inside the facts.
+- **Provenance in the database:** `data_meta` holds the data version (a hash of all rows), the capture times of the three inputs, one sha256 over every input file, and the load time (ingestion date, kept separate from the observation dates inside the facts).
+- **Checked by tests** (`backend/d1.test.mjs`): exactly the 1,220 shown listings; facts deep-equal to the file for every row; violation counts equal to the file; a second load changes nothing; rows from an older version are removed.
+- **Summaries:** a pre-written summary is loaded only when its `factsHash` matches today's facts. Checked against the summaries branch on 2026-12-06: 292 of 292 saved so far matched.
+
+## Review — December 6, 2026: pre-written listing summaries, and three data problems they surfaced
+
+1,220 summaries, one per shown listing, in `public/ai/listing-summaries.json` (how they were made and checked: `docs/listing-summaries.md`). Each uses only that listing's evidence record plus open City building-code violations for its matched building; every number in a summary appears in the record. Left out on purpose: the safety rank and police counts, all 1–10 ranks, owner names. Availability is always "may no longer be available"; City reports always carry "the records don't say whether anything was fixed".
+
+Writing them meant reading every shown record, which surfaced three problems for Dhruv. None was changed in the data; the summaries describe the record as it is and suggest asking for the exact address where the match looks wrong.
+
+- **Verified matches to non-housing parcels: 179 shown listings** (`docs/review/non-housing-matches.csv`). The matched parcel's tax type is a repair garage, parking garage, medical or government office, school, library, "OTHER PUBLIC LAND", tax-exempt building and so on. 17 ads match 87A Harvard Av (a repair garage) and 11 match "Beacon St" with no number (public land along the Fens). A "verified" match (MAPC parcel id, point and ZIP agree) to a repair garage is more likely a matching problem than an odd building.
+- **Many ads on one building: 38 parcels carry 4 or more shown listings, 312 listings in all** (`docs/review/shared-building-matches.csv`). Examples: 31 ads from studios to four-bedrooms ($1,475–$4,800) on a two-family house at 24-22 Eastburn St; 32 on 146 Commercial St (a 4–6 unit building); 14 on 1550 Soldiers Field Rd Xt (1 unit on record in a "7+ units" building). The duplicate rule only removes rows with the same point, rent and bedrooms, so these pass it.
+- **Condo year built 1999 is a placeholder: 132 of the 217 shown condo buildings** carry it, often with a remodel year before it. Summaries treat it as unknown. The listing page still prints it as the year built.
+- Smaller notes from the batch writers: unit counts that contradict the tax class (1 unit in a "7+ units" building, 7–8 units in a "4-6 units" one; the summaries give the class range); a few rents far from HUD's guide that still pass the 40% rule ($10,235 for a two-bedroom, 201% above; $1,050 for a five-bedroom with no HUD figure); flag text that counts one fewer report than the total (the flag counts violations, the total also counts a sanitation request).
+
 ## Review — December 6, 2026 (evening): 15-minute walk places, labels, MBTA wording (Dhruv)
 
 - **Walk section:** the six empty cards (groceries, pharmacy, cafés, laundry, gym, park) are filled for all 640 shown listings in the five areas. Minutes are routed on foot from the listing's approximate pin; nothing is estimated from straight-line distance. Each card opens a list of every place in range.

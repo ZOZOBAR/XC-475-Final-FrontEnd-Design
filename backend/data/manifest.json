@@ -227,6 +227,25 @@
     "file": null,
     "note": "Build-time input only (sam_address_id -> map_par_id); not committed or served."
   },
+  "listing-summaries": {
+    "label": "NestQ pre-written listing summaries (generic, no persona)",
+    "sourceUrl": "https://github.com/VedantKejariwal/xc475Codebase/blob/demo-day/scripts/prewrite-summaries.mjs",
+    "license": "Text written for NestQ by Claude (claude-opus-5-5) from derived facts; each input keeps its own license (MAPC, City of Boston PDDL, HUD, OpenStreetMap ODbL, MassDOT).",
+    "retrievedAt": "2026-12-07T03:39:24.223Z",
+    "observedAt": "2026-09",
+    "model": "claude-opus-5-5",
+    "dataVersion": "evidence 2026-12-05T09:43:06.564Z · shown 2026-12-06T09:51:16.815Z · violations 2026-12-06T09:11:04.390Z",
+    "count": 1220,
+    "method": "One fact packet per shown listing (backend/summaries.mjs buildSummaryPacket), summary written in a Claude Code session with no API calls, saved only after checkSummary() passed. See docs/listing-summaries.md.",
+    "inputs": [
+      "public/evidence/*.json",
+      "src/data/listing-quality.json",
+      "public/buildings/violations.json"
+    ],
+    "file": "public/ai/listing-summaries.json",
+    "sha256": "a3a3179343bb15ba625a974125e508135dc508eda47c26a2b0c4f4bd0f56fb2f",
+    "bytes": 818690
+  },
   "walk-places": {
     "label": "Everyday places within a 15-minute walk of each shown listing (five interface areas)",
     "sourceUrl": "https://api.openstreetmap.org/api/0.6/map",
