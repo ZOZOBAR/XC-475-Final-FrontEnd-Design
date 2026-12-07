@@ -96,14 +96,14 @@ test("a listing page shows its evidence with statuses, building records and no o
   // Costs: rent against HUD fair rent, named as such.
   await expect(main.locator(".bento-card", { has: page.getByRole("heading", { name: "Costs" }) })).toContainText(/HUD fair rent for a (studio|\dBR) in ZIP \d{5}/);
 
-  // How it compares: category scores, each alone; missing ones show a status phrase.
-  const compares = main.locator(".bento-card", { has: page.getByRole("heading", { name: "How it compares" }) });
-  // Dec 7: the score sits in its own column (meter + "n/10"), no longer after a " · ".
-  await expect(compares.locator("li", { hasText: "Price vs Back Bay" })).toContainText(/\d+\/10/);
+  // Next to similar homes (Dec 7, was "How it compares"): numbers with their reference, no 1–10 scores.
+  const compares = main.locator(".bento-card", { has: page.getByRole("heading", { name: "Next to similar homes" }) });
+  await expect(compares.locator("li", { hasText: "Rent vs Back Bay" })).toContainText(/median \$[\d,]+|Data unavailable|Not verified/);
+  await expect(compares).not.toContainText(/\d+\/10/);
   await expect(compares).toContainText("There is no overall score.");
   await expect(compares).not.toContainText(/overall score:|total score|\bOverall\b \d/i);
   // The safety row is about the neighborhood and is labelled as an area-level figure.
-  const safety = compares.locator("li", { hasText: "Safety · Back Bay as a whole" });
+  const safety = compares.locator("li", { hasText: "Police reports · Back Bay" });
   await expect(safety).toContainText("the same for every home in Back Bay, not about this building");
   await expect(safety.locator(".status-label")).toHaveText("Area-level");
 
@@ -155,7 +155,7 @@ test("Compare puts two listings side by side with evidence rows and no winner be
   await expectNoRawGaps(page);
 });
 
-test("Neighborhoods has five tabs on one template, each with the provisional police-report rank", async ({ page }) => {
+test("Neighborhoods has five tabs on one template, each with the provisional police-report rate", async ({ page }) => {
   await page.goto("./#neighborhoods");
   await expect(page.getByRole("tab")).toHaveText(FIVE);
   let template: string[] | null = null;
@@ -169,8 +169,9 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
     template ??= outline;
     expect(outline).toEqual(template);
 
-    const card = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports and safety rank" }) });
-    await expect(card.locator(".big-number")).toHaveText(/^\d{1,2}\/10$/, { timeout: 15000 });
+    // Dec 7: the card shows the rate per 1,000 residents, no 1–10 rank.
+    const card = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports in " + area }) });
+    await expect(card.locator(".big-number")).toHaveText(/^\d+(\.\d+)?$/, { timeout: 15000 });
     await expect(card.locator(".status-label")).toHaveText("Provisional");
     await expect(card).toContainText("Under team review.");
     await expect(card).toContainText("It says nothing about a building or a street");
@@ -178,7 +179,7 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
   }
   // Back Bay: the visitor caveat is on the card itself, not only behind the info button.
   await page.getByRole("tab", { name: "Back Bay" }).click();
-  const backBay = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports and safety rank" }) });
+  const backBay = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports in Back Bay" }) });
   await expect(backBay).toContainText("Why Back Bay can look high");
   await expect(backBay).toContainText("areas with many visitors");
   // All five caveats from the data build open behind the info button.

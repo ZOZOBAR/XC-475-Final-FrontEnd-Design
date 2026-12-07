@@ -200,7 +200,7 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
               safety rating", which can no longer sit beside the police-report rank in the last card
               (Ved's decision 7). It now says which part is hand-written and which part is computed.
               Connection: guide.feels (notes) vs SafetyCard (rank). */}
-          <p className="supporting-text">The first three cards are notes from NestQ's research and student interviews, not measurements. The last card is a provisional rank computed from police reports, with its limits.</p>
+          <p className="supporting-text">The first three cards are notes from NestQ's research and student interviews, not measurements. The last card is police reports per resident, with its limits.</p>
           <div className="fit-row-v4">
             <article className="bento-card">
               <h3>How it feels</h3>
@@ -267,30 +267,30 @@ function SafetyCard({ area }: { area: string }) {
   const caveats = evidenceMeta.sources.safety?.caveats ?? [];
   const visitors = caveats.find((c) => c.includes(area) && /visitors/i.test(c));
   const s = panel?.area;
-  const score = s?.score?.score ?? null;
   const n = (v: number) => v.toLocaleString("en-US");
   return (
     <article className="bento-card" style={{ gridColumn: "1 / -1" }}>
-      <h3><Emoji name="information" size={28} />Police reports and safety rank</h3>
+      <h3><Emoji name="information" size={28} />Police reports in {area}</h3>
       {panel === undefined ? (
         <p className="supporting-text">Checking…</p>
       ) : !s || !s.counts || !s.per1000 ? (
         <p><StatusLabel status="data_unavailable" /></p>
       ) : (
         <>
-          <strong className="big-number">{score === null ? "—" : score + "/10"}</strong>
+          {/* Syntax: the shared big-number + supporting-text pair, now holding the rate itself.
+              Logic (Dec 7, Siyu: data, not scores): the 1–10 rank is no longer shown. The headline
+                is reports per 1,000 residents with the Boston median beside it; the reader judges.
+                "Provisional" stays: the rate is still under team review.
+              Connection: s.per1000 / s.vsCityMedian from neighborhoods.json; tests/v4-demo-path.spec.ts. */}
+          <strong className="big-number">{s.per1000.violentPlusProperty ?? "—"}</strong>
           <span className="supporting-text">
-            {score === null
-              ? "No rank for this area. "
-              : "Provisional rank of " + area + " among Boston neighborhoods. 10 means the fewest reports per resident. "}
-            {/* Syntax: the shared pill style with its own word. Logic (Dhruv, 2026-12-06): the rank
-                is labelled "Provisional" rather than "Not verified"; the sentence beside it is
-                unchanged in meaning. Connection: .status-label styles; tests/v4-demo-path.spec.ts. */}
+            violent and property reports per 1,000 residents
+            {s.vsCityMedian != null ? " · " + s.vsCityMedian + "× the Boston median" : ""}{" "}
             <span className="status-label" data-status="not_verified">Provisional</span> Under team review.
           </span>
           <ul className="status-rows">
-            <li><Emoji name="clipboard" /><div><strong>Reports to police, {panel.window}</strong><span>{n(s.counts.violent)} violent · {n(s.counts.property)} property · {n(s.counts.otherReports)} other reports (not in the rank)</span></div></li>
-            <li><Emoji name="bar_chart" /><div><strong>Per 1,000 residents</strong><span>{s.per1000.violentPlusProperty ?? "—"} violent and property reports{s.vsCityMedian != null ? " · " + s.vsCityMedian + " times the Boston median" : ""}{s.population ? " · " + n(s.population) + " residents" : ""}</span></div></li>
+            <li><Emoji name="clipboard" /><div><strong>Reports to police, {panel.window}</strong><span>{n(s.counts.violent)} violent · {n(s.counts.property)} property · {n(s.counts.otherReports)} other reports (not in the rate)</span></div></li>
+            {s.population ? <li><Emoji name="bar_chart" /><div><strong>Residents</strong><span>{n(s.population)} people, the base of the rate</span></div></li> : null}
             <li><Emoji name="house" /><div><strong>About the whole neighborhood</strong><span>The same for every home in {area}. It says nothing about a building or a street, and reports are not a measure of personal risk.</span></div></li>
             {visitors && <li><Emoji name="warning" /><div><strong>Why {area} can look high</strong><span>{visitors}</span></div></li>}
           </ul>

@@ -8,7 +8,7 @@ import { StatusLabel } from "../components/StatusLabel";
 import { ListingReviewCard } from "../components/ListingReviewCard";
 import { evidenceMeta, statusOf, type Rating } from "../data/listingEvidence";
 import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
-import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel, scoreText } from "../data/evidenceText";
+import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel } from "../data/evidenceText";
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 
@@ -24,42 +24,28 @@ import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
  *   HomeCard.areaPhoto (the old HomePhoto path was broken on the live site). Styles §26.
  */
 /**
- * @summary One row of the "How it compares" card: icon, category, a short basis line, and the
- *   1–10 score drawn as a ten-step meter with the number beside it.
- * Syntax: a list item in a 4-column CSS grid (.score-rows). `scoreText()` gives "9/10" or null;
- *   `statusOf()` maps the evidence state to one of the five shared status phrases.
- * Logic (Dec 7, less text): the score reads first as a bar, then the number. Only the short basis
- *   sentence from the data stays in the row; long caveats moved to the card's footnote. No score →
- *   no meter, the status phrase stands in its place. There is still no overall score.
- * Connection: PropertyPage below; ratings from scripts/refresh-listing-evidence.mjs; styles
- *   .score-rows in src/styles/redesign-pages.css.
+ * @summary One row of the "How it compares" card: icon, what is measured, the number itself, and
+ *   the reference it should be read against.
+ * Syntax: a list item in a 3-column CSS grid (.fact-rows). `value` and `context` are plain strings
+ *   built by PropertyPage from the evidence; `tag` is an optional word pill ("Estimate").
+ * Logic (Dec 7, Siyu: data, not scores): no 1–10 rank. The row shows the measured fact in bold and,
+ *   in grey, what to compare it with (area median, Boston median, the peer set). The reader judges.
+ *   When the data has no value, `value` is null and the shared status phrase stands in.
+ * Connection: PropertyPage below; facts from public/evidence/<area>.json (ratings.*.basis,
+ *   medianRent, nearby, commute, safetyContext, flags); styles .fact-rows in redesign-pages.css.
  */
-function ScoreRow({ icon, label, rating, line, estimateLabel = "Estimate" }: { icon: string; label: string; rating: Rating | undefined; line?: string; estimateLabel?: string }) {
-  if (!rating) return null;
-  const score = scoreText(rating);
-  const n = typeof rating.score === "number" ? Math.max(0, Math.min(10, Math.round(rating.score))) : null;
-  const status = statusOf(rating.state, { have: rating.have, need: rating.need });
+function FactRow({ icon, label, value, context, tag, rating }: {
+  icon: string; label: string; value: string | null; context?: string | null; tag?: string; rating?: Rating;
+}) {
+  const status = rating ? statusOf(rating.state, { have: rating.have, need: rating.need }) : null;
   return (
     <li>
       <Emoji name={icon} />
-      <div className="score-text">
-        {/* Syntax: a ternary between a plain-word pill and the shared StatusLabel.
-            Logic (Dhruv, Dec 6): a score that exists but is an estimate says what kind ("Estimate",
-              "Area-level") instead of "Not verified"; rows with no score keep the shared phrase.
-            Connection: estimateLabel from the rows below; .status-label styles. */}
-        <strong><em>{label}</em>{score && status.status === "not_verified"
-          ? <span className="status-label" data-status="not_verified">{estimateLabel}</span>
-          : <StatusLabel status={status.status} />}</strong>
-        <span>{score ? line ?? plainBasis(rating.basis) : status.note}</span>
+      <div className="fact-text">
+        <small>{label}{tag && value ? <span className="status-label" data-status="not_verified">{tag}</span> : null}</small>
+        {value ? <strong>{value}</strong> : status && <strong><StatusLabel status={status.status} /></strong>}
+        {(value ? context : status?.note ?? rating?.note) && <span>{value ? context : status?.note ?? rating?.note}</span>}
       </div>
-      {/* Syntax: ten <i> steps; "on" ones are filled. aria-hidden because the number beside says it.
-          Logic: a glanceable bar instead of a sentence. Connection: .score-meter in redesign-pages.css. */}
-      {n !== null ? (
-        <span className="score-meter" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, k) => <i key={k} className={k < n ? "on" : ""} />)}
-        </span>
-      ) : <span className="score-meter" />}
-      <span className="score-num">{score ?? ""}</span>
     </li>
   );
 }
@@ -81,6 +67,10 @@ export function PropertyPage(context: DemoContext) {
      Connection: src/data/useListingEvidence.ts, src/data/evidenceText.ts; files in
        public/evidence/ and public/buildings/violations.json. */
   const ev = useFullEvidence(home);
+  /* Syntax: optional chaining on the flags list. Logic: the data build's own sentence comparing
+     this building's violation records with similar buildings, if it raised that flag.
+     Connection: the "Building records" FactRow in How it compares. */
+  const upkeepFlag = ev?.flags.find((f) => f.type === "high_violation_rate")?.evidence ?? null;
   const isd = useIsdViolations(ev);
   const address = matchedAddress(ev);
   const np = ev?.nearestParcel;
@@ -198,28 +188,40 @@ export function PropertyPage(context: DemoContext) {
             the row keeps the grid tidy without adding a CSS rule. Flagged for Siyu with the card. */}
         {ev && (
           <article className="bento-card" style={{ gridColumn: "1 / -1" }}>
-            <h3><Emoji name="clipboard" size={28} />How it compares</h3>
-            <ul className="score-rows">
-              <ScoreRow icon="house" label={"Price vs " + home.area} rating={ev.ratings.priceAreaBenchmark} />
-              <ScoreRow icon="house" label="Price vs homes within 0.25 mi" rating={ev.ratings.price} />
-              <ScoreRow icon="wrench" label="Building upkeep" rating={ev.ratings.maintenance} />
-              <ScoreRow icon="shopping_cart" label="Daily life" rating={ev.ratings.dailyLife} />
-              <ScoreRow icon="metro" label="Walk to BU" rating={ev.ratings.commute} />
-              <ScoreRow icon="crescent_moon" label="Quiet" rating={ev.ratings.quiet} />
-              {/* Syntax: one more ScoreRow, present only when the evidence carries a safety rating.
-                  Logic (Ved's decision 2): the provisional neighborhood rank from police reports is
-                  shown as built, with its "Not verified" label, and worded so it cannot read as a
-                  verdict on this home: the label names the area "as a whole" and the note says it
-                  is the same for every home there. The full panel and caveats are on Neighborhoods.
-                  Connection: ev.ratings.safety; SafetyCard in src/pages/NeighborhoodsPage.tsx. */}
-              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} estimateLabel="Area-level" line={"Provisional, the same for every home in " + home.area + ", not about this building"} />
+            <h3><Emoji name="clipboard" size={28} />Next to similar homes</h3>
+            {/* Syntax: one FactRow per measure; each value is null when the data has none.
+                Logic (Dec 7): facts first, each with its reference; the reader decides. Rows:
+                  rent vs the area median for the same size; violation records vs similar buildings
+                  (the build's own flag sentence when it has one); amenities nearby; routed walk to
+                  BU; distance to a major road + noise reports; police reports per 1,000 residents vs
+                  the Boston median (area-level, same for every home there).
+                Connection: FactRow above; Building records card below has the full record list. */}
+            <ul className="fact-rows">
+              <FactRow icon="house" label={"Rent vs " + home.area}
+                value={ev.ratings.priceAreaBenchmark.medianRent ? money(home.rent) + " · median " + money(ev.ratings.priceAreaBenchmark.medianRent) : null}
+                context={plainBasis(ev.ratings.priceAreaBenchmark.basis).replace(/^vs /, "Median of ")}
+                rating={ev.ratings.priceAreaBenchmark} />
+              <FactRow icon="wrench" label="Building records"
+                value={ev.ratings.maintenance.basis ? ev.ratings.maintenance.basis.split(" vs ")[0] : null}
+                context={upkeepFlag ? upkeepFlag.split("; ")[1] ?? null : ev.ratings.maintenance.basis?.split(" vs ")[1] ? "Across " + ev.ratings.maintenance.basis.split(" vs ")[1] : null}
+                rating={ev.ratings.maintenance} />
+              <FactRow icon="shopping_cart" label="Daily life" value={ev.ratings.dailyLife.basis ?? null}
+                context="OpenStreetMap places, straight-line" rating={ev.ratings.dailyLife} />
+              <FactRow icon="metro" label="Walk to BU"
+                value={ev.commute?.routedMin != null ? ev.commute.routedMin + " min walk" : null}
+                context="Walking route; no transit times yet" rating={ev.ratings.commute} />
+              <FactRow icon="crescent_moon" label="Noise" tag="Estimate"
+                value={ev.nearby.majorRoad?.distM != null ? ev.nearby.majorRoad.distM + " m to a major road" : null}
+                context={ev.nearby.noiseReports?.value != null ? ev.nearby.noiseReports.value + " noise reports within " + (ev.nearby.noiseReports.radiusM ?? 250) + " m · not a sound measurement" : null}
+                rating={ev.ratings.quiet} />
+              <FactRow icon="information" label={"Police reports · " + home.area} tag="Area-level"
+                value={ev.safetyContext?.per1000?.violentPlusProperty != null ? ev.safetyContext.per1000.violentPlusProperty + " per 1,000 residents" : null}
+                context={(ev.safetyContext?.vsCityMedian != null ? ev.safetyContext.vsCityMedian + "× the Boston median · " : "") + "the same for every home in " + home.area + ", not about this building"}
+                rating={ev.ratings.safety} />
             </ul>
-            {/* Syntax: one plain footnote paragraph. Logic (Dec 7): the two long caveats that sat
-                inside the Quiet and Safety rows live here, said once. Connection: ScoreRow above. */}
             <p className="supporting-text">
-              Each score is 1 to 10 against similar listings or buildings. Higher is better. There is no
-              overall score. Quiet comes from road type and noise reports, not a sound measurement.
-              Safety is a provisional rank from police reports per resident; details on Neighborhoods.
+              Numbers, not scores: compare them with the median beside each. There is no overall score.
+              Details on police reports are on Neighborhoods.
             </p>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
           </article>
