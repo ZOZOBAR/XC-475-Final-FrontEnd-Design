@@ -48,9 +48,12 @@ export function parseAddress(input) {
   if (!s) return null;
   const zip = /\b(02\d{3})(?:-\d{4})?\b/.exec(s)?.[1] ?? null;
   s = s.replace(/\b02\d{3}(?:-\d{4})?\b/g, " ");
-  const unit = /(?:#|\bAPT\.?|\bUNIT|\bSUITE|\bSTE\.?)\s*([A-Z0-9-]+)/.exec(s)?.[1] ?? null;
-  s = s.replace(/(?:#|\bAPT\.?|\bUNIT|\bSUITE|\bSTE\.?)\s*[A-Z0-9-]+/g, " ");
-  s = s.split(",")[0].replace(/\b(BOSTON|MASSACHUSETTS|MA|USA)\b/g, " ").replace(/\s+/g, " ").trim();
+  // Logic: a unit marker must be a whole word ("APT 4", "#3"), so street names that merely start
+  // with one ("Stephen", "Stellman", "Unity", "Apthorp") are left alone. City and state words are
+  // dropped only at the end ("… Boston MA"), so "Massachusetts Ave" and "Boston St" survive.
+  const unit = /(?:#\s*|\b(?:APT|UNIT|SUITE|STE)\b\.?\s*)([A-Z0-9-]+)/.exec(s)?.[1] ?? null;
+  s = s.replace(/(?:#\s*|\b(?:APT|UNIT|SUITE|STE)\b\.?\s*)[A-Z0-9-]+/g, " ");
+  s = s.split(",")[0].replace(/\s+/g, " ").trim().replace(/(?:\s+(?:BOSTON|MASSACHUSETTS|MA|USA))+$/, "").trim();
   const m = /^(\d+)[A-Z]?(?:\s*-\s*\d+[A-Z]?)?\s+(.+)$/.exec(s);
   const street = normalizeStreet(m ? m[2] : s);
   if (!street || /^\d+$/.test(street)) return null;
@@ -63,12 +66,29 @@ export function parseAddress(input) {
  *   and no ZIP is loaded for them until the user picks one.
  * Connection: src/data/buildingLookup.ts decides what to fetch from this.
  */
+/* Syntax: a WeakMap caches, per index object, a Map from normalised street name to the index's
+     own spelling. Logic: the index spells a few suffixes in full ("E INDIA ROW", "SEAPORT BLVD")
+     while a typed address is normalised ("E INDIA RO", "SEAPORT BL"); comparing both in
+     normalised form finds the street, and `street` in the answer is the index's spelling, which
+     is what the rows carry. Connection: zipsForStreet() below; callers pass `street` on to
+     findBuildings(). */
+const spellings = new WeakMap();
+function indexSpelling(index, street) {
+  if (index.streets[street]) return street;
+  let map = spellings.get(index);
+  if (!map) {
+    map = new Map(Object.keys(index.streets).map((k) => [normalizeStreet(k), k]));
+    spellings.set(index, map);
+  }
+  return map.get(street) ?? null;
+}
 export function zipsForStreet(index, parsed) {
-  const exact = index.streets[parsed.street];
+  const street = indexSpelling(index, parsed.street);
+  const exact = street ? index.streets[street] : null;
   const zips = exact ? (parsed.zip && exact.includes(parsed.zip) ? [parsed.zip] : exact) : [];
   const first = parsed.street.split(" ")[0];
   const suggestions = exact ? [] : Object.keys(index.streets).filter((s) => s.startsWith(first)).slice(0, 8);
-  return { zips, suggestions };
+  return { zips, suggestions, street: street ?? parsed.street };
 }
 const titleCase = (s) => String(s).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /**
@@ -174,4 +194,41 @@ export function buildingAsEvidence(b, area, destinations = []) {
     safetyContext: s ? { per1000: s.per1000, vsCityMedian: s.vsCityMedian ?? null, counts: s.counts, state: s.state, window: area?.safetyWindow ?? null } : { state: "data_unavailable" },
     flags: b.flags.map((f) => ({ ...f, evidence: "violation records above 9 in 10 comparable buildings" })),
   };
+}
+
+/**
+ * @summary Finds a typed address among the parcels that are not residential buildings.
+ * Syntax: `file` is public/buildings/other.json ({ columns, rows }); rows are arrays read by
+ *   column position; the number test is the same range rule as findBuildings().
+ * Logic: used only when the residential index has no building at the address. A match is a
+ *   college, dorm, commercial or industrial parcel: the caller shows the City's land use, the
+ *   owner of record and the year built, and says no rental-building details exist for it.
+ *   A ZIP typed by the visitor narrows the result when it matches any row.
+ * Connection: scripts/build-other-parcels.mjs writes the file; src/data/buildingLookup.ts calls
+ *   this; backend/address.test.mjs covers it.
+ */
+export function findOtherParcels(file, parsed) {
+  if (!file || !parsed || parsed.number === null) return [];
+  const c = (name) => file.columns.indexOf(name);
+  const iStreet = c("street"), iNum = c("stNum"), iNum2 = c("stNum2");
+  const hits = [];
+  for (const row of file.rows) {
+    if (row[iStreet] !== parsed.street) continue;
+    const from = Number(String(row[iNum] ?? "").replace(/\D/g, "")) || null;
+    const to = Number(String(row[iNum2] ?? "").replace(/\D/g, "")) || null;
+    if (from === null) continue;
+    if (parsed.number === from || (to !== null && parsed.number >= Math.min(from, to) && parsed.number <= Math.max(from, to)))
+      hits.push({
+        id: row[c("id")],
+        address: row[c("address")],
+        zip: row[c("zip")] ?? null,
+        landUse: row[c("landUse")] || null,
+        ownerOfRecord: row[c("owner")] ?? null,
+        yearBuilt: row[c("yearBuilt")] ?? null,
+        reports: row[c("rsTotal")] ?? 0,
+        latestReport: row[c("rsLatest")] ?? null,
+      });
+  }
+  const inZip = parsed.zip ? hits.filter((h) => h.zip === parsed.zip) : [];
+  return inZip.length ? inZip : hits;
 }

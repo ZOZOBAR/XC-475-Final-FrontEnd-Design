@@ -296,7 +296,7 @@ test("hostile text in every free-text box stays text and the page stays up", asy
     await expect(page.locator("main img[src='x'], main script")).toHaveCount(0);
   }
   await search.fill(payloads[0]);
-  await expect(page.locator(".suggestions")).toContainText("No public example at that address");
+  await expect(page.locator(".suggestions")).toContainText("No saved example matches");
   await search.press("Enter"); // submitting with no match changes nothing
   await expect(page.locator("main h1").first()).toBeVisible();
 

@@ -5,6 +5,7 @@ import { landlordQuestions } from "../data/demo";
 import snapshot from "../data/landlord-snapshot.json" with { type: "json" };
 import { RecordsExplorer } from "../components/RecordsExplorer";
 import { isInterfaceArea } from "../data/pilotAreas";
+import { BuildingCheck } from "../components/BuildingCheck";
 
 
 type Report = (typeof lab.rentSmart.reports)[number];
@@ -22,6 +23,13 @@ type Report = (typeof lab.rentSmart.reports)[number];
 export function LandlordsPage() {
   const [query, setQuery] = useState("");
   const [address, setAddress] = useState<string | null>(null);
+  /* Syntax: `checked` is the address text last submitted, or null.
+     Logic (Dhruv, 2026-12-06): "Check this address" now searches the citywide building index
+     (every residential building in Boston) instead of the October sample of saved examples, so
+     any Boston address gets an answer. The typed-ahead suggestions below still come from the
+     sample and open its older result view. Connection: BuildingCheck (src/components/
+     BuildingCheck.tsx); lookupAddress() in src/data/buildingLookup.ts. */
+  const [checked, setChecked] = useState<string | null>(null);
   // Syntax: area starts on the first covered area. Logic: the page opens with the v4 area view
   // instead of an empty search box; typing an address replaces it. Connection: AreaResult below.
   /* Syntax: `.filter(isInterfaceArea)` keeps only the areas the interface offers.
@@ -62,17 +70,18 @@ export function LandlordsPage() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (matches[0]) {
-            setAddress(matches[0][0]);
-            setArea(null);
-          }
+          // Logic: an empty or too-short box still answers ("Type a street address…") instead
+          // of doing nothing, so the button never feels dead.
+          setChecked(query.trim());
+          setAddress(null);
+          if (query.trim()) setArea(null);
         }}
       >
         <label className="sr-only" htmlFor="address-field">Address or owner</label>
         <input
           id="address-field"
           type="search"
-          placeholder="54 Gardner St"
+          placeholder="1152 Commonwealth Ave"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
@@ -84,7 +93,7 @@ export function LandlordsPage() {
           {matches.length ? (
             matches.map(([a, rows]) => (
               <li key={a}>
-                <button onClick={() => { setAddress(a); setArea(null); }}>
+                <button onClick={() => { setAddress(a); setArea(null); setChecked(null); }}>
                   <strong>{a}</strong>
                   <span className="supporting-text">{rows[0].area} · {rows.length} record{rows.length > 1 ? "s" : ""}</span>
                 </button>
@@ -92,7 +101,7 @@ export function LandlordsPage() {
             ))
           ) : (
             <li className="supporting-text">
-              No public example at that address. Browse the area instead.
+              No saved example matches. Press "Check this address" to search every Boston building.
             </li>
           )}
         </ul>
@@ -100,12 +109,15 @@ export function LandlordsPage() {
       <div className="area-browse">
         <span className="supporting-text">Or browse an area:</span>
         {browseAreas.map((a) => (
-          <button key={a} className="info-tag info-tag-removable" aria-pressed={area === a} onClick={() => { setArea(a); setAddress(null); }}>
+          <button key={a} className="info-tag info-tag-removable" aria-pressed={area === a} onClick={() => { setArea(a); setAddress(null); setChecked(null); }}>
             {a}
           </button>
         ))}
       </div>
 
+      {checked !== null && !address && (
+        <BuildingCheck query={checked} onSearch={(a) => { setQuery(a); setChecked(a); }} />
+      )}
       {address && <AddressResult address={address} records={records} />}
       {area && <AreaResult area={area} />}
 

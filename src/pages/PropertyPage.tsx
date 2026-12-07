@@ -32,7 +32,7 @@ import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
  *   next to the number. Each category stands alone; there is no overall score.
  * Connection: PropertyPage below; ratings from scripts/refresh-listing-evidence.mjs.
  */
-function ScoreRow({ icon, label, rating, note }: { icon: string; label: string; rating: Rating | undefined; note?: string }) {
+function ScoreRow({ icon, label, rating, note, estimateLabel = "Estimate" }: { icon: string; label: string; rating: Rating | undefined; note?: string; estimateLabel?: string }) {
   if (!rating) return null;
   const score = scoreText(rating);
   const status = statusOf(rating.state, { have: rating.have, need: rating.need });
@@ -45,7 +45,15 @@ function ScoreRow({ icon, label, rating, note }: { icon: string; label: string; 
           {score ? [plainBasis(rating.basis), note].filter(Boolean).join(" · ") + " " : ""}
           {/* The reason sits beside the pill as plain text: a pill never wraps, so a long note
               inside it made the phone page scroll sideways. */}
-          <StatusLabel status={status.status} />{status.note ? " " + status.note : ""}
+          {/* Syntax: a ternary between a plain-word pill and the shared StatusLabel.
+              Logic (Dhruv, 2026-12-06): a score that exists but is an estimate says what kind of
+              estimate it is ("Estimate", "Area-level") in the same pill style, instead of "Not
+              verified", which read as "this home's data is unchecked". Rows with no score keep the
+              shared status phrase. Connection: estimateLabel from the rows below; .status-label
+              styles; flagged for Siyu and Ved in the PR. */}
+          {score && status.status === "not_verified"
+            ? <span className="status-label" data-status="not_verified">{estimateLabel}</span>
+            : <StatusLabel status={status.status} />}{status.note ? " " + status.note : ""}
         </span>
       </div>
     </li>
@@ -131,7 +139,7 @@ export function PropertyPage(context: DemoContext) {
           <ul className="status-rows">
             <li><Emoji name="house" /><div><strong>Home</strong><span>{kind} · {baths}</span></div></li>
             <li><Emoji name="metro" /><div><strong>Getting around</strong><span>{tLine ?? (home.transit || "Route not verified")}</span></div></li>
-            <li><Emoji name="spiral_calendar" /><div><strong>Lease</strong><span>Terms and availability not verified</span></div></li>
+            <li><Emoji name="spiral_calendar" /><div><strong>Lease</strong><span>Ask the landlord for terms and availability</span></div></li>
           </ul>
         </article>
         <article className="bento-card">
@@ -193,7 +201,7 @@ export function PropertyPage(context: DemoContext) {
                   verdict on this home: the label names the area "as a whole" and the note says it
                   is the same for every home there. The full panel and caveats are on Neighborhoods.
                   Connection: ev.ratings.safety; SafetyCard in src/pages/NeighborhoodsPage.tsx. */}
-              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} note={"provisional rank from police reports per resident; the same for every home in " + home.area + ", not about this building. Details on Neighborhoods"} />
+              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} estimateLabel="Area-level" note={"provisional rank from police reports per resident; the same for every home in " + home.area + ", not about this building. Details on Neighborhoods"} />
             </ul>
             <p className="supporting-text">Each score is 1 to 10 against similar listings or buildings. Higher is better. There is no overall score.</p>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
