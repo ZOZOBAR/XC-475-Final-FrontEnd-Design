@@ -80,7 +80,7 @@ export function PersonaPanel({ onClose, onRemove, onAnswer }: { onClose: () => v
     <dialog ref={dialog} className="persona-panel" aria-labelledby="persona-title" onCancel={onClose} onClose={onClose}>
       <header className="persona-head">
         <h2 id="persona-title">What NestQ thinks you want</h2>
-        <button className="icon-button" aria-label="Close" onClick={onClose}>✕</button>
+        <button className="icon-button" aria-label="Close" title="Close (Esc)" onClick={onClose}>✕</button>
       </header>
       {confirming ? (
         /* Section: reset confirmation, in place of the list. Syntax: role="alertdialog" content
