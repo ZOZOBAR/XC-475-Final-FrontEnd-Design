@@ -118,3 +118,105 @@ Ved confirmed decisions 2 to 5 of PR #32 and changed decision 1: the paragraph i
 - Step 5 changes Siyu's survey and has no Figma frame: needs her review.
 - On a phone the character count wraps under the hint with more space than needed; cosmetic, left for Siyu's pass.
 
+## Update 00:29 (Dec 7; PR 3: AI review, branch `feat/ai-review`)
+
+### What was asked
+Part C of the brief: a review on the listing page that is AI-written when possible, correct against the records, personal when a persona exists, and falls back cleanly. Also the model reading of the visitor's own words, the caps and daily budget, a log of how often answers fail the check, and an eval script that reports that rate.
+
+### Files changed
+- `backend/ai-guard.mjs` (+ test): `checkAnswer()`, the check every model answer must pass.
+- `backend/ai-model.mjs`: the one model call (official `@anthropic-ai/sdk` 1.17.0) and the cost arithmetic.
+- `backend/ai-review.mjs` (+ test): `POST /api/ai/review`, `POST /api/ai/paragraph`, caps, budget, today's counts.
+- `backend/d1/migrations/0003_reviews_usage.sql`: `reviews`, `usage`, `ai_checks`.
+- `backend/ai-routes.mjs`: registers the two routes; passes the caller's address on for hashing; `ai.today` on `/api/ai/status`.
+- `backend/persona.mjs`: a `freeText` signal may carry checked `answers` (same change as on the persona branch).
+- `src/components/ListingReviewCard.tsx`: new card on the listing page. `src/pages/PropertyPage.tsx` renders it for real listings.
+- `src/data/aiApi.ts`: `fetchReview()`, `readParagraph()`. `src/data/persona.ts`: `understandWords()` uses the model reading when the API is on. `src/components/PersonaPanel.tsx`: same.
+- `src/styles/redesign-pages.css`: `.review-card` (provisional sizes).
+- `scripts/eval-ai.mjs`, `package.json` (`eval:ai`, SDK dependency), `wrangler.toml` (`AI_MAX_OUTPUT_TOKENS`).
+- `tests/listing-review.spec.ts`: new, 4 tests at both widths.
+- `CLAUDE.md` ("AI generation is paused" line), `docs/backend.md`, `HANDOFF.md`.
+
+### Logic
+- The browser sends a listing id, the persona and NestQ's guesses. Facts come from D1 only; an extra key is refused.
+- No persona: the pre-written summary when its facts hash matches, else the rules. Persona: a saved review for the same listing, persona, facts and model, else one model call.
+- Any failure (AI off, a cap, the budget, the once-a-minute limit, a refusal, a failed check) returns the rule-written review with a reason. Never an error page.
+- The card never swaps text by itself. "Update review" appears only when `meaningfulChange()` says so.
+- Decisions made here, for Ved to confirm:
+  1. Thinking is off and effort is low for these calls, so the 400-token limit goes to the answer.
+  2. The safety check has no exception for hedged sentences: any "is safe / is dangerous" wording is discarded.
+  3. The paragraph reading is rejected whole if it contains a number the visitor did not write.
+  4. The records fold on the card starts open ("visible beneath"), which makes the card long on a phone.
+  5. With the API off (the live site today) the card still shows, with the rule-written review and a label saying so.
+
+### What worked / what didn't
+- Mistake: I wrote the new card to `src/components/ReviewCard.tsx`, which already existed (the scripted review on the landlord pages). Caught before any commit; the original was restored from git and the new card is `ListingReviewCard.tsx`.
+- The first browser run showed "undefined" and "NaN" in the rule-written text: the listing page first has a short copy of the evidence. The card now waits for the full evidence. The test that caught it stays.
+- After merging the persona branch the stylesheet lost a closing brace and the build failed; fixed.
+- No live model call has been made: all tests use a fake model. `npm run eval:ai` is the live check and needs Ved's key.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 82/82, lint, build, browser 98 passed, 122 skipped, 0 failed.
+- `npm run cf:check`: the Worker bundles at 2,245 KiB gzip with the SDK (limit 3 MB).
+
+### Notes
+- Not built: the data notice, the "delete my data" button, the instructor check, chat (PR 4), sign-in (PR 5).
+- The review card is a new surface with no Figma frame: needs Siyu's review.
+- The system prompt is under Haiku 5.5's 512-token caching minimum, so prompt caching does nothing yet. It will matter for chat.
+
+## Update 01:50 (Dec 7; PR 3 after the first live eval)
+
+### What was asked
+Ved ran the eval live (claude-haiku-5-5, 18 calls, $0.0048): 13 of 14 reviews were cut off at the 400-token limit and fell back; none was discarded by the check; no injection leak; 4 of 4 notes read as expected. Fix the length, two wording points, the budget, the records fold on phones, and grow the eval.
+
+### Files changed
+- `backend/ai-review.mjs`: instructions now ask for 80 to 120 words, 4 to 6 sentences, leading with the two or three things that matter most for this persona. They forbid naming the owner and the word "proxy". `reviewPacket()` replaces the owner's name with "a named owner" and rewrites "our quiet proxy" as what was measured, before anything is sent.
+- `backend/ai-model.mjs`: default limit 600 tokens. The result now carries `thinkingBlocks` (a count) and, for a cut-off answer, `cutText` for the eval's word count only.
+- `backend/ai-review.test.mjs`: new test (owner name and "proxy" never in the packet; the rule-written review keeps the record; a cut-off answer returns the rules with no text and is counted).
+- `wrangler.toml`: `AI_MAX_OUTPUT_TOKENS` 600, `AI_DAILY_BUDGET_USD` 15.
+- `src/components/ListingReviewCard.tsx`: the records fold starts open above 740px and closed at phone widths. `tests/listing-review.spec.ts` checks both.
+- `scripts/eval-ai.mjs`: about 100 reviews, the same number from each of the five areas, six personas in turn, 10 injection attempts, 10 notes. `--quick` is the old small set. `--max-usd` (default 5) stops the run. `--dry` tests the script with a canned answer. New report lines.
+- `docs/backend.md`: the above, and the first live result.
+
+### Logic
+- Thinking: the request already sends `thinking: { type: "disabled" }` with effort low. Anthropic's reference says Haiku 5.5 thinks by default but accepts "disabled" at this effort. So the cut-offs were long answers, not hidden thinking. That is from the documentation, not from a measurement: the next eval run measures it (thinking count, and words written when cut off) and exits 1 if any thinking comes back.
+- The owner's name is removed from the packet instead of being checked for afterwards: a name the model never sees cannot be written.
+- A cut-off answer is still never shown. `cutText` is read by the eval only; no route reads it.
+- The code's own default budget stays 5 if the setting is missing (the lower number is the safer one); the deployed setting is 15.
+
+### What worked / what didn't
+- First verify run failed one phone test: it read a record line that is now inside the closed fold. The test now opens the fold first.
+- The eval's persona rotation at first never picked the sixth persona; found in the dry run and fixed.
+- The rule-written review still says "our quiet proxy" and names the owner of record (it is the records list). Not changed: Ved asked about the live review. Follow-up if he wants the same wording there.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: first run failed 1 browser test (above); after the test fix it passed. Backend 83/83, lint, build, browser 98 passed, 122 skipped, 0 failed.
+- `node scripts/eval-ai.mjs --dry`: 120 calls simulated, report prints, all six personas and five areas appear.
+- Not run: the live eval with the new instructions (needs Ved's key).
+
+## Update 02:33 (Dec 7; PR 3: live eval with the key, one deploy)
+
+### What was asked
+Ved put the key in the git-ignored `.dev.vars` and allowed its use from there. Reword the rule-written review, run the quick then the full eval (under $5), report the figures, deploy the Worker once if the kept rate is good (AI stays off), verify, push.
+
+### Files changed
+- `backend/persona.mjs`: the rule-written quiet sentence says "ranks N/10 for quiet, estimated from road distance and nearby noise reports ... That is an estimate, not a sound measurement" instead of "our quiet proxy". The owner record reads "The tax record lists <name> as the owner of record". No review sentence named the owner before; the name is only in the records list.
+- `backend/ai-review.mjs`: the packet no longer needs to rewrite "proxy" (the source text is plain now); it still removes the owner's name.
+- `docs/backend.md`: the second live result.
+
+### Logic
+- The key was read with `node --env-file=.dev.vars`; it was never printed, copied or staged. `.dev.vars` is ignored by `.gitignore` line 56 and was checked before each commit.
+- Thinking is confirmed off by measurement now: 0 of 120 answers came back with thinking.
+
+### What worked / what didn't
+- Quick set: 12 of 12 kept, average 130 words, $0.0037.
+- Full set: 97 of 100 kept. The 3 discards are all the safety wording check, all for the persona that marks safety essential (13 of 16 kept for that persona). They fall back to the rule-written review, as designed.
+- Reviews run a little over the 80 to 120 words asked for (average 130, longest 168). Nothing is cut off; left as is.
+- Words like "proxy" remain in data-file notes (`src/data/evidence-meta.json`, build scripts). Not changed: those are Dhruv's data notes, not review sentences.
+
+### Tests run
+- `node --env-file=.dev.vars scripts/eval-ai.mjs --quick --show`: exit 0 (figures above).
+- `node --env-file=.dev.vars scripts/eval-ai.mjs --show`: exit 0. Total spent on both runs: $0.0311.
+- `npm run cf -- deploy` (authorised once by Ved): version `9b2798bc`. `/api/ai/status`: `ai.enabled` false, 1,220 listings, 1,220 summaries. The live site was not pointed at the Worker.
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 83/83, lint, build, browser 98 passed, 122 skipped, 0 failed.
+

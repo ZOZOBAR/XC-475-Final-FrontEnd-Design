@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { applyEvent, applySignal, buildModelPacket, emptyPersona, parseFreeText, removeItem, reviewListing, type Persona, type PersonaEvent, type PersonaSignal, type Review } from "../../backend/persona.mjs";
-import { queueEvent, queuePersona } from "./aiApi";
+import { queueEvent, queuePersona, readParagraph } from "./aiApi";
 import type { Preferences } from "./demo";
 import type { ListingEvidence } from "./listingEvidence";
 
@@ -123,13 +123,16 @@ export function syncPreferences(prefs: Preferences, defaults: Preferences): Pers
 /**
  * @summary Reads a visitor's own words into answers, without saving anything.
  * Syntax: async so the reader can be a server call; returns the fields that were understood.
- * Logic: on this branch the rules in backend/persona.mjs read the words (no model). The AI
- *   review PR replaces the body with a checked model reading and keeps these rules as the
- *   fallback. Nothing is stored until the visitor confirms (see the survey's fifth step).
+ * Logic: a checked model reading when the new API is on; otherwise, or on any failure, the
+ *   rules in backend/persona.mjs. Nothing is stored until the visitor confirms (see the
+ *   survey's fifth step).
  * Connection: ServiceFlow step 5 in src/HomeStory.tsx; PersonaPanel.tsx.
  */
 export async function understandWords(text: string): Promise<Record<string, unknown>> {
-  return parseFreeText(text);
+  // Brief 12, PR 3: when the new API is on, a model reads the words and the server checks the
+  // result (POST /api/ai/paragraph). Off, unreachable or refused: the rules read them here.
+  const reading = await readParagraph(text);
+  return reading ? reading.answers : parseFreeText(text);
 }
 /** One limit for the visitor's own words, shared by the survey's fifth step and the panel. */
 export const WORDS_MAX = 500;
