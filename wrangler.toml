@@ -34,7 +34,7 @@ fallthrough = true
 [[d1_databases]]
 binding = "DB"
 database_name = "nestq"
-database_id = "00000000-0000-0000-0000-000000000000" # Ved: replace with the id from `wrangler d1 create nestq`
+database_id = "f9e61290-58f0-4e1a-880e-be3d6645a68b" # from `wrangler d1 create nestq`, run by Ved on 2026-12-06
 migrations_dir = "backend/d1/migrations"
 
 # Syntax: every value is a string. Logic: all four can be changed here or in the Cloudflare
