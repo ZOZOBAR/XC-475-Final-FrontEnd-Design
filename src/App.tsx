@@ -219,6 +219,13 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "error">>({});
   const [editing, setEditing] = useState(false);
   const [personaOpen, setPersonaOpen] = useState(false);
+  // Syntax: a flag beside personaOpen. Logic: true when the panel was opened through a data
+  // notice link, so it opens at "What NestQ saves". Connection: DataNotice.tsx, PersonaPanel.tsx.
+  const [personaSaves, setPersonaSaves] = useState(false);
+  const openDataNotice = () => {
+    setPersonaSaves(true);
+    setPersonaOpen(true);
+  };
   const [notice, setNotice] = useState("");
   const [optedIn, setOptedInState] = useState(false);
   const [introduction, setIntroduction] = useState("");
@@ -394,7 +401,11 @@ export default function App() {
     },
     setCompare,
     editPreferences: () => setEditing(true),
-    openPersona: () => setPersonaOpen(true),
+    openPersona: () => {
+      setPersonaSaves(false);
+      setPersonaOpen(true);
+    },
+    openDataNotice,
     resetPreferences: () => setPreferences(defaultPreferences),
     /* Syntax: offeredArea() maps any area name to one of the five or "All areas".
        Logic: preferences can arrive from saved answers written by an older version of the site;
@@ -483,6 +494,7 @@ export default function App() {
             Connection: src/components/PersonaPanel.tsx; opened by context.openPersona. */}
         {personaOpen && (
           <PersonaPanel
+            showSaves={personaSaves}
             onClose={() => setPersonaOpen(false)}
             onRemove={removePersonaAnswer}
             onAnswer={() => {
@@ -515,6 +527,7 @@ export default function App() {
           the server only knows real listings. Connection: src/AiHelper.tsx, backend/ai-chat.mjs. */}
       <AiHelper
         navigate={navigate}
+        openDataNotice={openDataNotice}
         page={{ screen, listingId: !examples && screen === "property" && selected ? selected.id : null, shortlist: examples ? [] : saved.filter((id) => homes.some((h) => h.id === id)) }}
         openHome={(id) => {
           if (examples || !homes.some((h) => h.id === id)) return false;

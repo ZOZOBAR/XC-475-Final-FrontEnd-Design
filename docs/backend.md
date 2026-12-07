@@ -651,3 +651,23 @@ npx -y -p node@24 -c 'npm run cf -- deploy'
 
 The data notice, the "delete my data" button, the instructor check, sign-in (PR 5). The chat panel has no Figma frame: its sizes are provisional and it needs Siyu's review.
 
+## What NestQ saves (the data notice) — December 7 (brief 12)
+
+Shown to visitors in the persona panel ("What NestQ saves"), linked from one sentence in the survey's first step, the chat panel and the persona panel. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
+
+With the browser's AI switch off (`VITE_AI_API` unset, the live site today) nothing about a visitor is sent to the server, and the sentence says the answers stay in the browser. With it on, the server saves, under a random id with no name or email:
+
+| Table | What it holds | Migration |
+|---|---|---|
+| `visitors` | the random id made in the browser; first and last seen; an empty account field | 0002 |
+| `persona_snapshots` | the stated answers, removed guesses and the visitor's own paragraph, as JSON, with a fingerprint and the time; one row per change | 0002 |
+| `events` | open, shortlist, unshortlist, compare, dwell (seconds), mapArea; listing id, area, bedrooms, rent; browser time and received time | 0002 |
+| `chat_messages` | each accepted question and each answer that was shown, with the conversation id and time | 0004 |
+| `reviews` | AI review text, listing id, model, fingerprints of the persona and the listing facts, the id that first asked | 0003 |
+| `usage` | per day: calls, tokens, cost and last time, for the whole site, per visitor id, and per network address stored only as a daily hash | 0003 |
+| `ai_checks` | per day: how many answers were kept or thrown away and why; not linked to a visitor | 0003 |
+
+Also said in the notice: no name, email, phone or home address is asked for; what the visitor wants and their question are sent to the model provider (Anthropic) to write an answer; the network address itself is not stored and nothing typed is logged; Reset clears the browser copy only.
+
+Not built: a "delete my data" button (server rows stay until one exists), the instructor check, sign-in.
+
