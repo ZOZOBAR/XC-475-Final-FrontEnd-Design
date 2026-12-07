@@ -9,7 +9,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 |---|---|---|---|
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | merged (PR #30) |
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
-| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | verify passed (backend 82/82, browser 98 passed) with a fake model; draft PR opened; waiting for Ved: database reload, key secret, redeploy, live eval |
+| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | verify passed (backend 82/82, browser 98 passed) with a fake model; draft PR #34 (https://github.com/VedantKejariwal/xc475Codebase/pull/34); waiting for Ved: database reload, key secret, redeploy, live eval |
 | 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
