@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Home } from "../data/demo";
 import { money } from "../data/demo";
 import { safeHttpUrl } from "../data/safe";
+// Syntax: named imports. Logic: the wording helpers now live in one shared module so the v4 pages
+// use the same words. Connection: src/data/evidenceText.ts.
+import { bedLabel, fairRentText, flagLabel, plainBasis as plain, rentVsFair, reportLabel, scoreText } from "../data/evidenceText";
 import { isdFor, isdWindow, loadIsdViolations, type IsdViolations } from "../data/isdViolations";
 import {
   evidenceFile,
@@ -11,7 +14,6 @@ import {
   type EvidenceState,
   type ListingEvidence,
   type NearbyPlace,
-  type Rating,
   type Valued,
 } from "../data/listingEvidence";
 
@@ -53,37 +55,12 @@ const plainState: Record<EvidenceState, string | null> = {
   coming_later: "Not available yet",
 };
 
-const fairRentText = (d: number) =>
-  d === 0
-    ? "At HUD fair rent"
-    : Math.abs(d) + "% " + (d < 0 ? "below" : "above") + " HUD fair rent";
-const rentVsFair = (d: number) =>
-  d === 0 ? "at that level" : Math.abs(d) + "% " + (d < 0 ? "below" : "above");
 const metres = (m: number | undefined) =>
   m === undefined ? "" : m + " m straight line";
 const placeName = (p: NearbyPlace) =>
   p.name ?? (p.kind ? "Unnamed " + p.kind + " store" : "Unnamed place");
-const flagTitle: Record<string, string> = {
-  high_violation_rate: "Violation records above 9 in 10 similar buildings",
-  problem_property: "City problem-property flag",
-};
-const flagLabel = (f: EvidenceFlag) =>
-  flagTitle[f.type] ?? f.type.replaceAll("_", " ");
-const bedLabel = (beds: number) => (beds === 0 ? "studio" : beds + "BR");
-const plain = (basis: string | undefined) =>
-  (basis ?? "").replace(/\b0BR\b/g, "studio");
 /** Plain-language reading of a flag: the evidence sentence written by the data build. */
 const flagExplain = (f: EvidenceFlag) => f.evidence;
-/** Friendly names for RentSmart's six report types (keys from scripts/build-building-index.mjs). */
-const reportLabel: Record<string, string> = {
-  housingViolations: "housing violations",
-  buildingViolations: "building violations",
-  enforcementViolations: "enforcement tickets (mostly trash)",
-  housingComplaints: "housing complaints",
-  sanitationRequests: "sanitation requests",
-  civicMaintenanceRequests: "civic maintenance requests",
-};
-const scoreText = (r: Rating) => (r.score === null ? null : r.score + "/10");
 const yesNo = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
 
 /**

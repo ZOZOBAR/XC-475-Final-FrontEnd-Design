@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { DemoContext } from "../screens";
-import { demoAreas } from "../data/demo";
+import { demoAreas, listingQuality } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { ServiceSummary, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
@@ -17,6 +17,9 @@ import { StaggerList, StaggerItem, useAfterFirstPaint } from "../motion/MotionPa
  * Connection: App.tsx renders it for the "explore" screen. Homes come from context.visible (already
  *   filtered by App preferences). The map is the existing NeighborhoodMap (3D CityMap).
  */
+/** Syntax: a module constant. Logic: the most pins the map draws before "Show more" adds cards.
+ * Connection: `pins` in ExplorePage; the same number as EXPLORE_PAGE in src/screens.tsx. */
+const MAP_PINS = 40;
 export function ExplorePage(context: DemoContext) {
   const { visible, preferences, updatePreferences, navigate } = context;
   const [sort, setSort] = useState("match");
@@ -83,6 +86,20 @@ export function ExplorePage(context: DemoContext) {
     if (sort === "beds") list.sort((a, b) => b.beds - a.beds);
     return list;
   }, [visible, sort]);
+  /**
+   * @summary The homes drawn as map pins: the cards on screen, at least MAP_PINS, plus the selected home.
+   * Syntax: useMemo over the sorted list; `some` checks whether the selected home is already in.
+   * Logic: `visible` can hold all 640 listings. Dhruv's Explore drew pins for one page of results
+   *   because drawing every match stalls the map (changes/ entry 08); the same rule is kept here.
+   *   The list still pages six at a time (Siyu's design); the map shows the first 40 matches or
+   *   every card on screen, whichever is more, and never drops the selected home's pin.
+   * Connection: NeighborhoodMap `homes` below; `shown` and "Show more"; context.home (App.tsx).
+   */
+  const pins = useMemo(() => {
+    const page = homes.slice(0, Math.max(shown, MAP_PINS));
+    const selected = context.home;
+    return page.some((h) => h.id === selected.id) || !homes.some((h) => h.id === selected.id) ? page : [selected, ...page];
+  }, [homes, shown, context.home]);
 
   return (
     <main className="page explore-page-v3">
@@ -121,9 +138,22 @@ export function ExplorePage(context: DemoContext) {
             </button>
           ))}
         </div>
+        {/* Syntax: counts come from listing-quality.json and the list App holds; nothing is typed in.
+            Logic: says what the list is (dated ads, matched to a City building, five areas), what was
+            left out and why, that the map shows the first matches, and, when the listing service did
+            not answer, that the packaged copy is on screen (this message used to be set but never
+            shown). Connection: listingQuality (src/data/demo.ts), context.listingServiceMessage
+            (App.tsx), MAP_PINS above. */}
         <InfoTip label="About these listings">
-          Real posts from September 2026 (MAPC), not live availability. Photos show the area, not
-          the unit. Commute times and whether a city record matches the exact unit are not verified.
+          {context.examples
+            ? "Five illustrative sample homes for trying the flow. They are not real listings."
+            : context.homes.length.toLocaleString("en-US") +
+              " rental ads seen online in September 2026 (MAPC) in five areas, each matched to a City of Boston building record. This is a dated sample, not live availability. Across Boston " +
+              (listingQuality.counts.total - listingQuality.counts.shown).toLocaleString("en-US") +
+              " other ads are left out because the building could not be confirmed, the rent looked wrong, or the ad repeated another."}{" "}
+          Photos show the area, not the unit. Walk times are routed on foot; there are no transit
+          times yet. The map shows the first {MAP_PINS} matches; "Show more" adds the rest.
+          {!context.examples && context.listingServiceMessage ? " " + context.listingServiceMessage : ""}
         </InfoTip>
         <button
           className="pill expand-pill"
@@ -245,7 +275,7 @@ export function ExplorePage(context: DemoContext) {
             <NeighborhoodMap
               area={preferences.area}
               onAreaChange={context.setAreaFilter}
-              homes={visible}
+              homes={pins}
               selectedHomeId={context.home.id}
               onHomeSelect={(id) => {
                 context.select(id);

@@ -1,4 +1,5 @@
 import type { Home } from "./demo";
+import { evidenceMeta, type ListingEvidence } from "./listingEvidence";
 
 /**
  * @summary Data contract for the "Within a 15-minute walk" section (reserved, Dec 5).
@@ -58,18 +59,36 @@ export const walkCategories: { id: WalkCategory; label: string; icon: string }[]
 const unknown: WalkPlace = { count: null, nearestMinutes: null, nearestName: null };
 
 /**
- * Syntax: builds a record with every category set to `unknown`.
+ * @summary The walk record for one home, filled from its evidence where a routed time exists.
+ * Syntax: builds a record with every category set to `unknown`, then overwrites the two it can.
  * Logic: no source is connected yet, so every home is "pending". Replace the body with a lookup
  *   into the loaded WalkCircleFile once it exists; keep the pending fallback for missing homes.
  * Connection: WalkCircle.tsx.
  */
-export function getWalkCircle(home: Home): WalkCircle {
+export function getWalkCircle(home: Home, evidence?: ListingEvidence): WalkCircle {
+  const places = Object.fromEntries(walkCategories.map((c) => [c.id, unknown])) as Record<WalkCategory, WalkPlace>;
+  /* Syntax: `!= null` is true for a number and false for null or undefined; optional chaining
+       reads nested evidence fields safely.
+     Logic (brief 11): Dhruv's evidence has two walking times that were actually routed on foot
+       (OSRM over OpenStreetMap): the nearest T stop and BU's Charles River campus. Those two
+       cards are filled. Cafés, groceries and parks only have straight-line distances, and
+       pharmacy, laundry and gym have no source, so they stay unknown ("—"): a distance is never
+       turned into minutes here. `count` stays null because nothing counts places inside a
+       15-minute walk yet.
+     Connection: evidence from useFullEvidence() (src/data/useListingEvidence.ts); routed times
+       from scripts/import-commute.mjs via scripts/refresh-listing-evidence.mjs. */
+  const tStop = evidence?.nearby.tStop;
+  if (tStop?.walkMin != null)
+    places.tStop = { count: null, nearestMinutes: tStop.walkMin, nearestName: tStop.name ?? null };
+  const bu = evidence?.commute?.destinations?.["bu-charles-river"]?.walk;
+  if (bu) places.campus = { count: null, nearestMinutes: bu.min, nearestName: "BU Charles River Campus" };
+  const any = places.tStop.nearestMinutes !== null || places.campus.nearestMinutes !== null;
   return {
     homeId: home.id,
-    status: "pending",
-    centre: null,
-    places: Object.fromEntries(walkCategories.map((c) => [c.id, unknown])) as Record<WalkCategory, WalkPlace>,
-    source: null,
-    retrievedAt: null,
+    status: any ? "ok" : "pending",
+    centre: home.listing ? { lat: home.listing.latitude, lng: home.listing.longitude, approximate: true } : null,
+    places,
+    source: any ? "Walking routes: OSRM over OpenStreetMap · T stop and BU only so far" : null,
+    retrievedAt: any ? evidenceMeta.capturedAt : null,
   };
 }

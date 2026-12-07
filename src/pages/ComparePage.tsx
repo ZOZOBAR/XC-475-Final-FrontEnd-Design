@@ -4,6 +4,7 @@ import { areaProfile } from "../data/evidence";
 import type { DemoContext } from "../screens";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 import { Emoji, StatusCard } from "../components/BrandUi";
+import { fairRentText, matchedAddress, statusPhraseFor } from "../data/evidenceText";
 
 /**
  * @summary Compare page (Figma 05 · Compare, node 677:298).
@@ -49,7 +50,34 @@ export function ComparePage(context: DemoContext) {
   const rows: { label: string; icon: string; value: (h: Home) => string; best?: (h: Home) => boolean }[] = [
     { label: "Monthly rent", icon: "house", value: (h) => money(h.rent), best: (h) => h.rent === lowRent && chosen.some((x) => x.rent !== lowRent) },
     { label: "Bedrooms", icon: "bed", value: (h) => bedsLabel(h.beds), best: (h) => h.beds === mostBeds && chosen.some((x) => x.beds !== mostBeds) },
-    { label: "Getting around", icon: "metro", value: (h) => h.transit || "Route not verified" },
+    /* Syntax: each `value` returns a string; `??` and ternaries pick the fallback wording.
+       Logic (brief 11): three rows read Dhruv's per-listing evidence. "Getting around" is the
+       nearest T stop with its routed walk (the old placeholder when there is none). "Against fair
+       rent" is the asking rent vs HUD's fair rent for the ZIP and bedroom count. "Building" is the
+       City-record address of a verified match. A missing value shows one of the five shared status
+       phrases, never a guess; none of these rows marks a "better" home.
+       Connection: h.evidence from attachEvidence() (src/data/demo.ts); src/data/evidenceText.ts. */
+    {
+      label: "Getting around",
+      icon: "metro",
+      value: (h) => {
+        const t = h.evidence?.nearby.tStop;
+        return t?.name ? t.name + (t.walkMin != null ? " · " + t.walkMin + " min walk" : "") : h.transit || "Route not verified";
+      },
+    },
+    {
+      label: "Against fair rent",
+      icon: "bar_chart",
+      value: (h) => {
+        const f = h.evidence?.fairRent;
+        return f && f.deltaPct !== null ? fairRentText(f.deltaPct) : h.listing ? statusPhraseFor(f?.state) : "Sample home";
+      },
+    },
+    {
+      label: "Building",
+      icon: "office_building",
+      value: (h) => matchedAddress(h.evidence) ?? (h.listing ? "Not verified" : "Sample home"),
+    },
     { label: "Feel of the area", icon: "deciduous_tree", value: (h) => areaProfile(h.area).vibe },
     { label: "Posted", icon: "spiral_calendar", value: (h) => postedLabel(h) ?? "Not listed" },
   ];
@@ -140,7 +168,7 @@ export function ComparePage(context: DemoContext) {
       {/* Section: what we can't confirm, folded */}
       <details className="fold-row">
         <summary>What we can't confirm yet</summary>
-        <p>Availability, bathrooms, heating, commute times, and whether a city record matches this exact unit.</p>
+        <p>Availability, bathrooms, heating, transit times, and whether a city record is about this exact unit. Walk times are routed on foot. Fair rent is HUD's voucher benchmark, not a market median.</p>
       </details>
 
     </main>

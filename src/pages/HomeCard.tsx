@@ -2,6 +2,7 @@ import type { Home } from "../data/demo";
 import { money, bedsLabel } from "../data/demo";
 import type { DemoContext } from "../screens";
 import { Emoji } from "../components/BrandUi";
+import { fairRentText, matchedAddress } from "../data/evidenceText";
 
 /**
  * @summary Area photo for a card. Photos show the neighborhood, never the listed unit.
@@ -56,6 +57,10 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
     context.select(home.id);
     context.navigate("property");
   };
+  const fair = home.evidence?.fairRent.deltaPct;
+  const building = [matchedAddress(home.evidence), fair === null || fair === undefined ? null : fairRentText(fair)]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <article
       className={"home-card" + (context.home.id === home.id ? " is-selected" : "")}
@@ -74,6 +79,14 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
         <p className="home-card-meta">
           {bedsLabel(home.beds)} · {home.area}
         </p>
+        {/* Syntax: `filter(Boolean).join` builds one line from the parts that exist; the line is
+            rendered only when there is something to say.
+            Logic: the building this ad was matched to (City record address, verified matches only)
+            and the rent against HUD's fair rent for the ZIP and bedroom count. Scores and flags stay
+            on the home's page: v4 cards carry one line of facts, no chips.
+            Connection: home.evidence from attachEvidence() (src/data/demo.ts); wording in
+            src/data/evidenceText.ts; data from scripts/refresh-listing-evidence.mjs. */}
+        {building && <p className="home-card-meta">{building}</p>}
         <button className="text-link" onClick={open}>
           View details →
         </button>

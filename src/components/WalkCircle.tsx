@@ -1,5 +1,6 @@
 import type { Home } from "../data/demo";
 import { getWalkCircle, walkCategories } from "../data/walkCircle";
+import { useFullEvidence } from "../data/useListingEvidence";
 
 const emoji = (file: string) => import.meta.env.BASE_URL + "design/emoji/" + file;
 
@@ -14,7 +15,11 @@ const emoji = (file: string) => import.meta.env.BASE_URL + "design/emoji/" + fil
  *   src/data/walkCircle.ts; icons in public/design/emoji; styles in redesign-pages.css §20.
  */
 export function WalkCircle({ home }: { home: Home }) {
-  const walk = getWalkCircle(home);
+  /* Syntax: a hook returning the home's full evidence once its area file has loaded.
+     Logic: the nearest T stop comes with the slim card evidence; the BU walk needs the full file,
+     so that card fills in a moment later. Sample homes have no evidence and stay "pending".
+     Connection: src/data/useListingEvidence.ts; getWalkCircle() in src/data/walkCircle.ts. */
+  const walk = getWalkCircle(home, useFullEvidence(home));
   const ready = walk.status === "ok";
   return (
     <section className="walk-circle" aria-labelledby="walk-circle-title">
