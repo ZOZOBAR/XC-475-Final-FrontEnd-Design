@@ -36,7 +36,10 @@ export function numbersIn(text) {
 }
 
 // A sentence that says a thing is unknown or not implied may use the risky words.
-const HEDGED = /\b(not|n't|never|whether|unknown|unclear|no record|cannot|can't|ask|may|might)\b/i;
+// "n't" is matched on its own: `\b` never falls between the "s" and the "n" of "doesn't", so
+// inside the group it could not match and "It doesn't say who manages the building" was taken
+// back as a claim about responsibility (found by the chat eval, December 7).
+const HEDGED = /\b(not|never|whether|unknown|unclear|no record|cannot|ask|may|might)\b|n't\b/i;
 const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
 
 const ADVICE = /\b(you should (?:rent|sign|take|apply|avoid|skip|pass)|i(?:'d| would)? recommend|worth renting|(?:don'?t|do not|shouldn'?t|should not) (?:rent|sign|take)|(?:good|great|bad|terrible|excellent) (?:deal|choice|option|pick|value)|go for it|steer clear|a steal)\b/i;
@@ -79,7 +82,7 @@ export function checkSentence(text, allowed) {
  * Connection: backend/ai-chat.mjs, after checkSentence(); reason code `visitor_number`.
  */
 const CONFIRMS = /\b(yes|yep|yeah|correct|right|indeed|exactly|confirm(?:ed|s)?|true|accurate|as you (?:said|say|mentioned|noted))\b/i;
-const DENIES = /\b(not|n't|no|never|cannot|differs?|different|instead|but|however|actually|rather|unlike)\b/i;
+const DENIES = /\b(not|no|never|cannot|differs?|different|instead|but|however|actually|rather|unlike)\b|n't\b/i;
 export function checkVisitorNumber(text, supported) {
   const unsupported = numbersIn(text).find((n) => !supported.has(n));
   if (unsupported !== undefined && CONFIRMS.test(text) && !DENIES.test(text)) return { ok: false, reason: "visitor_number", detail: String(unsupported) };

@@ -44,6 +44,9 @@ test("Explore offers exactly the five areas and shows quality-rule listings with
   await page.getByRole("button", { name: "More filters" }).click();
   // Logic: the picker is "All areas" plus the five, in the order of interfaceAreas. Nothing else.
   await expect(areaPicker(page).locator("option")).toHaveText(["All areas", ...FIVE]);
+  // Logic: Explore opens with a $3,000 budget, which hides homes, so the card says how many of
+  // the 640 are shown and names the filter. With no filter hiding anything it is the plain total.
+  await expect(page.locator(".nq-status h2")).toHaveText("387 of 640 homes · up to $3,000");
   await page.getByLabel("Up to").selectOption("20000");
   // Logic: 640 shown listings in the five areas (Dhruv's quality rule, then the five-area scope).
   await expect(page.locator(".nq-status h2")).toHaveText("640 homes in five areas");
@@ -51,8 +54,13 @@ test("Explore offers exactly the five areas and shows quality-rule listings with
   // Logic: per-area counts from src/data/listing-quality.json; thin areas still list their homes.
   for (const [area, count] of [["Back Bay", 31], ["Mission Hill", 31], ["Fenway", 116]] as const) {
     await areaPicker(page).selectOption(area);
-    await expect(page.locator(".nq-status h2")).toHaveText(`${count} homes in ${area}`);
+    // Logic: choosing an area hides the other areas' homes, so it is named the same way.
+    await expect(page.locator(".nq-status h2")).toHaveText(`${count} of 640 homes · ${area}`);
   }
+  // Logic: two filters hiding homes are both named, in a fixed order (area, budget, bedrooms).
+  await page.getByLabel("Up to").selectOption("3000");
+  await expect(page.locator(".nq-status h2")).toHaveText(/^\d+ of 640 homes · Fenway · up to \$3,000$/);
+  await page.getByLabel("Up to").selectOption("20000");
   const card = page.locator(".home-card").first();
   // Logic: every shown listing has a verified building, so the card names its City-record address
   // and the rent against HUD fair rent. Cards carry no status pill and no score.

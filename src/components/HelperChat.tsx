@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CHAT_MAX, type useChat } from "../data/chat";
+import { DataNotice } from "./DataNotice";
 
 /**
  * @summary The live Ask NestQ chat inside the helper panel (brief 12, part D).
@@ -18,7 +19,7 @@ import { CHAT_MAX, type useChat } from "../data/chat";
 const STARTERS = ["What are the lowest rents for a 1-bedroom in Allston?", "What do the records say about the home on this page?", "What should I ask the landlord before I visit?"];
 const bedsLabel = (beds: number) => (beds === 0 ? "Studio" : beds + " bed");
 
-export function HelperChat({ chat, openHome, fallback }: { chat: ReturnType<typeof useChat>; openHome: (id: string) => boolean; fallback: React.ReactNode }) {
+export function HelperChat({ chat, openHome, fallback, openDataNotice }: { chat: ReturnType<typeof useChat>; openHome: (id: string) => boolean; fallback: React.ReactNode; openDataNotice: () => void }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const log = useRef<HTMLDivElement>(null);
@@ -46,6 +47,9 @@ export function HelperChat({ chat, openHome, fallback }: { chat: ReturnType<type
   return (
     <div className="helper-chat">
       <p className="helper-chat-source">Written by AI from NestQ's records, and checked against them. Information, not advice.</p>
+      {/* Logic: the data notice sits where chat messages are first collected (brief 12).
+          Connection: src/components/DataNotice.tsx; the link opens the persona panel's list. */}
+      <DataNotice onOpen={openDataNotice} />
       {/* Section: the conversation. Syntax: role="log" announces additions politely.
           Logic: questions on the right, answers on the left; an answer that failed a check is
           shown as a plain note, never as the answer. Links open homes the answer looked at.

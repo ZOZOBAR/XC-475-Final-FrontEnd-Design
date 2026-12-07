@@ -1,0 +1,67 @@
+/**
+ * @summary The plain-words list of what NestQ's server saves about a visitor ("What NestQ saves").
+ * Syntax: a frozen array of `{ table, title, text, columns }`. `columns` names every column of
+ *   that D1 table; `text` is the sentence a visitor reads.
+ * Logic: the notice must be true, so it is written next to the schema it describes and a test
+ *   (backend/saved-data.test.mjs) reads the migration files and fails if a table or column is
+ *   added, renamed or removed without this list being updated. Listing facts (migration 0001)
+ *   are public records, not visitor data, so they are not here.
+ * Connection: shown by src/components/DataNotice.tsx inside the persona panel; tables in
+ *   backend/d1/migrations/0002 to 0004; mirrored in docs/backend.md.
+ */
+export const SAVED_SENTENCE = "NestQ saves your answers, what you click and your chat messages to improve its recommendations, with no name or email attached.";
+export const BROWSER_ONLY_SENTENCE = "Your answers and what you click are kept in this browser only.";
+
+export const SAVED = Object.freeze([
+  {
+    table: "visitors",
+    title: "A random id for this browser",
+    text: "A random id made in your browser, and when it was first and last seen. It is not made from your name, email or device. There are no accounts yet, so the account field is empty.",
+    columns: ["id", "account_id", "created_at", "last_seen_at"],
+  },
+  {
+    table: "persona_snapshots",
+    title: "Your answers",
+    text: "What you told NestQ you want: budget, bedrooms, where you need to be, how you travel and your longest commute, areas, move-in date, what matters to you, guesses you removed, and the words you typed in “What you're looking for”. A copy is saved each time they change, with the time.",
+    columns: ["id", "visitor_id", "account_id", "persona_hash", "persona_json", "created_at"],
+  },
+  {
+    table: "events",
+    title: "What you click",
+    text: "Homes you open, save, remove or compare, how many seconds you stayed on a home, and areas you look at on the map. Each is saved with the home's id, area, bedrooms and rent, and the time.",
+    columns: ["id", "visitor_id", "account_id", "type", "listing_id", "area", "beds", "rent", "seconds", "at", "received_at"],
+  },
+  {
+    table: "chat_messages",
+    title: "Your chat messages",
+    text: "Each question you send to Ask NestQ and each answer it showed you, in order, with the time.",
+    columns: ["id", "visitor_id", "account_id", "conversation_id", "role", "text", "created_at"],
+  },
+  {
+    table: "reviews",
+    title: "Reviews written for you",
+    text: "The text of each AI review, which home it is about, which AI model wrote it, a short fingerprint of your answers and of the home's records at the time, and the id that first asked for it.",
+    columns: ["id", "listing_id", "persona_hash", "facts_hash", "model", "text", "visitor_id", "account_id", "created_at"],
+  },
+  {
+    table: "usage",
+    title: "Daily counts",
+    text: "How many AI requests your id made today, their size and cost, and the time of the last one, to keep the service within its limits. The same counts are kept for your network address, which is stored only as a scrambled code that changes every day.",
+    columns: ["day", "scope", "kind", "calls", "input_tokens", "output_tokens", "cost_micro_usd", "last_at"],
+  },
+  {
+    table: "ai_checks",
+    title: "Site-wide totals",
+    text: "How many AI answers were kept or thrown away each day, and why. These are totals for the whole site and are not linked to you.",
+    columns: ["day", "kind", "outcome", "n"],
+  },
+]);
+
+/* Plain statements shown under the list. Each is checked against the code in the test or by
+   the route tests named beside it. */
+export const SAVED_NOTES = Object.freeze([
+  "NestQ does not ask for or save your name, email, phone number or home address. If you type one into a text box, it is saved as part of what you typed.",
+  "To write a review or a chat answer, what you said you want and your question are sent to the AI model's provider (Anthropic). The words you type in “What you're looking for” are sent to it only to be read.",
+  "Your network address itself is not stored, and nothing you type is written to logs.",
+  "Reset clears the copy in this browser. Removing what is already saved on NestQ's server is not available yet.",
+]);

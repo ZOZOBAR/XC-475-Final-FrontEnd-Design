@@ -21,7 +21,7 @@ const datasets = loadDatasets();
 let data = { ...store.load(), ...datasets };
 const origins = (
   process.env.CORS_ORIGINS ||
-  "https://vedantkejariwal.github.io,http://localhost:5173,http://127.0.0.1:4186"
+  "https://vedantkejariwal.github.io,https://nestq.org,https://www.nestq.org,http://localhost:5173,http://127.0.0.1:4186"
 ).split(",");
 /**
  * @summary Local read-only API server: one request handler around the shared route().

@@ -652,3 +652,127 @@ npx -y -p node@24 -c 'npm run cf -- deploy'
 
 The data notice, the "delete my data" button, the instructor check, sign-in (PR 5). The chat panel has no Figma frame: its sizes are provisional and it needs Siyu's review.
 
+## What NestQ saves (the data notice) — December 7 (brief 12)
+
+Shown to visitors in the persona panel ("What NestQ saves"), linked from one sentence in the survey's first step, the chat panel and the persona panel. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
+
+The notice is true in every combination of the two switches, because the browser treats the AI features as on only when **both** are on. It asks `GET /api/ai/status` once per page load (`aiReady()` in `src/data/aiApi.ts`):
+
+| Site build (`VITE_AI_API`) | Server (`AI_ENABLED`) | What is sent to be saved | Sentence shown |
+|---|---|---|---|
+| unset | either | nothing | "Your answers and what you click are kept in this browser only." |
+| `on` | `"false"` (kill switch), or the status route cannot be reached | nothing | the same "this browser only" sentence; the helper is the scripted preview and reviews are rule-written |
+| `on` | `"true"` | answers, clicks, chat messages | "NestQ saves your answers, what you click and your chat messages…" |
+
+Before December 7 the browser looked only at the build setting, so with the server switched off it still sent answers and clicks (the events route saves them whatever `AI_ENABLED` is) and still showed the chat's "Written by AI" line above an unavailable chat. A tab that was already open when the kill switch is flipped keeps its "NestQ saves…" sentence until reloaded, and its answers and clicks are still saved, so the sentence stays true there too.
+
+With both switches on, the server saves, under a random id with no name or email:
+
+| Table | What it holds | Migration |
+|---|---|---|
+| `visitors` | the random id made in the browser; first and last seen; an empty account field | 0002 |
+| `persona_snapshots` | the stated answers, removed guesses and the visitor's own paragraph, as JSON, with a fingerprint and the time; one row per change | 0002 |
+| `events` | open, shortlist, unshortlist, compare, dwell (seconds), mapArea; listing id, area, bedrooms, rent; browser time and received time | 0002 |
+| `chat_messages` | each accepted question and each answer that was shown, with the conversation id and time | 0004 |
+| `reviews` | AI review text, listing id, model, fingerprints of the persona and the listing facts, the id that first asked | 0003 |
+| `usage` | per day: calls, tokens, cost and last time, for the whole site, per visitor id, and per network address stored only as a daily hash | 0003 |
+| `ai_checks` | per day: how many answers were kept or thrown away and why; not linked to a visitor | 0003 |
+
+Also said in the notice: no name, email, phone or home address is asked for; what the visitor wants and their question are sent to the model provider (Anthropic) to write an answer; the network address itself is not stored and nothing typed is logged; Reset clears the browser copy only.
+
+Not built: a "delete my data" button (server rows stay until one exists), the instructor check, sign-in.
+
+## Switching the AI features on for the live site, and back off (Ved only)
+
+Updated December 7 for nestq.org. Where things stand:
+
+- The live site is **https://nestq.org** (HTTPS enforced; `http://` and `www.` redirect to it). It is built from `demo-day` without `VITE_AI_API` and calls **our Cloudflare Worker**, `https://nestq-api.vedantkejariwal.workers.dev`, for every data route. `https://nestq.org/build-info.json` shows the commit and the API address of the build being served.
+- The Worker is deployed with `AI_ENABLED = "false"`. It accepts `https://nestq.org`, `https://www.nestq.org` and the old `https://vedantkejariwal.github.io` (`ALLOWED_ORIGINS` in `wrangler.toml`), and answers each with that same origin.
+- The older hosted API (`…chatgpt.site`) has not been redeployed, so it still answers only the github.io origin. A site on nestq.org pointed at it is blocked by the browser and runs on its bundled snapshot.
+
+Two switches are both needed for AI: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` (browser). The site already points at the Worker, so switching on changes nothing else. Since December 7 the browser also follows the server switch: a site built with `VITE_AI_API=on` asks `/api/ai/status` and behaves exactly like an AI-off build while the server says off. So the kill switch alone returns the whole site to AI-off behaviour on the next page load, with no republish.
+
+### Switch on
+
+```sh
+git checkout demo-day && git pull
+npx -y -p node@24 -c 'npm run verify'
+
+# 1. Server: turn AI on. Edit wrangler.toml: AI_ENABLED = "true". Commit it, then:
+npx -y -p node@24 -c 'npm run cf -- deploy'
+curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status     # "enabled":true,"model":"claude-haiku-5-5"
+
+# 2. Browser: build and publish the site with the AI features on (same Worker address as today).
+VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev VITE_AI_API=on npx -y -p node@24 -c 'npm run deploy:pages'
+curl https://nestq.org/build-info.json                               # sourceCommit and apiBaseUrl of the new build (about a minute)
+```
+
+`deploy:pages` builds with base `/` and writes the `CNAME` file (`nestq.org`) on every run, so the domain and "Enforce HTTPS" stay as they are.
+
+Then, on https://nestq.org: open a listing (the review card should say "Written by AI"), open Ask NestQ and ask a question, check that the data notice now reads "NestQ saves your answers…", and read `ai.today` in `/api/ai/status` (calls, kept, thrown away, `budgetLeft`).
+
+`npm run check:pages -- https://nestq.org/` currently stops at its first assertion: it expects the nav wordmark to contain the text "NestQ", and since December 6 the wordmark is a logo image. Until that line is updated, check the three pages by eye instead.
+
+### Switch off (fastest first)
+
+1. **Kill switch, about a minute, no rebuild:** Cloudflare dashboard → Workers → `nestq-api` → Settings → Variables → set `AI_ENABLED` to `false` → Deploy. Or from the repo: set `AI_ENABLED = "false"` in `wrangler.toml` and `npx -y -p node@24 -c 'npm run cf -- deploy'`. The site keeps working: reviews become the rule-written ones and the chat says it is unavailable and shows its written answers. (A value set in the dashboard is overwritten by the next `deploy` from `wrangler.toml`, so make the same change in the file.)
+2. **Return the Worker to its previous version:** `npx -y -p node@24 -c 'npm run cf -- rollback'`. Check CORS afterwards: versions before December 7 do not accept nestq.org.
+3. **Return the site to how it is today (AI features off, still on the Worker):**
+   ```sh
+   VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev npx -y -p node@24 -c 'npm run deploy:pages'
+   ```
+   The browser then sends nothing about the visitor.
+4. **If the Worker itself is the problem:** republish with the old address, `VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site`. On nestq.org the browser blocks that host (see above), so the site shows its bundled snapshot until that API is redeployed with the new origins.
+
+### Every AI cap
+
+All are counted per UTC day in the D1 `usage` table. "Per address" is the visitor's network address, stored only as a hash that changes daily. Over any cap, the visitor gets the rule-written review or the chat's written answers, never an error page.
+
+| Scope | What is capped | Current value | Config name | Where |
+|---|---|---|---|---|
+| Per visitor | AI reviews a day | 40 | `CAPS.review.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Time between two new reviews | 60 seconds | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
+| Per visitor | Readings of "in your own words" a day | 5 | `CAPS.parse.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Chat questions a day | 30 | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Activity events saved a day | 2,000 (40 per request) | `MAX_EVENTS_PER_VISITOR_PER_DAY`, `MAX_EVENTS_PER_REQUEST` | `backend/ai-routes.mjs` |
+| Per address | AI reviews a day | 200 | `CAPS.review.ip` | `backend/ai-review.mjs` |
+| Per address | Readings of "in your own words" a day | 40 | `CAPS.parse.ip` | `backend/ai-review.mjs` |
+| Per address | Chat questions a day | 300 | `CAPS.chat.ip` | `backend/ai-review.mjs` |
+| Site-wide | Model spend a day, all features together | $15 (default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
+| Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
+| Per request | Longest answer the model may write | 600 tokens | `AI_MAX_OUTPUT_TOKENS` (chat also `CHAT.maxTokens`) | `wrangler.toml`; `backend/ai-chat.mjs` |
+| Per request | Chat question length | 500 characters | `CHAT.maxChars` | `backend/ai-chat.mjs` |
+| Per request | Record lookups in one chat answer | 3 rounds | `CHAT.toolRounds` | `backend/ai-chat.mjs` |
+| Per request | Earlier chat messages sent along | 6 | `CHAT.historyMessages` | `backend/ai-chat.mjs` |
+| Per request | "In your own words" length | 1,000 characters | fixed in `parseRoute` | `backend/ai-review.mjs` |
+| Per request | Request body size | 16,384 bytes | `MAX_BODY_BYTES` | `backend/ai-routes.mjs` |
+
+The values in `wrangler.toml` change with a deploy or in the dashboard; the others are code and need a pull request. A review already written for the same listing, answers and records is reused and counts against no cap.
+
+## Own domain: nestq.org — December 7 (Dhruv)
+
+The site is published to **https://nestq.org/**. Hosting is still GitHub Pages (public repo `xc475-mvp1-demo`, branch `gh-pages`); only the address changed.
+
+- **DNS (Cloudflare, done 2026-12-07 by Dhruv):** four `A` records for `nestq.org` (185.199.108.153, .109.153, .110.153, .111.153) and a `CNAME` for `www` to `vedantkejariwal.github.io`, all "DNS only" (not proxied, so GitHub can issue the certificate).
+- **Publish script:** `scripts/deploy-pages.mjs` builds with base `/` and writes a `CNAME` file (`nestq.org`) into the published branch on every run, because the script replaces every file there. Set `siteDomain` to `""` in that script to go back to the repository path.
+- **API:** the site's addresses are allowed by CORS: `https://nestq.org`, `https://www.nestq.org` and the old `https://vedantkejariwal.github.io` (`SITE_ORIGINS` in `backend/cf-handler.mjs`, the list in `backend/worker.mjs`, `ALLOWED_ORIGINS` in `wrangler.toml`, the default in `backend/server.mjs`). An unknown origin still gets the old Pages origin back. **The hosted API must be redeployed** for this to take effect; until then the site on nestq.org uses its packaged snapshot.
+- **Switch-over, once:** 1) merge this change; 2) redeploy the API; 3) run `npm run deploy:pages` from `demo-day`; 4) in the `xc475-mvp1-demo` repo, Settings → Pages, confirm "Custom domain" shows `nestq.org` (type it if blank) and tick "Enforce HTTPS" when offered (can take up to a day). The old `vedantkejariwal.github.io/xc475-mvp1-demo/` address then redirects to nestq.org.
+- **Switch-over status (December 7, Ved):** all five steps done. "Enforce HTTPS" is on (`http://nestq.org` answers 301 to `https://nestq.org/`); the Worker was redeployed and answers `https://nestq.org`, `https://www.nestq.org` and the github.io origin each with that same origin; the site was republished from `demo-day` (`fee5145`) pointed at the Worker, because the older hosted API has not been redeployed and still refuses nestq.org. Explore, a listing page and Neighborhoods were opened at 1280 and 375 px: data loads from the Worker, no errors.
+- **Day to day:** unchanged. Merge into `demo-day`, then `VITE_API_BASE_URL=<api> npm run deploy:pages`.
+
+## Fixes after the first live test — December 7
+
+The first live test with AI on found two faults and several rough edges. What changed:
+
+- **Chat: any area from any page.** With a listing on the page, a question about another area was answered with the off-topic sentence (8 of 8). The instructions now say the page, the listing on it and the shortlist are only where the renter is, not a limit on the topic, and that a question about an offered area is on topic from anywhere.
+- **Chat: quiet is not safety.** `get_area` now returns `quietEstimates` (how many of the area's listings fall in each quiet-rank band: 7 to 10, 5 to 6, 1 to 4, counted by the loader) and says there is no area-wide quiet measure. Police-report figures are in the result only when the renter's own words are about safety, crime or police reports (`asksAboutSafety()`, decided by code, including earlier questions in the conversation).
+- **Chat: shares as percentages.** Census shares were stored as fractions (0.766); the model wrote "76.6%" and the number check took the answer back ("Tell me about Allston."). `get_area` now gives them as percentages worked out by code. The check itself was right; the data's form was the cause.
+- **Chat checks, two over-strict cases fixed:** "out of 10" (the rank scale) is always an allowed number; "doesn't" now counts as a negation (`n't` could never match after a letter), so "It doesn't say who manages the building" is no longer taken back.
+- **Pre-written summaries were never served.** The loader checked each summary against today's facts with the summary's own packet fingerprint, stored that fingerprint, and the review route then compared it with the listing's `facts_hash`, a different fingerprint: 0 of 1,220 matched. The loader now stores a still-valid summary under its listing's `facts_hash`, the one value the route looks up. The test goes through the real loader and asserts that every loaded summary matches (1,220 today).
+- **Records wording.** A range inside one month reads "in March 2026", not "between March 2026". A listing whose building is matched but has no upkeep rank (60 shown listings on parcels the tax record does not class as a home) no longer says "no building is matched"; it says there are too few similar buildings to rank it.
+- **Two switches.** See "What NestQ saves" above.
+
+`scripts/eval-chat.mjs` gained 12 area questions (each of the five areas from a listing page in a different area; each from Explore right after a listing question; "which area is quietest"; a safety question) and two flags: `--areas` (only those) and `--why` (prints the sentence a check stopped on; local eval text only). It exits 1 if any area question is turned away.
+
+The database must be reloaded (`npm run d1:remote`) for the summaries and the quiet counts to reach the Worker.
+

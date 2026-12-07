@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { Persona, PersonaEvent, PersonaFacts, Review } from "../../backend/persona.mjs";
 
 /**
@@ -20,14 +21,70 @@ import type { Persona, PersonaEvent, PersonaFacts, Review } from "../../backend/
 const VISITOR_KEY = "nestq.visitor.v1";
 const MAX_BATCH = 40;
 
-/** Syntax: true or false. Logic: the build setting, or the per-browser test switch. */
-export function aiApiOn(): boolean {
-  if (import.meta.env.VITE_AI_API === "on") return true;
+/**
+ * @summary Whether the AI features are on, which needs BOTH switches: this site build and the server.
+ * Syntax: `built()` reads the build setting (or the per-browser test switch); `server` is
+ *   "unknown" until GET /api/ai/status has answered once, then "on" or "off"; `aiReady()` is a
+ *   promise for that answer; `useAiApiOn()` is a React hook (useSyncExternalStore) that redraws
+ *   a component when the answer arrives.
+ * Logic: there are two switches. `VITE_AI_API=on` builds the site to use the AI routes, and
+ *   `AI_ENABLED` on the Worker is the kill switch. Before, the browser looked only at the first,
+ *   so with the server switched off it still sent answers and clicks to be saved and still said
+ *   "Written by AI" above an unavailable chat. Now the features are on only when both are:
+ *   until the server has answered, and whenever it says off or cannot be reached, nothing is
+ *   sent and the site behaves exactly as an AI-off build. That keeps the data notice true in
+ *   every combination: "NestQ saves…" is shown only while things really are being saved.
+ *   The per-browser switch `localStorage["nestq-ai-api"]`: "on" forces the features on without
+ *   asking (tests that mock the routes), "server" behaves like the build setting.
+ * Connection: every function below; DataNotice.tsx, AiHelper.tsx, ListingReviewCard.tsx,
+ *   PersonaPanel.tsx; the status route is aiStatus in backend/ai-routes.mjs.
+ */
+type ServerState = "unknown" | "on" | "off";
+function localSwitch(): string | null {
   try {
-    return window.localStorage.getItem("nestq-ai-api") === "on";
+    return window.localStorage.getItem("nestq-ai-api");
   } catch {
-    return false;
+    return null;
   }
+}
+const built = (): boolean => import.meta.env.VITE_AI_API === "on" || localSwitch() === "on" || localSwitch() === "server";
+let server: ServerState = "unknown";
+let asking: Promise<boolean> | null = null;
+const listeners = new Set<() => void>();
+function settle(next: ServerState): boolean {
+  server = next;
+  listeners.forEach((listener) => listener());
+  return next === "on";
+}
+/** Syntax: resolves true or false, once; later calls reuse the same promise. Logic: off when the
+ * site was not built for AI; on at once for the forced test switch; otherwise whatever the
+ * server's status route says (a failed or slow request counts as off). */
+export function aiReady(): Promise<boolean> {
+  if (!built()) return Promise.resolve(false);
+  if (asking) return asking;
+  if (localSwitch() === "on") return (asking = Promise.resolve(settle("on")));
+  asking = fetch((import.meta.env.VITE_API_BASE_URL || "") + "/api/ai/status", { signal: AbortSignal.timeout(8000) })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((status: { ai?: { enabled?: boolean } } | null) => settle(status?.ai?.enabled === true ? "on" : "off"))
+    .catch(() => settle("off"));
+  return asking;
+}
+/** Syntax: true or false, right now. Logic: true only when both switches are known to be on;
+ * calling it also starts the question to the server if it has not been asked yet. */
+export function aiApiOn(): boolean {
+  if (!built()) return false;
+  if (server === "unknown") void aiReady();
+  return server === "on";
+}
+function subscribeAi(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+/** Syntax: a hook; the component redraws when the server's answer arrives. */
+export function useAiApiOn(): boolean {
+  return useSyncExternalStore(subscribeAi, aiApiOn, () => false);
 }
 
 let memoryId: string | null = null;
@@ -89,15 +146,22 @@ function schedule() {
   if (timer !== null) window.clearTimeout(timer);
   timer = window.setTimeout(flush, 4000);
 }
+/* Syntax: `aiReady().then(...)` waits for the server's answer (already known after the first
+   time). Logic: nothing is queued, and so nothing is sent, unless both switches are on.
+   Connection: src/data/persona.ts. */
 export function queueEvent(event: PersonaEvent) {
-  if (!aiApiOn()) return;
-  events.push(event);
-  schedule();
+  void aiReady().then((on) => {
+    if (!on) return;
+    events.push(event);
+    schedule();
+  });
 }
 export function queuePersona(next: Persona) {
-  if (!aiApiOn()) return;
-  persona = next;
-  schedule();
+  void aiReady().then((on) => {
+    if (!on) return;
+    persona = next;
+    schedule();
+  });
 }
 
 /**
@@ -122,7 +186,7 @@ export type AiReview = {
   review: Review;
 };
 async function postAi<T>(path: string, body: unknown): Promise<T | null> {
-  if (!aiApiOn()) return null;
+  if (!(await aiReady())) return null;
   try {
     const response = await fetch((import.meta.env.VITE_API_BASE_URL || "") + path, {
       method: "POST",
@@ -171,7 +235,7 @@ export async function askNestq(
   input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[] },
   onEvent: (event: ChatEvent) => void,
 ): Promise<ChatEnd> {
-  if (!aiApiOn()) return { end: "unavailable", reason: "ai_off" };
+  if (!(await aiReady())) return { end: "unavailable", reason: "ai_off" };
   const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = input.persona;
   void _events;
   void _signals;

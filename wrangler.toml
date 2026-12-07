@@ -43,8 +43,9 @@ migrations_dir = "backend/d1/migrations"
 #   day (raise it for Demo Day). Connection: backend/ai-routes.mjs; the review and chat PRs read
 #   AI_MODEL and AI_DAILY_BUDGET_USD.
 [vars]
-ALLOWED_ORIGINS = "https://vedantkejariwal.github.io"
-AI_ENABLED = "false"
+# The site's own addresses: the old GitHub Pages origin first (the default answer), then nestq.org.
+ALLOWED_ORIGINS = "https://vedantkejariwal.github.io,https://nestq.org,https://www.nestq.org"
+AI_ENABLED = "true"
 AI_MODEL = "claude-haiku-5-5"
 AI_DAILY_BUDGET_USD = "15"
 # Syntax: a whole number as a string. Logic: the longest answer the model may write, in tokens

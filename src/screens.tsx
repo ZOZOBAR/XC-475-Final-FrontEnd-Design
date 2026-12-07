@@ -74,6 +74,8 @@ export type DemoContext = {
   editPreferences: () => void;
   /** Opens "What NestQ thinks you want" (src/components/PersonaPanel.tsx). */
   openPersona: () => void;
+  /** Opens the persona panel at "What NestQ saves" (the data notice's link). */
+  openDataNotice: () => void;
   resetPreferences: () => void;
   setAreaFilter: (area: string) => void;
   updatePreferences: (patch: Partial<Preferences>) => void;

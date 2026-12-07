@@ -2122,15 +2122,6 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    stretches to the tall Building records card, which left a large empty block. Connection: PropertyPage. */
 .property-pair-v41 { align-items: start; }
 
-/* Home fact tiles on phones: one column. Connection: .fact-tiles above (HomeStory.tsx). */
-@media (max-width: 520px) {
-  .fact-tiles { grid-template-columns: 1fr; }
-}
-/* A link inside an ⓘ note (the photo credits on Home). Syntax: scoped to the note card.
-   Logic: green underlined text, the same as other in-text links. Connection: InfoTip in BrandUi.tsx. */
-.info-tip-card a { color: var(--color-green); text-decoration: underline; text-underline-offset: 3px; }
-
-/* ==========================================================================
    36. Graphs on listing pages and Compare (Dec 7)
    Syntax: .home-charts is a two-column grid of .bento-card.chart-card; .rent-hist is the only
      new drawing (bars per rent band with two reference lines). Everything else reuses the
@@ -2225,3 +2216,87 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 @media (max-width: 760px) {
   .app-shell .site-footer { padding-bottom: 96px; }
 }
+=======
+/* --------------------------------------------------------------------------
+   Data notice (brief 12). Sizes provisional: no Figma frame. Syntax: a small muted sentence
+   with a link-styled button; the list is a description list inside the shared fold.
+   Logic: quiet enough not to compete with the question above it, but readable (12px meta
+   size, 4.5:1 contrast) and with a 44px-tall link target. Connection: DataNotice.tsx.
+   -------------------------------------------------------------------------- */
+.data-notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-muted);
+  text-align: left;
+}
+.data-notice .data-notice-link.data-notice-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-green);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transform: none;
+}
+.data-notice .data-notice-link.data-notice-link:hover {
+  color: var(--color-green-hover);
+}
+.data-notice .data-notice-link.data-notice-link:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.persona-foot .data-notice {
+  flex: 1;
+}
+.saves-fold {
+  scroll-margin-top: 16px;
+}
+.saves-list {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.saves-list p,
+.saves-list dl,
+.saves-list ul {
+  margin: 0;
+}
+.saves-list dl {
+  display: grid;
+  gap: 10px;
+}
+.saves-list dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.saves-list dd {
+  margin: 0;
+  color: var(--color-muted);
+}
+.saves-list ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  color: var(--color-muted);
+}
+
+/* Home fact tiles on phones: one column. Connection: .fact-tiles above (HomeStory.tsx). */
+@media (max-width: 520px) {
+  .fact-tiles { grid-template-columns: 1fr; }
+}
+/* A link inside an ⓘ note (the photo credits on Home). Syntax: scoped to the note card.
+   Logic: green underlined text, the same as other in-text links. Connection: InfoTip in BrandUi.tsx. */
+.info-tip-card a { color: var(--color-green); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===================================================================

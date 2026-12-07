@@ -48,6 +48,19 @@ import { areaProfiles } from "./data/evidence";
 import brand from "./data/brand.json" with { type: "json" };
 import "./App.css";
 import "./feedback.css";
+
+/* Syntax: Record<Screen, string> makes the compiler demand a title for every page.
+   Logic: the words after "NestQ — " in the browser tab. Connection: the title effect in App. */
+const PAGE_TITLES: Record<Screen, string> = {
+  landing: "",
+  explore: "Explore rentals",
+  property: "Home details",
+  compare: "Compare homes",
+  decision: "Before you decide",
+  shortlist: "Your shortlist",
+  landlords: "Check a building",
+  neighborhoods: "Neighborhoods",
+};
 /**
  * @summary App shell: hash-based screen switcher plus the shared state every screen reads.
  * Syntax: `useSyncExternalStore` subscribes to `hashchange` so the URL hash is the current screen;
@@ -218,6 +231,13 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "error">>({});
   const [editing, setEditing] = useState(false);
   const [personaOpen, setPersonaOpen] = useState(false);
+  // Syntax: a flag beside personaOpen. Logic: true when the panel was opened through a data
+  // notice link, so it opens at "What NestQ saves". Connection: DataNotice.tsx, PersonaPanel.tsx.
+  const [personaSaves, setPersonaSaves] = useState(false);
+  const openDataNotice = () => {
+    setPersonaSaves(true);
+    setPersonaOpen(true);
+  };
   const [notice, setNotice] = useState("");
   const [optedIn, setOptedInState] = useState(false);
   const [introduction, setIntroduction] = useState("");
@@ -291,8 +311,12 @@ export default function App() {
       /* Optional storage: memory state still works. */
     }
   }, [saved]);
+  /* Syntax: effect keyed on the page; PAGE_TITLES maps each Screen to the words in the tab.
+     Logic: the tab reads "NestQ — <page>" in plain words (the home page shows the tagline, as
+     index.html does), with no release name. Connection: PAGE_TITLES below the imports;
+     tests/tab-title.spec.ts; scripts/check-pages.mjs expects the title to start with the brand. */
   useEffect(() => {
-    document.title = brand.name + " — " + screen + " / MVP1";
+    document.title = brand.name + " — " + (screen === "landing" ? brand.tagline : PAGE_TITLES[screen]);
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus();
   }, [screen]);
@@ -393,7 +417,11 @@ export default function App() {
     },
     setCompare,
     editPreferences: () => setEditing(true),
-    openPersona: () => setPersonaOpen(true),
+    openPersona: () => {
+      setPersonaSaves(false);
+      setPersonaOpen(true);
+    },
+    openDataNotice,
     resetPreferences: () => setPreferences(defaultPreferences),
     /* Syntax: offeredArea() maps any area name to one of the five or "All areas".
        Logic: preferences can arrive from saved answers written by an older version of the site;
@@ -482,6 +510,7 @@ export default function App() {
             Connection: src/components/PersonaPanel.tsx; opened by context.openPersona. */}
         {personaOpen && (
           <PersonaPanel
+            showSaves={personaSaves}
             onClose={() => setPersonaOpen(false)}
             onRemove={removePersonaAnswer}
             onAnswer={() => {
@@ -506,6 +535,7 @@ export default function App() {
           the server only knows real listings. Connection: src/AiHelper.tsx, backend/ai-chat.mjs. */}
       <AiHelper
         navigate={navigate}
+        openDataNotice={openDataNotice}
         page={{ screen, listingId: !examples && screen === "property" && selected ? selected.id : null, shortlist: examples ? [] : saved.filter((id) => homes.some((h) => h.id === id)) }}
         openHome={(id) => {
           if (examples || !homes.some((h) => h.id === id)) return false;

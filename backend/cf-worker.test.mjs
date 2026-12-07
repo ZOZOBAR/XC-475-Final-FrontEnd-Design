@@ -97,6 +97,9 @@ test("CORS: an allowed origin is echoed, any other gets the Pages origin", async
   assert.equal((await call("/api/health", { headers: { Origin: "http://localhost:5173" } })).headers.get("access-control-allow-origin"), "http://localhost:5173");
   assert.equal((await call("/api/health", { headers: { Origin: "https://evil.example" } })).headers.get("access-control-allow-origin"), PAGES_ORIGIN);
   assert.equal((await call("/api/health")).headers.get("access-control-allow-origin"), PAGES_ORIGIN);
+  // With no ALLOWED_ORIGINS setting the default list allows the site's own domain (2026-12-07).
+  assert.equal((await call("/api/health", { headers: { Origin: "https://nestq.org" } }, {})).headers.get("access-control-allow-origin"), "https://nestq.org");
+  assert.equal((await call("/api/health", { headers: { Origin: "https://evil.example" } }, {})).headers.get("access-control-allow-origin"), PAGES_ORIGIN);
   // Without the setting only the Pages origin is allowed.
   assert.equal((await call("/api/health", { headers: { Origin: "http://localhost:5173" } }, {})).headers.get("access-control-allow-origin"), PAGES_ORIGIN);
   const pre = await call("/api/ai/status", { method: "OPTIONS", headers: { Origin: PAGES_ORIGIN } });
