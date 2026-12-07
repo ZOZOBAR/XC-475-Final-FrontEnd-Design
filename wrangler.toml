@@ -1,0 +1,54 @@
+# Cloudflare Worker for the NestQ API on Ved's own account (brief 12).
+# Syntax: TOML. `main` is the entry file wrangler bundles; `[build] command` runs before every
+#   `wrangler dev` and `wrangler deploy`; a `[[rules]]` block tells the bundler how to import a
+#   file type; `[[d1_databases]]` binds a D1 database to `env.DB`; `[vars]` are plain, public
+#   settings. Secrets are NOT in this file: they are set with `wrangler secret put` (production)
+#   or in the git-ignored `.dev.vars` (local).
+# Logic: the same routes as the first Worker, plus /api/ai/* backed by D1. The first Worker
+#   (chatgpt.site, built by scripts/build-api-worker.mjs) is a different deployment and is not
+#   touched by anything here.
+# Connection: backend/cf-worker.mjs → backend/cf-handler.mjs. Steps for Ved: docs/backend.md,
+#   "Cloudflare Worker and D1". Only Ved deploys.
+
+name = "nestq-api"
+main = "backend/cf-worker.mjs"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+# Syntax: one shell command. Logic: writes public/data/snapshot.json.gz, the reviewed snapshot the
+#   entry file imports. Connection: scripts/build-snapshot-asset.mjs (also run by `npm run build`).
+[build]
+command = "node scripts/build-snapshot-asset.mjs"
+
+# Syntax: `type = "Data"` imports a matching file as raw bytes (ArrayBuffer).
+# Logic: the gzip snapshot rides in the bundle as bytes. Connection: backend/cf-worker.mjs.
+[[rules]]
+type = "Data"
+globs = ["**/*.gz"]
+fallthrough = true
+
+# Syntax: `binding` is the name in code (env.DB). `database_id` is not a secret; it is printed by
+#   `wrangler d1 create nestq` and identifies the database inside Ved's account.
+# Logic: local development (`--local`) ignores the id and uses a file under .wrangler/.
+# Connection: tables in backend/d1/migrations/, rows from scripts/load-d1.mjs.
+[[d1_databases]]
+binding = "DB"
+database_name = "nestq"
+database_id = "00000000-0000-0000-0000-000000000000" # Ved: replace with the id from `wrangler d1 create nestq`
+migrations_dir = "backend/d1/migrations"
+
+# Syntax: every value is a string. Logic: all four can be changed here or in the Cloudflare
+#   dashboard without a code change. AI stays off until AI_ENABLED is "true" AND the secret
+#   ANTHROPIC_API_KEY exists; AI_ENABLED = "false" is the kill switch. The budget is dollars per
+#   day (raise it for Demo Day). Connection: backend/ai-routes.mjs; the review and chat PRs read
+#   AI_MODEL and AI_DAILY_BUDGET_USD.
+[vars]
+ALLOWED_ORIGINS = "https://vedantkejariwal.github.io"
+AI_ENABLED = "false"
+AI_MODEL = "claude-haiku-5-5"
+AI_DAILY_BUDGET_USD = "5"
+
+# Logic: keeps request logs (status, CPU time) in the Cloudflare dashboard so the 10 ms CPU limit
+#   can be checked on real requests. Nothing a visitor types is logged by our code.
+[observability]
+enabled = true
