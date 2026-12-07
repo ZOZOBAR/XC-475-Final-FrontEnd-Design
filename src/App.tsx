@@ -49,6 +49,19 @@ import { publicAsset } from "./data/assets";
 import brand from "./data/brand.json" with { type: "json" };
 import "./App.css";
 import "./feedback.css";
+
+/* Syntax: Record<Screen, string> makes the compiler demand a title for every page.
+   Logic: the words after "NestQ — " in the browser tab. Connection: the title effect in App. */
+const PAGE_TITLES: Record<Screen, string> = {
+  landing: "",
+  explore: "Explore rentals",
+  property: "Home details",
+  compare: "Compare homes",
+  decision: "Before you decide",
+  shortlist: "Your shortlist",
+  landlords: "Check a building",
+  neighborhoods: "Neighborhoods",
+};
 /**
  * @summary App shell: hash-based screen switcher plus the shared state every screen reads.
  * Syntax: `useSyncExternalStore` subscribes to `hashchange` so the URL hash is the current screen;
@@ -299,8 +312,12 @@ export default function App() {
       /* Optional storage: memory state still works. */
     }
   }, [saved]);
+  /* Syntax: effect keyed on the page; PAGE_TITLES maps each Screen to the words in the tab.
+     Logic: the tab reads "NestQ — <page>" in plain words (the home page shows the tagline, as
+     index.html does), with no release name. Connection: PAGE_TITLES below the imports;
+     tests/tab-title.spec.ts; scripts/check-pages.mjs expects the title to start with the brand. */
   useEffect(() => {
-    document.title = brand.name + " — " + screen + " / MVP1";
+    document.title = brand.name + " — " + (screen === "landing" ? brand.tagline : PAGE_TITLES[screen]);
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus();
   }, [screen]);
