@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { personaItems, type PersonaItem } from "../../backend/persona.mjs";
-import { clearPersona, recordSignal, usePersona } from "../data/persona";
+import { clearPersona, recordSignal, usePersona, WORDS_MAX } from "../data/persona";
 import { aiApiOn, readParagraph } from "../data/aiApi";
 
 /**
@@ -134,8 +134,8 @@ export function PersonaPanel({ onClose, onRemove, onAnswer }: { onClose: () => v
           ) : (
             /* Section: empty state. Logic: says what fills the list and offers the quickest way. */
             <div className="persona-empty">
-              <p>Nothing yet. Answer four short questions, write a few words below, or save a home, and it shows up here.</p>
-              <button className="btn btn-primary" onClick={onAnswer}>Answer four questions</button>
+              <p>Nothing yet. Answer five short questions, write a few words below, or save a home, and it shows up here.</p>
+              <button className="btn btn-primary" onClick={onAnswer}>Answer five questions</button>
             </div>
           )}
           {persona.paragraph && (
@@ -153,7 +153,7 @@ export function PersonaPanel({ onClose, onRemove, onAnswer }: { onClose: () => v
             <textarea
               id="persona-words"
               rows={3}
-              maxLength={1000}
+              maxLength={WORDS_MAX}
               value={words}
               aria-describedby="persona-words-hint"
               aria-invalid={error ? true : undefined}

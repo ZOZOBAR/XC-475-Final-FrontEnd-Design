@@ -27,7 +27,7 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 2. Server: migration `0002_visitors_events.sql`; `POST /api/ai/events`.
 3. Browser: `src/data/aiApi.ts` (off unless `VITE_AI_API=on`), `src/data/persona.ts`, `src/components/PersonaPanel.tsx`, event recording in `src/App.tsx`.
 4. Docs: `docs/backend.md` "Learning persona"; change log "Update 23:16".
-5. For Ved to confirm: paragraph box lives in the panel (not a fifth question); the panel needs Siyu's review; after PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
+5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
 
 ## Next
 - **Ved:** review and merge PR #30, then PR #32.

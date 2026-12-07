@@ -1985,4 +1985,51 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   align-items: center;
   justify-self: start;
   min-height: 44px;
+
+   Survey step 5: the visitor's own words (brief 12; Ved, Dec 7). Changes Siyu's survey: needs
+   her review. Sizes are provisional (no Figma frame); colours, radius and spacing reuse the
+   survey's and the persona panel's.
+   Syntax: a grid that stacks title, label, box, hint row and buttons; the hint row is a flex
+     row so the count sits at the right edge and wraps under the hint on a phone.
+   Logic: the box is a plain white field with a visible edge, like the typed-amount field on
+     question 2. Finish and Skip share the .flow-finish row. Every control is 44px or taller.
+   Connection: ServiceFlow in src/HomeStory.tsx (step 5 and the "understood" list).
+   ------------------------------------------------------------------------------------------ */
+.flow-words {
+  display: grid;
+  gap: 12px;
+}
+.flow-words label {
+  font-weight: 500;
+}
+.flow-words textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 16px;
+  border: 1px solid #8a8580;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-ink);
+  font: inherit;
+  resize: vertical;
+}
+.flow-words-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.flow-words-meta p {
+  margin: 0;
+}
+/* (#main-view and the doubled class only raise priority above the shared button rules.) */
+#main-view .service-flow .flow-words .text-link.text-link,
+#main-view .service-flow .flow-words .btn.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 48px; /* Finish and Skip are exactly the same size */
+  min-height: 44px;
+  min-width: 44px;
 }
