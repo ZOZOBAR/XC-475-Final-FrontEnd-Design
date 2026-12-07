@@ -163,7 +163,7 @@ export function explainListing(ev) {
   else if (match === "approximate") out.push({ topic: "building", state: "not_verified", text: `MAPC links this listing to the parcel at ${np.address?.value ?? "an address we could not read"}, but its map pin does not fall on that parcel, so treat the building facts as likely, not confirmed.` });
   else out.push({ topic: "building", state: "not_verified", text: "The listing file gives no parcel for this home and its map pin is approximate, so no building record is attached. Ask for the exact address, then look it up." });
   if (np.yearBuilt?.value) out.push({ topic: "building", state: np.yearBuilt.state, text: `Built in ${np.yearBuilt.value}${np.yearRemodeled?.value ? `, remodelled in ${np.yearRemodeled.value}` : ""}. ${np.buildingType?.value ?? ""}${np.unitsInBuilding?.value ? ` with ${np.unitsInBuilding.value} units` : np.unitsInBuilding?.note ? ` (${np.unitsInBuilding.note})` : ""}.`.trim() });
-  if (np.ownerOfRecord?.value) out.push({ topic: "owner", state: "records_found", text: `The tax record lists ${np.ownerOfRecord.value} as owner${np.ownerOccupied?.value === true ? ", and marks the building owner-occupied" : np.ownerOccupied?.value === false ? ", and the owner does not live there" : ""}. The owner of record is not always who manages the building or handles repairs.` });
+  if (np.ownerOfRecord?.value) out.push({ topic: "owner", state: "records_found", text: `The tax record lists ${np.ownerOfRecord.value} as the owner of record${np.ownerOccupied?.value === true ? ", and marks the building owner-occupied" : np.ownerOccupied?.value === false ? ", and the owner does not live there" : ""}. The owner of record is not always who manages the building or handles repairs.` });
   else if (np.ownerOfRecord?.note) out.push({ topic: "owner", state: "records_found", text: `${np.ownerOfRecord.note}. Ask who owns and manages this particular unit.` });
   const rs = ev.records?.rentsmart;
   if (rs && match !== "none") {
@@ -233,7 +233,7 @@ export function reviewListing(persona, ev) {
     const noise = ev.nearby?.noiseReports;
     if (q?.score != null) {
       const detail = `${road?.distM != null ? `it is ${road.distM} m from ${road.name ?? "the nearest major road"} (${road.kind})` : "road distance is unknown"}${noise?.value != null ? ` and ${noise.value} noise report${noise.value === 1 ? " was" : "s were"} filed within ${noise.radiusM} m in ${noise.window}` : ""}`;
-      fits.push(fit("quiet", q.score >= 7 ? "match" : q.score <= 4 ? "mismatch" : "mixed", `You said you want a quiet place.${must("quiet")} This home ranks ${q.score}/10 on our quiet proxy: ${detail}. That is a proxy, not a sound measurement${ev.parcel?.match === "none" ? ", and this listing's pin is approximate" : ""}; visit in the evening to check.`, "MassDOT roads, 311 and police noise reports"));
+      fits.push(fit("quiet", q.score >= 7 ? "match" : q.score <= 4 ? "mismatch" : "mixed", `You said you want a quiet place.${must("quiet")} This home ranks ${q.score}/10 for quiet, estimated from road distance and nearby noise reports: ${detail}. That is an estimate, not a sound measurement${ev.parcel?.match === "none" ? ", and this listing's pin is approximate" : ""}; visit in the evening to check.`, "MassDOT roads, 311 and police noise reports"));
       questions.push("Which way do the bedroom windows face, and how loud is it at night and on weekends?");
     } else unknowns.push("How quiet the street is.");
   }

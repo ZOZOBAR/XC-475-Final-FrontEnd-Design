@@ -100,7 +100,7 @@ export const recordCost = (env, kind, now, usage) => bump(env, today(now), "all"
  * Logic: 1) the matched building's open and closed building-code violations, so the live
  *   review and the pre-written summary are written from the same record; 2) NestQ's guesses,
  *   kept apart from what the renter said. The visitor's own paragraph is not in the packet.
- *   Two things are taken out: the owner's name, and the internal term "quiet proxy".
+ *   One thing is taken out: the owner's name (it stays in the records list on the page).
  * Connection: reviewRoute(); checkAnswer() compares the answer with exactly this object.
  */
 export function reviewPacket(persona, guesses, facts) {
@@ -110,8 +110,6 @@ export function reviewPacket(persona, guesses, facts) {
   // Connection: the rule-written review (`fallback`) and the records list keep the full record.
   const owner = facts.nearestParcel?.ownerOfRecord?.value;
   if (typeof owner === "string" && owner.trim()) for (const r of packet.records) r.text = r.text.split(owner).join("a named owner");
-  // Logic: "our quiet proxy" is NestQ's internal term; the model is given plain words instead.
-  for (const c of packet.checks) c.text = c.text.replace("on our quiet proxy:", "for quiet, estimated from road distance and nearby noise reports:").replace("That is a proxy, not a sound measurement", "That is an estimate, not a sound measurement");
   const bcv = facts.buildingCodeViolations;
   if (bcv) packet.records.push({ topic: "building-code", state: bcv.state, text: bcv.open + bcv.closed > 0 ? `City building-code violations for the matched building: ${bcv.open} open, ${bcv.closed} closed${bcv.latestDate ? `, latest dated ${bcv.latestDate}` : ""}. ${bcv.note}` : `No City building-code violation is on record for the matched building${bcv.window ? ` (${typeof bcv.window === "string" ? bcv.window : JSON.stringify(bcv.window)})` : ""}. ${bcv.note}` });
   const guessed = Object.fromEntries(Object.entries(guesses).filter(([, v]) => v !== null));
