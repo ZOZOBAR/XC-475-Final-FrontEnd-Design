@@ -2057,3 +2057,6 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   .score-rows li { grid-template-columns: 24px minmax(0, 1fr) auto 52px; gap: 10px; }
   .score-meter i { width: 6px; }
 }
+/* Dec 7. Syntax: align-items on the two-card grid. Logic: the short "Before you tour" card no longer
+   stretches to the tall Building records card, which left a large empty block. Connection: PropertyPage. */
+.property-pair-v41 { align-items: start; }
