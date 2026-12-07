@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { BROWSER_ONLY_SENTENCE, SAVED, SAVED_NOTES, SAVED_SENTENCE } from "../../backend/saved-data.mjs";
-import { useAiApiOn } from "../data/aiApi";
+import { useAiApiState } from "../data/aiApi";
 
 /**
  * @summary The data notice: one sentence where data is first collected, and the list it links to.
@@ -12,18 +12,32 @@ import { useAiApiOn } from "../data/aiApi";
  *   VITE_AI_API and the server's AI_ENABLED). Only when BOTH are on does the browser send
  *   answers, clicks and chat messages to be saved: the sentence then says so and the list
  *   names every table. In every other combination nothing is sent, so the sentence says the
- *   answers stay in this browser. The list's wording
+ *   answers stay in this browser. Until the server has answered, neither sentence is shown
+ *   (Dec 7): the paragraph keeps its space with the sentence invisible, so the notice never
+ *   says one thing and then changes to the other in front of the visitor. The list's wording
  *   lives in backend/saved-data.mjs, next to a test that compares it with the migrations.
  * Connection: used in the survey's first step (src/HomeStory.tsx), the chat panel
  *   (src/components/HelperChat.tsx) and the persona panel (src/components/PersonaPanel.tsx).
  *   Styles: .data-notice and .saves-list in src/styles/redesign-pages.css (sizes provisional).
  */
 export function DataNotice({ onOpen }: { onOpen: () => void }) {
-  // Both switches on (this build and the server): see useAiApiOn() in src/data/aiApi.ts.
-  const aiOn = useAiApiOn();
+  // "waiting" | "on" | "off": on needs both switches (this build and the server); see
+  // useAiApiState() in src/data/aiApi.ts.
+  const ai = useAiApiState();
   return (
-    <p className="data-notice">
-      {aiOn ? SAVED_SENTENCE : BROWSER_ONLY_SENTENCE}{" "}
+    <p className="data-notice" aria-busy={ai === "waiting" || undefined}>
+      {/* Syntax: `hidden`-style span: .data-notice-wait is visibility: hidden, which keeps the
+          lines' height but shows nothing and reads nothing to a screen reader.
+          Logic: while waiting, hold the space of the longer sentence so the link below does
+          not jump when the real sentence appears. Connection: .data-notice-wait in
+          src/styles/redesign-pages.css; tests/data-notice.spec.ts "waits for the server". */}
+      {ai === "waiting" ? (
+        <span className="data-notice-wait" aria-hidden="true">
+          {SAVED_SENTENCE}
+        </span>
+      ) : (
+        <span className="data-notice-text">{ai === "on" ? SAVED_SENTENCE : BROWSER_ONLY_SENTENCE}</span>
+      )}{" "}
       <button type="button" className="data-notice-link" onClick={onOpen}>
         What NestQ saves
       </button>
@@ -33,7 +47,7 @@ export function DataNotice({ onOpen }: { onOpen: () => void }) {
 
 export function WhatNestqSaves({ open }: { open: boolean }) {
   const fold = useRef<HTMLDetailsElement>(null);
-  const aiOn = useAiApiOn();
+  const ai = useAiApiState();
   /* Syntax: effect on mount. Logic: arriving through the link opens the fold and brings it into
      view; otherwise it stays closed until the visitor opens it. Connection: App's saves flag. */
   useEffect(() => {
@@ -46,7 +60,13 @@ export function WhatNestqSaves({ open }: { open: boolean }) {
   return (
     <details ref={fold} id="what-nestq-saves" className="fold-row fold-outline saves-fold">
       <summary>What NestQ saves</summary>
-      {aiOn ? (
+      {/* Logic: three bodies. While the server has not answered, one short line and neither
+          list, for the same reason as the sentence above. Connection: useAiApiState(). */}
+      {ai === "waiting" ? (
+        <div className="saves-list">
+          <p role="status">Checking what this site saves…</p>
+        </div>
+      ) : ai === "on" ? (
         <div className="saves-list">
           <p>NestQ's server saves these, under a random id with no name or email:</p>
           <dl>
