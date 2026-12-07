@@ -33,7 +33,11 @@ card listing the places in range, remove "Not verified" from listings, check the
 - Not done: wiring Landlords "Check this address" to the building index (reported).
 
 ## Tests run
-- See PR body.
+- `CI=true npm run verify` on the branch merged with `demo-day` (2026-12-07 00:25): backend 57/57,
+  lint pass, build pass, browser 79 passed, 122 skipped, 1 failed.
+- The one failure is `tests/layout-baseline.spec.ts` "layout hierarchy: decision" at 1440: the
+  "Save decision summary" button is just below the first screen. It fails the same way on an
+  untouched `demo-day` checkout in this environment, so it is not caused by this branch.
 
 ## Notes
 - Depends on OpenStreetMap coverage; see docs/data-review.md.
