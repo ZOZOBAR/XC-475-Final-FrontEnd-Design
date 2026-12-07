@@ -12,6 +12,7 @@ import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLa
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 import { flyBirdToShortlist } from "../motion/BirdFlight";
+import { PriceCheckCard, TravelTimesCard } from "../components/HomeCharts";
 
 /**
  * @summary A home's page (Figma v4.1 · Property 749:340). Replaces Property() in screens.tsx.
@@ -238,6 +239,19 @@ export function PropertyPage(context: DemoContext) {
           </article>
         )}
       </div>
+
+      {/* Section: two graphs for this home (Dhruv, Dec 7; NEW CARDS, need Siyu's look).
+          Syntax: rendered only for real listings; each card decides by itself whether it has
+          enough data to draw. Logic: "Price check" places the asking rent among same-size ads in
+          the area, with the middle rent and HUD's benchmark; "Getting there" shows walk and bike
+          minutes to seven places. Both use the Landlords graph style.
+          Connection: src/components/HomeCharts.tsx; numbers from backend/home-charts.mjs. */}
+      {home.listing && (
+        <div className="home-charts">
+          <PriceCheckCard home={home} evidence={ev} />
+          <TravelTimesCard evidence={ev} />
+        </div>
+      )}
 
       {/* Section: the shared map (CityMap via NeighborhoodMap), this home only. */}
       <NeighborhoodMap area={home.area} homes={[home]} selectedHomeId={home.id} onHomeSelect={context.select} />
