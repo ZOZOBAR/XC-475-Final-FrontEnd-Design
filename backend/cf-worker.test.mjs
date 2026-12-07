@@ -41,7 +41,9 @@ test("AI status reads D1, hides the key and never loads the snapshot", async () 
   assert.equal(r.headers.get("cache-control"), "no-store");
   const body = await r.json();
   assert.deepEqual(body.d1, { dataVersion: load.dataVersion, listings: 1220, listingsInScope: 640, areas: 26, summaries: 0, loadedAt: "2026-12-06T00:00:00.000Z" });
-  assert.deepEqual(body.ai, { enabled: true, model: "claude-haiku-5-5" });
+  assert.deepEqual({ enabled: body.ai.enabled, model: body.ai.model }, { enabled: true, model: "claude-haiku-5-5" });
+  // Today's counts (brief 12, PR 3): nothing has been asked of the model yet.
+  assert.deepEqual({ ...body.ai.today, day: null }, { day: null, modelCalls: 0, answersKept: 0, checkFailed: 0, otherFailures: 0, checkFailRate: null, fallbackRate: null, checkFailReasons: {}, budgetLeft: true });
   assert.ok(!JSON.stringify(body).includes(KEY) && !JSON.stringify(body).includes("sk-ant"));
   assert.equal(snapshotLoads, 0, "an AI route must not parse the snapshot");
   // Switch off, or no key, or no database: each is reported, none is an error.
@@ -129,7 +131,7 @@ test("POST gate: allowed origin, JSON, small body, known route", async () => {
   } finally {
     delete POST_ROUTES["/api/ai/test-echo"];
   }
-  assert.deepEqual(Object.keys(POST_ROUTES), ["/api/ai/events"]);
+  assert.deepEqual(Object.keys(POST_ROUTES), ["/api/ai/events", "/api/ai/review"]);
 });
 
 test("POST /api/ai/events stores cleaned events and the persona, and nothing else", async () => {

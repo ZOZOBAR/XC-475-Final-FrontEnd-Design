@@ -41,6 +41,7 @@
     "d1:remote": "wrangler d1 migrations apply nestq --remote && node scripts/load-d1.mjs && wrangler d1 execute nestq --remote --file .cf-build/d1-data.sql"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "leaflet": "^1.9.4",
     "maplibre-gl": "^6.17.0",
     "motion": "^14.14.0",

@@ -1,4 +1,5 @@
 import { cleanEvent, cleanPersona } from "./persona.mjs";
+import { reviewRoute, todayCounts } from "./ai-review.mjs";
 
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
@@ -68,9 +69,12 @@ export async function saveActivity(body, env, now = new Date().toISOString()) {
   return { status: 200, body: { saved: events.length, dropped: (body.events ?? []).length - events.length, personaSaved } };
 }
 
-/** Syntax: a map of path → async (body, env) => result. Logic: an unknown path is 404.
+/** Syntax: a map of path → async (body, env, ctx) => result; ctx carries the caller's address. Logic: an unknown path is 404.
  * Connection: readJsonBody() below runs before any entry here is called. */
-export const POST_ROUTES = { "/api/ai/events": saveActivity };
+export const POST_ROUTES = {
+  "/api/ai/events": (body, env) => saveActivity(body, env),
+  "/api/ai/review": (body, env, ctx) => reviewRoute(body, env, ctx),
+};
 
 /** Syntax: string settings compared with `===`. Logic: AI is on only when the switch says "true"
  * AND a key is present, so a missing secret can never look like a working service.
@@ -124,7 +128,7 @@ export async function aiRoute(request, url, env, { originAllowed }) {
   const path = url.pathname;
   if (request.method === "GET") {
     if (path !== "/api/ai/status" || url.search) return { status: path === "/api/ai/status" ? 400 : 404, body: { error: path === "/api/ai/status" ? "Unsupported query" : "Not found" } };
-    return { status: 200, body: { status: "ok", d1: await d1Status(env), ai: { enabled: aiEnabled(env), model: aiEnabled(env) ? (env.AI_MODEL ?? null) : null } } };
+    return { status: 200, body: { status: "ok", d1: await d1Status(env), ai: { enabled: aiEnabled(env), model: aiEnabled(env) ? (env.AI_MODEL ?? null) : null, today: await todayCounts(env) } } };
   }
   if (request.method !== "POST") return { status: 405, body: { error: "Method not allowed" }, headers: { Allow: "GET, POST, OPTIONS" } };
   // A browser always sends Origin on a cross-site POST. This stops other websites from spending
@@ -134,5 +138,6 @@ export async function aiRoute(request, url, env, { originAllowed }) {
   if (!handler) return { status: 404, body: { error: "Not found" } };
   const parsed = await readJsonBody(request);
   if (parsed.error) return parsed.error;
-  return handler(parsed.body, env);
+  // The address is passed on only to be hashed for the per-address cap; it is never stored as is.
+  return handler(parsed.body, env, { ip: request.headers.get("cf-connecting-ip") });
 }
