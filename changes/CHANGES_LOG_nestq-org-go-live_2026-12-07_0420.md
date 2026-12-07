@@ -33,3 +33,29 @@ Finish Dhruv's switch-over list for nestq.org (PR #38), all authorised once by V
 - The browser tab title on the live site still ends "/ MVP1".
 - The older hosted API still refuses nestq.org. Rolling the site back to it means the bundled snapshot until it is redeployed.
 - `scripts/check-pages.mjs` needs its wordmark line updated (for example, check the logo's alt text).
+
+## Update 04:19 (tab title; the Explore count explained)
+
+### What was asked
+1. The browser tab title still ends "/ MVP1": make it fit the product on every page. 2. Explain why Explore shows 387 homes when 640 are expected; change nothing unless it is clearly a bug.
+
+### Files changed
+- `src/App.tsx`: `PAGE_TITLES` and the title effect. The tab now reads "NestQ — Explore rentals", "NestQ — Home details", "NestQ — Compare homes", "NestQ — Before you decide", "NestQ — Your shortlist", "NestQ — Check a building", "NestQ — Neighborhoods"; the home page reads "NestQ — Where is your nest?" (same as `index.html`).
+- `tests/tab-title.spec.ts`: checks all eight titles at both widths.
+
+### Logic: 387 against 640
+- Not a bug and not the Worker's data. It is the default budget filter.
+- The interface holds 640 homes in the five areas (`getInterfaceHomes()`), and the Worker reports the same 640 in scope.
+- Explore starts with `defaultPreferences` in `src/data/demo.ts`: budget $3,000, any size, all areas. `filterHomes()` keeps homes at or under the budget: 387. The other 253 rent for more than $3,000 (Brighton 112, Fenway 56, Allston 50, Mission Hill 19, Back Bay 16; mostly two to four bedrooms).
+- The default commute limit (25 minutes) removes nothing: no listing has a commute value, and a missing value passes.
+- Nothing changed. For Ved to decide: the card says "387 homes in five areas" without saying a $3,000 budget is already applied.
+
+### What worked / what didn't
+- I first added the title check to `tests/demo.spec.ts`; every test in that file is skipped, so the line would never run. Moved to its own spec and restored that file.
+
+### Tests run
+- `npm run typecheck`, `npm run lint`, `npm run build`: passed. `tests/tab-title.spec.ts`: 2 passed. Full verify not run (Ved asked for lint and build).
+
+### Notes
+- The live site shows the new titles only after the next publish.
+
