@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { DemoContext } from "../screens";
-import { demoAreas, listingQuality } from "../data/demo";
+import { countTail, demoAreas, listingQuality } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { ServiceSummary, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
@@ -121,7 +121,10 @@ export function ExplorePage(context: DemoContext) {
         <StatusCard
           icon="house"
           label="Results"
-          title={visible.length + " homes in " + (preferences.area === "All areas" ? "five areas" : preferences.area)}
+          /* Logic: when a filter hides homes (the default $3,000 budget does), the title says
+             so: "387 of 640 homes · up to $3,000". With nothing hidden it is the plain total.
+             Connection: countTail() in src/data/demo.ts; context.homes is every home offered. */
+          title={visible.length + countTail(context.homes, preferences)}
         >
           <p className="supporting-text">Use the filters to narrow it down.</p>
           {/* Logic (brief 12): the persona panel is reachable without answering the questions.
