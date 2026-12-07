@@ -170,3 +170,7 @@ Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org
 Asked: remove "/ MVP1" from the browser tab title on every page, and explain why Explore shows 387 homes, not 640. Done: the tab reads "NestQ — <page in plain words>" (`PAGE_TITLES` in `src/App.tsx`, with a test). The count is the default $3,000 budget filter: 640 homes are in the five areas and 253 of them rent for more; not a bug, nothing changed. Typecheck, lint and build passed; the new browser test passed (2); full verify not run. The live site needs a republish to show the new titles.
 Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md) ("Update 04:19")
 
+## 2026-12-07 04:31 | Explore count label (Ved's request)
+Asked: the Explore count card should say when a filter is narrowing the list. Done: "387 of 640 homes · up to $3,000" by default, the plain "640 homes in five areas" when nothing is hidden, and the same rule for area, bedrooms and (if it ever hides a home) commute, in both the Explore card and the survey summary card. The $3,000 default and the commute filter are unchanged. Typecheck, lint, build passed; Explore browser tests 92 passed, 0 failed; full verify not run.
+Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md) ("Update 04:31")
+

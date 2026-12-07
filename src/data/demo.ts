@@ -302,6 +302,37 @@ export function filterHomes(all: Home[], preferences: Preferences) {
   );
 }
 
+/**
+ * @summary Names the filters that are hiding homes, and the full total, for the count label.
+ * Syntax: each filter is tried alone with `some`; the result is `{ total, filters }` where
+ *   `filters` is a list of short phrases in a fixed order (area, budget, bedrooms, commute).
+ * Logic: a filter is "narrowing" only if it removes at least one home by itself, using the
+ *   same comparisons as filterHomes() above. A budget above every rent, "any size" and
+ *   "All areas" hide nothing and are not named. The commute limit is named only if it hides a
+ *   home; today no listing has a commute value and a missing value passes, so it never is.
+ * Connection: countTitle() below; the Explore status card (src/pages/ExplorePage.tsx) and the
+ *   survey summary (ServiceSummary in src/HomeStory.tsx).
+ */
+export function narrowing(all: Home[], preferences: Preferences) {
+  const filters: string[] = [];
+  if (preferences.area !== "All areas" && all.some((h) => h.area !== preferences.area)) filters.push(preferences.area);
+  if (all.some((h) => h.rent > preferences.budget)) filters.push("up to $" + preferences.budget.toLocaleString("en-US"));
+  if (all.some((h) => h.beds < preferences.beds)) filters.push(preferences.beds + (preferences.beds === 1 ? "+ bedroom" : "+ bedrooms"));
+  if (all.some((h) => h.commute !== null && h.commute > preferences.commute)) filters.push("within " + preferences.commute + " min");
+  return { total: all.length, filters };
+}
+/**
+ * @summary The words after the count: " of 640 homes · up to $3,000", or " homes in five areas".
+ * Syntax: returns the text that follows the number, so a caller can animate the number itself.
+ * Logic: when a filter hides homes the label gives the full total and names each such filter;
+ *   with nothing hidden it is the plain total.
+ * Connection: narrowing() above; both count cards put the shown count in front of this.
+ */
+export function countTail(all: Home[], preferences: Preferences) {
+  const { total, filters } = narrowing(all, preferences);
+  return filters.length ? " of " + total.toLocaleString("en-US") + " homes · " + filters.join(" · ") : " homes in five areas";
+}
+
 /** Syntax: regex `match` returns captured text; `??` supplies a fallback.
  * Logic: this small demo understands explicit dollars/minutes and named areas.
  * Connection: editable fields remain the truth; this is NOT a live AI call. */

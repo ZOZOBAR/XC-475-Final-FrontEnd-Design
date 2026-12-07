@@ -59,3 +59,24 @@ Finish Dhruv's switch-over list for nestq.org (PR #38), all authorised once by V
 ### Notes
 - The live site shows the new titles only after the next publish.
 
+## Update 04:31 (Explore count label)
+
+### What was asked
+When a filter is narrowing the list, the count card says so ("387 of 640 homes · up to $3,000"); with nothing narrowing it, the plain total. Same rule for any other filter that hides homes. Keep the $3,000 default. Leave the commute filter's behaviour alone. Then merge and republish to nestq.org (Worker, AI off), authorised by Ved.
+
+### Files changed
+- `src/data/demo.ts`: `narrowing()` names each filter that hides at least one home by itself (area, budget, bedrooms, commute, in that order); `countTail()` builds the words after the count.
+- `src/pages/ExplorePage.tsx`: the status card title uses it.
+- `src/HomeStory.tsx`: the survey summary card ("Homes for you") uses the same rule in place of its own sentence.
+- `tests/v4-demo-path.spec.ts`: expects the default label, the plain total, an area label and two filters together.
+
+### Logic
+- Examples: default "387 of 640 homes · up to $3,000"; no limit "640 homes in five areas"; one area "116 of 640 homes · Fenway"; several "… of 640 homes · Fenway · up to $3,000 · 2+ bedrooms".
+- A filter is named only if it hides a home: a budget above every rent or "any size" is not named.
+- Changed wording for Ved to know: an area alone used to read "116 homes in Fenway"; it now reads "116 of 640 homes · Fenway". The survey summary used to read "N homes in all five areas, up to $3,000, any size."; it now follows the same rule.
+- Commute: behaviour unchanged. The default 25-minute limit removes nothing, because no listing has a commute value and a missing value passes; the label would name it ("within 25 min") only if it ever hid a home. For Siyu and Dhruv to decide.
+
+### Tests run
+- `npm run typecheck`, `npm run lint`, `npm run build`: passed.
+- Browser tests that open Explore or read the count cards (14 spec files): 92 passed, 0 failed; the rest skipped by design. Full verify not run.
+
