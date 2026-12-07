@@ -46,6 +46,36 @@ const RESPONSIBILITY = /\b(?:is|are|will be) responsible for\b|\bresponsible for
 const SAFETY_TOPIC = /\b(safety|police|incident|crime)\b/i;
 const SAFETY_VERDICT = /\b(?:is|it'?s|are|feels?|very|quite|pretty|really|generally|relatively) (?:safe|unsafe|dangerous|sketchy)\b|\b(?:safe|dangerous|unsafe) (?:area|neighbou?rhood|street|place)\b/i;
 
+/**
+ * @summary The chat's checks: one sentence at a time while it streams, then the whole answer.
+ * Syntax: `allowed` is a Set of numbers (from numbersIn) the answer may use. Both functions
+ *   return `{ ok: true }` or `{ ok: false, reason, detail }`, like checkAnswer.
+ * Logic: checkSentence() runs before a sentence is sent to the browser: a number that is not
+ *   in the facts, advice, an overall score, a repair claim, a responsibility claim or a
+ *   safe/dangerous verdict stops the answer. checkWholeChat() runs when the answer ends: safety
+ *   or police figures need both "provisional" and "not verified" somewhere in the answer, and
+ *   an empty answer is not an answer. A failed check takes back the whole answer.
+ * Connection: backend/ai-chat.mjs; the same patterns as checkAnswer() below.
+ */
+export function checkSentence(text, allowed) {
+  const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
+  const stray = numbersIn(text).find((n) => !allowed.has(n));
+  if (stray !== undefined) return fail("number", String(stray));
+  if (ADVICE.test(text)) return fail("advice");
+  if (SCORE.test(text)) return fail("score");
+  if (REPAIR.test(text) && !HEDGED.test(text)) return fail("repair");
+  if (RESPONSIBILITY.test(text) && !HEDGED.test(text)) return fail("responsibility");
+  if (SAFETY_VERDICT.test(text)) return fail("safety", "verdict");
+  return { ok: true };
+}
+export function checkWholeChat(text) {
+  const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
+  if (typeof text !== "string" || !text.trim()) return fail("empty");
+  if (text.length > MAX_ANSWER_CHARS) return fail("length", String(text.length));
+  if (SAFETY_TOPIC.test(text) && !(/provisional/i.test(text) && /not verified/i.test(text))) return fail("safety", "label");
+  return { ok: true };
+}
+
 export function checkAnswer(text, facts) {
   const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
   if (typeof text !== "string" || !text.trim()) return fail("empty");

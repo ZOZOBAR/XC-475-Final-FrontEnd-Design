@@ -71,3 +71,44 @@ export async function callModel(env, { system, user, maxTokens }) {
     return { ok: false, outcome, usage: null, model };
   }
 }
+
+/**
+ * @summary One streamed model turn for the chat, with tools; returns what the turn ended with.
+ * Syntax: `client.messages.stream(...)` is the SDK's streaming call. `stream.on("text", fn)`
+ *   hands over each piece of text as it arrives; `await stream.finalMessage()` resolves with
+ *   the whole message (its content blocks, `stop_reason` and `usage`). `tools` is a list of
+ *   `{ name, description, input_schema }`. `env.AI_MODEL_STREAM` is the test-only replacement.
+ * Logic: the same settings as callModel(): thinking off, effort low, the fixed instructions
+ *   (and the tool list, which the API places before them) marked for prompt caching. A turn is
+ *   usable when it ended normally ("end_turn") or asked for tools ("tool_use"); a refusal, a
+ *   cut-off turn or an SDK error is returned as `{ ok: false, outcome }`, never thrown. The
+ *   tool inputs here are a few short fields, so they are not streamed early; the chat route
+ *   checks every input before using it.
+ * Connection: backend/ai-chat.mjs runs this in a loop of at most a few turns.
+ */
+export async function streamModel(env, { system, messages, tools, maxTokens, onText }) {
+  const model = env.AI_MODEL || DEFAULT_MODEL;
+  const max_tokens = Math.min(num(maxTokens, DEFAULT_MAX_OUTPUT_TOKENS), num(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS));
+  if (typeof env.AI_MODEL_STREAM === "function") return env.AI_MODEL_STREAM({ system, messages, tools, maxTokens: max_tokens, model, onText });
+  try {
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 25000 });
+    const stream = client.messages.stream({
+      model,
+      max_tokens,
+      thinking: { type: "disabled" },
+      output_config: { effort: "low" },
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      tools,
+      messages,
+    });
+    stream.on("text", (delta) => onText?.(delta));
+    const message = await stream.finalMessage();
+    const thinkingBlocks = message.content.filter((block) => block.type === "thinking" || block.type === "redacted_thinking").length;
+    const usable = message.stop_reason === "end_turn" || message.stop_reason === "tool_use";
+    return { ok: usable, outcome: usable ? null : (message.stop_reason ?? "error"), stopReason: message.stop_reason, content: message.content, usage: message.usage, model, thinkingBlocks };
+  } catch (error) {
+    const outcome = error instanceof Anthropic.RateLimitError ? "rate_limited" : error instanceof Anthropic.AuthenticationError ? "auth" : "error";
+    return { ok: false, outcome, stopReason: null, content: [], usage: null, model, thinkingBlocks: 0 };
+  }
+}
+

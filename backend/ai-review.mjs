@@ -21,7 +21,7 @@ import { callModel, costMicroUsd } from "./ai-model.mjs";
  * Connection: registered in backend/ai-routes.mjs; tables in migrations 0001 and 0003; called
  *   by src/data/aiApi.ts for the review card on the listing page.
  */
-export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, minGapSeconds: 60 });
+export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, chat: { visitor: 30, ip: 300 }, minGapSeconds: 60 });
 
 /* The instructions never change between requests (so they can be cached) and contain nothing
    from the visitor. Everything that varies travels in the user message as JSON data. */
