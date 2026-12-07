@@ -5,6 +5,7 @@ import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { WalkCircle } from "../components/WalkCircle";
 import { Emoji } from "../components/BrandUi";
 import { StatusLabel } from "../components/StatusLabel";
+import { ListingReviewCard } from "../components/ListingReviewCard";
 import { evidenceMeta, statusOf, type Rating } from "../data/listingEvidence";
 import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
 import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel, scoreText } from "../data/evidenceText";
@@ -123,6 +124,13 @@ export function PropertyPage(context: DemoContext) {
           </div>
         </section>
       </div>
+
+      {/* Section: the review (brief 12). Syntax: rendered only when the listing's full evidence
+          has loaded (the short copy that ships with the page has no rent or dates, and a review
+          written from it would have holes), so sample homes never show it. Logic: AI-written when the new API is on,
+          rule-written otherwise, always with its records underneath.
+          Connection: src/components/ListingReviewCard.tsx. */}
+      {ev && typeof ev.rent === "number" && <ListingReviewCard evidence={ev} openPersona={context.openPersona} />}
 
       {/* Section: three cards. Logic: what we know, what it costs, what to check. */}
       <div className="nq-bento nq-bento-3 property-cards-v41">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { personaItems, type PersonaItem } from "../../backend/persona.mjs";
 import { clearPersona, recordSignal, usePersona } from "../data/persona";
-import { aiApiOn } from "../data/aiApi";
+import { aiApiOn, readParagraph } from "../data/aiApi";
 
 /**
  * @summary "What NestQ thinks you want": the visible, editable persona (brief 12, part B).
@@ -11,7 +11,7 @@ import { aiApiOn } from "../data/aiApi";
  * Logic: a slide-over from the right edge (a short task that should not leave the page). It
  *   lists every item NestQ holds, says where each came from ("You said" or "Guessed from 2 homes
  *   you saved"), and lets the visitor remove any one. Below the list the visitor can add a few
- *   words of their own; they are read by rules for now (no model call) and whatever was
+ *   words of their own; a model reads them when the new API is on, rules otherwise, and whatever was
  *   understood appears in the list, where it can be removed. Reset asks first, inside the same
  *   panel (never a second dialog on top), names what will be removed, and focuses Cancel.
  *   Points are explained in words in a fold; they are never shown as a score of the person.
@@ -32,6 +32,7 @@ export function PersonaPanel({ onClose, onRemove, onAnswer }: { onClose: () => v
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [reading, setReading] = useState(false);
   /* Syntax: effect on mount with a cleanup that runs when the panel is removed. Logic: open as a
      modal dialog, and remember the button that opened it. App.tsx removes the panel from the
      page as soon as it closes, which is before the browser would hand focus back by itself, so
@@ -55,18 +56,24 @@ export function PersonaPanel({ onClose, onRemove, onAnswer }: { onClose: () => v
     setNotice("Removed “" + item.label + "”.");
   };
   /** Syntax: form submit handler. Logic: the button is always clickable; an empty box explains
-   *  what to write instead of doing nothing. The sentence is read by rules (parseFreeText) and
+   *  what to write instead of doing nothing. The sentence is read by a model or by rules (parseFreeText) and
    *  the count of things understood is announced; nothing is guessed from words it does not know.
    *  Connection: recordSignal({ type: "freeText" }) in src/data/persona.ts. */
-  const read = (e: FormEvent) => {
+  const read = async (e: FormEvent) => {
     e.preventDefault();
+    if (reading) return;
     const text = words.trim();
     if (!text) {
       setError("Write a few words first, like “quiet studio near Northeastern under $2,500”.");
       return;
     }
     const before = personaItems(persona, new Date().toISOString()).filter((i) => i.source === "said").map((i) => i.label);
-    const next = recordSignal({ type: "freeText", text });
+    // Brief 12, PR 3: when the new API is on, a model reads the words and the server checks the
+    // result; `answers` is null when it is off or unavailable, and the rules read them instead.
+    setReading(true);
+    const reading_ = aiApiOn() ? await readParagraph(text) : null;
+    setReading(false);
+    const next = recordSignal(reading_ ? { type: "freeText", text, answers: reading_.answers } : { type: "freeText", text });
     const added = personaItems(next, new Date().toISOString()).filter((i) => i.source === "said" && !before.includes(i.label)).length;
     setNotice(
       added
@@ -161,7 +168,7 @@ export function PersonaPanel({ onClose, onRemove, onAnswer }: { onClose: () => v
             ) : (
               <p id="persona-words-hint" className="supporting-text">For example: a quiet 2 bed near BU under $2,800. Leave out your name and address.</p>
             )}
-            <button className="btn btn-secondary">Read my words</button>
+            <button className="btn btn-secondary" aria-busy={reading}>{reading ? "Reading…" : "Read my words"}</button>
           </form>
           <p className="persona-notice" role="status" aria-live="polite">{notice}</p>
           {/* Section: how guesses work. Logic: the rules in plain words, folded by default. They
