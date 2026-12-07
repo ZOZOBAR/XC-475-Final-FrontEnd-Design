@@ -45,7 +45,10 @@ const load = (): Promise<ContextFile> =>
       throw error;
     }));
 
-export type SafetyPanel = { area: AreaSafety | null; window: string; source: string };
+/* Syntax: one object per area panel. Logic (Dec 7): `cityMedian` is the Boston median of violent +
+   property reports per 1,000 residents, read from the file, so the card can draw "this area vs a
+   typical Boston neighborhood". Connection: SafetyCard in src/pages/NeighborhoodsPage.tsx. */
+export type SafetyPanel = { area: AreaSafety | null; window: string; source: string; cityMedian: number | null };
 export function useAreaSafety(area: string): SafetyPanel | null | undefined {
   const [found, setFound] = useState<{ area: string; panel: SafetyPanel | null } | undefined>(undefined);
   useEffect(() => {
@@ -53,7 +56,7 @@ export function useAreaSafety(area: string): SafetyPanel | null | undefined {
     load()
       .then((doc) => {
         if (active)
-          setFound({ area, panel: { area: doc.areas[areaId(area)]?.safety ?? null, window: doc.safety.window, source: doc.safety.source } });
+          setFound({ area, panel: { area: doc.areas[areaId(area)]?.safety ?? null, window: doc.safety.window, source: doc.safety.source, cityMedian: doc.safety.cityMedianPer1000?.violentPlusProperty ?? null } });
       })
       .catch(() => {
         if (active) setFound({ area, panel: null });

@@ -277,17 +277,37 @@ function SafetyCard({ area }: { area: string }) {
         <p><StatusLabel status="data_unavailable" /></p>
       ) : (
         <>
-          {/* Syntax: the shared big-number + supporting-text pair, now holding the rate itself.
-              Logic (Dec 7, Siyu: data, not scores): the 1–10 rank is no longer shown. The headline
-                is reports per 1,000 residents with the Boston median beside it; the reader judges.
-                "Provisional" stays: the rate is still under team review.
-              Connection: s.per1000 / s.vsCityMedian from neighborhoods.json; tests/v4-demo-path.spec.ts. */}
-          <strong className="big-number">{s.per1000.violentPlusProperty ?? "—"}</strong>
-          <span className="supporting-text">
-            violent and property reports per 1,000 residents
-            {s.vsCityMedian != null ? " · " + s.vsCityMedian + "× the Boston median" : ""}{" "}
-            <span className="status-label" data-status="not_verified">Provisional</span> Under team review.
-          </span>
+          {/* Syntax: big-number + unit, one plain sentence, then two bars (.rate-bars) scaled to the
+              larger of the two rates. `rate` and `median` come straight from the file.
+            Logic (Dec 7, Siyu: data, not scores, and say it plainly): a bare "16.4" is abstract, so
+              the card says what it counts in everyday words and shows it next to a typical Boston
+              neighborhood (the city median). The words "below / close to / above" only restate the
+              ratio already in the data (under 0.9, 0.9–1.1, over 1.1); no rank, no "safe".
+            Connection: SafetyPanel.cityMedian (src/data/neighborhoodContext.ts); styles .rate-bars
+              in redesign-pages.css; tests/v4-demo-path.spec.ts. */}
+          {(() => {
+            const rate = s.per1000.violentPlusProperty;
+            const median = panel.cityMedian;
+            const ratio = s.vsCityMedian ?? null;
+            const near = ratio === null ? null : ratio < 0.9 ? "below" : ratio > 1.1 ? "above" : "close to";
+            const max = Math.max(rate ?? 0, median ?? 0) || 1;
+            return (
+              <>
+                <p className="rate-head"><strong className="big-number">{rate ?? "—"}</strong><span>reports per 1,000 residents</span></p>
+                <p className="supporting-text">
+                  In the past year, police logged about {rate === null ? "—" : Math.round(rate)} reports of violence or
+                  theft for every 1,000 people who live in {area}{near ? ", " + near + " a typical Boston neighborhood" : ""}.{" "}
+                  <span className="status-label" data-status="not_verified">Provisional</span> Under team review.
+                </p>
+                {rate !== null && median !== null && (
+                  <div className="rate-bars" aria-hidden="true">
+                    <div><span>{area}</span><i style={{ width: (rate / max) * 100 + "%" }} /><b>{rate}</b></div>
+                    <div className="is-ref"><span>Typical Boston neighborhood</span><i style={{ width: (median / max) * 100 + "%" }} /><b>{median}</b></div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
           <ul className="status-rows">
             <li><Emoji name="clipboard" /><div><strong>Reports to police, {panel.window}</strong><span>{n(s.counts.violent)} violent · {n(s.counts.property)} property · {n(s.counts.otherReports)} other reports (not in the rate)</span></div></li>
             {s.population ? <li><Emoji name="bar_chart" /><div><strong>Residents</strong><span>{n(s.population)} people, the base of the rate</span></div></li> : null}

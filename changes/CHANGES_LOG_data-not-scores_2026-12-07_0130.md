@@ -24,3 +24,9 @@ Siyu: instead of us scoring homes and areas, give users the numbers with a refer
 ## Notes
 - Ved's decision 2 (show the safety rank) is reversed in display; asked in PR #35.
 - Poster 2 line "Records are reports, never a score" now matches the site.
+
+## Update 01:35
+- Siyu: a bare "16.4" is too abstract. The Neighborhoods card now says it in words ("about 16 reports of violence or theft for every 1,000 people who live in Fenway, close to a typical Boston neighborhood") and draws two bars: the area vs the Boston median (18.3, read from neighborhoods.json safety.cityMedianPer1000). "below / close to / above" only restates the ratio already in the data (<0.9, 0.9–1.1, >1.1).
+- Property police row: "reports per 1,000 residents" + "Below/Close to/Above a typical Boston neighborhood".
+- Files: src/data/neighborhoodContext.ts (cityMedian on the panel), NeighborhoodsPage.tsx, PropertyPage.tsx, redesign-pages.css (.rate-head, .rate-bars).
+- Tests: tsc, lint, build pass; listing page, home and neighborhoods layout pass; Neighborhoods tab test still fails as on clean demo-day.

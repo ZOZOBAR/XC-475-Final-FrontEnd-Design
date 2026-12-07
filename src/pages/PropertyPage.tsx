@@ -215,13 +215,13 @@ export function PropertyPage(context: DemoContext) {
                 context={ev.nearby.noiseReports?.value != null ? ev.nearby.noiseReports.value + " noise reports within " + (ev.nearby.noiseReports.radiusM ?? 250) + " m · not a sound measurement" : null}
                 rating={ev.ratings.quiet} />
               <FactRow icon="information" label={"Police reports · " + home.area} tag="Area-level"
-                value={ev.safetyContext?.per1000?.violentPlusProperty != null ? ev.safetyContext.per1000.violentPlusProperty + " per 1,000 residents" : null}
-                context={(ev.safetyContext?.vsCityMedian != null ? ev.safetyContext.vsCityMedian + "× the Boston median · " : "") + "the same for every home in " + home.area + ", not about this building"}
+                value={ev.safetyContext?.per1000?.violentPlusProperty != null ? ev.safetyContext.per1000.violentPlusProperty + " reports per 1,000 residents" : null}
+                context={(ev.safetyContext?.vsCityMedian != null ? (ev.safetyContext.vsCityMedian < 0.9 ? "Below" : ev.safetyContext.vsCityMedian > 1.1 ? "Above" : "Close to") + " a typical Boston neighborhood · " : "") + "the same for every home in " + home.area + ", not about this building"}
                 rating={ev.ratings.safety} />
             </ul>
             <p className="supporting-text">
-              Numbers, not scores: compare them with the median beside each. There is no overall score.
-              Details on police reports are on Neighborhoods.
+              Real numbers, not scores: read each against the grey line under it. There is no overall
+              score. Police reports are for the whole area; the comparison is on Neighborhoods.
             </p>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
           </article>

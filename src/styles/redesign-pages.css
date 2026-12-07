@@ -2183,3 +2183,16 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   color: var(--color-muted);
 }
 
+/* Dec 7. Police-report rate, said plainly. Syntax: .rate-head puts the big number and its unit on one
+   line; .rate-bars is two rows (label | bar | value), the second the Boston median in grey.
+   Logic: the number sits next to a typical neighborhood so it isn't abstract. Connection: SafetyCard. */
+.rate-head { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 0; }
+#main-view .rate-head span { font: 510 16px / 1.2 var(--font-system); color: #686868; }
+.rate-bars { display: grid; gap: 8px; margin: 14px 0 6px; max-width: 560px; }
+.rate-bars div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 44px; align-items: center; gap: 12px; }
+#main-view .rate-bars span { font: 510 14px / 1.2 var(--font-system); color: #2b2b2b; }
+.rate-bars i { display: block; height: 10px; border-radius: 5px; background: var(--color-green); }
+.rate-bars .is-ref i { background: #cfc4b8; }
+#main-view .rate-bars .is-ref span { color: #686868; }
+#main-view .rate-bars b { font: 590 14px / 1 var(--font-system); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .rate-bars div { grid-template-columns: 120px minmax(0, 1fr) 40px; gap: 8px; } }
