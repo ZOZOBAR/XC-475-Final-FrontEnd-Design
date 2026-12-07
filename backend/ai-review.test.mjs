@@ -102,6 +102,8 @@ test("the browser cannot send facts, and its persona is cleaned before use", asy
 
 test("no persona: the pre-written summary when its facts match, otherwise the rules; no model call", async () => {
   const { post, calls, db } = await setup(okReply);
+  // Start from "no summary yet" (all 1,220 are loaded since PR #31), then add one by hand.
+  await db.exec("DELETE FROM summaries;");
   const none = await (await post({ visitorId, listingId: listing.id })).json();
   assert.deepEqual([none.source, none.reason, none.text], ["rules", "no_persona", null]);
   await db.prepare("INSERT INTO summaries (listing_id, text, facts_hash, model, generated_at, data_version) VALUES (?, ?, ?, 'claude-haiku-5-5', '2026-12-06', ?)").bind(listing.id, "A pre-written summary.", listing.facts_hash, load.dataVersion).run();

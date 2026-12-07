@@ -40,7 +40,7 @@ test("AI status reads D1, hides the key and never loads the snapshot", async () 
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("cache-control"), "no-store");
   const body = await r.json();
-  assert.deepEqual(body.d1, { dataVersion: load.dataVersion, listings: 1220, listingsInScope: 640, areas: 26, summaries: 0, loadedAt: "2026-12-06T00:00:00.000Z" });
+  assert.deepEqual(body.d1, { dataVersion: load.dataVersion, listings: 1220, listingsInScope: 640, areas: 26, summaries: load.summaries.length, loadedAt: "2026-12-06T00:00:00.000Z" });
   assert.deepEqual({ enabled: body.ai.enabled, model: body.ai.model }, { enabled: true, model: "claude-haiku-5-5" });
   // Today's counts (brief 12, PR 3): nothing has been asked of the model yet.
   assert.deepEqual({ ...body.ai.today, day: null }, { day: null, modelCalls: 0, answersKept: 0, checkFailed: 0, otherFailures: 0, checkFailRate: null, fallbackRate: null, checkFailReasons: {}, budgetLeft: true });
