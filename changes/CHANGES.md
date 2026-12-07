@@ -174,3 +174,7 @@ Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org
 Asked: the Explore count card should say when a filter is narrowing the list. Done: "387 of 640 homes · up to $3,000" by default, the plain "640 homes in five areas" when nothing is hidden, and the same rule for area, bedrooms and (if it ever hides a home) commute, in both the Explore card and the survey summary card. The $3,000 default and the commute filter are unchanged. Typecheck, lint, build passed; Explore browser tests 92 passed, 0 failed; full verify not run.
 Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md) ("Update 04:31")
 
+## 2026-12-07 04:42 | AI switched on (Ved's request)
+Asked: switch the AI features on for nestq.org. Changed: `AI_ENABLED = "true"` in `wrangler.toml`; the Worker deploy and the site publish with `VITE_AI_API=on` follow the merge. Lint and build passed. To switch off: set it back to `"false"` and deploy (`docs/backend.md`).
+Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md) ("Update 04:42")
+
