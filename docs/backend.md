@@ -458,3 +458,87 @@ Body `{ visitorId, events?: [up to 40], persona?: {…} }` → `200 { saved, dro
 ### Not built here (follow-ups)
 
 The data notice, the "delete my data" button and the instructor check. Reading the paragraph with a model (PR 3; rules read it for now; the words are entered in the survey's fifth step or the panel, 500 characters at most). Guessed priority order and hover recording.
+
+## AI review and paragraph reading — December 7 (brief 12, PR 3)
+
+The first model calls. Off until `AI_ENABLED` is `"true"` and the `ANTHROPIC_API_KEY` secret is set; with either missing, every route below still answers, with rule-written results.
+
+### Files
+
+- `backend/ai-model.mjs`: the only place a model is called (official `@anthropic-ai/sdk`), and the cost arithmetic.
+- `backend/ai-guard.mjs`: `checkAnswer(text, facts)`, the check every model answer must pass.
+- `backend/ai-review.mjs`: `POST /api/ai/review`, `POST /api/ai/paragraph`, the caps and the daily budget, today's counts.
+- `backend/d1/migrations/0003_reviews_usage.sql`: `reviews`, `usage`, `ai_checks`.
+- `scripts/eval-ai.mjs`: live check with the real model (needs the key in the shell; not part of `npm run verify`).
+- Browser: `src/components/ListingReviewCard.tsx` (listing page), `src/data/aiApi.ts`, the survey's fifth step and the persona panel.
+
+### Model
+
+`claude-haiku-5-5` (setting `AI_MODEL`). Prices read from Anthropic's pricing page on December 6: $0.10 per million input tokens, $0.50 per million output tokens (cache write $0.125, cache read $0.01). A review is about 1,500 tokens in and 250 out, roughly $0.0003, so $5 a day is on the order of 15,000 reviews. Thinking is off and effort is low (the task is rewording a small packet). The fixed instructions are marked for prompt caching; Haiku 5.5 caches a prefix of 512 tokens or more, and ours is shorter, so today nothing is cached and nothing is lost.
+
+### `POST /api/ai/review`
+
+Body `{ visitorId, listingId, persona?, guesses? }`. Any other key is refused (400): the browser cannot send listing facts. The facts are read from D1 (`listings.facts_json`, five offered areas only; anything else is 404).
+
+Answer (always 200 once the request is valid): `{ source, text, model, cached, reason, generatedAt, disclaimer, review }`. `review` is always the rule-written review (`reviewListing()`), which carries the records used, what is unknown and what to ask.
+
+| `source` | When | `text` |
+|---|---|---|
+| `summary` | No persona, and a pre-written summary exists whose `factsHash` matches the listing's facts | the summary |
+| `ai` | A persona: a saved review for the same listing, persona, facts and model (`cached: true`), or a new one that passed the check | the review |
+| `rules` | Everything else; `reason` says why | `null` (show `review`) |
+
+`reason` values: `no_persona`, `ai_off`, `visitor_cap`, `address_cap`, `wait`, `budget`, `model_unavailable`, `check_failed`.
+
+The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it.
+
+### `POST /api/ai/paragraph`
+
+Body `{ visitorId, text }` (1 to 1,000 characters) → `{ source: "ai" | "rules", reason, answers }`. The model returns JSON; `cleanAnswers()` keeps only known fields with values in range, and rejects the whole reading if it contains a number the visitor did not write. Rejected, off, capped or failing: the existing rules (`parseFreeText`) read the text. The text is sent to the model and nowhere else; this route does not log or store it.
+
+### Guardrails (`checkAnswer`)
+
+An answer is discarded, and the rule-written review shown, when it: contains a number that is not in the packet; says whether to rent or calls the home a good or bad deal; gives an overall score; says a reported problem was fixed; says who is responsible for or manages the building; mentions police or safety figures without both "provisional" and "not verified", or calls a place safe or dangerous; omits "approximate" or "not verified" when the building match is approximate or missing; is empty or longer than 1,600 characters. A refusal or a cut-off answer is also a fallback. Visitor text is data: the instructions are fixed text and say so, the persona is cleaned before use, and tests send "ignore your instructions" through both routes.
+
+### Caps and budget (the open wallet)
+
+| Limit | Value | What the visitor sees |
+|---|---|---|
+| Reviews per visitor per day | 40 | the rule-written review, "reached today's limit" |
+| Reviews per address per day | 200 | same |
+| New reviews per visitor | 1 a minute | the review on screen stays; "try again shortly" |
+| Paragraph readings per visitor per day | 5 (40 per address) | the rules read the words |
+| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 400 tokens | n/a |
+| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 5 | the rule-written review |
+| Kill switch | `AI_ENABLED` = `"false"` | the rule-written review |
+| Origin | `ALLOWED_ORIGINS` | 403 for other websites |
+
+A call is counted before it is made. The address is stored only as a hash that changes daily. Raise the budget for Demo Day by changing `AI_DAILY_BUDGET_USD` in the Cloudflare dashboard (Worker → Settings → Variables) or in `wrangler.toml` and redeploying; no code change.
+
+### How often answers are thrown away
+
+`GET /api/ai/status` → `ai.today`: `{ day, modelCalls, answersKept, checkFailed, otherFailures, checkFailRate, fallbackRate, checkFailReasons, budgetLeft }`. Only counts and reason codes are kept (`ai_checks`); no answer text and nothing a visitor wrote. `npm run eval:ai` prints the same two rates from a live run of 12 reviews, 2 injection attempts and 4 notes (about one cent):
+
+```sh
+read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY     # type or paste the key at the silent prompt
+npx -y -p node@24 -c 'npm run eval:ai -- --show'
+unset ANTHROPIC_API_KEY
+```
+
+If `check:number` dominates the reasons, the number rule is too strict for this model and should be discussed before Demo Day.
+
+### Steps only Ved can do
+
+```sh
+npx -y -p node@24 -c 'npm run d1:remote'                          # applies migrations 0002 and 0003, reloads the facts
+npx -y -p node@24 -c 'npm run cf -- secret put ANTHROPIC_API_KEY'  # type the key at its prompt; it is never in the repo
+npx -y -p node@24 -c 'npm run cf -- deploy'
+curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status   # ai.enabled is false until the switch is on
+```
+
+Switch on: set `AI_ENABLED` to `"true"` (dashboard variable, or `wrangler.toml` and redeploy). Switch off the same way; it takes effect at once. The site uses these routes only when it is built with `VITE_AI_API=on` and `VITE_API_BASE_URL` set to the Worker's address, and the site's origin is in `ALLOWED_ORIGINS`.
+
+### Not built here (follow-ups)
+
+The data notice, the "delete my data" button, the instructor check. Streaming chat (PR 4). Sign-in (PR 5).
+
