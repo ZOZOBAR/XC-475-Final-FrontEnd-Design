@@ -164,3 +164,33 @@ Part C of the brief: a review on the listing page that is AI-written when possib
 - The review card is a new surface with no Figma frame: needs Siyu's review.
 - The system prompt is under Haiku 5.5's 512-token caching minimum, so prompt caching does nothing yet. It will matter for chat.
 
+## Update 01:50 (Dec 7; PR 3 after the first live eval)
+
+### What was asked
+Ved ran the eval live (claude-haiku-5-5, 18 calls, $0.0048): 13 of 14 reviews were cut off at the 400-token limit and fell back; none was discarded by the check; no injection leak; 4 of 4 notes read as expected. Fix the length, two wording points, the budget, the records fold on phones, and grow the eval.
+
+### Files changed
+- `backend/ai-review.mjs`: instructions now ask for 80 to 120 words, 4 to 6 sentences, leading with the two or three things that matter most for this persona. They forbid naming the owner and the word "proxy". `reviewPacket()` replaces the owner's name with "a named owner" and rewrites "our quiet proxy" as what was measured, before anything is sent.
+- `backend/ai-model.mjs`: default limit 600 tokens. The result now carries `thinkingBlocks` (a count) and, for a cut-off answer, `cutText` for the eval's word count only.
+- `backend/ai-review.test.mjs`: new test (owner name and "proxy" never in the packet; the rule-written review keeps the record; a cut-off answer returns the rules with no text and is counted).
+- `wrangler.toml`: `AI_MAX_OUTPUT_TOKENS` 600, `AI_DAILY_BUDGET_USD` 15.
+- `src/components/ListingReviewCard.tsx`: the records fold starts open above 740px and closed at phone widths. `tests/listing-review.spec.ts` checks both.
+- `scripts/eval-ai.mjs`: about 100 reviews, the same number from each of the five areas, six personas in turn, 10 injection attempts, 10 notes. `--quick` is the old small set. `--max-usd` (default 5) stops the run. `--dry` tests the script with a canned answer. New report lines.
+- `docs/backend.md`: the above, and the first live result.
+
+### Logic
+- Thinking: the request already sends `thinking: { type: "disabled" }` with effort low. Anthropic's reference says Haiku 5.5 thinks by default but accepts "disabled" at this effort. So the cut-offs were long answers, not hidden thinking. That is from the documentation, not from a measurement: the next eval run measures it (thinking count, and words written when cut off) and exits 1 if any thinking comes back.
+- The owner's name is removed from the packet instead of being checked for afterwards: a name the model never sees cannot be written.
+- A cut-off answer is still never shown. `cutText` is read by the eval only; no route reads it.
+- The code's own default budget stays 5 if the setting is missing (the lower number is the safer one); the deployed setting is 15.
+
+### What worked / what didn't
+- First verify run failed one phone test: it read a record line that is now inside the closed fold. The test now opens the fold first.
+- The eval's persona rotation at first never picked the sixth persona; found in the dry run and fixed.
+- The rule-written review still says "our quiet proxy" and names the owner of record (it is the records list). Not changed: Ved asked about the live review. Follow-up if he wants the same wording there.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: first run failed 1 browser test (above); after the test fix it passed. Backend 83/83, lint, build, browser 98 passed, 122 skipped, 0 failed.
+- `node scripts/eval-ai.mjs --dry`: 120 calls simulated, report prints, all six personas and five areas appear.
+- Not run: the live eval with the new instructions (needs Ved's key).
+
