@@ -117,3 +117,21 @@ Dhruv walked the live site (nestq.org) page by page and listed changes:
 - "Oct 14 · city records updated" is true for the Landlords area view only; the building index
   runs to Dec 3. Left as asked; the new tile carries its own date.
 - A per-person budget ("my share") would need the filter, the cards and the survey to agree. Not built.
+
+## Update 06:25
+
+- **Merged `demo-day` into the branch.** The branch had been cut from a stale copy of `demo-day`
+  (at PR #37); PRs #38 to #45 had landed since (custom domain, data notice, tab titles, Explore
+  count label, AI live-test fixes). Three conflicts, both sides kept: `changes/CHANGES.md`,
+  the import line in `src/pages/ExplorePage.tsx`, and the end of `src/styles/redesign-pages.css`.
+- **My mistake, fixed:** the first resolution of the stylesheet split the file at a comment
+  banner instead of the real separator and left a stray marker, which broke the build. Redone
+  with `git merge-file` (demo-day's data-notice styles, then this branch's graph styles).
+- **Explore count label.** Ved's count card now reads "2 of 640 homes · Fenway · up to $3,000 ·
+  2+ bedrooms". The new budget line still sits under it and adds what the label does not: how
+  many homes are just over the budget, from what rent, and a button. The test follows the label.
+- **Tests on the merged code** (`CI=true npm run verify`, 19.9 min): backend 106 passed, 0
+  failed; lint clean; build passes; browser 134 passed, 2 failed, 122 skipped. The two failures
+  are still `layout hierarchy: explore` and `layout hierarchy: decision`, which fail the same
+  way in this sandbox on an untouched `demo-day` checkout.
+
