@@ -187,3 +187,26 @@ export async function loadWeather(signal: AbortSignal): Promise<Weather> {
   }
   return weather;
 }
+
+/** Rain for the weather card: this hour's modelled amount and the chance of rain (Dec 7). */
+export type Rain = { mmPerHour: number | null; chancePct: number | null; hourStart: string };
+const OPEN_METEO_RAIN =
+  "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&hourly=precipitation,precipitation_probability&forecast_hours=1";
+type OpenMeteoHourly = { hourly?: { time?: unknown[]; precipitation?: unknown[]; precipitation_probability?: unknown[] } };
+/**
+ * @summary This hour's rain over Boston from Open-Meteo: amount (mm in the hour) and chance (%).
+ * Syntax: one hourly request limited to the current hour (`forecast_hours=1`); fields of the wrong
+ *   kind become null through numberOrNull, as in the rest of this file.
+ * Logic (Dec 7, Siyu): NWS reports gusts only when it is gusty, so that tile was "—" most of the
+ *   time. Rain always has something true to show: the amount when it is raining, else the chance.
+ *   It is the model's value for the hour, not a rain gauge; the card's source line says Open-Meteo.
+ * Connection: AreaRightNow.tsx weather card (rain tile); host already allowed in index.html CSP.
+ */
+export async function loadRain(signal: AbortSignal): Promise<Rain> {
+  const hourly = (await getJson<OpenMeteoHourly>(OPEN_METEO_RAIN, signal)).hourly;
+  const time = Array.isArray(hourly?.time) ? hourly.time[0] : undefined;
+  if (!isRecord(hourly) || typeof time !== "string" || !isDateText(time + "Z")) throw new Error("Open-Meteo rain missing");
+  const mm = numberOrNull(Array.isArray(hourly.precipitation) ? hourly.precipitation[0] : null);
+  const pct = numberOrNull(Array.isArray(hourly.precipitation_probability) ? hourly.precipitation_probability[0] : null);
+  return { mmPerHour: mm === null ? null : Math.round(mm * 10) / 10, chancePct: pct === null ? null : Math.round(pct), hourStart: time + "Z" };
+}

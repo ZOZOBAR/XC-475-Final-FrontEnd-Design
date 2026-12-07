@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadAlerts, loadArrivals, lineName, type Arrival, type TransitAlert } from "../live/mbta";
-import { loadWeather, type Weather } from "../live/weather";
+import { loadRain, loadWeather, type Rain, type Weather } from "../live/weather";
 import { loadDocks, type Dock } from "../live/bluebikes";
 import { liveEnabled } from "../live/feed";
 import { bostonClock, sunTimes } from "../live/sun";
@@ -74,6 +74,7 @@ export function AreaRightNow({ area }: { area: string }) {
   const [arrivals, setArrivals] = useState<Feed<Arrival[]>>(empty);
   const [alerts, setAlerts] = useState<Feed<TransitAlert[]>>(empty);
   const [weather, setWeather] = useState<Feed<Weather>>(empty);
+  const [rain, setRain] = useState<Feed<Rain>>(empty);
   const [docks, setDocks] = useState<Feed<Dock[]>>(empty);
   const [now, setNow] = useState(() => Date.now());
   const on = liveEnabled();
@@ -91,6 +92,7 @@ export function AreaRightNow({ area }: { area: string }) {
       run(loadArrivals(anchor.stop, ctrl.signal), setArrivals);
       run(loadAlerts([anchor.stop], ctrl.signal), setAlerts);
       run(loadWeather(ctrl.signal), setWeather);
+      run(loadRain(ctrl.signal), setRain);
       run(
         loadDocks(ctrl.signal).then((d) =>
           d.docks.filter((k) => k.renting).sort((a, b) => metres(anchor, a) - metres(anchor, b)).slice(0, 4),
@@ -182,17 +184,51 @@ export function AreaRightNow({ area }: { area: string }) {
   const lo = rents.length ? Math.floor(rents[0] / 1000) * 1000 : 0;
   const hi = rents.length ? Math.max(lo + 1000, Math.ceil(rents[rents.length - 1] / 1000) * 1000) : 1;
   const pos = (r: number) => ((r - lo) / (hi - lo)) * 100;
-  /* Syntax: one {r, left, level} per listing; `level` is kept so the JSX below is unchanged.
-     Logic (Dec 7): with 100+ listings the 3-row stacks merged into one green block. Now every dot
-       sits on one line and is translucent (.rn-dots span), so where listings crowd the colour gets
-       darker: a strip plot that reads as density instead of a blob.
-     Connection: rendered in the "Every listing, by rent" strip below; styles in redesign-pages.css. */
-  const dots = rents.map((r) => ({ r, left: pos(r), level: 0 }));
+  /* Syntax: one {r, left, level} per listing, plus the strip's dot size, row step and height.
+     Logic (Dec 7, Siyu approved the Figma "rent dots" frame): every listing is one dot.
+       Few listings (40 or fewer): the original solid 12px dots, in 36 rent bands so each band's dots
+       stack cleanly. Many listings: rents fall into 60 equal bands and each band's dots stack into a column
+       (a dot histogram), so a taller column = more listings at that rent. The step shrinks for very
+       tall columns so the strip never grows past ~84px of dots; nothing is hidden or merged.
+     Connection: the "Every listing, by rent" strip below; .rn-dots styles in redesign-pages.css. */
+  const many = rents.length > 40;
+  const cols = many ? 60 : 36;
+  const counts: number[] = new Array(cols).fill(0);
+  const placed = rents.map((r) => {
+    const b = Math.min(cols - 1, Math.max(0, Math.floor((pos(r) / 100) * cols)));
+    return { r, b, level: counts[b]++ };
+  });
+  const tallest = Math.max(1, ...counts);
+  const step = many ? Math.min(8, 84 / tallest) : 13;
+  const dotSize = many ? Math.max(3, step - 1) : 12;
+  const dots = placed.map((d) => ({ r: d.r, left: ((d.b + 0.5) / cols) * 100, level: d.level }));
+  const stripH = 22 + (tallest - 1) * step + dotSize + 8;
   const ticks = Array.from({ length: (hi - lo) / 1000 + 1 }, (_, i) => lo + i * 1000).filter((_, i, all) => all.length <= 5 || i % 2 === 0);
 
   /* Wind ticks: 22 ticks, 2 km/h each; blue = calm, green = breezy, amber = strong. */
   const windTicks = (v: number | null | undefined) =>
     Array.from({ length: 22 }, (_, i) => (v == null || i >= Math.round(v / 2) ? "#e8e1da" : i < 6 ? "#6fb1d6" : i < 11 ? "#7cc29a" : "#e0a13b"));
+  /* Syntax: 22 ticks like the wind bar; mm per hour → how many ticks and which blue.
+     Logic (Dec 7, Siyu approved the Figma "rain" frame): light → dark blue = light → heavy, AMS
+       bands: under 2.5 light, 2.5–7.6 moderate, 7.6–16 heavy, above that very heavy. The bar fills
+       with intensity; a dry hour shows an empty bar and the chance of rain instead.
+     Connection: the rain tile in the weather card below; Rain from src/live/weather.ts. */
+  const rainBand = (mm: number) => (mm < 2.5 ? 0 : mm < 7.6 ? 1 : mm < 16 ? 2 : 3);
+  const RAIN_BLUES = ["#cfe2f5", "#8db9e6", "#3f7fc6", "#1e4f8f"];
+  const RAIN_WORDS = ["Light rain", "Moderate rain", "Heavy rain", "Very heavy rain"];
+  const rainTicks = (mm: number | null) =>
+    Array.from({ length: 22 }, (_, i) => {
+      if (mm == null || mm < 0.1) return "#e8e1da";
+      const filled = Math.max(1, Math.min(22, Math.round((Math.min(mm, 20) / 20) * 22)));
+      return i < filled ? RAIN_BLUES[rainBand((i / 22) * 20)] : "#e8e1da";
+    });
+  /* Syntax: km/h → a plain word, grouped from the Beaufort scale (calm <6, light 6–19, breezy
+     20–38, windy 39–61, very windy 62+). Logic (Dec 7, Siyu): both tiles get a word under the bar,
+     so Wind and Rain read the same way. Dry hours: chance → "Likely dry / Maybe rain / Rain likely". */
+  const windWord = (v: number | null | undefined) => (v == null ? null : v < 6 ? "Calm" : v < 20 ? "Light wind" : v < 39 ? "Breezy" : v < 62 ? "Windy" : "Very windy");
+  const chanceWord = (p: number | null | undefined) => (p == null ? null : p < 30 ? "Likely dry" : p < 60 ? "Maybe rain" : "Rain likely");
+  const mm = rain.data?.mmPerHour ?? null;
+  const raining = mm != null && mm >= 0.1;
   const branchColor: Record<string, string> = { B: "#00843d", C: "#3fa36b", D: "#7cc29a", E: "#1f6b45" };
   const branchOf = (route: string) => route.split("-")[1] ?? "";
   const soon = list.filter((a) => minutesUntil(a.at) <= 30);
@@ -278,15 +314,24 @@ export function AreaRightNow({ area }: { area: string }) {
             <span className="rn-daylight-labels"><span>Sunrise {sun.sunrise ? bostonClock(sun.sunrise) : "—"}</span><span>Sunset {sun.sunset ? bostonClock(sun.sunset) : "—"}</span></span>
           </div>
           <div className="rn-pair rn-wind">
-            {([["Wind", weather.data?.windKmh], ["Gusts", weather.data?.gustKmh]] as const).map(([label, v]) => (
-              <div key={label}>
-                <span className="rn-sub">{label}</span>
-                <strong>{v == null ? "—" : v + " km/h"}</strong>
-                <span className="rn-ticks" aria-hidden="true">{windTicks(v).map((c, i) => <i key={i} style={{ background: c }} />)}</span>
-              </div>
-            ))}
+            <div>
+              <span className="rn-sub">Wind</span>
+              <strong>{weather.data?.windKmh == null ? "—" : weather.data.windKmh + " km/h"}</strong>
+              <span className="rn-ticks" aria-hidden="true">{windTicks(weather.data?.windKmh).map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+              {windWord(weather.data?.windKmh) && <small>{windWord(weather.data?.windKmh)}</small>}
+            </div>
+            {/* Syntax: one tile, two states. Logic: raining → amount this hour + band word in the
+                band's blue; dry → chance of rain this hour; no feed → "—". Connection: rainTicks above. */}
+            <div className="rn-rain">
+              <span className="rn-sub">{raining ? "Rain this hour" : "Chance of rain"}</span>
+              <strong>{raining ? mm + " mm/h" : rain.data?.chancePct == null ? "—" : rain.data.chancePct + "%"}</strong>
+              <span className="rn-ticks" aria-hidden="true">{rainTicks(mm).map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+              {raining
+                ? <small style={{ color: rainBand(mm) >= 2 ? "#1e4f8f" : undefined }}>{RAIN_WORDS[rainBand(mm)]}</small>
+                : chanceWord(rain.data?.chancePct) && <small>{chanceWord(rain.data?.chancePct)}</small>}
+            </div>
           </div>
-          <p className="source-line">{weather.data?.source ?? "NWS"} · {weather.failed ? "unavailable" : "reported " + ago(weather.data ? Date.parse(weather.data.observedAt) : null).toLowerCase()}</p>
+          <p className="source-line">{weather.data?.source ?? "NWS"}{rain.data && weather.data?.source !== "Open-Meteo" ? " · rain: Open-Meteo" : ""} · {weather.failed ? "unavailable" : "reported " + ago(weather.data ? Date.parse(weather.data.observedAt) : null).toLowerCase()}</p>
         </article>
       </div>
 
@@ -308,11 +353,13 @@ export function AreaRightNow({ area }: { area: string }) {
                 </dl>
               </div>
               <p className="rn-label">Every listing, by rent</p>
-              <div className="rn-dots" role="img" aria-label={"Listings from $" + rents[0] + " to $" + rents[rents.length - 1] + "; median $" + median}>
-                {dots.map((d, i) => <span key={i} style={{ left: d.left + "%", bottom: 22 + d.level * 9 }} title={"$" + d.r.toLocaleString("en-US")} />)}
-                <i style={{ left: pos(median) + "%" }} />
+              <div className={"rn-dots" + (many ? " is-many" : "")} style={{ height: stripH }} role="img" aria-label={"Listings from $" + rents[0] + " to $" + rents[rents.length - 1] + "; median $" + median}>
+                {dots.map((d, i) => <span key={i} style={{ left: d.left + "%", bottom: 22 + d.level * step, width: dotSize, height: dotSize, marginLeft: -dotSize / 2 }} title={"$" + d.r.toLocaleString("en-US")} />)}
+                <i style={{ left: pos(median) + "%", height: stripH - 14 }} />
                 {ticks.map((t) => <em key={t} style={{ left: pos(t) + "%" }}>${t.toLocaleString("en-US")}</em>)}
               </div>
+              {/* Dec 7: one plain line so the columns aren't read as views or popularity. */}
+              <p className="rn-note">Each dot is one listing; the more listings at a rent, the taller its stack.</p>
               <p className="rn-label">Sizes</p>
               <div className="rn-sizes">
                 {sizes.filter((x) => x.n).map((x) => (

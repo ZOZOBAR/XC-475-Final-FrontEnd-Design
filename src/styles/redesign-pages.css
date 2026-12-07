@@ -1571,8 +1571,10 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .rn-rent-top dd { margin: 0; color: var(--rn-muted); }
 #main-view .rn-dots { position: relative; height: 48px; margin: 12px 6px 0; }
 #main-view .rn-dots::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 27px; height: 1px; background: var(--rn-line); }
-#main-view .rn-dots span { position: absolute; z-index: 1; width: 10px; height: 18px; margin-left: -5px; border-radius: 5px; background: #4f8a68; opacity: 0.28; } /* Dec 7: translucent ticks on one line = density, see AreaRightNow dots */
-#main-view .rn-dots i { position: absolute; z-index: 2; bottom: 12px; width: 2px; height: 30px; margin-left: -1px; background: var(--rn-ink); }
+#main-view .rn-dots span { position: absolute; z-index: 1; border-radius: 50%; background: #4f8a68; } /* Dec 7: size, place and stack set inline by AreaRightNow */
+#main-view .rn-dots.is-many span { opacity: 0.75; }
+#main-view .rn-note { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--rn-faint, #7a726b); }
+#main-view .rn-dots i { position: absolute; z-index: 2; bottom: 12px; width: 2px; margin-left: -1px; background: var(--rn-ink); }
 #main-view .rn-dots em { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 12px / 14px var(--font-system); font-style: normal; color: var(--rn-faint); white-space: nowrap; }
 #main-view .rn-dots em:first-of-type { transform: none; }
 #main-view .rn-dots em:last-of-type { transform: translateX(-100%); }
@@ -2377,3 +2379,11 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   .compare-summary-box { padding: 14px; }
   .compare-summary-box > .nq-emoji, .compare-summary-box > img, .compare-summary-box > .supporting-text { display: none; }
 }
+/* Dec 7: in the dot histogram the baseline sits under the columns, not through the first row. */
+#main-view .rn-dots.is-many::after { bottom: 20px; }
+/* Dec 7. Rain tile (replaces Gusts): same tile as Wind; the band word sits under the bar. */
+#main-view .rn-wind small { display: block; margin-top: 4px; font: 510 13px / 16px var(--font-system); color: #686868; }
+/* Few listings use the same columns: baseline under the dots there too. */
+#main-view .rn-dots::after { bottom: 20px; }
+/* Phones: the few-listings dots shrink so neighbouring columns don't overlap. */
+@media (max-width: 640px) { #main-view .rn-dots:not(.is-many) span { transform: scale(0.7); } }

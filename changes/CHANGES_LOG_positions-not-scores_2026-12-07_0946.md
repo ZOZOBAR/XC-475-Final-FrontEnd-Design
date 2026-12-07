@@ -39,3 +39,10 @@ Siyu's pass: less text, fold by default, fewer empty blocks, clearer weight.
 ## Update 10:26
 - Compare: the summary box (2 of 2 homes) now matches the photos' top and bottom edges; its height is read from the first photo (ResizeObserver), the cell uses the photo cells' 24px top padding. On phones the box keeps only the count so it stays level with the shorter photos.
 - Property: Price check and Getting there are the same height; the fold and source line sit at the bottom of each card.
+
+## Update 10:50
+Siyu approved two Figma frames (page "Dec 7 · review (rain + rent dots)").
+- Weather card: Gusts (NWS reports them only when gusty, so "—" most of the time) replaced by Rain from Open-Meteo hourly (`loadRain` in src/live/weather.ts): amount this hour when raining (bar light → dark blue, AMS bands <2.5 / 2.5–7.6 / 7.6–16 / 16+ mm/h), else chance of rain. Both tiles now carry a word under the bar (wind: Beaufort groups Calm / Light wind / Breezy / Windy / Very windy; rain: band word, or Likely dry / Maybe rain / Rain likely). Source line adds "rain: Open-Meteo".
+- Rent strip: dot histogram. Every listing is one dot in a rent band; a band's dots stack, so a taller column = more listings at that rent. Few listings (≤40): solid 12px dots in 36 bands; many: smaller 75% dots in 60 bands, step shrinks so the strip stays ≤ ~84px. One line under it: "Each dot is one listing; the more listings at a rent, the taller its stack."
+- tests/security.spec.ts: mocks answer the new rain request (valid in "ok", junk in "junk").
+- Tests: security + live-city + visual-smoke desktop 21/21; v4-demo-path passes apart from the known flaky Neighborhoods tab test.
