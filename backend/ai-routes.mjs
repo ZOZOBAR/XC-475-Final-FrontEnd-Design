@@ -1,5 +1,5 @@
 import { cleanEvent, cleanPersona } from "./persona.mjs";
-import { reviewRoute, todayCounts } from "./ai-review.mjs";
+import { reviewRoute, paragraphRoute, todayCounts } from "./ai-review.mjs";
 
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
@@ -74,6 +74,7 @@ export async function saveActivity(body, env, now = new Date().toISOString()) {
 export const POST_ROUTES = {
   "/api/ai/events": (body, env) => saveActivity(body, env),
   "/api/ai/review": (body, env, ctx) => reviewRoute(body, env, ctx),
+  "/api/ai/paragraph": (body, env, ctx) => paragraphRoute(body, env, ctx),
 };
 
 /** Syntax: string settings compared with `===`. Logic: AI is on only when the switch says "true"

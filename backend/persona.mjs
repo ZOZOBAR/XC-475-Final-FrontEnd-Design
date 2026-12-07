@@ -113,7 +113,9 @@ export function applySignal(persona, signal) {
     for (const [k, v] of Object.entries(patch.priorities ?? {})) if (PRIORITIES.includes(k)) p.priorities[k] = clampPriority(v);
   };
   if (signal?.type === "freeText") {
-    set(parseFreeText(signal.text));
+    // `answers` is the reading the server already checked (brief 12, PR 3); without it the
+    // rules below read the text. Either way only known fields can be set.
+    set(signal.answers && typeof signal.answers === "object" ? signal.answers : parseFreeText(signal.text));
     // Keep the visitor's own words (trimmed to 1,000 characters) so the panel can show them.
     p.paragraph = String(signal.text ?? "").trim().slice(0, 1000) || null;
   }
