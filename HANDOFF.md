@@ -1,28 +1,42 @@
-# HANDOFF — brief 11 (v4 interface on citywide data)
+# HANDOFF — brief 12 (AI review, learning persona, Ask NestQ chat)
 
-Branch: `feat/v4-on-citywide-data` (off `mvp2`, merges `design/ultimate`). Brief: `prompts/11-v4-ui-on-citywide-data.md`.
-Plan approved by Ved on 2026-12-06. Do not merge, deploy, or push to `mvp2`, `main` or `design/ultimate`.
+Brief: `prompts/12-ai-review-persona-chat.md`. Plan approved by Ved on 2026-12-06. Base branch: `demo-day`.
+Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never ask Ved to paste the API key into a session; give him the command and he types the key into its prompt.
 
-## Done
-1. Merge of `design/ultimate` into a branch off `mvp2` (typecheck, lint, 41 backend tests, build pass).
-2. Five-area scope. `interfaceAreas` in `src/data/pilotAreas.ts` is the one list (Allston, Brighton, Fenway, Back Bay, Mission Hill); `pilotAreas` (the four with area-level backend records) is kept as is. Drives `demoAreas`, the service question, Explore (640 shown listings via `getInterfaceHomes()`), Neighborhoods tabs and colours, Landlords picker (Dorchester hidden). `offeredArea()` in `App.tsx` turns an old Brookline/other-area preference into "All areas". "All Boston neighborhoods" hidden behind `SHOW_ALL_BOSTON`. Back Bay live anchor (Copley) added. Typecheck, lint, build pass; browser specs not yet updated.
-3. Dhruv's listing features in v4 (checked by screenshot at 1440 and 390 on Back Bay and Mission Hill: no overflow, no console errors). New shared modules `src/data/evidenceText.ts` (wording) and `src/data/useListingEvidence.ts` (hooks). `HomeCard`: building address + fair-rent line. `ExplorePage`: map pins capped at 40 or the cards shown, data note in the ⓘ (also shows the listing-service fallback message). `PropertyPage`: T stop + BU walk, matched address, fair-rent line in Costs, NEW card "How it compares" (needs Siyu's review), Building records card filled (RentSmart, open/closed building-code violations, owner of record, flags, Zillow/Street View). `WalkCircle`: T stop and BU filled from routed times; the other six stay "—". `ComparePage`: Getting around, Against fair rent, Building rows. Missing values use the five StatusLabel phrases.
-4. Mission Hill and Back Bay guides (brief appendix drafts) in `src/data/neighborhoodGuides.ts`; all five tabs now use the guide template. NEW `SafetyCard` at the end of "Is <Area> for you?" (needs Siyu's review): Dhruv's rank, counts, rate, Boston-median ratio, "Not verified · provisional", whole-neighborhood limit, visitor caveat for Back Bay/Fenway, all five caveats behind ⓘ. Data via `src/data/neighborhoodContext.ts` (fetches `public/evidence/neighborhoods.json`). "Not a score or a safety rating" line reworded. Property "How it compares" has a "Safety · <Area> as a whole" row. Rent card uses shown listings (dot stack capped at three rows). Back Bay map shows "Data unavailable" for area records instead of an empty picker.
-5. Contrast fix: `--color-faint` (#6e6a65) and `--color-amber-text` (#94621c) in `src/styles/redesign.css` replace 13× `#8a8580`, 1× `#a39d97`, 2× `#b37a2a` in `redesign-pages.css`; `--rn-faint` points at `--color-faint`; `.bento-sand .source-line` uses `--color-muted` (4.59:1). `tests/visual-smoke.spec.ts`: 8 of 8 pass, zero serious axe findings (sample-home mode; real-listing screens still to be added to the scan in step 6).
-6. Tests. NEW `tests/v4-demo-path.spec.ts` (6 tests, both widths): five-area scope, listing counts, listing page evidence, Compare rows, five Neighborhoods tabs on one template with the safety card, no out-of-scope area anywhere. `tests/security.spec.ts` rewritten for the v4 screens (all 13 pass at both widths). `tests/layout-baseline.json` regenerated (+ Back Bay); every changed line is explained in the PR. `tests/visual-smoke.spec.ts` passes; screenshots refreshed. 51 old-screen tests are `test.fixme` with an owner comment each (list: PR body). One phone-only nav test is parked (unexplained). `npm run verify` under Node 24: backend 41/41, lint, build pass; browser 77 pass, 122 skipped, 1 flaky map-hover test (`backend-journey.spec.ts` "upstream map labels", passes 8/8 on repeat; CI retries once).
-7. Docs and log: `docs/frontend-ui-contract.md` §6, `docs/backend.md`, `docs/data-review.md`, `changes/CHANGES.md` + detail log, before/after images in `docs/images/brief-11/`. Final `npm run verify` under Node 24: pass (backend 41/41, lint, build, browser 78 passed / 122 skipped / 0 failed). Draft PR #28 opened into `mvp2`: https://github.com/VedantKejariwal/xc475Codebase/pull/28
+## PR plan
+
+| PR | Branch | Contains | Status |
+|---|---|---|---|
+| 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | built, waiting for Ved's Cloudflare steps |
+| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, "What NestQ thinks you want" panel, paragraph step | not started |
+| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review route and card, model paragraph parse, `CLAUDE.md` line | not started; needs the API key secret |
+| 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
+| 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
+
+Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
+
+## Done (PR 1)
+1. `.gitignore`: `.dev.vars`, `.wrangler/`, `.cf-build/`.
+2. D1: `backend/d1/migrations/0001_listing_facts.sql`; `scripts/lib/d1-facts.mjs` + `scripts/load-d1.mjs` (1,220 listings, 26 areas, building-code violations in each listing's facts, summaries only when `factsHash` matches); `backend/d1-local.mjs` for tests.
+3. Worker: `wrangler.toml`, `backend/cf-worker.mjs`, `backend/cf-handler.mjs`, `backend/ai-routes.mjs`. Old routes unchanged; `GET /api/ai/status`; POST gate with no route yet.
+4. Checked locally: `npm run d1:local`, `wrangler dev`, `npm run cf:check` (2,033 KiB gzip).
+5. Docs: `docs/backend.md` "Cloudflare Worker and D1", `docs/data-review.md`, `changes/`.
 
 ## Next
-- Ved: review the draft PR, get Siyu's and Dhruv's answers, merge and deploy (steps are in the PR body).
-- Not done: the five-state `scripts/ui-state-sweep.mjs` run (area list updated, run not completed).
-- Follow-ups: Back Bay area records and footprints (Dhruv, Ved); 51 parked old-screen tests (owners in the PR); phone nav aria-current test; persona review and address lookup screens (separate brief).
+- **Ved:** the four Cloudflare commands in `docs/backend.md` → "Steps only Ved can do", then report what `/api/health` and `/api/ai/status` answer on the deployed Worker (the CPU-limit question).
+- **Then PR 2** (`feat/persona-learning`, from `feat/cf-worker-d1`): extend `backend/persona.mjs` with an observed layer. Call the scoring "points", never "weights"; the model only ever sees the resulting persona facts. Points: shortlist 5, compare 3, open 1, 30 s on a listing +1 (max +2), map area 0.5, hover 0.1; halve every 7 days; a guess needs 5 points and a 40% share; stated beats guessed; a removed guess stays removed. Migration `0002` for `visitors`, `persona_snapshots`, `events`.
+
+## Decisions from Ved (Dec 6)
+- Budget $5 a day as a config value (`AI_DAILY_BUDGET_USD`); keep the kill switch (`AI_ENABLED`).
+- Chat streams sentence by sentence with the number check.
+- Log how often answers fail the check and fall back; `scripts/eval-ai.mjs` reports that rate (PR 3).
+- Summaries: `public/ai/listing-summaries.json`, `{ dataVersion, model, generatedAt, summaries: { [listingId]: { text, factsHash } } }`, written by the `feat/prewrite-summaries` session. Build for it being absent or partial; a `factsHash` mismatch means "no summary".
+- Not in this brief (list in every PR as follow-ups): the data notice, the "delete my data" button, the instructor check.
+
+## Open risk
+Existing routes parse a 24.9 MB snapshot on a Worker instance's first request (about 130 ms CPU locally; free plan allows about 10 ms). AI routes are not affected and the site falls back to its bundled snapshot. Decide after the first deploy: Workers Paid ($5 a month) or leave the old routes to the site.
 
 ## How to resume
-- This machine has Node 20; the repo needs Node 24. Prefix commands: `npx -y -p node@24 -c 'npm run -s build'` (same for `test:backend`, `test:demo`, `verify`).
-- `git checkout feat/v4-on-citywide-data && npm ci`, then continue at the first item under "Next".
-- Ved's uncommitted `CLAUDE.md` edit and the untracked `prompts/11-…md` are his; do not commit them.
-
-## Decisions already made by Ved (Dec 6)
-- Build the "How it compares" card and the safety card without waiting for Siyu; flag both at the top of the PR as "needs Siyu's review" with before/after screenshots.
-- Rent card uses shown listings (note for Dhruv). Back Bay area records/footprints stay "Data unavailable" (follow-up for Dhruv + Ved).
-- Persona review and address-lookup UI are cut; a separate brief is coming.
+- This machine defaults to Node 20; the repo and wrangler need Node 24: `npx -y -p node@24 -c 'npm run verify'` (same for `d1:local`, `cf:dev`, `cf:check`).
+- `git checkout feat/cf-worker-d1 && npm ci`, then continue at the first item under "Next".
+- The untracked `prompts/*.md` and the two PDFs are Ved's; do not commit them.

@@ -300,3 +300,84 @@ No route, response field, script or data file changed. The frontend is now Siyu'
 - **Not wired to a v4 screen yet:** the persona review (`backend/persona.mjs`, `src/data/persona.ts`) and the address lookup (`backend/address.mjs`, `/api/buildings`). Their code, route and backend tests are unchanged; `App.tsx` still mirrors Explore filters into the persona. A separate brief covers their v4 screens.
 - **Tests:** `tests/v4-demo-path.spec.ts` covers Explore → listing → evidence → Compare and the five Neighborhoods tabs in real-listing mode at both widths. Full contract: `docs/frontend-ui-contract.md` section 6.
 
+
+## Cloudflare Worker and D1 — December 6 (brief 12, PR 1)
+
+A second deployment of the same API, on Ved's own Cloudflare account, with a D1 database for the AI features. Nothing about the first Worker (`…chatgpt.site`, `backend/worker.mjs`, `scripts/build-api-worker.mjs`) changed, and the live site keeps using it until Ved rebuilds Pages with a new `VITE_API_BASE_URL`. No existing route, URL or response field was removed or renamed.
+
+### Files
+
+| File | What it is |
+|---|---|
+| `wrangler.toml` | Worker name (`nestq-api`), entry, the D1 binding `DB`, public settings. No secrets. |
+| `backend/cf-worker.mjs` | Entry: imports the gzip snapshot as bytes and hands it to the handler. |
+| `backend/cf-handler.mjs` | The request handler. Old routes as before; `/api/ai/*` goes to `ai-routes.mjs`. |
+| `backend/ai-routes.mjs` | `/api/ai/*`: reads D1, the only place POST is accepted. |
+| `backend/d1/migrations/0001_listing_facts.sql` | Tables `listings`, `areas`, `summaries`, `data_meta`. |
+| `scripts/lib/d1-facts.mjs`, `scripts/load-d1.mjs` | Build the rows from Dhruv's files and write the SQL. |
+| `backend/d1-local.mjs` | D1's method names over Node's SQLite, so tests need no Cloudflare. |
+| `.dev.vars.example` | Template for local settings. The real `.dev.vars` is git-ignored. |
+
+### What is in D1
+
+The files stay the single source; D1 is a copy the AI reads, refreshed by a script.
+
+- `listings`: the 1,220 shown listings (640 in the five interface areas). A few plain columns for search (area, rent, beds, match, T-stop walk, BU walk, fair-rent gap, open code violations) and `facts_json`: the evidence object from `public/evidence/<area>.json` unchanged, plus `buildingCodeViolations` (open and closed counts, dates and up to five open items for the matched building from `public/buildings/violations.json`, with the caveat that it is about the building and is not a repair status). This is the same join the listing page and the pre-written summaries use, so the three cannot disagree. Largest row: about 9 kB.
+- `areas`: 26 rows from `public/evidence/neighborhoods.json`: median rents, census, and safety numbers together with their source, window and five caveats.
+- `summaries`: rows from `public/ai/listing-summaries.json` when that file exists. A summary is loaded only if its `factsHash` equals the hash of the packet built from today's facts (`buildSummaryPacket()` in `backend/summaries.mjs`, which arrives with the summaries branch). A summary whose facts changed, or one that cannot be checked, is left out and counted in the script's output. The table always mirrors the file.
+- `data_meta`: data version (a hash of every row), counts, source capture times, one sha256 over all input files, load time.
+
+Size: about 10 MB. Tables for visitors, events, reviews, chat and usage are added by the PRs that use them (`0002_…` onwards).
+
+### Routes added
+
+- `GET /api/ai/status` → `{ status, d1: { dataVersion, listings, listingsInScope, areas, summaries, loadedAt } | null, ai: { enabled, model } }`. `d1` is `null` when no database is bound or loaded. `ai.enabled` is true only when `AI_ENABLED` is `"true"` and the key secret exists. The key is never returned. Never cached.
+- `/api/health` gains `ai: { d1, enabled }` on this Worker only.
+- `POST /api/ai/*`: the gate is in place (allowed `Origin` or 403, `application/json` or 415, at most 8 kB or 413, a JSON object or 400), but no POST route exists yet (404). Every other path still answers 405 to anything but GET and OPTIONS.
+- CORS: the allowed origins come from the `ALLOWED_ORIGINS` setting (the Pages origin by default). An origin that is not on the list gets the Pages origin back, as before.
+
+### Settings
+
+`wrangler.toml` `[vars]` (public, changeable in the Cloudflare dashboard without a code change): `ALLOWED_ORIGINS`, `AI_ENABLED` (the kill switch; `"false"` now), `AI_MODEL` (`claude-haiku-5-5`), `AI_DAILY_BUDGET_USD` (`"5"`). Secret, never in the repo: `ANTHROPIC_API_KEY` (needed from the review PR on; set with `wrangler secret put`, or typed into `.dev.vars` locally).
+
+### Run it locally (no Cloudflare account needed)
+
+Node 24 (wrangler needs 22.12 or newer). On a machine that defaults to Node 20, prefix each command: `npx -y -p node@24 -c '<command>'`.
+
+```sh
+npm ci
+npm run d1:local      # applies migrations and loads the facts into .wrangler/ (local only)
+npm run cf:dev        # the Worker on http://127.0.0.1:8787 (use instead of `npm run api`)
+npm run dev           # the site; Vite proxies /api to port 8787
+curl http://127.0.0.1:8787/api/ai/status
+```
+
+`npm run cf:check` bundles the Worker without deploying (2,062 KiB, 2,033 KiB gzip on 2026-12-06). `npm run d1:build` only writes `.cf-build/d1-data.sql`. Re-run `npm run d1:local` (or `d1:remote`) after any data refresh; the same files give the same data version.
+
+### CPU limit: measured, and an open risk
+
+- `/api/ai/*` never parses the snapshot (a test asserts this), so it is not affected.
+- The existing routes inflate and parse the whole snapshot on the first request of each Worker instance: 2.07 MB gzip, 24.9 MB of JSON, about 130 ms of CPU on a 2026 laptop (local `wrangler dev`: first `/api/health` 162 ms, later ones 9 ms). The free plan allows about 10 ms of CPU per request, so **the first request to an existing route on a new instance is likely to be refused on the free plan**. This cannot be confirmed locally because `wrangler dev` does not enforce the limit.
+- The site is safe either way: `src/data/api.ts` asks `/api/health` first and, if that fails, answers every route from the snapshot bundled with the site.
+- After the first deploy, check real numbers (commands below). If the old routes fail, the choice is Workers Paid ($5 a month, 30 s of CPU) or leaving them to the site's bundled snapshot. The AI features work in both cases, because the site will ask `/api/ai/status`, not `/api/health`, to find them.
+
+### Steps only Ved can do
+
+Run from the repo root, Node 24. None of these needs the Anthropic key yet.
+
+```sh
+npx wrangler login                 # opens the browser; create the free account there first
+npx wrangler d1 create nestq       # prints database_id: paste it into wrangler.toml, commit
+npm run d1:remote                  # creates the tables and loads the facts
+npx wrangler deploy                # prints https://nestq-api.<your-subdomain>.workers.dev
+```
+
+Then check:
+
+```sh
+curl https://nestq-api.<your-subdomain>.workers.dev/api/ai/status   # d1 filled, ai.enabled false
+curl -i https://nestq-api.<your-subdomain>.workers.dev/api/health   # 200, or error 1102 if over the CPU limit
+npx wrangler tail                  # live requests, with CPU time and any "exceededCpu" outcome
+```
+
+Rollback: the live site is not pointed at this Worker until Pages is rebuilt with the new address, so there is nothing to roll back yet. Later: `npx wrangler rollback` returns to the previous Worker version, and rebuilding Pages with the old `VITE_API_BASE_URL` returns the site to the first Worker.
