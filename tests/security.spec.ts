@@ -11,6 +11,9 @@ import { test, expect, type Page, type Route } from "@playwright/test";
  *   in every free-text box, URL parameter, hash and stored value leaves the page up and runs
  *   nothing; 4) junk from the API, the live feeds and data-driven links is contained; 5) the
  *   two error boundaries show their fallback instead of a white page.
+ * Dec 6 (brief 11): the suite now drives Siyu's v4 pages (src/pages/*). The rules under test are
+ *   unchanged; only the way each screen is reached changed (v4 has no preferences dialog, no
+ *   "Connected neighborhood evidence" panel and no lazily loaded screen).
  * Connection: guards docs/security-review.md F1–F12 and L1–L2. The code under test is
  *   index.html (CSP), src/data/api.ts, src/data/safe.ts, src/live/*.ts and
  *   src/components/ErrorBoundary.tsx. The same checks run against the published site with
@@ -142,6 +145,20 @@ async function expectSafeLinks(page: Page, where: string) {
   expect(bad, "unsafe links on " + where).toEqual([]);
 }
 
+/**
+ * @summary On Neighborhoods, the map still has its dated records when the hosted API cannot answer.
+ * Syntax: a regular expression with `[1-9]` requires a count above zero. Logic: the bundled
+ *   snapshot runs the same route() code, so the Fenway map shows its recorded-address picker and
+ *   source links, and no alert. Connection: src/data/api.ts apiGet() → src/data/localApi.ts;
+ *   the picker is in src/components/CityMap.tsx.
+ */
+async function expectSnapshotAnswered(page: Page) {
+  const map = page.getByRole("region", { name: "Real Boston neighborhood map" });
+  await expect(map.locator(".record-select-label")).toContainText(/Recorded addresses in this map view \([1-9]/, { timeout: 20000 });
+  await expect(map.locator(".map-source-links a").first()).toBeAttached();
+  await expect(map.getByRole("alert")).toHaveCount(0);
+}
+
 test.describe("console-clean on every screen", () => {
   test.beforeEach(() => test.setTimeout(test.info().timeout * 4));
 
@@ -162,11 +179,8 @@ test.describe("console-clean on every screen", () => {
     const problems = await watch(page, [/\/api\//]);
     await visitAll(page, "", async (screen) => {
       if (screen !== "neighborhoods") return;
-      // Same evidence as with the API up: dated snapshot text, cards filled, no alert.
-      const live = page.getByRole("region", { name: "Connected neighborhood evidence" });
-      await expect(live.getByText("Snapshot 2026-")).toBeVisible();
-      await expect(live.getByText("Transit access")).toBeVisible();
-      await expect(live.getByRole("alert")).toHaveCount(0);
+      // Same records as with the API up: the map lists recorded addresses, with no alert.
+      await expectSnapshotAnswered(page);
     });
     expect(await cspViolations(page), "CSP violations").toEqual([]);
     expect(problems).toEqual([]);
@@ -182,13 +196,21 @@ test.describe("console-clean on every screen", () => {
     await visitAll(page, "?map=v2", async (screen) => {
       if (screen !== "neighborhoods") return;
       const map = page.getByRole("region", { name: "Real Boston neighborhood map" });
-      await map.locator(".live-strip").scrollIntoViewIfNeeded();
+      // v4 keeps the map's live strip in the page but does not show it (the "right now" cards
+      // replaced it), so its text is read without scrolling to it.
       for (const feed of ["weather", "arrivals", "bikes"])
         await expect(map.locator(`[data-feed="${feed}"]`)).toContainText("Data unavailable", { timeout: 30000 });
       // The layers are hidden, not drawn from stale or invented data; the sun line is computed.
       await expect(map.locator(".city-stage")).toHaveAttribute("data-vehicles", "0");
       await expect(map.locator(".city-stage")).toHaveAttribute("data-weather", "clear");
       await expect(map.locator('[data-feed="sun"]')).toContainText(/rise \d\d:\d\d · set \d\d:\d\d/);
+      // The visible v4 cards say the same thing: no train, weather or bike number is made up.
+      const now = page.getByRole("region", { name: "Fenway right now" });
+      // (Siyu's cards word a failed feed "Not available right now."; listed for her in the PR,
+      // since it is not one of the five shared status phrases.)
+      for (const item of ["Trains", "Weather", "Bikes"])
+        await expect(now.locator("li, .rn-row", { hasText: item }).first()).toContainText("Not available right now.", { timeout: 30000 });
+      await expect(now).not.toContainText(/NaN|undefined/);
     });
     expect(await cspViolations(page), "CSP violations").toEqual([]);
     expect(problems).toEqual([]);
@@ -264,75 +286,50 @@ const payloads = [
 test("hostile text in every free-text box stays text and the page stays up", async ({ page }) => {
   test.setTimeout(test.info().timeout * 4);
   const problems = await watch(page);
-  // 1) Landlords → Public examples → search box. The "no matches" line echoes the query as text.
+  // 1) Landlords → address search. The "no example" line and the suggestions are plain text.
   await page.goto("./#landlords");
-  await page.getByRole("button", { name: "Public examples", exact: true }).click();
-  const search = page.getByLabel("Search address or recorded owner");
+  const search = page.getByLabel("Address or owner");
   for (const text of payloads) {
     await search.fill(text);
     await expect(search).toHaveValue(text);
     await expect(page.locator("main h1").first()).toBeVisible();
-    await expect(page.locator(".lab-section img, .lab-section script")).toHaveCount(0);
+    await expect(page.locator("main img[src='x'], main script")).toHaveCount(0);
   }
   await search.fill(payloads[0]);
-  await expect(page.locator(".search-empty")).toContainText(payloads[0]);
-
-  // 2) Preferences dialog: the sentence box and its rule-based parser, then the number fields.
-  await page.goto("./#explore");
-  await page.getByRole("button", { name: "More filters", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  for (const text of payloads) {
-    await dialog.getByLabel("Your preferences", { exact: true }).fill(text);
-    await dialog.getByRole("button", { name: "EXTRACT DEMO LABELS →" }).click();
-    await expect(dialog.getByRole("status")).toContainText("Demo labels extracted");
-  }
-  await dialog.getByLabel("Your preferences", { exact: true }).fill("under $" + "9".repeat(400) + ", within " + "9".repeat(400) + " minutes");
-  await dialog.getByRole("button", { name: "EXTRACT DEMO LABELS →" }).click();
-  for (const value of ["-5", "1e308", "99999999999999999999", "0"]) {
-    await dialog.getByLabel("Maximum monthly rent ($)").fill(value);
-    await dialog.getByLabel("Maximum commute (minutes)").fill(value);
-    // The browser's own min/max validation refuses the submit; the dialog must simply stay open.
-    await dialog.getByRole("button", { name: "APPLY & EXPLORE →" }).click();
-    await expect(dialog).toBeVisible();
-  }
-  await dialog.getByLabel("Maximum monthly rent ($)").fill("3000");
-  await dialog.getByLabel("Maximum commute (minutes)").fill("25");
-  await dialog.getByRole("button", { name: "APPLY & EXPLORE →" }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".suggestions")).toContainText("No public example at that address");
+  await search.press("Enter"); // submitting with no match changes nothing
   await expect(page.locator("main h1").first()).toBeVisible();
 
-  // 3) Landing: budget and move-in date.
+  // 2) Home → "Find my neighborhood" → the typed monthly amount. Anything that is not a number
+  //    between $500 and $20,000 gets the one validation sentence and the question stays open.
   await page.goto("./#landing");
-  for (const value of ["-1", "1e308", "0", "99999999999999999999"]) {
-    await page.getByLabel("Monthly budget", { exact: true }).fill(value);
-    await expect(page.locator("main h1").first()).toBeVisible();
+  await page.getByRole("button", { name: /Find my neighborhood|Start/ }).first().click();
+  const flow = page.getByRole("dialog", { name: "Find my neighborhood" });
+  const amount = flow.getByLabel("Or type a monthly amount");
+  // The amount box is on the budget question; step forward until it shows.
+  for (let step = 0; step < 4 && !(await amount.isVisible()); step++) await flow.locator(".choice-card").first().click();
+  await expect(amount).toBeVisible();
+  for (const value of [...payloads, "-5", "1e308", "99999999999999999999", "0", "9".repeat(400)]) {
+    await amount.fill(value);
+    await flow.getByRole("button", { name: "Use this amount" }).click();
+    await expect(flow).toContainText("Enter a monthly amount between $500 and $20,000");
+    await expect(flow.locator("img[src='x'], script")).toHaveCount(0);
   }
-  for (const value of ["0001-01-01", "9999-12-31", "2027-02-28"]) await page.getByLabel("Move-in date", { exact: true }).fill(value);
+  await flow.getByRole("button", { name: "Close" }).click();
   await expect(page.locator("main h1").first()).toBeVisible();
 
-  // 4) Decision notes.
+  // 3) Decision notes.
   await page.goto("./#decision");
   await page.getByRole("button", { name: "Save notes", exact: false }).click();
   for (const text of payloads) {
-    await page.getByLabel("Decision notes").fill(text);
-    await expect(page.getByLabel("Decision notes")).toHaveValue(text);
+    await page.getByLabel("Your notes").fill(text);
+    await expect(page.getByLabel("Your notes")).toHaveValue(text);
   }
   await expect(page.locator("main h1").first()).toBeVisible();
-
-  // 5) Neighborhood evidence dates: extreme and reversed ranges give a message, never a crash.
-  await page.goto("./#neighborhoods");
-  const panel = page.getByRole("region", { name: "Connected neighborhood evidence" });
-  await panel.getByRole("button", { name: "View details & sources" }).click();
-  await panel.getByLabel("Evidence from", { exact: true }).fill("9999-12-31");
-  await panel.getByLabel("Evidence through", { exact: true }).fill("0001-01-01");
-  await expect(panel.getByRole("alert").first()).toContainText("Check the selected filters");
-  await panel.getByLabel("Evidence from", { exact: true }).fill("2025-01-01");
-  await panel.getByLabel("Evidence through", { exact: true }).fill("2025-12-31");
-  await expect(panel.getByText(/Source dates/)).toBeVisible();
+  await expect(page.locator("main img[src='x'], main script")).toHaveCount(0);
 
   expect(await injected(page), "injected script ran").toBe(false);
-  // The reversed date range is answered 400 by design; that one response is the only exception.
-  expect(problems.filter((p) => !/HTTP 400|status of 400/.test(p))).toEqual([]);
+  expect(problems).toEqual([]);
 });
 
 test("hostile URL parameters and hashes never crash the page or run anything", async ({ page }) => {
@@ -411,7 +408,6 @@ test("junk from the live feeds hides those layers and shows Data unavailable", a
   await page.goto("./?map=v2#neighborhoods");
   const map = page.getByRole("region", { name: "Real Boston neighborhood map" });
   await expect(map.locator(".city-map canvas")).toBeVisible();
-  await map.locator(".live-strip").scrollIntoViewIfNeeded();
   for (const feed of ["weather", "arrivals", "bikes"])
     await expect(map.locator(`[data-feed="${feed}"]`)).toContainText("Data unavailable", { timeout: 30000 });
   await expect(map.locator(".city-stage")).toHaveAttribute("data-vehicles", "0");
@@ -430,13 +426,7 @@ test("a wrong-shaped API answer is ignored in favour of the bundled snapshot", a
   await page.route(/\/api\/neighborhoods\/[a-z-]+\/evaluation/, (route) => route.fulfill(json(["not", "an", "evaluation"])));
   const problems = await watch(page);
   await page.goto("./#neighborhoods");
-  const live = page.getByRole("region", { name: "Connected neighborhood evidence" });
-  await expect(live.getByText("Snapshot 2026-")).toBeVisible();
-  await expect(live.getByText("Transit access")).toBeVisible();
-  await expect(live.getByRole("alert")).toHaveCount(0);
-  const map = page.getByRole("region", { name: "Real Boston neighborhood map" });
-  await expect(map.locator(".map-source-links a").first()).toBeAttached();
-  await expect(map.getByRole("alert")).toHaveCount(0);
+  await expectSnapshotAnswered(page);
   await expect(page.locator(".app-error")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
@@ -454,31 +444,53 @@ test("links that come from data are http(s) only", async ({ page }) => {
     await route.fulfill({ response, json: body });
   });
   const problems = await watch(page);
-  await page.goto("./#explore");
-  const source = page.locator("a", { hasText: "Source post" });
-  await expect(source.first()).toBeVisible();
-  // The anchors render, but with no href at all: plain text, nothing to click through.
-  // Syntax: `expect.poll` re-reads until it holds. Logic: cards first render from the packaged
-  // snapshot (real https links) and the API answer is merged in a moment later, so wait for it.
-  await expect.poll(() => source.evaluateAll((anchors) => anchors.filter((a) => a.hasAttribute("href")).length)).toBe(0);
-  await expectSafeLinks(page, "explore with hostile listing links");
-  // A real http(s) link from data still works, and Street View links are still built.
-  await expect(page.locator("a", { hasText: "See the street" }).first()).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=-?\d+\.\d+,-?\d+\.\d+$/);
+  // v4: the listing's ad link is on the listing page. Open the first three listings in turn.
+  for (let index = 0; index < 3; index++) {
+    await page.goto("./#explore");
+    await expect(page.locator(".home-card").first()).toBeVisible();
+    // Syntax: `expect.poll` re-reads until it holds. Logic: cards first render from the packaged
+    // snapshot and the API answer is merged in a moment later, so wait for the network to settle.
+    await page.waitForLoadState("networkidle");
+    await page.locator(".home-card").nth(index).getByRole("button", { name: /View details/ }).click();
+    const main = page.locator("main.property-v41");
+    await expect(main.getByRole("heading", { name: "Building records" })).toBeVisible();
+    // No anchor anywhere on the page may carry a script or data scheme; the hostile ad link is
+    // dropped (no link at all), never repaired into something clickable.
+    await expectSafeLinks(page, "listing page " + index + " with hostile listing links");
+    await expect(main.locator('a[href^="javascript:" i], a[href^="data:" i]')).toHaveCount(0);
+    await expect(main.locator("a", { hasText: "September ad" })).not.toHaveAttribute("href");
+    // Links the app builds itself from reviewed data still work.
+    await expect(main.getByRole("link", { name: /Street View/ })).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=-?\d+\.\d+,-?\d+\.\d+$/, { timeout: 15000 });
+  }
   expect(await injected(page), "injected script ran").toBe(false);
   expect(problems).toEqual([]);
 });
 
 test("a screen that fails to load shows the reload screen, not a white page", async ({ page }) => {
-  // The Landlords and Neighborhoods screens are a lazy chunk; refusing it makes rendering throw.
-  await page.route(/\/assets\/evidenceScreens-[^/]+\.js$/, (route) => route.abort("failed"));
-  await page.goto("./#landlords");
+  // Syntax: the init script wraps Number.prototype.toLocaleString so it throws while a
+  //   sessionStorage flag is set. Logic: v4 loads every screen in the main bundle, so a refused
+  //   chunk can no longer make a screen throw; a formatting call that throws during render is the
+  //   same kind of failure (an uncaught error while drawing a screen). The app-level boundary in
+  //   src/main.tsx must replace the white page. Connection: src/components/ErrorBoundary.tsx.
+  await page.addInitScript(() => {
+    const original = Number.prototype.toLocaleString;
+    Number.prototype.toLocaleString = function (...args: Parameters<typeof original>) {
+      if (sessionStorage.getItem("nestq-test-fail-render")) throw new Error("render failed on purpose");
+      return original.apply(this, args);
+    };
+  });
+  await page.goto("./#shortlist");
+  await expect(page.locator("main h1").first()).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("nestq-test-fail-render", "1"));
+  // Neighborhoods formats its police-report counts with toLocaleString once they load.
+  await page.goto("./#neighborhoods");
   const fallback = page.locator(".app-error");
   await expect(fallback).toBeVisible();
   await expect(fallback.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
   await expect(fallback).toContainText("Reload to try again");
-  await expect(fallback).not.toContainText(/TypeError|at \w+ \(|\.js:\d+/);
-  // Reload really recovers once the file is reachable again.
-  await page.unroute(/\/assets\/evidenceScreens-[^/]+\.js$/);
+  await expect(fallback).not.toContainText(/TypeError|render failed on purpose|at \w+ \(|\.js:\d+/);
+  // Reload really recovers once rendering works again.
+  await page.evaluate(() => sessionStorage.removeItem("nestq-test-fail-render"));
   await fallback.getByRole("button", { name: "Reload" }).click();
   await expect(page.locator("main h1").first()).toBeVisible();
   await expect(page.locator(".app-error")).toHaveCount(0);
@@ -492,9 +504,14 @@ test("a map that fails to load is contained: the rest of the page keeps working"
   // Not the full-page fallback: navigation, heading and filters are still there and usable.
   await expect(page.locator(".app-error")).toHaveCount(0);
   await expect(page.locator("main h1").first()).toBeVisible();
+  // v4: the filters are an inline panel, not a dialog.
   await page.getByRole("button", { name: "More filters", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "Close preferences" }).click();
-  await page.getByRole("button", { name: "Shortlist" }).first().click();
+  await page.locator("label.form-field", { hasText: /^Area/ }).locator("select").selectOption("Fenway");
+  await expect(page.locator(".home-card").first()).toBeVisible();
+  // On a phone the nav items sit behind the menu button.
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const menu = nav.getByRole("button", { name: "Open menu" });
+  if (await menu.isVisible()) await menu.click();
+  await nav.getByRole("button", { name: /^Shortlist/ }).click();
   await expect(page.locator("main h1").first()).toBeVisible();
 });

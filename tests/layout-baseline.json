@@ -47,7 +47,7 @@
  "explore@1440": {
   "outline": [
    "h1 Explore Boston rentals",
-   "h2 #homes in four areas",
+   "h2 #homes in five areas",
    "h3 #/ mo",
    "h3 #/ mo",
    "h3 #/ mo",
@@ -57,7 +57,7 @@
   ],
   "firstScreen": [
    "h1 Explore Boston rentals",
-   "h2 #homes in four areas",
+   "h2 #homes in five areas",
    "button More filters",
    "h3 #/ mo",
    "h3 #/ mo",
@@ -68,7 +68,7 @@
  "explore@390": {
   "outline": [
    "h1 Explore Boston rentals",
-   "h2 #homes in four areas",
+   "h2 #homes in five areas",
    "h3 #/ mo",
    "h3 #/ mo",
    "h3 #/ mo",
@@ -78,7 +78,7 @@
   ],
   "firstScreen": [
    "h1 Explore Boston rentals",
-   "h2 #homes in four areas",
+   "h2 #homes in five areas",
    "button More filters",
    "h3 #/ mo"
   ],
@@ -159,7 +159,8 @@
    "h1 Before you decide",
    "h3 What to verify",
    "h3 Next steps",
-   "button Continue to verification"
+   "button Continue to verification",
+   "button Save decision summary"
   ],
   "loud": [
    "52px #of #"
@@ -214,7 +215,7 @@
    "h3 How it feels",
    "h3 Good fit if",
    "h3 Think twice if",
-   "h2 All Boston neighborhoods"
+   "h3 Police reports and safety rank"
   ],
   "firstScreen": [
    "h1 Fenway"
@@ -223,7 +224,8 @@
    "56px — min",
    "56px — min",
    "64px — °C",
-   "56px #"
+   "56px #",
+   "52px #/#"
   ]
  },
  "neighborhoods-Fenway@390": {
@@ -241,7 +243,7 @@
    "h3 How it feels",
    "h3 Good fit if",
    "h3 Think twice if",
-   "h2 All Boston neighborhoods"
+   "h3 Police reports and safety rank"
   ],
   "firstScreen": [
    "h1 Fenway"
@@ -250,7 +252,8 @@
    "56px — min",
    "56px — min",
    "64px — °C",
-   "56px #"
+   "56px #",
+   "52px #/#"
   ]
  },
  "neighborhoods-Allston@1440": {
@@ -268,7 +271,7 @@
    "h3 How it feels",
    "h3 Good fit if",
    "h3 Think twice if",
-   "h2 All Boston neighborhoods"
+   "h3 Police reports and safety rank"
   ],
   "firstScreen": [
    "h1 Allston"
@@ -277,7 +280,8 @@
    "56px — min",
    "56px — min",
    "64px — °C",
-   "56px #"
+   "56px #",
+   "52px #/#"
   ]
  },
  "neighborhoods-Allston@390": {
@@ -295,7 +299,7 @@
    "h3 How it feels",
    "h3 Good fit if",
    "h3 Think twice if",
-   "h2 All Boston neighborhoods"
+   "h3 Police reports and safety rank"
   ],
   "firstScreen": [
    "h1 Allston"
@@ -304,48 +308,65 @@
    "56px — min",
    "56px — min",
    "64px — °C",
-   "56px #"
+   "56px #",
+   "52px #/#"
   ]
  },
  "neighborhoods-MissionHill@1440": {
   "outline": [
    "h1 Mission Hill",
-   "h2 At a glance",
-   "h3 Rental market",
-   "h3 Commute to campus",
-   "h3 Transit access",
-   "h2 Explore the area",
-   "h2 Get to know Mission Hill.",
-   "h3 Your home → your everyday stops → your destination.",
-   "h2 All Boston neighborhoods"
+   "h2 Mission Hill right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Brigham Circle",
+   "h3 Current weather",
+   "h3 Rent in Mission Hill",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Mission Hill",
+   "h2 A weekday in Mission Hill",
+   "h2 Is Mission Hill for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h3 Police reports and safety rank"
   ],
   "firstScreen": [
-   "h1 Mission Hill",
-   "h2 At a glance",
-   "h3 Rental market",
-   "h3 Commute to campus",
-   "h3 Transit access"
+   "h1 Mission Hill"
   ],
-  "loud": []
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #",
+   "52px #/#"
+  ]
  },
  "neighborhoods-MissionHill@390": {
   "outline": [
    "h1 Mission Hill",
-   "h2 At a glance",
-   "h3 Rental market",
-   "h3 Commute to campus",
-   "h3 Transit access",
-   "h2 Explore the area",
-   "h2 Get to know Mission Hill.",
-   "h3 Your home → your everyday stops → your destination.",
-   "h2 All Boston neighborhoods"
+   "h2 Mission Hill right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Brigham Circle",
+   "h3 Current weather",
+   "h3 Rent in Mission Hill",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Mission Hill",
+   "h2 A weekday in Mission Hill",
+   "h2 Is Mission Hill for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h3 Police reports and safety rank"
   ],
   "firstScreen": [
-   "h1 Mission Hill",
-   "h2 At a glance",
-   "h3 Rental market"
+   "h1 Mission Hill"
   ],
-  "loud": []
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #",
+   "52px #/#"
+  ]
  },
  "landlords@1440": {
   "outline": [
@@ -382,6 +403,62 @@
   ],
   "loud": [
    "52px #"
+  ]
+ },
+ "neighborhoods-BackBay@1440": {
+  "outline": [
+   "h1 Back Bay",
+   "h2 Back Bay right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Copley",
+   "h3 Current weather",
+   "h3 Rent in Back Bay",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Back Bay",
+   "h2 A weekday in Back Bay",
+   "h2 Is Back Bay for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h3 Police reports and safety rank"
+  ],
+  "firstScreen": [
+   "h1 Back Bay"
+  ],
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #",
+   "52px #/#"
+  ]
+ },
+ "neighborhoods-BackBay@390": {
+  "outline": [
+   "h1 Back Bay",
+   "h2 Back Bay right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Copley",
+   "h3 Current weather",
+   "h3 Rent in Back Bay",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Back Bay",
+   "h2 A weekday in Back Bay",
+   "h2 Is Back Bay for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h3 Police reports and safety rank"
+  ],
+  "firstScreen": [
+   "h1 Back Bay"
+  ],
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #",
+   "52px #/#"
   ]
  }
 }

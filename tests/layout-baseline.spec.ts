@@ -13,6 +13,8 @@ import fs from "fs";
  *   where. Fonts, colours and pixels are not compared, so Mac and Linux give the same result.
  * Connection: docs/frontend-ui-contract.md section 5.5; runs in `npm run test:demo` (CI). Updating
  *   the baseline is a design decision: attach before/after screenshots and get Siyu's OK.
+ *   Dec 6 (brief 11): the baseline was regenerated after the five-area scope, the two new guides
+ *   and the two new cards; every changed line is explained in the pull request for Siyu.
  */
 type Shape = { outline: string[]; firstScreen: string[]; loud: string[] };
 const FILE = "tests/layout-baseline.json";
@@ -27,6 +29,8 @@ const screens: { name: string; hash: string; tab?: string }[] = [
   { name: "neighborhoods-Fenway", hash: "#neighborhoods" },
   { name: "neighborhoods-Allston", hash: "#neighborhoods", tab: "Allston" },
   { name: "neighborhoods-MissionHill", hash: "#neighborhoods", tab: "Mission Hill" },
+  // Brief 11 (Dec 6): Back Bay joined the interface; it is guarded like the other areas.
+  { name: "neighborhoods-BackBay", hash: "#neighborhoods", tab: "Back Bay" },
   { name: "landlords", hash: "#landlords" },
 ];
 const widths = [1440, 390];

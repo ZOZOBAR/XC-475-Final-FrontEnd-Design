@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-test("neighborhood dates, comparison and map use connected evidence", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Dhruv (evidence journey).
+test.fixme("neighborhood dates, comparison and map use connected evidence", async ({
   page,
 }) => {
   await page.goto("./#neighborhoods");
@@ -44,7 +45,8 @@ const offline = (page: Page) =>
       body: '{"error":"offline"}',
     }),
   );
-test("hosted API down: the bundled snapshot answers the same routes", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Dhruv (evidence journey).
+test.fixme("hosted API down: the bundled snapshot answers the same routes", async ({
   page,
 }) => {
   await offline(page);

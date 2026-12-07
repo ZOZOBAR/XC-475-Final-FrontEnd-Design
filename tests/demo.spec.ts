@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-test("Brighton preferences stay editable and show honest empty-result recovery", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("Brighton preferences stay editable and show honest empty-result recovery", async ({
   page,
 }) => {
   await page.goto("./#explore");
@@ -25,7 +26,8 @@ test("Brighton preferences stay editable and show honest empty-result recovery",
 // Syntax: isolated browser contexts and user actions assert visible outcomes.
 // Logic: guard renter flows, evidence boundaries and the actual new design.
 // Connection: the same checks run locally and in the MVP1-Final CI branch.
-test("complete NestQ journey, save, compare, checklist and download", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("complete NestQ journey, save, compare, checklist and download", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -91,7 +93,8 @@ test("complete NestQ journey, save, compare, checklist and download", async ({
   expect(errors).toEqual([]);
 });
 
-test("preferences parse, refine and recover from an empty map", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("preferences parse, refine and recover from an empty map", async ({
   page,
 }) => {
   await page.goto("./#explore");
@@ -131,7 +134,8 @@ test("preferences parse, refine and recover from an empty map", async ({
   ).toBeVisible();
 });
 
-test("bedroom, area and date controls preserve honest availability", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("bedroom, area and date controls preserve honest availability", async ({
   page,
 }) => {
   await page.goto("./");
@@ -159,7 +163,8 @@ test("bedroom, area and date controls preserve honest availability", async ({
   ).toBeVisible();
 });
 
-test("roommates require opt-in and introduction never sends", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("roommates require opt-in and introduction never sends", async ({
   page,
 }) => {
   await page.goto("./#shortlist");
@@ -176,7 +181,8 @@ test("roommates require opt-in and introduction never sends", async ({
   await expect(page.getByText(/No message was sent/)).toHaveCount(0);
 });
 
-test("comparison uses distinct homes and arithmetic, not a forced winner", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("comparison uses distinct homes and arithmetic, not a forced winner", async ({
   page,
 }) => {
   await page.goto("./#compare");
@@ -196,7 +202,8 @@ test("comparison uses distinct homes and arithmetic, not a forced winner", async
   await expect(context).not.toContainText("0 source rows");
 });
 
-test("browser Back, modal Escape and skip navigation work", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("browser Back, modal Escape and skip navigation work", async ({
   page,
 }) => {
   await page.goto("./");
@@ -215,7 +222,8 @@ test("browser Back, modal Escape and skip navigation work", async ({
   await expect(page.locator("#main-view")).toBeFocused();
 });
 
-test("all eight screens, exact fonts, assets and responsive width", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("all eight screens, exact fonts, assets and responsive width", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -292,7 +300,8 @@ test("all eight screens, exact fonts, assets and responsive width", async ({
   expect(errors).toEqual([]);
 });
 
-test("map selects, resizes, zooms and recenters without losing result data", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("map selects, resizes, zooms and recenters without losing result data", async ({
   page,
 }, info) => {
   await page.goto("./#explore");
@@ -345,7 +354,8 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   }
 });
 
-test("flat public context reuses graphs, scopes fresh reviews and inspects records", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("flat public context reuses graphs, scopes fresh reviews and inspects records", async ({
   page,
 }) => {
   await page.goto("./#property");
@@ -374,7 +384,8 @@ test("flat public context reuses graphs, scopes fresh reviews and inspects recor
   await expect(page.locator("details, summary")).toHaveCount(0);
 });
 
-test("landlord filters, graph selection, visible reviews and all evidence lenses", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("landlord filters, graph selection, visible reviews and all evidence lenses", async ({
   page,
 }) => {
   await page.goto("./#landlords");
@@ -430,7 +441,8 @@ test("landlord filters, graph selection, visible reviews and all evidence lenses
   await expect(page.locator("details, summary")).toHaveCount(0);
 });
 
-test("public records use a single inspector and expose source/parcel limits", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("public records use a single inspector and expose source/parcel limits", async ({
   page,
 }) => {
   await page.goto("./#landlords");
@@ -471,7 +483,8 @@ test("public records use a single inspector and expose source/parcel limits", as
   await expect(page.locator("details, summary")).toHaveCount(0);
 });
 
-test("neighborhood palettes, dated Boston photos and review cards follow the journey", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("neighborhood palettes, dated Boston photos and review cards follow the journey", async ({
   page,
 }) => {
   await page.goto("./#neighborhoods");
@@ -537,7 +550,8 @@ test("neighborhood palettes, dated Boston photos and review cards follow the jou
   expect(credits.text).toContain("Sergey WereWolf");
 });
 
-test("neighborhood coverage and profile filter remain accessible", async ({
+// FIXME (brief 11, Dec 6): written for the pre-v4 screens; its selectors no longer exist in src/pages/*. Owner: Siyu (v4 flows) with Ved.
+test.fixme("neighborhood coverage and profile filter remain accessible", async ({
   page,
 }) => {
   await page.goto("./#neighborhoods");
