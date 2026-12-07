@@ -67,3 +67,4 @@ export function personaFacts(persona: Persona | null, now: string): PersonaFacts
 export function meaningfulChange(before: PersonaFacts, after: PersonaFacts): string[];
 export function personaItems(persona: Persona | null, now: string): PersonaItem[];
 export function removeItem(persona: Persona, key: string): Persona;
+export function cleanPersona(raw: unknown): Persona;

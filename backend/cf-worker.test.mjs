@@ -129,5 +129,45 @@ test("POST gate: allowed origin, JSON, small body, known route", async () => {
   } finally {
     delete POST_ROUTES["/api/ai/test-echo"];
   }
-  assert.deepEqual(Object.keys(POST_ROUTES), [], "PR 1 ships no POST route");
+  assert.deepEqual(Object.keys(POST_ROUTES), ["/api/ai/events"]);
+});
+
+test("POST /api/ai/events stores cleaned events and the persona, and nothing else", async () => {
+  const visitorId = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const at = "2026-12-06T20:00:00.000Z";
+  const events = [
+    { type: "open", listingId: load.listings[0].id, area: "Allston", beds: 2, rent: 2600, at },
+    { type: "shortlist", listingId: load.listings[0].id, area: "Allston", beds: 2, rent: 2600, at, note: "<script>" },
+    { type: "purchase", listingId: "x", at },
+    { type: "open", listingId: "'; DROP TABLE events; --", at },
+  ];
+  const persona = { budget: 2800, beds: 2, areas: ["Allston"], priorities: { quiet: 2, hacked: 9 }, paragraph: "Quiet 2 bed near BU. My name is Sam.", isAdmin: true, events: [{ type: "open" }] };
+  const r = await post("/api/ai/events", { visitorId, events, persona });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { saved: 2, dropped: 2, personaSaved: true });
+  const rows = (await db.prepare("SELECT type, listing_id, rent, at FROM events WHERE visitor_id = ? ORDER BY id").bind(visitorId).all()).results;
+  assert.deepEqual(rows.map((x) => x.type), ["open", "shortlist"]);
+  assert.equal(rows[1].rent, 2600);
+  const stored = JSON.parse((await db.prepare("SELECT persona_json FROM persona_snapshots WHERE visitor_id = ?").bind(visitorId).first()).persona_json);
+  assert.equal(stored.budget, 2800);
+  assert.equal(stored.priorities.quiet, 2);
+  assert.equal(stored.paragraph, "Quiet 2 bed near BU. My name is Sam.");
+  assert.ok(!("isAdmin" in stored) && !("events" in stored) && !("hacked" in stored.priorities));
+  assert.equal((await db.prepare("SELECT account_id FROM visitors WHERE id = ?").bind(visitorId).first()).account_id, null);
+  // The same persona again is not saved twice; a changed one is.
+  assert.equal((await (await post("/api/ai/events", { visitorId, persona })).json()).personaSaved, false);
+  assert.equal((await (await post("/api/ai/events", { visitorId, persona: { ...persona, budget: 3000 } })).json()).personaSaved, true);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM persona_snapshots WHERE visitor_id = ?").bind(visitorId).first("n"), 2);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM visitors").first("n"), 1);
+  // Refusals: bad id, unknown field, too many events, wrong shapes, no database, daily cap.
+  assert.equal((await post("/api/ai/events", { visitorId: "short", events: [] })).status, 400);
+  assert.equal((await post("/api/ai/events", { visitorId, events: [], facts: { rent: 1 } })).status, 400, "the browser cannot send facts");
+  assert.equal((await post("/api/ai/events", { visitorId, events: Array.from({ length: 41 }, () => events[0]) })).status, 400);
+  assert.equal((await post("/api/ai/events", { visitorId, events: "x" })).status, 400);
+  assert.equal((await post("/api/ai/events", { visitorId, persona: [1] })).status, 400);
+  assert.equal((await post("/api/ai/events", { visitorId, events }, {}, { ALLOWED_ORIGINS: env.ALLOWED_ORIGINS })).status, 503);
+  assert.equal((await post("/api/ai/events", { visitorId, events }, { Origin: "https://evil.example" })).status, 403);
+  await db.exec("INSERT INTO events (visitor_id, type, at, received_at) SELECT 'cap-visitor-0000000000', 'open', 't', strftime('%Y-%m-%dT%H:%M:%fZ','now') FROM listings LIMIT 1000;");
+  await db.exec("INSERT INTO events (visitor_id, type, at, received_at) SELECT 'cap-visitor-0000000000', 'open', 't', strftime('%Y-%m-%dT%H:%M:%fZ','now') FROM listings LIMIT 1000;");
+  assert.equal((await post("/api/ai/events", { visitorId: "cap-visitor-0000000000", events: [events[0]] })).status, 429);
 });

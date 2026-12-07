@@ -554,3 +554,29 @@ export function removeItem(persona, key) {
   else return persona;
   return p;
 }
+
+/**
+ * @summary A clean copy of a persona's stated part, safe to store: known fields only, in range.
+ * Syntax: starts from emptyPersona() and copies each field through a check; anything unknown,
+ *   out of range or of the wrong type is left at its empty value. Events and the signal log are
+ *   not included (events are stored separately).
+ * Logic: the persona arrives from a browser, so nothing in it is trusted as it stands. The
+ *   paragraph is kept as the visitor's own words (at most 1,000 characters) and treated as data.
+ * Connection: backend/ai-routes.mjs stores the result in persona_snapshots.
+ */
+export function cleanPersona(raw) {
+  const p = emptyPersona();
+  if (!raw || typeof raw !== "object") return p;
+  const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+  p.budget = int(raw.budget, 1, 50000);
+  p.beds = int(raw.beds, 0, 10);
+  p.destination = typeof raw.destination === "string" && Object.hasOwn(DESTINATIONS, raw.destination) ? raw.destination : null;
+  p.commuteMode = raw.commuteMode === "bike" ? "bike" : "walk";
+  p.maxCommuteMin = int(raw.maxCommuteMin, 1, 180);
+  p.areas = Array.isArray(raw.areas) ? raw.areas.filter((a) => typeof a === "string" && a.trim() && a.length <= 40).slice(0, 8) : [];
+  p.moveIn = typeof raw.moveIn === "string" && raw.moveIn.length <= 20 ? raw.moveIn || null : null;
+  for (const k of PRIORITIES) p.priorities[k] = clampPriority(raw.priorities?.[k]);
+  p.dismissed = Array.isArray(raw.dismissed) ? ["area", "beds", "budget"].filter((k) => raw.dismissed.includes(k)) : [];
+  p.paragraph = typeof raw.paragraph === "string" ? raw.paragraph.trim().slice(0, 1000) || null : null;
+  return p;
+}
