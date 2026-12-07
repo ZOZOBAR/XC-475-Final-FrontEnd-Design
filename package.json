@@ -33,7 +33,8 @@
     "refresh:area-amenities": "node scripts/import-area-amenities.mjs",
     "refresh:listing-quality": "node scripts/mark-listing-quality.mjs",
     "refresh:isd-violations": "node scripts/import-isd-violations.mjs",
-    "refresh:walk-places": "node scripts/import-walk-places.mjs"
+    "refresh:walk-places": "node scripts/import-walk-places.mjs",
+    "refresh:other-parcels": "node scripts/build-other-parcels.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

@@ -37,3 +37,17 @@ card listing the places in range, remove "Not verified" from listings, check the
 
 ## Notes
 - Depends on OpenStreetMap coverage; see docs/data-review.md.
+
+## Update 23:55
+Dhruv: "Check this address" on Landlords found nothing; make it answer for any Boston address
+(his example: 10 Buick Street).
+- `src/components/BuildingCheck.tsx` (new), `src/pages/LandlordsPage.tsx`: submitting the box
+  runs the citywide lookup and shows the building in three cards in the existing v4 card styles.
+- `scripts/build-other-parcels.mjs` (new), `public/buildings/other.json` (new): non-residential
+  addresses, so a campus or commercial address gets an honest answer.
+- `backend/address.mjs`, `backend/address.d.mts`, `src/data/buildingLookup.ts`: `findOtherParcels`,
+  parser fixes, index spelling of suffixes, same-street suggestions.
+- `backend/address.test.mjs`, `tests/v4-demo-path.spec.ts`, `tests/security.spec.ts`.
+- Checked: 2,000 random indexed buildings looked up by their own address, 99.8% found.
+- Decision: 10 Buick Street is shown as what the tax record says (a BU property), with no
+  invented apartment details.

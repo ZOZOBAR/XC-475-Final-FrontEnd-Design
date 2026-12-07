@@ -243,5 +243,16 @@
     "sha256": "b8ce0d23d3cc62c6e6405a4e3634e4bd0f1149b05e110f5f5c8782c36f6d6ba7",
     "bytes": 516,
     "rows": 640
+  },
+  "other-parcels": {
+    "label": "Non-residential Boston addresses for the address check (derived)",
+    "sourceUrl": "https://data.boston.gov/dataset/property-assessment",
+    "license": "Derived from City of Boston open data (PDDL)",
+    "retrievedAt": "2026-12-07T04:18:41.326Z",
+    "observedAt": "FY2026 assessment",
+    "file": "public/buildings/other.json",
+    "sha256": "eec74ab4f6462aaf9aad0574532d1b32f3f7430513074a6beedbd17e96634de8",
+    "bytes": 961705,
+    "rows": 7758
   }
 }

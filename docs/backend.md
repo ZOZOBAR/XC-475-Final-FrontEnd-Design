@@ -311,3 +311,13 @@ No route, response field, script or data file changed. The frontend is now Siyu'
 - **Shape:** `places` is a table of `[name, category]`; `homes[listingId][category]` is either `[[placeIndex, minutes], …]` nearest first, or `{nearest: [placeIndex, minutes]}`.
 - **Use:** `src/data/walkPlaces.ts` (`useWalkPlaces`) → `getWalkCircle()` → `src/components/WalkCircle.tsx`. T stop and BU times still come from the listing evidence.
 - Every one of the 640 listings has all six categories (in range, or nearest further away). No point failed to route.
+
+## Address check on the Landlords page — December 6 (Dhruv)
+
+"Check this address" now searches the citywide building index in the browser (`src/data/buildingLookup.ts` → `backend/address.mjs`), not the October sample.
+
+- **Residential buildings:** `public/buildings/<zip>.json` (79,812). Result cards: the building, City records (RentSmart by type, open and closed building-code violations from `violations.json`, flags), how it compares (upkeep rank, nearest T stop and park, quiet estimate).
+- **Non-residential addresses:** new `public/buildings/other.json` (0.96 MB, 7,758 addresses on 7,680 parcels) from `scripts/build-other-parcels.mjs` (`npm run refresh:other-parcels -- <assessment.csv> <rentsmart.csv>`): exempt, commercial and industrial parcels with land use, owner of record and year built. No scores. Fetched only when the residential index has no building at the address.
+- **Lookup order:** residential match → non-residential match → other addresses on the same street → close street names. A number not on record never borrows a neighbour's building.
+- **Parser fixes** (found by looking up 2,000 random indexed buildings by their own address; 98.3% → 99.8% found): unit markers must be whole words ("St Stephen St", "Stellman Rd" were being cut); city and state are dropped only at the end ("Massachusetts Ave" was being cut); suffixes the index spells in full ("Row", "Blvd") resolve; a long street reads up to eight ZIP files. `zipsForStreet()` now also returns `street`, the index's spelling.
+- The typed-ahead suggestions still come from the October sample and open the older result view.

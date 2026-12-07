@@ -254,3 +254,10 @@ No data file, script or score changed in this step. This records what the new in
 - **"Not verified" on listing pages:** a score that exists but is an estimate now carries "Estimate" (quiet) or "Area-level" (safety) in the same pill; the Neighborhoods safety card says "Provisional". The lease row reads "Ask the landlord for terms and availability". This changes wording Ved and Siyu approved (brief 11, decision 2) and is flagged in the PR.
 - **MBTA cards:** when the stop has a SUSPENSION or SHUTTLE alert and no predictions, the cards say service is suspended there. Checked against the live API on Dec 6: Kenmore, Brigham Circle and Copley had a suspension alert and zero rail predictions; Harvard Avenue and Warren Street had predictions.
 - **Found, not changed:** Landlords → "Check this address" does not use the 79,812-building index (it answered "No public example at that address" for 1152 Commonwealth Ave, which is in the index). The lookup code exists (`src/data/buildingLookup.ts`); the screen is Ved's separate brief.
+
+## Review — December 6, 2026 (night): address check (Dhruv)
+
+- **What it answers:** any Boston street address. 79,812 residential buildings get the full record; 7,758 non-residential addresses (colleges and dorms, shops, offices, industrial) get land use, owner and year built only.
+- **Example the team asked about:** 10 Buick Street is on the tax record as "College (Academic); Bank ATM", owner Trustees of Boston University, built 2004. It is a university property, not a rental building, so there is no violation history or score to show, and the page says so.
+- **Limits:** the address is the assessor's (a building at "1152 Commonwealth Av" will not be found under a side-street entrance). University residences are listed under the parcel's address, which may differ from the mailing address students use (33 Harry Agganis Way is not a separate tax address; the page offers 20-30 Harry Agganis Wy). RentSmart counts for non-residential parcels joined for only 10 parcels, so they are not shown. Distances on the result are straight-line.
+- **Not done:** no map on the result; no per-owner view.

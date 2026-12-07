@@ -202,3 +202,44 @@ test("no screen offers an area outside the five or contradicts the safety rank",
   await page.goto("./#explore");
   await expect(page.locator(".home-card").first()).toBeVisible();
 });
+
+/**
+ * Syntax: fills the Landlords search box, submits, and reads the result region.
+ * Logic (Dhruv, 2026-12-06): "Check this address" searches every residential building in Boston,
+ *   not a sample. A residential address shows its three cards with records; a university address
+ *   is named as non-residential with its owner and no invented history; a number that is not on
+ *   record offers other addresses on the street; a street with no number asks for one.
+ * Connection: src/components/BuildingCheck.tsx, src/data/buildingLookup.ts, public/buildings/*.
+ */
+test("Landlords: check this address answers for any Boston building", async ({ page }) => {
+  await page.goto("./#landlords");
+  const field = page.locator("#address-field");
+  const check = page.getByRole("button", { name: "Check this address" });
+  const result = page.locator(".building-check");
+
+  await field.fill("1152 Commonwealth Ave");
+  await check.click();
+  await expect(result.getByRole("heading", { level: 2 })).toHaveText("1152 Commonwealth Av", { timeout: 20000 });
+  await expect(result).toContainText("Apartment building, 7+ units");
+  await expect(result).toContainText(/\d+\s*city reports? since December 2021/);
+  await expect(result).toContainText(/Building upkeep · \d{1,2}\/10/);
+  await expect(result).toContainText("A report is not proof of a problem today.");
+  await expect(result).not.toContainText(/NaN|undefined|Not verified/);
+
+  await field.fill("10 Buick Street");
+  await check.click();
+  await expect(result).toContainText("not a rental building in City records", { timeout: 20000 });
+  await expect(result).toContainText("TRUSTEES OF BOSTON UNIVERSITY");
+  await expect(result).not.toContainText(/\/10/);
+
+  await field.fill("37 Wadsworth St");
+  await check.click();
+  await expect(result).toContainText("No building is on record at that number", { timeout: 20000 });
+  await result.locator(".suggestions button").first().click();
+  await expect(result.getByRole("heading", { level: 2 })).toBeVisible({ timeout: 20000 });
+
+  await field.fill("Commonwealth Ave");
+  await check.click();
+  await expect(result).toContainText("Add the house number");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
