@@ -56,6 +56,14 @@ test("a guess needs 5 points and a 40% share", () => {
   assert.equal(observePersona(old.events, NOW).guesses.area, null);
 });
 
+test("one home saved just now is enough for a guess; the same save a day later is not", () => {
+  const fresh = add([ev("shortlist", "a", {}, 0, 1)]);
+  assert.deepEqual(personaFacts(fresh, NOW).guesses, { area: "Allston", beds: 2, budget: 2600 });
+  assert.equal(personaItems(fresh, NOW)[0].because, "Guessed from 1 home you saved");
+  const dayOld = add([ev("shortlist", "a", {}, 1)]);
+  assert.deepEqual(personaFacts(dayOld, NOW).guesses, { area: null, beds: null, budget: null });
+});
+
 test("saving then removing a home gives no shortlist points; saving it again does", () => {
   let p = add([ev("shortlist", "a", {}, 0, 30), ev("unshortlist", "a", {}, 0, 20)]);
   assert.deepEqual(observePersona(p.events, NOW).shortlist, []);

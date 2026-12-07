@@ -326,6 +326,12 @@ export function buildModelPacket(persona, ev) {
  * Connection: observePersona() below; the panel explains these in words (PersonaPanel.tsx).
  */
 export const POINTS = Object.freeze({ shortlist: 5, compare: 3, open: 1, dwell: 1, mapArea: 0.5, hover: 0.1 });
+/** Syntax: points rounded to one decimal, then compared with the minimum. Logic: fading is
+ * continuous, so a home saved a minute ago is worth 4.9999 points, not 5. Without rounding, the
+ * one action that is meant to be enough for a guess (saving a home) never was. With it, a single
+ * save supports a guess for about two hours; after that it takes more activity.
+ * Connection: observePersona() below. */
+const enough = (points) => Math.round(points * 10) / 10 >= POINT_RULES.guessMinPoints;
 export const POINT_RULES = Object.freeze({ halfLifeDays: 7, guessMinPoints: 5, guessMinShare: 0.4, budgetStep: 50, budgetChange: 200, maxEvents: 200, dwellSeconds: [30, 90] });
 export const EVENT_TYPES = Object.freeze(["open", "shortlist", "unshortlist", "compare", "dwell", "mapArea", "hover"]);
 
@@ -424,13 +430,13 @@ export function observePersona(events, now) {
   const top = (table) => {
     const entries = Object.entries(table).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const sum = entries.reduce((n, [, v]) => n + v, 0);
-    if (!entries.length || entries[0][1] < POINT_RULES.guessMinPoints || entries[0][1] / sum < POINT_RULES.guessMinShare) return null;
+    if (!entries.length || enough(entries[0][1]) === false || entries[0][1] / sum < POINT_RULES.guessMinShare) return null;
     return { value: entries[0][0], points: Math.round(entries[0][1] * 10) / 10, share: Math.round((entries[0][1] / sum) * 100) / 100 };
   };
   const bedsTop = top(beds);
   const rentPoints = rents.reduce((n, [, p]) => n + p, 0);
   let budget = null;
-  if (rentPoints >= POINT_RULES.guessMinPoints) {
+  if (enough(rentPoints)) {
     rents.sort((a, b) => a[0] - b[0]);
     let run = 0;
     for (const [rent, pts] of rents) {
