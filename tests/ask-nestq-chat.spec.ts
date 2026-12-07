@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 /**
  * @summary The Ask NestQ chat in the helper panel (brief 12, part D), at both widths.
- * Syntax: Playwright. `page.route("**​/api/ai/chat", ...)` answers the chat request inside the
+ * Syntax: Playwright. `page.route(...)` on the chat address answers the chat request inside the
  *   test, so no model and no server are needed. `ndjson(...)` builds the line-per-event reply
  *   the real route sends. The per-browser switch `nestq-ai-api` turns the AI API on.
  * Logic: with the API off the panel is the scripted preview it always was. With it on: a
