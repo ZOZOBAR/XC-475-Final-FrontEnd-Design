@@ -510,7 +510,20 @@ export default function App() {
           Photo credits ↗
         </a>
       </footer>
-      <AiHelper navigate={navigate} />
+      {/* Syntax: props. Logic: the chat is told which page, listing and shortlist the visitor
+          has (ids only), and can open a listing it mentioned. Sample homes are never sent:
+          the server only knows real listings. Connection: src/AiHelper.tsx, backend/ai-chat.mjs. */}
+      <AiHelper
+        navigate={navigate}
+        page={{ screen, listingId: !examples && screen === "property" && selected ? selected.id : null, shortlist: examples ? [] : saved.filter((id) => homes.some((h) => h.id === id)) }}
+        openHome={(id) => {
+          if (examples || !homes.some((h) => h.id === id)) return false;
+          note("open", id);
+          setSelectedId(id);
+          navigate("property");
+          return true;
+        }}
+      />
       <ClickSpark />
       <div
         className={"toast " + (notice ? "visible" : "")}

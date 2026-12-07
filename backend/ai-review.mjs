@@ -1,4 +1,4 @@
-import { buildModelPacket, cleanPersona, describePersona, parseFreeText, DESTINATIONS, PRIORITIES, DISCLAIMER } from "./persona.mjs";
+import { buildModelPacket, plainDates, cleanPersona, describePersona, parseFreeText, DESTINATIONS, PRIORITIES, DISCLAIMER } from "./persona.mjs";
 import { checkAnswer, numbersIn } from "./ai-guard.mjs";
 import { callModel, costMicroUsd } from "./ai-model.mjs";
 
@@ -21,7 +21,7 @@ import { callModel, costMicroUsd } from "./ai-model.mjs";
  * Connection: registered in backend/ai-routes.mjs; tables in migrations 0001 and 0003; called
  *   by src/data/aiApi.ts for the review card on the listing page.
  */
-export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, minGapSeconds: 60 });
+export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, chat: { visitor: 30, ip: 300 }, minGapSeconds: 60 });
 
 /* The instructions never change between requests (so they can be cached) and contain nothing
    from the visitor. Everything that varies travels in the user message as JSON data. */
@@ -111,7 +111,9 @@ export function reviewPacket(persona, guesses, facts) {
   const owner = facts.nearestParcel?.ownerOfRecord?.value;
   if (typeof owner === "string" && owner.trim()) for (const r of packet.records) r.text = r.text.split(owner).join("a named owner");
   const bcv = facts.buildingCodeViolations;
-  if (bcv) packet.records.push({ topic: "building-code", state: bcv.state, text: bcv.open + bcv.closed > 0 ? `City building-code violations for the matched building: ${bcv.open} open, ${bcv.closed} closed${bcv.latestDate ? `, latest dated ${bcv.latestDate}` : ""}. ${bcv.note}` : `No City building-code violation is on record for the matched building${bcv.window ? ` (${typeof bcv.window === "string" ? bcv.window : JSON.stringify(bcv.window)})` : ""}. ${bcv.note}` });
+  // Logic: dates are written as plain English ("June 4, 2026"), like every other sentence.
+  const span = bcv?.window && typeof bcv.window === "object" && bcv.window.from && bcv.window.to ? `records ${plainDates(`from ${bcv.window.from} to ${bcv.window.to}`)}` : typeof bcv?.window === "string" ? bcv.window : null;
+  if (bcv) packet.records.push({ topic: "building-code", state: bcv.state, text: plainDates(bcv.open + bcv.closed > 0 ? `City building-code violations for the matched building: ${bcv.open} open, ${bcv.closed} closed${bcv.latestDate ? `, latest dated ${bcv.latestDate}` : ""}. ${bcv.note}` : `No City building-code violation is on record for the matched building${span ? ` (${span})` : ""}. ${bcv.note}`) });
   const guessed = Object.fromEntries(Object.entries(guesses).filter(([, v]) => v !== null));
   if (Object.keys(guessed).length) packet.guessed = guessed;
   return { packet, fallback };
