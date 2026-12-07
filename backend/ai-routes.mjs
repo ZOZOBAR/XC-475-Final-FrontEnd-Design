@@ -1,22 +1,76 @@
+import { cleanEvent, cleanPersona } from "./persona.mjs";
+
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
  * Syntax: `aiRoute(request, url, env, cors)` returns a `{ status, body, headers? }` object, never
  *   a Response, so the Worker entry adds the shared headers in one place. `env.DB` is the D1
  *   binding; `env.AI_ENABLED` and the other settings are plain strings from wrangler.toml [vars].
- * Logic (PR 1 of brief 12): one read route, GET /api/ai/status, which says whether the database
- *   is bound and loaded and whether AI is switched on. It never returns the key or any part of
- *   it. POST requests pass a gate first (allowed origin, JSON content type, small body, a JSON
- *   object) and then look up a handler in POST_ROUTES, which is empty until the persona, review
- *   and chat PRs add theirs. These routes never touch the big snapshot the other routes parse, so
+ * Logic (brief 12): GET /api/ai/status says whether the database is bound and loaded and whether
+ *   AI is switched on. It never returns the key or any part of it. POST requests pass a gate
+ *   first (allowed origin, JSON content type, small body, a JSON object) and then look up a
+ *   handler in POST_ROUTES: /api/ai/events stores activity and the persona (PR 2); the review and
+ *   chat PRs add theirs. These routes never touch the big snapshot the other routes parse, so
  *   they stay inside the Worker CPU limit.
  * Connection: called by backend/cf-handler.mjs for every path under /api/ai/. Tables are in
  *   backend/d1/migrations/. The browser will reach these through a helper added in a later PR.
  */
-export const MAX_BODY_BYTES = 8192;
+export const MAX_BODY_BYTES = 16384;
+export const MAX_EVENTS_PER_REQUEST = 40;
+export const MAX_EVENTS_PER_VISITOR_PER_DAY = 2000;
 
-/** Syntax: a map of path → async (body, env) => result. Logic: empty in PR 1; an unknown path is
- * 404. Connection: readJsonBody() below runs before any entry here is called. */
-export const POST_ROUTES = {};
+/** Syntax: first 16 hex characters of SHA-256, using Web Crypto (present in Workers and Node).
+ * Logic: a short fingerprint to tell whether a persona changed since it was last saved.
+ * Connection: saveActivity() below. */
+async function hash16(text) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * @summary POST /api/ai/events: stores a visitor's recent activity and, optionally, their persona.
+ * Syntax: body = { visitorId, events?: [...], persona?: {...} }. `env.DB.batch([...])` runs all
+ *   the statements as one transaction. `ON CONFLICT ... DO UPDATE` is SQLite's "insert or update".
+ * Logic: 1) only the three known keys are accepted, and the visitor id must look like a random
+ *   id; 2) each event goes through cleanEvent() from backend/persona.mjs, the same check the
+ *   browser uses, and unusable ones are dropped and counted; 3) the persona goes through
+ *   cleanPersona() and is saved only when it differs from the last one saved; 4) a visitor may
+ *   store at most 2,000 events a day, so one browser cannot fill the database. Nothing a
+ *   visitor typed is logged. No model is called and no points are stored.
+ * Connection: POST_ROUTES below; tables in backend/d1/migrations/0002_visitors_events.sql; sent
+ *   by src/data/aiApi.ts.
+ */
+export async function saveActivity(body, env, now = new Date().toISOString()) {
+  if (!env?.DB) return { status: 503, body: { error: "Storage unavailable" } };
+  if (Object.keys(body).some((k) => !["visitorId", "events", "persona"].includes(k))) return { status: 400, body: { error: "Unknown field" } };
+  const visitorId = body.visitorId;
+  if (typeof visitorId !== "string" || !/^[a-z0-9-]{16,64}$/.test(visitorId)) return { status: 400, body: { error: "Invalid visitor id" } };
+  if (body.events !== undefined && (!Array.isArray(body.events) || body.events.length > MAX_EVENTS_PER_REQUEST)) return { status: 400, body: { error: "Too many events" } };
+  if (body.persona !== undefined && (!body.persona || typeof body.persona !== "object" || Array.isArray(body.persona))) return { status: 400, body: { error: "Invalid persona" } };
+  const events = (body.events ?? []).map(cleanEvent).filter(Boolean);
+  const day = now.slice(0, 10);
+  const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE visitor_id = ? AND received_at >= ?").bind(visitorId, day).first("n");
+  if (today + events.length > MAX_EVENTS_PER_VISITOR_PER_DAY) return { status: 429, body: { error: "Daily limit reached" } };
+  const statements = [env.DB.prepare("INSERT INTO visitors (id, created_at, last_seen_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET last_seen_at = excluded.last_seen_at").bind(visitorId, now, now)];
+  for (const e of events) statements.push(env.DB.prepare("INSERT INTO events (visitor_id, type, listing_id, area, beds, rent, seconds, at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(visitorId, e.type, e.listingId, e.area, e.beds, e.rent, e.seconds ?? null, e.at, now));
+  let personaSaved = false;
+  if (body.persona !== undefined) {
+    const { events: _events, signals: _signals, ...stated } = cleanPersona(body.persona);
+    void _events, void _signals;
+    const json = JSON.stringify(stated);
+    const hash = await hash16(json);
+    const last = await env.DB.prepare("SELECT persona_hash FROM persona_snapshots WHERE visitor_id = ? ORDER BY id DESC LIMIT 1").bind(visitorId).first("persona_hash");
+    if (last !== hash) {
+      statements.push(env.DB.prepare("INSERT INTO persona_snapshots (visitor_id, persona_hash, persona_json, created_at) VALUES (?, ?, ?, ?)").bind(visitorId, hash, json, now));
+      personaSaved = true;
+    }
+  }
+  await env.DB.batch(statements);
+  return { status: 200, body: { saved: events.length, dropped: (body.events ?? []).length - events.length, personaSaved } };
+}
+
+/** Syntax: a map of path → async (body, env) => result. Logic: an unknown path is 404.
+ * Connection: readJsonBody() below runs before any entry here is called. */
+export const POST_ROUTES = { "/api/ai/events": saveActivity };
 
 /** Syntax: string settings compared with `===`. Logic: AI is on only when the switch says "true"
  * AND a key is present, so a missing secret can never look like a working service.

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import { recordEvent } from "../data/persona";
 import type { DemoContext } from "../screens";
 import { guideFor, allBostonAreas, type Guide } from "../data/neighborhoodGuides";
-import { interfaceAreas, interfaceAreaNames } from "../data/pilotAreas";
+import { interfaceAreas, interfaceAreaNames, isInterfaceArea } from "../data/pilotAreas";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { Reveal, useAfterFirstPaint } from "../motion/MotionParts";
 import { AreaRightNow } from "../components/AreaRightNow";
@@ -39,6 +40,13 @@ const SHOW_ALL_BOSTON = false;
 export function NeighborhoodsPage(context: DemoContext) {
   const start = tabs.includes(context.preferences.area) ? context.preferences.area : "Fenway";
   const [area, setArea] = useState(start);
+  /* Syntax: effect keyed on the open tab. Logic (brief 12): looking at an area's guide is a small
+     signal (half a point) for the learning persona; only the five offered areas count, and a
+     repeat within 30 minutes is ignored by the persona code.
+     Connection: src/data/persona.ts recordEvent(); backend/persona.mjs POINTS.mapArea. */
+  useEffect(() => {
+    if (isInterfaceArea(area)) recordEvent({ type: "mapArea", listingId: null, area, beds: null, rent: null });
+  }, [area]);
   const guide = guideFor(area);
   return (
     <main
