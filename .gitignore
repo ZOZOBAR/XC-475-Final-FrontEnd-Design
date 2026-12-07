@@ -50,3 +50,11 @@ backend/data/*.tmp
 /tmp/
 /scratch/
 .cache/
+
+# Cloudflare Worker (brief 12): local secrets, wrangler's local D1 state and generated SQL.
+# .dev.vars holds the Anthropic key for `wrangler dev`; it must never be committed.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.cf-build/
