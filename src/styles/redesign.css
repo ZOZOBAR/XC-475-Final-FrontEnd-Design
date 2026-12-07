@@ -1182,3 +1182,22 @@ body {
     transition: none;
   }
 }
+
+/* Logo (Dec 6). Syntax: .wordmark-mark is the <img> inside the nav's .wordmark button.
+   Logic: the nav shows the mark only, so the button keeps its 44px tap height and drops its type
+   styles. No second lockup on home: it repeated the nav mark (Siyu, Dec 7); the h1 leads alone.
+   Connection: src/TopNav.tsx; file in public/brand/. */
+.top-nav .wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0;
+}
+.top-nav .wordmark-mark {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+@media (max-width: 640px) {
+  .top-nav .wordmark-mark { height: 32px; }
+}

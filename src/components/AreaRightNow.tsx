@@ -182,14 +182,12 @@ export function AreaRightNow({ area }: { area: string }) {
   const lo = rents.length ? Math.floor(rents[0] / 1000) * 1000 : 0;
   const hi = rents.length ? Math.max(lo + 1000, Math.ceil(rents[rents.length - 1] / 1000) * 1000) : 1;
   const pos = (r: number) => ((r - lo) / (hi - lo)) * 100;
-  const stackCount: Record<number, number> = {};
-  const dots = rents.map((r) => {
-    const bucket = Math.round(pos(r) / 2);
-    // Logic: the strip is 48 px tall, built for a few dozen dots. With up to 289 listings a tall
-    // stack would cover the card above, so a stack stops at three rows; further dots overlap the top one.
-    const level = Math.min(2, (stackCount[bucket] = (stackCount[bucket] ?? -1) + 1));
-    return { r, left: pos(r), level };
-  });
+  /* Syntax: one {r, left, level} per listing; `level` is kept so the JSX below is unchanged.
+     Logic (Dec 7): with 100+ listings the 3-row stacks merged into one green block. Now every dot
+       sits on one line and is translucent (.rn-dots span), so where listings crowd the colour gets
+       darker: a strip plot that reads as density instead of a blob.
+     Connection: rendered in the "Every listing, by rent" strip below; styles in redesign-pages.css. */
+  const dots = rents.map((r) => ({ r, left: pos(r), level: 0 }));
   const ticks = Array.from({ length: (hi - lo) / 1000 + 1 }, (_, i) => lo + i * 1000).filter((_, i, all) => all.length <= 5 || i % 2 === 0);
 
   /* Wind ticks: 22 ticks, 2 km/h each; blue = calm, green = breezy, amber = strong. */

@@ -186,7 +186,16 @@ export function TopNav({
         onClick={() => navigate("landing")}
         aria-label={brand.name + " home"}
       >
-        {brand.name}
+        {/* Syntax: import.meta.env.BASE_URL is Vite's site base ("/" locally, the repo path on Pages).
+            Logic: Dec 6 (Dhruv's note): the nav shows the mark only, no "NestQ" text; alt="" because
+              the button's aria-label already names it.
+            Connection: file is public/brand/nestq-mark-nav.svg (light twigs for the brown bar); sized by
+              .wordmark-mark in src/styles/redesign.css; tests/security.spec.ts still finds .wordmark. */}
+        <img
+          className="wordmark-mark"
+          src={import.meta.env.BASE_URL + "brand/nestq-mark-nav.svg"}
+          alt=""
+        />
       </button>
       <div className="nav-links" ref={linksRef}>
         {/* Syntax: one plain span, moved with an inline transform by the useLayoutEffect above.
