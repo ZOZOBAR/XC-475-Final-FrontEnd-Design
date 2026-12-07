@@ -1,39 +1,145 @@
 # NestQ · Where is your nest?
 
-[![CI (mvp2)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml/badge.svg?branch=mvp2)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml?query=branch%3Amvp2)
 [![CI (main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml?query=branch%3Amain)
 [![Live demo](https://img.shields.io/badge/live%20demo-GitHub%20Pages-6E5546)](https://vedantkejariwal.github.io/xc475-mvp1-demo/)
 [![Node 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 
-NestQ helps students who are new to Boston choose a **neighborhood first and a home second**. Before anyone signs a lease, it shows dated public evidence for each area (rent examples against the HUD benchmark, public-record reports, transit, building records) on a 3D map of the real streets, and it says plainly when something is unknown. Evidence comes before judgment: NestQ never ranks landlords, scores safety or invents a missing number.
+NestQ helps students who are new to Boston choose a **neighborhood first and a home second**. Before anyone signs a lease, it shows dated public evidence for each rental ad and each area: the rent against a federal benchmark, the building the ad was matched to, City records for that building, and walking times. It says plainly when something is unknown. NestQ never invents a missing number.
 
-![NestQ 3D map of Fenway at street level, with the area pill, live weather, destination compass and minimap](docs/images/readme/hero-fenway-street-1440.png)
+**[Open the live site](https://vedantkejariwal.github.io/xc475-mvp1-demo/)** · working branch [`demo-day`](https://github.com/VedantKejariwal/xc475Codebase/tree/demo-day) · BU Spark! XC475, Fall 2026
 
-## What you can do
+![A NestQ listing page: rent against HUD fair rent, category scores, the matched building's City records and places within a 15-minute walk](docs/images/readme/v4-listing-1440.png)
+
+## What is true today
+
+Checked against GitHub, the config files and the two deployed services on **December 7, 2026**.
+
+| Feature | State | Detail |
+| --- | --- | --- |
+| Five-area interface (Allston, Brighton, Fenway, Back Bay, Mission Hill) on citywide data | **Live** | PR #28. The live site is built from `demo-day` at `558e471`, the commit before the AI review was merged. |
+| Per-listing evidence: matched building, HUD fair rent, routed walk times, category scores, building records, open and closed code violations | **Live** | PRs #22–#26, #28 |
+| Places within a 15-minute walk; address check on 79,812 buildings | **Live** | PR #33 |
+| Five-step survey and the "What NestQ thinks you want" panel | **Live, in your browser only** | PR #32. Sending activity to a server is switched off (`VITE_AI_API` is empty). |
+| 1,220 pre-written listing summaries | **Merged, not on the live site** | PR #31. The file ships with the site. Only the AI review route on our Worker serves them (PR #34), and the live site does not call that Worker. |
+| Our own API on a Cloudflare Worker with a D1 database | **Deployed, not used by the live site** | PR #30, `https://nestq-api.vedantkejariwal.workers.dev`. The live site still calls the older hosted API. |
+| AI review on the listing page | **Merged, switched off** | PR #34, merged into `demo-day` on December 7. `AI_ENABLED` is `"false"` and the Worker reports `ai.enabled: false`. The live site has not been rebuilt since the merge, so the review card is not on it yet. |
+| Ask NestQ chat, sign-in | **Planned** | Not built. |
+
+A Worker is a small program that runs on Cloudflare's servers. D1 is Cloudflare's hosted SQLite database.
+
+## A tour
 
 | | |
 | --- | --- |
-| **Explore Boston on a 3D map.** Go from the whole city down to street level in Allston, Brighton, Fenway or Mission Hill. Buildings use real heights (97.7% City of Boston roofprints). Listing pins cluster when zoomed out; a minimap and a compass to your campus keep you oriented. | ![Explore map overview of Fenway with clustered listing pins](docs/images/readme/map-overview-1440.png) |
-| **Walk a street.** At street level, "Walk this street" moves along real road centrelines with turn chips that say what is that way (nearest T, homes). Escape returns to the map. | ![Walk mode on a Fenway street](docs/images/readme/walk-mode-1440.png) |
-| **See Boston right now.** A live strip and map atmosphere from the National Weather Service, computed sunrise and sunset, MBTA train positions and arrivals, and bike-share dock counts. Each item names its source and says "Data unavailable" if that feed fails. | ![Live strip with weather, sun, trains and bike-share](docs/images/readme/live-strip-1440.png) |
-| **Compare neighborhoods.** The Neighborhoods dashboard (Design V2.1) shows At-a-glance cards with honest status labels (records found, no records found, data unavailable, not verified, coming later) and a "View details & sources" expansion. | ![Neighborhoods dashboard at 1440](docs/images/readme/neighborhoods-1440.png) |
-| **Check landlord and property evidence.** Filter dated public records by year and type, open the source rows behind a chart, and read building records with their limits. A complaint is not a repair status. | ![Landlords evidence page](docs/images/readme/landlords-1440.png) |
-| **Shortlist and compare homes.** Save homes (kept in this browser only), pick two and compare them side by side, with missing fields shown as missing. | ![Compare two homes side by side](docs/images/readme/compare-1440.png) |
+| **Home.** Start the survey, or go straight to the homes. | ![NestQ home page](docs/images/readme/v4-home-1440.png) |
+| **Tell NestQ what you want.** Four quick questions, then a fifth step in your own words. NestQ shows what it understood before using it, and you can remove any item. | ![Survey step five: a text box for the visitor's own words](docs/images/readme/v4-survey-words-1440.png) |
+| **Explore.** Filter the shown listings by area, rent and bedrooms. Each card names the matched building and how the rent compares with HUD fair rent. Pins on the map match the cards. | ![Explore page with listing cards and the map](docs/images/readme/v4-explore-1440.png) |
+| **See what NestQ thinks you want.** Every item says where it came from: you said it, or NestQ guessed it from homes you saved. Remove any item, add your own words, or reset. | ![The persona panel listing stated and guessed preferences](docs/images/readme/v4-persona-1440.png) |
+| **Open a listing.** Below the scores: routed walking minutes to six kinds of places, and City records for the matched building with the caveat that a record does not say whether anything was repaired. (Cropped above the owner-of-record row, which prints a name from the tax record.) | ![Listing page: places within a 15-minute walk and building records](docs/images/readme/v4-listing-records-1440.png) |
+| **Compare.** Two homes side by side with the same evidence rows further down the page. Only rent and bedrooms can be marked better. | ![Compare page with two listings side by side](docs/images/readme/v4-compare-1440.png) |
+| **Neighborhood guides.** One template for all five areas: live trains, weather and bikes, rent, what is there, and a police-report card labelled provisional. | ![Fenway neighborhood guide](docs/images/readme/v4-neighborhood-1440.png) |
+| **The 3D map.** Shown zoomed out on Fenway; zoom in for street level. Inside the area, buildings are drawn at real heights (97.7% from City of Boston roofprints). | ![Tilted map of Fenway with T stops, campus markers and 3D buildings inside the area boundary](docs/images/readme/v4-map-1440.png) |
 
 On a phone the same pages stack into one column:
 
-| Neighborhoods, 1440 px | Neighborhoods, 390 px | Explore, 390 px |
+| Explore, 390 px | Listing, 390 px |
+| --- | --- |
+| ![Explore on a phone](docs/images/readme/v4-explore-390.png) | ![Listing page on a phone](docs/images/readme/v4-listing-390.png) |
+
+The screenshots were taken from `demo-day` at `558e471`, the build the live site runs. The review card merged after that (PR #34) is not pictured.
+
+Also in the app, not pictured: **Shortlist** (saved homes, kept in this browser only), **Decision check**, and **Landlords** (dated public records and "Check this address").
+
+## Why you can trust it
+
+- **No invented data.** A missing value is `null` plus a status, never a guess. Bathrooms, heating for the unit and current availability are unknown, and the pages say so.
+- **Five status words, used everywhere:** records found, no records found, data unavailable, not verified, coming later.
+- **A match is called a match.** A listing is shown only when the ad's parcel id, its map point and its ZIP code agree on one City parcel. A parcel is one lot on the City's property map. The unit inside the building is not known.
+- **A complaint is not a repair status,** and an owner of record is not the responsible landlord. City records do not say whether anything was fixed.
+- **There is no overall score.** Each category stands alone. The safety figure is about the whole neighborhood, and is labelled provisional and under team review.
+- **Every dataset has a manifest row:** source URL, licence text (or "not specified"), retrieval time and sha256, in [`backend/data/manifest.json`](backend/data/manifest.json).
+- **The AI may only reword facts** (merged, switched off). An answer with a number that is not in the listing's facts is thrown away and the rule-written review is shown instead.
+
+## How it works
+
+### Data pipeline
+
+```mermaid
+flowchart LR
+  S["Public sources<br/>City of Boston, HUD, Census,<br/>MAPC, MBTA, OpenStreetMap"] --> I["Import scripts<br/>scripts/*.mjs"]
+  I --> F["Reviewed files + manifest<br/>backend/data, src/data, public/"]
+  F --> SITE["Website<br/>GitHub Pages"]
+  F --> API1["Older hosted API<br/>used by the live site"]
+  F --> D1["Worker + D1 copy<br/>nestq-api, not used by the site yet"]
+  API1 --> SITE
+  F --> FB["Bundled snapshot<br/>fallback in the browser"]
+  FB --> SITE
+```
+
+Public data is downloaded by scripts, reviewed, and committed as a dated snapshot with a manifest (source URL, license, retrieval time, sha256). One pure `route()` in `backend/api.mjs` answers every `/api` request, whether it runs in the local Node server, the Cloudflare Worker or, as a fallback, the browser. Live weather, trains and bikes go straight from the browser to the public APIs and are never stored. Details: [docs/backend.md](docs/backend.md).
+
+### AI path (merged, switched off)
+
+```mermaid
+flowchart LR
+  B["Browser<br/>listing id + persona"] --> W["Worker<br/>POST /api/ai/review"]
+  W --> G{"AI on, under caps<br/>and daily budget?"}
+  G -- no --> R["Rule-written review<br/>with the reason"]
+  G -- yes --> D["Facts from D1 only"]
+  D --> C["Claude rewords the facts"]
+  C --> K{"Every number in the facts?<br/>No advice, no safety claim?"}
+  K -- yes --> A["Checked answer"]
+  K -- no --> R
+```
+
+The browser cannot send facts; they are read from D1. A cut-off, refused or failed answer is never shown. With AI off, every request takes the "no" branch and the visitor reads the rule-written review. The code is on `demo-day`; the live site does not use it yet.
+
+## The data
+
+The listings are one month of rental ads (September 2026) from MAPC, the regional planning agency. They are dated ads, not current availability.
+
+| Count | What it is |
+| --- | --- |
+| 2,492 | listings in the snapshot, in 24 Boston neighborhoods |
+| 1,220 | shown after the quality rule (confirmed building, plausible rent, no duplicate) |
+| 640 | of those in the five areas: Brighton 289, Allston 173, Fenway 116, Back Bay 31, Mission Hill 31 |
+| 79,812 | residential buildings in the address lookup |
+| 14,319 | building-code violation rows joined to 8,714 buildings (520 open, 13,799 closed) |
+| 21 | manifest rows: 18 from public sources, 3 written by our own scripts |
+
+Everything is joined on one key, the City parcel id. "HUD fair rent" is HUD's Small Area Fair Market Rent: a federal benchmark by ZIP code and bedroom count. It is not an asking rent.
+
+<details>
+<summary><strong>Sources, what each is used for, and licences</strong></summary>
+
+| Source | What NestQ uses | Licence as recorded |
 | --- | --- | --- |
-| ![Neighborhoods at 1440](docs/images/readme/neighborhoods-1440.png) | ![Neighborhoods at 390](docs/images/readme/neighborhoods-390.png) | ![Explore at 390](docs/images/readme/explore-390.png) |
+| MAPC rental listings, Sept 2026 | The 2,492 ads: rent, bedrooms, point, parcel id | No public terms found |
+| City of Boston Parcels 2025 and FY2026 Property Assessment | Building match, address, type, year built, owner of record | PDDL |
+| City of Boston RentSmart (2021-12-30 to 2026-12-03) | Reports per building by type; no open/closed field | PDDL |
+| City of Boston Building and Property Violations + SAM addresses | Open and closed building-code violations per building | PDDL |
+| City of Boston Short-Term Rental Eligibility | Building flags | PDDL |
+| Boston Police incident reports, 311, Open Space | Area police-report counts, noise reports, parks | PDDL |
+| HUD FY2027 Small Area Fair Market Rents | Rent benchmark by ZIP | Not specified (U.S. Government work) |
+| Census ACS 2020–2024 (via Census Reporter), TIGERweb ZCTAs | Area context, ZIP-to-area crosswalk | Not specified (Census public data) |
+| MassDOT Road Inventory | Distance to major roads (quiet estimate) | Not specified |
+| MassGIS Building Structures, City roofprints | Footprints and heights for the 3D map | Not stated on the service; PDDL |
+| MBTA V3 | T stations; live trains and arrivals | MassDOT Developers License |
+| OpenStreetMap (Nominatim, OSRM, OSM API), OpenFreeMap | Basemap, destinations, routed walk times, nearby places | ODbL |
+| National Weather Service, Open-Meteo (fallback), Bluebikes GBFS | Live weather and bike docks, never stored | Public domain; CC BY 4.0; Bluebikes Data License |
+
+Join methods and caveats: [docs/data-review.md](docs/data-review.md). Older source list: [docs/inventory.md](docs/inventory.md). Summaries: [docs/listing-summaries.md](docs/listing-summaries.md).
+
+</details>
 
 ## Quick start
 
-**You need** [Node.js 24](https://nodejs.org/) (see `.nvmrc`; 22.12+ also works), npm (comes with Node) and git. The repository is private: sign in to GitHub with an account that has access.
+**You need** [Node.js 24](https://nodejs.org/) (see `.nvmrc`), npm and git. The repository is private: sign in to GitHub with an account that has access.
 
 ```bash
 git clone https://github.com/VedantKejariwal/xc475Codebase.git
 cd xc475Codebase
-git checkout mvp2
+git checkout demo-day
 npm ci
 ```
 
@@ -46,143 +152,98 @@ npm run dev   # terminal 2: website on http://localhost:5173
 
 Open http://localhost:5173. No API keys are needed. Stop either one with Ctrl+C.
 
-**No API running?** `npm run dev` on its own still works for every page after one `npm run build`: the build writes the reviewed data snapshot to `public/data/snapshot.json.gz`, and when `/api` does not answer, the browser runs the same API code over that file. (The browser console then lists the proxy's 502 responses for `/api`; that is expected.) Optional settings are listed in [`.env.example`](.env.example).
+**On Node 20** the local API does not start (it uses Node's built-in SQLite) and wrangler refuses to run (it needs 22.12 or newer). If your machine defaults to Node 20, prefix a command instead of reinstalling: `npx -y -p node@24 -c 'npm run api'`.
 
-**Run the checks** (optional, about 8 minutes):
+**No API running?** `npm run dev` on its own still works for every page after one `npm run build`: the build writes the reviewed data snapshot to `public/data/snapshot.json.gz`, and when `/api` does not answer, the browser runs the same API code over that file.
+
+**Run the checks:**
 
 ```bash
 npx playwright install chromium   # once
-npm run verify
+npm run verify                    # backend tests → lint → build → Playwright at 1440 and 390 px
 ```
 
-## Follow Alice
+<details>
+<summary><strong>Run the Worker and D1 locally, and deploy</strong></summary>
 
-Alice is starting a master's at BU and has never been to Boston. She opens NestQ.
+No Cloudflare account is needed for the local copy.
 
-| Step | What she does | |
-| --- | --- | --- |
-| 1 | On **Explore**, picks **Fenway** in the Neighborhood filter. The map frames the area and clusters the listing examples by price. | ![Step 1](docs/images/readme/alice-1-pick-fenway.png) |
-| 2 | Zooms in (＋ or click the map, then scroll) to **street level**. The header shrinks to a pill; the compass points to her campus. | ![Step 2](docs/images/readme/alice-2-street-level.png) |
-| 3 | **Taps a price pin.** A card shows the rent, bedrooms, when it was observed and a "See the street" link. | ![Step 3](docs/images/readme/alice-3-tap-pin.png) |
-| 4 | Reads the **listing facts** on each result card: nearest T stop, distance to campus (straight line), days since observed and the **building record** badge (here "Not verified": no City record matched). | ![Step 4](docs/images/readme/alice-4-building-badge.png) |
-| 5 | **Saves** a home. It turns "♥ Saved" and the Shortlist count goes up; saved homes stay in this browser only. | ![Step 5](docs/images/readme/alice-5-save.png) |
-| 6 | Marks two homes "＋ Compare" and opens **Compare selected**: rent side by side, unknowns labelled "Not verified". | ![Step 6](docs/images/readme/alice-6-compare.png) |
-
-## Architecture
-
-```mermaid
-flowchart LR
-  subgraph Sources["Public sources"]
-    S1["Analyze Boston<br/>RentSmart, boundaries, building flags, roofprints"]
-    S2["MassGIS footprints<br/>OSM / OpenFreeMap"]
-    S3["HUD SAFMR<br/>Census ZCTA, MBTA stations, MAPC"]
-  end
-  Sources --> I["Import scripts<br/>scripts/*.mjs, npm run refresh:*"]
-  I --> R["Reviewed snapshot<br/>backend/data/*.json + manifests"]
-  R --> L["Local API<br/>backend/server.mjs + SQLite"]
-  R --> W["Production API<br/>Cloudflare Worker"]
-  R --> B["Bundled fallback<br/>public/data/snapshot.json.gz"]
-  L --> APP["React app<br/>src/"]
-  W --> APP
-  B --> APP
-  APP --> MAP["MapLibre 3D map<br/>CityMap.tsx"]
-  subgraph Live["Live feeds (browser only)"]
-    NWS["NWS weather"]
-    MBTA["MBTA V3"]
-    BB["Bluebikes GBFS"]
-  end
-  Live --> MAP
+```bash
+npm run d1:local   # creates the tables and loads the facts into .wrangler/ (local only)
+npm run cf:dev     # the Worker on http://127.0.0.1:8787 (use instead of `npm run api`)
+curl http://127.0.0.1:8787/api/ai/status
 ```
 
-Public data is downloaded by scripts, reviewed, and committed as a dated snapshot with a manifest (source URL, license, retrieval time, sha256). One pure `route()` in `backend/api.mjs` answers every `/api` request, whether it runs in the local Node server, the Cloudflare Worker or, as a fallback, the browser. Live weather, trains and bikes go straight from the browser to the public APIs and are never stored. Details: [docs/backend.md](docs/backend.md).
+Deploying is Ved's step, after `npm run verify`:
 
-## Data sources
+```bash
+npm run deploy:pages                 # publishes the built site to the Pages repo (needs VITE_API_BASE_URL)
+npm run d1:remote && npm run cf -- deploy   # reloads D1 and deploys the Worker
+```
 
-| Source | What NestQ uses | Freshness | License |
-| --- | --- | --- | --- |
-| [Analyze Boston](https://data.boston.gov/): RentSmart, planning boundaries, Short-Term Rental Eligibility, roofprints | Public-record reports, area polygons, building flags, building heights | Captured Nov 2–9, 2026 | PDDL |
-| MassGIS Building Structures | Building footprints | Retrieved Nov 9, 2026 | Not stated on the service (follow-up open) |
-| MAPC rental listings export | 70 dated asking-rent examples | Sept 2026 period | No public terms found (examples only) |
-| HUD FY2027 Small Area Fair Market Rents | Rent benchmark by ZIP | Effective Oct 1, 2026 | U.S. Government work |
-| MBTA V3 (stations, live vehicles) | T stations; live trains and arrivals | Stations Nov 2; live every 12 s | MassDOT Developers License |
-| OpenStreetMap / OpenFreeMap | Basemap, road names, destinations, amenities | Live tiles | ODbL |
-| National Weather Service, Open-Meteo (fallback) | Live weather | Live, cached 10 min | Public domain; CC BY 4.0 |
-| Bluebikes GBFS | Live dock counts | Live, every 60 s | Bluebikes Data License |
+Settings are in [`.env.example`](.env.example) and [`.dev.vars.example`](.dev.vars.example). Secrets are never in the repo. Full steps: [docs/backend.md](docs/backend.md) → "Cloudflare Worker and D1".
 
-Full list, counts and the "researched and not used" sources: [docs/inventory.md](docs/inventory.md). Join methods and caveats: [docs/data-review.md](docs/data-review.md).
-
-**What NestQ does not know**, and says so in the app: whether a home is available now; routed commute times (distances are straight lines); bathrooms, heating or the unit behind a listing; which landlord is responsible for a unit (an owner of record is not the manager); and whether a reported problem was fixed. Census ACS context is scripted but waits for an API key.
+</details>
 
 ## Project structure
 
 ```text
-src/                 React + TypeScript app (App.tsx routes, screens.tsx, evidenceScreens.tsx)
-src/components/      Map (CityMap, MiniMap, walk mode), dashboard, evidence and UI components
-src/data/            API client, bundled snapshots, shared adapters and the browser fallback
+src/                 React + TypeScript app (App.tsx routes, HomeStory.tsx survey)
+src/pages/           The v4 screens: Explore, Property, Compare, Decision, Shortlist, Neighborhoods, Landlords
+src/components/      Map (CityMap, walk mode), PersonaPanel, evidence and UI components
+src/data/            API client, bundled snapshots, persona store and the browser fallback
 src/live/            Live feeds: weather, sun, MBTA, bike-share, shared poller
-src/styles/          Design tokens and the shared interaction (motion) class
-backend/             Pure API (api.mjs), local server, SQLite store, Cloudflare Worker, tests
-backend/data/        Reviewed data snapshot and manifests (footprints, buildings, SAFMR, ...)
-scripts/             Data import/refresh, snapshot and Worker builders, Pages publish and checks
-tests/               Playwright journeys, state contract, live city (mocked), security, visual smoke + axe
-docs/                Backend, data review, inventory, design system, releases, PR records
+backend/             Pure API (api.mjs), local server, persona and summary rules, Worker entries, tests
+backend/data/        Reviewed data snapshot and manifest.json
+backend/d1/          D1 migrations
+public/              Per-area evidence, building index, walk places, summaries (served as files)
+scripts/             Data import/refresh, D1 loader, Pages publish and checks, capture-readme.mjs
+tests/               Playwright journeys, v4 demo path, survey, persona panel, security, visual smoke + axe
+docs/                Backend, data review, UI contract, design system, review lists, releases
 prompts/             Task briefs for coding agents (00-START runs them in order)
 changes/             Change log: CHANGES.md plus one detail file per task
-.github/             CI and data-refresh workflows, PR template, CODEOWNERS
 ```
 
-## Scripts
+## How we work
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Vite dev server with hot reload; proxies `/api` to port 8787 |
-| `npm run api` | Local read-only API (`backend/server.mjs`) on port 8787 |
-| `npm run build` | Writes the snapshot asset, type-checks (`tsc -b`) and builds `dist/` |
-| `npm run preview` | Serves the built `dist/` |
-| `npm run lint` | ESLint over the repo |
-| `npm run typecheck` | TypeScript project check (`tsc -b`) |
-| `npm run format` | Prettier over `src`, `tests` and config |
-| `npm run test:backend` | Node tests for the API, datasets, geo, listings and Worker |
-| `npm run test:demo` | All Playwright specs (starts the API and preview servers) |
-| `npm run test:data` | Fast data-consistency spec, desktop only |
-| `npm run verify` | `test:backend` → `lint` → `build` → `test:demo` (what CI runs) |
-| `npm run import:backend` | Loads the JSON snapshot into the local SQLite store |
-| `npm run refresh:neighborhoods` | Boundaries, RentSmart and MBTA stations, then `import:backend` |
-| `npm run refresh:footprints` | MassGIS footprints, roofprint heights, OSM amenities |
-| `npm run refresh:buildings` | City building flags (Short-Term Rental Eligibility) |
-| `npm run refresh:safmr` | HUD SAFMR benchmark and ZIP crosswalk |
-| `npm run refresh:destinations` | Campus and downtown destination points (OSM Nominatim) |
-| `npm run refresh:acs` | Census ACS context (needs `CENSUS_API_KEY`) |
-| `npm run refresh:data` | October evidence snapshot used by the bundled views |
-| `npm run refresh:landlords` | Landlords lab snapshot |
-| `npm run deploy:pages` | Publishes a verified build to the Pages repo (release only, Ved) |
-| `npm run check:pages` | Smoke-checks a published site URL |
+- `demo-day` is the working branch (cut from `mvp2` on December 6). `main` is the reviewed release. Never commit to `main` or `MVP1-Final`.
+- One task = one branch (`feat/`, `fix/`, `docs/`, `chore/`, `test/`) = one draft PR into `demo-day`.
+- `npm run verify` must pass before a PR is opened, and the PR says which checks ran.
+- Keep every existing route, URL, screen and response field. Add, don't rename or remove.
+- Only Ved merges, deploys and publishes.
+- Each task for a coding agent is a self-contained brief in [`prompts/`](prompts/); its result is logged in [`changes/CHANGES.md`](changes/CHANGES.md).
 
-## Testing
+Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Agent rules: [CLAUDE.md](CLAUDE.md). Release history: [docs/RELEASES.md](docs/RELEASES.md).
 
-`npm run verify` runs, in order: backend tests (`node --test backend/*.test.mjs`), ESLint, the production build (which includes `tsc -b`), and every Playwright spec in `tests/` at two viewports, **desktop 1440×960** and **mobile 390×844**. `tests/visual-smoke.spec.ts` screenshots all eight screens at both widths and fails on any serious or critical **axe-core** accessibility violation. Specs never call third-party APIs: live feeds are off by default in tests, and `tests/live-city.spec.ts` mocks every host.
+## Known limits
 
-Security checks are part of the same run. `backend/security.test.mjs` sends 92 hostile requests to the local server and to the built Worker and requires 400 or 404 with no stack trace. `tests/security.spec.ts` visits every screen three ways (normal, hosted API blocked, live feeds blocked) and fails on any console error, page error, Content-Security-Policy violation or failed first-party request; it also types script tags and 5,000-character strings into every text box and URL parameter, feeds the app junk data, and checks the two error screens. What was audited, fixed and left open is in [docs/security-review.md](docs/security-review.md).
+- **Dated ads, not availability.** Listings are from September 2026. Source links may have expired.
+- **Back Bay** has listings, a guide and per-listing evidence, but no area records and no 3D building footprints. The map says "Data unavailable" there.
+- **Building matches under review.** 179 shown listings match a parcel whose tax type is not housing (a repair garage, an office), and 38 parcels carry four or more ads each. The lists are in [`docs/review/`](docs/review/). Nothing was changed in the data.
+- **Parked tests.** 122 Playwright runs written for the pre-v4 screens are skipped and listed with owners in PR #28.
+- **Worker CPU.** On Cloudflare's free plan the old data routes use 0–69 ms of CPU when warm and 157–372 ms on a cold start, above the stated 10 ms. Cloudflare has not refused a request. This is tolerated, not guaranteed, so the site keeps its bundled-snapshot fallback.
+- **Safety rank.** Provisional and under team review. Back Bay ranks 1/10 because visitors and shoplifting inflate a per-resident rate.
+- **No transit times.** Walk and bike times are routed; train and bus times are not.
+- **Condo year built 1999** is a placeholder on 132 of 217 shown condo buildings; the listing page still prints it.
+- **CI** does not yet run on pull requests into `demo-day`; it runs on the branch push.
 
-GitHub Actions: **CI** (`ci.yml`) runs the same steps on pushes to `main`, `mvp2`, `astra` and `feat/**`, `fix/**`, `docs/**`, `chore/**`, `test/**`, and on PRs into `main`, `mvp2`, `astra` and `MVP1-Final`; the Playwright report is uploaded when a run fails. **Verify Pages build** checks the legacy `MVP1-Final` demo build. The **Refresh … for review** workflows run data imports by hand and upload the result for review, never committing it.
+## What's next
 
-## Branches and contributing
-
-- `main`: reviewed release. Updated only by a reviewed integration PR from `mvp2`.
-- `mvp2`: integration branch for current work. Branch from here.
-- Feature branches: `<type>/<short-kebab-name>` (`feat/`, `fix/`, `docs/`, `chore/`, `test/`), one task each, PR into `mvp2`.
-- Older branches (`astra`, `astra-*`, `MVP1-Final`, `mvp1Demo`, `dhruvDemo`) keep their names for history.
-
-Every PR uses the [PR template](.github/pull_request_template.md) and needs **one teammate approval** and green CI before merge. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `test:`). Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Release history: [docs/RELEASES.md](docs/RELEASES.md).
+1. Rebuild the live site from `demo-day` with the review card, then switch the AI on for Demo Day under its daily budget (`AI_DAILY_BUDGET_USD`, now 15).
+2. Point the live site at our own Worker.
+3. Show the pre-written summaries on the live listing page (they need step 2).
+4. Ask NestQ chat, then optional sign-in.
+5. Import Back Bay area records and footprints; resolve the two building-match review lists.
+6. A data notice and a "delete my data" button before any activity is stored on a server.
 
 ## Team and credits
 
 | Person | Role |
 | --- | --- |
-| Vedant (Ved) Kejariwal | Backend, map, data pipeline, release |
-| Siyu Yang | UX, Figma, design system |
+| Vedant (Ved) Kejariwal | Backend, integration, release |
+| Siyu Yang | Design, frontend, design system |
 | Dhruv Arora | Data, product research |
 
-Built for **BU Spark! XC475, Fall 2026**. Figma: [Dashboard V2.1](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=481-159) (`481:159`, `481:242`) and [Explore V1.1](https://www.figma.com/design/8or8MacZe9zexbX5asF8x1/XC475-Design-Workspace?node-id=491-243) (the briefs cite `494:159`, which does not exist in the file; the "Explore V1.1 / Visual aligned" frame is `491:243`, see [the implementation matrix](docs/design/IMPLEMENTATION_MATRIX.md)). Design docs: [docs/design/](docs/design/).
+Built for **BU Spark! XC475, Fall 2026**. Design docs: [docs/design/](docs/design/). Frontend data contract: [docs/frontend-ui-contract.md](docs/frontend-ui-contract.md).
 
-**Data and map credits:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org/); MassGIS (Bureau of Geographic Information); MBTA / MassDOT ("Data provided by MassDOT/MBTA"); National Weather Service; Open-Meteo (CC BY 4.0); Bluebikes; City of Boston (Analyze Boston, Planning Department GIS); MAPC; HUD USER; U.S. Census Bureau. **Fonts:** DM Sans, IBM Plex Sans and IBM Plex Mono, Inter, Azeret and Barlow, each under the Open Font License (`public/fonts/LICENSE-*.txt`). Demo photos are credited in `src/data/photos.json`.
+**Data and map credits:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org/); MassGIS (Bureau of Geographic Information); MBTA / MassDOT ("Data provided by MassDOT/MBTA"); National Weather Service; Open-Meteo (CC BY 4.0); Bluebikes; City of Boston (Analyze Boston, Planning Department GIS, Boston Police Department); MAPC; HUD USER; U.S. Census Bureau and Census Reporter. **Fonts:** DM Sans, IBM Plex Sans and IBM Plex Mono, each under the Open Font License (`public/fonts/LICENSE-*.txt`). Demo photos are street photos, not listing photos; they are credited in `src/data/photos.json`.
