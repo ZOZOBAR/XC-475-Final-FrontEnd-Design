@@ -149,3 +149,41 @@ test("site built for AI, server switched on: the notice says NestQ saves, and a 
   await expect.poll(() => posts.some((path) => path.endsWith("/api/ai/events"))).toBe(true);
 });
 
+
+/**
+ * @summary The notice waits for the server before it shows either sentence.
+ * Syntax: the status route is held open by a promise the test resolves later (`release`).
+ * Logic: site built for AI, server slow to answer. While it has not answered, the persona
+ *   panel's notice shows neither sentence (the link is there, the sentence is not visible).
+ *   After the answer it shows the right one, and the link has not moved.
+ * Connection: useAiApiState() in src/data/aiApi.ts; DataNotice.tsx.
+ */
+for (const enabled of [true, false]) {
+  test("the notice shows neither sentence until the server answers (server " + (enabled ? "on" : "off") + ")", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.addInitScript(() => {
+      localStorage.setItem("nestq-ai-api", "server");
+      localStorage.setItem("nestq-home-source", "listings");
+    });
+    await page.route("**/api/ai/**", async (route) => {
+      if (!new URL(route.request().url()).pathname.endsWith("/api/ai/status")) return route.fulfill({ json: {} });
+      await held;
+      return route.fulfill({ json: { status: "ok", ai: { enabled } } });
+    });
+    await page.goto("./#explore");
+    await page.getByRole("button", { name: "See what NestQ thinks you want" }).first().click();
+    const notice = page.locator("dialog.persona-panel .data-notice");
+    const link = notice.getByRole("button", { name: "What NestQ saves" });
+    await expect(link).toBeVisible();
+    await expect(notice).toHaveAttribute("aria-busy", "true");
+    await expect(notice.locator(".data-notice-text")).toHaveCount(0);
+    await expect(notice.locator(".data-notice-wait")).toBeHidden();
+    const before = await link.boundingBox();
+    release();
+    await expect(notice.locator(".data-notice-text")).toHaveText(enabled ? SENTENCE : LOCAL);
+    await expect(notice).not.toHaveAttribute("aria-busy", "true");
+    // The longer sentence's space was held, so with the server on the link stays where it was.
+    if (enabled) expect((await link.boundingBox())?.y).toBe(before?.y);
+  });
+}

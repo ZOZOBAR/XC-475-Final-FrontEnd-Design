@@ -86,6 +86,24 @@ function subscribeAi(listener: () => void) {
 export function useAiApiOn(): boolean {
   return useSyncExternalStore(subscribeAi, aiApiOn, () => false);
 }
+/**
+ * @summary The same two switches as useAiApiOn(), with "not known yet" kept apart from "off".
+ * Syntax: returns one of three strings; `useSyncExternalStore` redraws the component when
+ *   settle() runs. Strings compare by value, so an unchanged answer causes no redraw.
+ * Logic: "off" at once when this site was not built for AI (no request is made, so it is
+ *   already certain). Otherwise "waiting" until GET /api/ai/status has answered, then "on" or
+ *   "off". Text that must not change in front of the visitor draws nothing while "waiting".
+ * Connection: src/components/DataNotice.tsx. Everything that sends data still uses aiReady().
+ */
+export type AiSwitch = "waiting" | "on" | "off";
+function aiApiState(): AiSwitch {
+  if (!built()) return "off";
+  if (server === "unknown") void aiReady();
+  return server === "unknown" ? "waiting" : server;
+}
+export function useAiApiState(): AiSwitch {
+  return useSyncExternalStore(subscribeAi, aiApiState, () => "off" as const);
+}
 
 let memoryId: string | null = null;
 /** Syntax: reads or creates the id. Logic: random, not derived from anything about the person or

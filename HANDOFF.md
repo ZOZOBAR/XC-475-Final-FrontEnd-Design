@@ -34,7 +34,9 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 - **Live now (Dec 7):** https://nestq.org, HTTPS enforced, built from `demo-day` at `fee5145` without `VITE_AI_API`, calling our Worker (AI off). The Worker accepts nestq.org, www.nestq.org and the github.io origin.
 - **AI is ON for the live site since Dec 7** (PR #45 fixed what the first live test found; second walk-through passed). `AI_ENABLED = "true"`, site built with `VITE_AI_API=on`. Kill switch: set `AI_ENABLED = "false"` in `wrangler.toml` and deploy the Worker; the site follows on the next page load. Detail in `changes/CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md`.
 - **Ved:** switch the AI on when ready: steps, rollback and the table of caps are in `docs/backend.md` → "Switching the AI features on for the live site, and back off".
-- **Open:** `npm run check:pages` fails on an out-of-date wordmark assertion. The tab title is fixed in `demo-day` but the live site shows it only after the next publish.
+- **Polish, Dec 7 (branch `polish/chat-notice-cleanup`):** the chat panel stays open across pages; the data notice waits for the server before showing a sentence; softer note for an unconfirmed chat answer; `npm run check:pages -- https://nestq.org/` passes again; `scripts/clear-test-rows.mjs` (dry run by default) clears test rows. Detail in `changes/CHANGES_LOG_polish-chat-notice-cleanup_2026-12-07_1120.md`.
+- **Ved, before Demo Day:** clear the test data with `scripts/clear-test-rows.mjs` (steps in `docs/backend.md` → "Clearing test rows"). It has not been run on the live database.
+- **Next job (plan first, wait for Ved's OK):** record more events for analysis after Demo Day (navigation, clicks, filters, reading, hover, map, survey, AI, outbound, context). One PR into `demo-day`, no merge or deploy without asking.
 - **Then PR 5** (`feat/sign-in`, first to cut): accounts that can own a visitor's rows (`account_id` is already on every visitor table). Also still open from the brief: the data notice, the "delete my data" button, the instructor check.
 
 ## Decisions from Ved (Dec 6)

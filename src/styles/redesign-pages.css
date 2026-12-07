@@ -2131,6 +2131,12 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   color: var(--color-muted);
   text-align: left;
 }
+/* Syntax: visibility: hidden keeps the box and hides the text from sight and screen readers.
+   Logic: holds the sentence's space until the server says which sentence is true.
+   Connection: DataNotice.tsx, the "waiting" state. */
+.data-notice .data-notice-wait {
+  visibility: hidden;
+}
 .data-notice .data-notice-link.data-notice-link {
   display: inline-flex;
   align-items: center;
