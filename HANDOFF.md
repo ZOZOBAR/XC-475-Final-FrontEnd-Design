@@ -1,68 +1,46 @@
-# HANDOFF — pre-written listing summaries
+# HANDOFF — brief 12 (AI review, learning persona, Ask NestQ chat)
 
-Branch: `feat/prewrite-summaries` (off `demo-day` at fe88eb3), worktree `nestq-prewrite`. Draft PR into `demo-day` at the end. No merge, no deploy.
-The previous handoff (brief 11, PR #28, merged) is in git history: `git show fe88eb3:HANDOFF.md`.
+Brief: `prompts/12-ai-review-persona-chat.md`. Plan approved by Ved on 2026-12-06. Base branch: `demo-day`.
+Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never ask Ved to paste the API key into a session; give him the command and he types the key into its prompt.
 
-## Task (Ved, 2026-12-06)
-One 2–4 sentence plain-language generic summary (no persona) for each of the 1,220 shown listings, written in-session (no API), every number in the listing's record, caveats kept, missing said as missing, no advice, no score. Five areas (640) first, then the other 580. Pilot of 20, show Ved 5, wait for go-ahead. Finish: manifest row, docs, changes log, `npm run verify`, draft PR.
+## PR plan
 
-## State
-- Tooling committed: `backend/summaries.mjs` (packet + checker), `scripts/prewrite-summaries.mjs` (status/packets/check/merge/verify).
-- Guide: `docs/listing-summaries.md` (writing rules every batch follows).
-- Saved: see `node scripts/prewrite-summaries.mjs status` (the file is the truth: `public/ai/listing-summaries.json`).
-- Pilot approved by Ved (2026-12-06) with changes, all applied and in the checker: "The ad was matched to…" wording; no "from the door"; walk minutes or distance, never distance turned into time; "HUD's fair-rent guide (a federal benchmark)" in every summary; open building-code violations from `public/buildings/violations.json` (13 shown listings have any); output moved to `public/ai/listing-summaries.json` shaped `{ dataVersion, model, generatedAt, summaries: { id: { text, factsHash } } }`.
-- Non-housing matches: `docs/review/non-housing-matches.csv` (179 listings), flagged for Dhruv; list them in the PR.
-- Keep leaving out safety, the 1–10 ranks and owner names.
-- **Push the branch after each batch:** `git push -u origin feat/prewrite-summaries` (the branch now tracks `origin/feat/prewrite-summaries`).
+| PR | Branch | Contains | Status |
+|---|---|---|---|
+| 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | draft PR #30 (https://github.com/VedantKejariwal/xc475Codebase/pull/30), verify passed, waiting for Ved's Cloudflare steps |
+| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, "What NestQ thinks you want" panel, paragraph step | not started |
+| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review route and card, model paragraph parse, `CLAUDE.md` line | not started; needs the API key secret |
+| 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
+| 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
-- **All 1,220 saved on 2026-12-06 (five areas first, then the other 580); `verify` passes.** Manifest row recorded.
-- Review lists for Dhruv: `docs/review/non-housing-matches.csv` (179), `docs/review/shared-building-matches.csv` (38 parcels, 312 listings). Condo year 1999 treated as unknown (132 of 217 condo buildings).
-- Subagent brief: each batch writer gets the rules summary from `docs/listing-summaries.md` plus three approved examples, writes `tmp/prewrite/batch-NN.drafts.json`, runs `check` until 0 fail; Claude merges, samples, commits and pushes.
+Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
+
+## Done (PR 1)
+1. `.gitignore`: `.dev.vars`, `.wrangler/`, `.cf-build/`.
+2. D1: `backend/d1/migrations/0001_listing_facts.sql`; `scripts/lib/d1-facts.mjs` + `scripts/load-d1.mjs` (1,220 listings, 26 areas, building-code violations in each listing's facts, summaries only when `factsHash` matches); `backend/d1-local.mjs` for tests.
+3. Worker: `wrangler.toml`, `backend/cf-worker.mjs`, `backend/cf-handler.mjs`, `backend/ai-routes.mjs`. Old routes unchanged; `GET /api/ai/status`; POST gate with no route yet.
+4. Checked locally: `npm run d1:local`, `wrangler dev`, `npm run cf:check` (2,033 KiB gzip).
+5. Docs: `docs/backend.md` "Cloudflare Worker and D1", `docs/data-review.md`, `changes/`.
+
+## Next
+- **Ved:** review and merge PR #30.
+- **Then PR 2** (`feat/persona-learning`, from `feat/cf-worker-d1`): extend `backend/persona.mjs` with an observed layer. Call the scoring "points", never "weights"; the model only ever sees the resulting persona facts. Points: shortlist 5, compare 3, open 1, 30 s on a listing +1 (max +2), map area 0.5, hover 0.1; halve every 7 days; a guess needs 5 points and a 40% share; stated beats guessed; a removed guess stays removed. Migration `0002` for `visitors`, `persona_snapshots`, `events`.
+
+## Decisions from Ved (Dec 6)
+- Budget $5 a day as a config value (`AI_DAILY_BUDGET_USD`); keep the kill switch (`AI_ENABLED`).
+- Chat streams sentence by sentence with the number check.
+- Log how often answers fail the check and fall back; `scripts/eval-ai.mjs` reports that rate (PR 3).
+- Summaries: `public/ai/listing-summaries.json`, `{ dataVersion, model, generatedAt, summaries: { [listingId]: { text, factsHash } } }`, written by the `feat/prewrite-summaries` session. Build for it being absent or partial; a `factsHash` mismatch means "no summary".
+- Not in this brief (list in every PR as follow-ups): the data notice, the "delete my data" button, the instructor check.
+
+## Cloudflare: done (Dec 6, by Ved and another session)
+- Deployed on the free plan: `https://nestq-api.vedantkejariwal.workers.dev`. Real `database_id` is in `wrangler.toml` (commit `3b3b39a`). Remote D1: 1,220 listings, 1,220 summaries.
+- Measured (47 requests in `wrangler tail`): no error 1102; old routes 200; CPU warm 0-69 ms, cold 157-372 ms (over the stated 10 ms, tolerated, not guaranteed); `/api/map` 2.3-5.3 s.
+- Decision: stay on the free plan, keep the old routes on the Worker, keep the site's bundled-snapshot fallback. Details: `docs/backend.md` "CPU limit".
+- Do not deploy without asking Ved. Do not point the live site at the new address yet.
+- PR #31 (summaries) is merged into `demo-day` and merged into this branch; the D1 load takes all 1,220 summaries (0 stale).
 
 ## How to resume
-1. `node scripts/prewrite-summaries.mjs status` → next batch N.
-2. `node scripts/prewrite-summaries.mjs packets N` → `tmp/prewrite/batch-NN.packets.json`.
-3. Write `tmp/prewrite/batch-NN.drafts.json` (`{ id: text }`) following `docs/listing-summaries.md`.
-4. `check`, fix failures, `merge`, then commit `public/ai/listing-summaries.json` and update the batch log below.
-- Node: this machine has Node 20; for `npm run verify` use `npx -y -p node@24 -c 'npm run verify'`. The summaries script runs on Node 20.
-
-## Batch log
-| Batch | Listings | Saved | Commit |
-|---|---|---|---|
-| pilot | 20 (4 × five areas), rewritten after Ved's review | 20 | see git log |
-| 01 | 36 | 36 (total 56) | batch 01 commit |
-| 03 | 40 | 40 (total 96) | batch 03 commit |
-| 04 | 40 | 40 (total 136) | batch 04 commit |
-| 07 | 40 | 40 (total 176) | batch 07 commit |
-| 05 | 36 | 36 (total 212) | batch 05 commit |
-| 06 | 40 | 40 (total 252) | batch 06 commit |
-| 08 | 40 | 40 (total 292) | batch 08 commit |
-| 02 | 40 | 40 (total 332) | batch 02 commit |
-| 09 | 40 | 40 (total 372) | batch 09 commit |
-| 10 | 40 | 40 (total 412) | batch 10 commit |
-| 11 | 40 | 40 (total 452) | batch 11 commit |
-| 13 | 40 | 40 (total 492) | batch 13 commit |
-| 12 | 36 | 36 (total 528) | batch 12 commit |
-| 14 | 40 | 40 (total 568) | batch 14 commit |
-| 15 | 36 | 36 (total 604) | batch 15 commit |
-| 16 | 36 | 36 (total 640) | batch 16 commit |
-| 17 | 40 | 40 (total 680) | batch 17 commit |
-| 18 | 40 | 40 (total 720) | batch 18 commit |
-| 19 | 40 | 40 (total 760) | batch 19 commit |
-| 23 | 40 | 40 (total 840) | batch 23 commit |
-| 21 | 40 | 40 (total 880) | batch 21 commit |
-| 22 | 40 | 40 (total 920) | batch 22 commit |
-| 24 | 40 | 40 (total 960) | batch 24 commit |
-| 25 | 40 | 40 (total 1000) | batch 25 commit |
-| 31 | 20 | 20 (total 1020) | batch 31 commit |
-| 26 | 40 | 40 (total 1060) | batch 26 commit |
-| 27 | 40 | 40 (total 1100) | batch 27 commit |
-| 28 | 40 | 40 (total 1140) | batch 28 commit |
-| 29 | 40 | 40 (total 1180) | batch 29 commit |
-| 30 | 40 | 40 (total 1220) | batch 30 commit |
-
-## Remaining
-- Done: manifest row, `docs/backend.md`, `docs/data-review.md`, `docs/listing-summaries.md`, `changes/` entry and detail log.
-- `npm run verify` under Node 24: backend 44/44, lint, build, browser 78 passed / 122 skipped / 0 failed.
-- Draft PR #31 into `demo-day`: https://github.com/VedantKejariwal/xc475Codebase/pull/31 (not merged, not deployed).
-- Ved: review the PR; Dhruv: the two review lists in `docs/review/` and the condo-year placeholder.
+- This machine defaults to Node 20; the repo and wrangler need Node 24: `npx -y -p node@24 -c 'npm run verify'` (same for `d1:local`, `cf:dev`, `cf:check`).
+- `git checkout feat/cf-worker-d1 && npm ci`, then continue at the first item under "Next".
+- The untracked `prompts/*.md` and the two PDFs are Ved's; do not commit them.

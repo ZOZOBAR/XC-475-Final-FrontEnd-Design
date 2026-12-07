@@ -32,7 +32,13 @@
     "refresh:buildings-index": "node --max-old-space-size=6144 scripts/build-building-index.mjs",
     "refresh:area-amenities": "node scripts/import-area-amenities.mjs",
     "refresh:listing-quality": "node scripts/mark-listing-quality.mjs",
-    "refresh:isd-violations": "node scripts/import-isd-violations.mjs"
+    "refresh:isd-violations": "node scripts/import-isd-violations.mjs",
+    "cf": "wrangler",
+    "cf:dev": "wrangler dev --port 8787",
+    "cf:check": "wrangler deploy --dry-run --outdir .cf-build/worker",
+    "d1:build": "node scripts/load-d1.mjs",
+    "d1:local": "wrangler d1 migrations apply nestq --local && node scripts/load-d1.mjs && wrangler d1 execute nestq --local --file .cf-build/d1-data.sql",
+    "d1:remote": "wrangler d1 migrations apply nestq --remote && node scripts/load-d1.mjs && wrangler d1 execute nestq --remote --file .cf-build/d1-data.sql"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -61,7 +67,8 @@
     "shpjs": "^6.2.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.69.0",
-    "vite": "^8.3.0"
+    "vite": "^8.3.0",
+    "wrangler": "^4.171.0"
   },
   "engines": {
     "node": "^22.12.0 || >=24.0.0"

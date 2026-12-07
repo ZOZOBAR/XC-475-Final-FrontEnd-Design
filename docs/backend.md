@@ -301,6 +301,101 @@ No route, response field, script or data file changed. The frontend is now Siyu'
 - **Tests:** `tests/v4-demo-path.spec.ts` covers Explore → listing → evidence → Compare and the five Neighborhoods tabs in real-listing mode at both widths. Full contract: `docs/frontend-ui-contract.md` section 6.
 
 
+## Cloudflare Worker and D1 — December 6 (brief 12, PR 1)
+
+A second deployment of the same API, on Ved's own Cloudflare account, with a D1 database for the AI features. Nothing about the first Worker (`…chatgpt.site`, `backend/worker.mjs`, `scripts/build-api-worker.mjs`) changed, and the live site keeps using it until Ved rebuilds Pages with a new `VITE_API_BASE_URL`. No existing route, URL or response field was removed or renamed.
+
+### Files
+
+| File | What it is |
+|---|---|
+| `wrangler.toml` | Worker name (`nestq-api`), entry, the D1 binding `DB`, public settings. No secrets. |
+| `backend/cf-worker.mjs` | Entry: imports the gzip snapshot as bytes and hands it to the handler. |
+| `backend/cf-handler.mjs` | The request handler. Old routes as before; `/api/ai/*` goes to `ai-routes.mjs`. |
+| `backend/ai-routes.mjs` | `/api/ai/*`: reads D1, the only place POST is accepted. |
+| `backend/d1/migrations/0001_listing_facts.sql` | Tables `listings`, `areas`, `summaries`, `data_meta`. |
+| `scripts/lib/d1-facts.mjs`, `scripts/load-d1.mjs` | Build the rows from Dhruv's files and write the SQL. |
+| `backend/d1-local.mjs` | D1's method names over Node's SQLite, so tests need no Cloudflare. |
+| `.dev.vars.example` | Template for local settings. The real `.dev.vars` is git-ignored. |
+
+### What is in D1
+
+The files stay the single source; D1 is a copy the AI reads, refreshed by a script.
+
+- `listings`: the 1,220 shown listings (640 in the five interface areas). A few plain columns for search (area, rent, beds, match, T-stop walk, BU walk, fair-rent gap, open code violations) and `facts_json`: the evidence object from `public/evidence/<area>.json` unchanged, plus `buildingCodeViolations` (open and closed counts, dates and up to five open items for the matched building from `public/buildings/violations.json`, with the caveat that it is about the building and is not a repair status). This is the same join the listing page and the pre-written summaries use, so the three cannot disagree. Largest row: about 9 kB.
+- `areas`: 26 rows from `public/evidence/neighborhoods.json`: median rents, census, and safety numbers together with their source, window and five caveats.
+- `summaries`: rows from `public/ai/listing-summaries.json` when that file exists. A summary is loaded only if its `factsHash` equals the hash of the packet built from today's facts (`buildSummaryPacket()` in `backend/summaries.mjs`, which arrives with the summaries branch). A summary whose facts changed, or one that cannot be checked, is left out and counted in the script's output. The table always mirrors the file.
+- `data_meta`: data version (a hash of every row), counts, source capture times, one sha256 over all input files, load time.
+
+Size: about 10 MB. Tables for visitors, events, reviews, chat and usage are added by the PRs that use them (`0002_…` onwards).
+
+### Routes added
+
+- `GET /api/ai/status` → `{ status, d1: { dataVersion, listings, listingsInScope, areas, summaries, loadedAt } | null, ai: { enabled, model } }`. `d1` is `null` when no database is bound or loaded. `ai.enabled` is true only when `AI_ENABLED` is `"true"` and the key secret exists. The key is never returned. Never cached.
+- `/api/health` gains `ai: { d1, enabled }` on this Worker only.
+- `POST /api/ai/*`: checked in this order: an allowed `Origin` (else 403), a known route (else 404), `application/json` (else 415), at most 8 kB (else 413), a JSON object (else 400). No POST route exists in PR 1, so every POST from an allowed origin answers 404 whatever its content type; 415 can only be seen once a route exists (PR 2 adds the first and raises the size limit to 16 kB). Every other path still answers 405 to anything but GET and OPTIONS.
+- CORS: the allowed origins come from the `ALLOWED_ORIGINS` setting (the Pages origin by default). An origin that is not on the list gets the Pages origin back, as before.
+
+### Settings
+
+`wrangler.toml` `[vars]` (public, changeable in the Cloudflare dashboard without a code change): `ALLOWED_ORIGINS`, `AI_ENABLED` (the kill switch; `"false"` now), `AI_MODEL` (`claude-haiku-5-5`), `AI_DAILY_BUDGET_USD` (`"5"`). Secret, never in the repo: `ANTHROPIC_API_KEY` (needed from the review PR on; set with `wrangler secret put`, or typed into `.dev.vars` locally).
+
+### Run it locally (no Cloudflare account needed)
+
+Node 24 (wrangler needs 22.12 or newer). On a machine that defaults to Node 20, prefix each command: `npx -y -p node@24 -c '<command>'`.
+
+```sh
+npm ci
+npm run d1:local      # applies migrations and loads the facts into .wrangler/ (local only)
+npm run cf:dev        # the Worker on http://127.0.0.1:8787 (use instead of `npm run api`)
+npm run dev           # the site; Vite proxies /api to port 8787
+curl http://127.0.0.1:8787/api/ai/status
+```
+
+`npm run cf:check` bundles the Worker without deploying (2,062 KiB, 2,033 KiB gzip on 2026-12-06). `npm run d1:build` only writes `.cf-build/d1-data.sql`. Re-run `npm run d1:local` (or `d1:remote`) after any data refresh; the same files give the same data version.
+
+### CPU limit: measured on the deployed Worker (December 6)
+
+Deployed by Ved on the free plan at `https://nestq-api.vedantkejariwal.workers.dev`. The remote D1 holds 1,220 listings and 1,220 summaries (`/api/ai/status` confirms). 47 requests were watched in `wrangler tail`:
+
+| Check | Result |
+|---|---|
+| Error 1102 (CPU limit exceeded) | None on any route |
+| Existing data routes | All answered 200 |
+| CPU, warm instance | 0 to 69 ms |
+| CPU, cold start (snapshot inflated and parsed) | 157 to 372 ms |
+| `/api/map` | Slow: 2.3 to 5.3 s, 3.3 MB |
+| POST to `/api/ai/*` from a wrong origin | 403 |
+| Non-GET on any other route | 405 |
+
+- These CPU times are above the 10 ms the free plan states, but Cloudflare did not refuse any request. **Treat this as tolerated, not guaranteed**: it can change without notice.
+- **Decision (Ved, December 6): stay on the free plan and keep the existing routes on this Worker**, since they work.
+- Because it is not guaranteed, the site must keep its bundled-snapshot fallback and must never break if the Worker refuses or fails a request. `src/data/api.ts` asks `/api/health` first and, if that fails, answers every route from the snapshot bundled with the site. Do not remove that path.
+- `/api/ai/*` never parses the snapshot (a test asserts this), so AI routes do not depend on the above.
+- If error 1102 ever appears: Workers Paid ($5 a month, 30 s of CPU) or leaving the old routes to the bundled snapshot.
+- The live site still points at the old address. Pointing it at this Worker is a separate step that Ved decides.
+
+### Steps only Ved can do (done on December 6; kept for a rebuild)
+
+Run from the repo root. None of these needs the Anthropic key yet. `npm run cf -- <args>` is wrangler; the `npx -y -p node@24 -c '…'` wrapper is only needed while this machine defaults to Node 20.
+
+```sh
+npx -y -p node@24 -c 'npm run cf -- login'            # opens the browser; create the free account there first
+npx -y -p node@24 -c 'npm run cf -- d1 create nestq'  # prints database_id: paste it into wrangler.toml, commit
+npx -y -p node@24 -c 'npm run d1:remote'              # creates the tables and loads the facts
+npx -y -p node@24 -c 'npm run cf -- deploy'           # prints https://nestq-api.<your-subdomain>.workers.dev
+```
+
+Then check:
+
+```sh
+curl https://nestq-api.<your-subdomain>.workers.dev/api/ai/status   # d1 filled, ai.enabled false
+curl -i https://nestq-api.<your-subdomain>.workers.dev/api/health   # 200, or error 1102 if over the CPU limit
+npx -y -p node@24 -c 'npm run cf -- tail'             # live requests, with CPU time and any "exceededCpu" outcome
+```
+
+Rollback: the live site is not pointed at this Worker until Pages is rebuilt with the new address, so there is nothing to roll back yet. Later: `npm run cf -- rollback` returns to the previous Worker version, and rebuilding Pages with the old `VITE_API_BASE_URL` returns the site to the first Worker.
+
 ## Pre-written listing summaries — December 6
 
 One plain-language generic summary (no persona) per shown listing, written once in a Claude Code session (no API key, no API calls) and saved as a static file. No route, response field or existing data file changed. Full notes: `docs/listing-summaries.md`.

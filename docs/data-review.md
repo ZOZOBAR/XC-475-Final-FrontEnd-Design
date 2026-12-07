@@ -247,6 +247,14 @@ No data file, script or score changed in this step. This records what the new in
 - **Not on screen in this step:** the persona-based review and the address lookup (their routes and data are unchanged; a separate brief covers their v4 screens).
 
 
+## Review — December 6, 2026: the D1 copy of the shown listings' facts (brief 12, PR 1)
+
+- **What it is:** a derived copy for the AI routes, not a new dataset. `scripts/load-d1.mjs` reads `public/evidence/<area>.json`, `src/data/listing-quality.json`, `public/buildings/violations.json` and `public/evidence/neighborhoods.json` and writes SQL for Cloudflare D1. The files remain the single source; their manifests are unchanged.
+- **Nothing is computed.** Each listing's facts are the evidence object as published, plus the matched building's building-code violations copied from `violations.json` (same parcel-id lookup as the listing page). A listing with no matched parcel gets `null`, never zero. Search columns are copies of values inside the facts.
+- **Provenance in the database:** `data_meta` holds the data version (a hash of all rows), the capture times of the three inputs, one sha256 over every input file, and the load time (ingestion date, kept separate from the observation dates inside the facts).
+- **Checked by tests** (`backend/d1.test.mjs`): exactly the 1,220 shown listings; facts deep-equal to the file for every row; violation counts equal to the file; a second load changes nothing; rows from an older version are removed.
+- **Summaries:** a pre-written summary is loaded only when its `factsHash` matches today's facts. Checked against the summaries branch on 2026-12-06: 292 of 292 saved so far matched.
+
 ## Review — December 6, 2026: pre-written listing summaries, and three data problems they surfaced
 
 1,220 summaries, one per shown listing, in `public/ai/listing-summaries.json` (how they were made and checked: `docs/listing-summaries.md`). Each uses only that listing's evidence record plus open City building-code violations for its matched building; every number in a summary appears in the record. Left out on purpose: the safety rank and police counts, all 1–10 ranks, owner names. Availability is always "may no longer be available"; City reports always carry "the records don't say whether anything was fixed".

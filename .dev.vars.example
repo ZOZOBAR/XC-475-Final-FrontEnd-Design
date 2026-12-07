@@ -1,0 +1,12 @@
+# Local settings for `npm run cf:dev` (wrangler dev). Copy to `.dev.vars`, which is git-ignored.
+# Syntax: KEY=value lines; a value here replaces the same name in wrangler.toml [vars] locally.
+# Logic: local development also allows the Vite dev and preview origins. The API key line stays
+#   empty in this example. Type your key into `.dev.vars` yourself; never paste it into a chat,
+#   a commit, a log or a VITE_* variable.
+# Connection: backend/cf-handler.mjs reads ALLOWED_ORIGINS; backend/ai-routes.mjs reads the rest.
+
+ALLOWED_ORIGINS=https://vedantkejariwal.github.io,http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:4186
+
+# Leave AI off until the review PR lands; then set AI_ENABLED=true and add the key below.
+AI_ENABLED=false
+ANTHROPIC_API_KEY=
