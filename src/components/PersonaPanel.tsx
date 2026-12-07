@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { personaItems, type PersonaItem } from "../../backend/persona.mjs";
 import { clearPersona, recordSignal, usePersona, WORDS_MAX } from "../data/persona";
-import { aiApiOn, readParagraph } from "../data/aiApi";
+import { readParagraph } from "../data/aiApi";
 import { DataNotice, WhatNestqSaves } from "./DataNotice";
 
 /**
@@ -74,7 +74,7 @@ export function PersonaPanel({ onClose, onRemove, onAnswer, showSaves = false }:
     // Brief 12, PR 3: when the new API is on, a model reads the words and the server checks the
     // result; `answers` is null when it is off or unavailable, and the rules read them instead.
     setReading(true);
-    const reading_ = aiApiOn() ? await readParagraph(text) : null;
+    const reading_ = await readParagraph(text); // null when the AI features are off: the rules read it
     setReading(false);
     const next = recordSignal(reading_ ? { type: "freeText", text, answers: reading_.answers } : { type: "freeText", text });
     const added = personaItems(next, new Date().toISOString()).filter((i) => i.source === "said" && !before.includes(i.label)).length;

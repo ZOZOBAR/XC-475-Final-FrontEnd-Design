@@ -655,7 +655,17 @@ The data notice, the "delete my data" button, the instructor check, sign-in (PR 
 
 Shown to visitors in the persona panel ("What NestQ saves"), linked from one sentence in the survey's first step, the chat panel and the persona panel. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
 
-With the browser's AI switch off (`VITE_AI_API` unset, the live site today) nothing about a visitor is sent to the server, and the sentence says the answers stay in the browser. With it on, the server saves, under a random id with no name or email:
+The notice is true in every combination of the two switches, because the browser treats the AI features as on only when **both** are on. It asks `GET /api/ai/status` once per page load (`aiReady()` in `src/data/aiApi.ts`):
+
+| Site build (`VITE_AI_API`) | Server (`AI_ENABLED`) | What is sent to be saved | Sentence shown |
+|---|---|---|---|
+| unset | either | nothing | "Your answers and what you click are kept in this browser only." |
+| `on` | `"false"` (kill switch), or the status route cannot be reached | nothing | the same "this browser only" sentence; the helper is the scripted preview and reviews are rule-written |
+| `on` | `"true"` | answers, clicks, chat messages | "NestQ saves your answers, what you click and your chat messages…" |
+
+Before December 7 the browser looked only at the build setting, so with the server switched off it still sent answers and clicks (the events route saves them whatever `AI_ENABLED` is) and still showed the chat's "Written by AI" line above an unavailable chat. A tab that was already open when the kill switch is flipped keeps its "NestQ saves…" sentence until reloaded, and its answers and clicks are still saved, so the sentence stays true there too.
+
+With both switches on, the server saves, under a random id with no name or email:
 
 | Table | What it holds | Migration |
 |---|---|---|
@@ -679,7 +689,7 @@ Updated December 7 for nestq.org. Where things stand:
 - The Worker is deployed with `AI_ENABLED = "false"`. It accepts `https://nestq.org`, `https://www.nestq.org` and the old `https://vedantkejariwal.github.io` (`ALLOWED_ORIGINS` in `wrangler.toml`), and answers each with that same origin.
 - The older hosted API (`…chatgpt.site`) has not been redeployed, so it still answers only the github.io origin. A site on nestq.org pointed at it is blocked by the browser and runs on its bundled snapshot.
 
-Two switches are both needed for AI: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` (browser). The site already points at the Worker, so switching on changes nothing else.
+Two switches are both needed for AI: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` (browser). The site already points at the Worker, so switching on changes nothing else. Since December 7 the browser also follows the server switch: a site built with `VITE_AI_API=on` asks `/api/ai/status` and behaves exactly like an AI-off build while the server says off. So the kill switch alone returns the whole site to AI-off behaviour on the next page load, with no republish.
 
 ### Switch on
 
@@ -748,3 +758,20 @@ The site is published to **https://nestq.org/**. Hosting is still GitHub Pages (
 - **Switch-over, once:** 1) merge this change; 2) redeploy the API; 3) run `npm run deploy:pages` from `demo-day`; 4) in the `xc475-mvp1-demo` repo, Settings → Pages, confirm "Custom domain" shows `nestq.org` (type it if blank) and tick "Enforce HTTPS" when offered (can take up to a day). The old `vedantkejariwal.github.io/xc475-mvp1-demo/` address then redirects to nestq.org.
 - **Switch-over status (December 7, Ved):** all five steps done. "Enforce HTTPS" is on (`http://nestq.org` answers 301 to `https://nestq.org/`); the Worker was redeployed and answers `https://nestq.org`, `https://www.nestq.org` and the github.io origin each with that same origin; the site was republished from `demo-day` (`fee5145`) pointed at the Worker, because the older hosted API has not been redeployed and still refuses nestq.org. Explore, a listing page and Neighborhoods were opened at 1280 and 375 px: data loads from the Worker, no errors.
 - **Day to day:** unchanged. Merge into `demo-day`, then `VITE_API_BASE_URL=<api> npm run deploy:pages`.
+
+## Fixes after the first live test — December 7
+
+The first live test with AI on found two faults and several rough edges. What changed:
+
+- **Chat: any area from any page.** With a listing on the page, a question about another area was answered with the off-topic sentence (8 of 8). The instructions now say the page, the listing on it and the shortlist are only where the renter is, not a limit on the topic, and that a question about an offered area is on topic from anywhere.
+- **Chat: quiet is not safety.** `get_area` now returns `quietEstimates` (how many of the area's listings fall in each quiet-rank band: 7 to 10, 5 to 6, 1 to 4, counted by the loader) and says there is no area-wide quiet measure. Police-report figures are in the result only when the renter's own words are about safety, crime or police reports (`asksAboutSafety()`, decided by code, including earlier questions in the conversation).
+- **Chat: shares as percentages.** Census shares were stored as fractions (0.766); the model wrote "76.6%" and the number check took the answer back ("Tell me about Allston."). `get_area` now gives them as percentages worked out by code. The check itself was right; the data's form was the cause.
+- **Chat checks, two over-strict cases fixed:** "out of 10" (the rank scale) is always an allowed number; "doesn't" now counts as a negation (`n't` could never match after a letter), so "It doesn't say who manages the building" is no longer taken back.
+- **Pre-written summaries were never served.** The loader checked each summary against today's facts with the summary's own packet fingerprint, stored that fingerprint, and the review route then compared it with the listing's `facts_hash`, a different fingerprint: 0 of 1,220 matched. The loader now stores a still-valid summary under its listing's `facts_hash`, the one value the route looks up. The test goes through the real loader and asserts that every loaded summary matches (1,220 today).
+- **Records wording.** A range inside one month reads "in March 2026", not "between March 2026". A listing whose building is matched but has no upkeep rank (60 shown listings on parcels the tax record does not class as a home) no longer says "no building is matched"; it says there are too few similar buildings to rank it.
+- **Two switches.** See "What NestQ saves" above.
+
+`scripts/eval-chat.mjs` gained 12 area questions (each of the five areas from a listing page in a different area; each from Explore right after a listing question; "which area is quietest"; a safety question) and two flags: `--areas` (only those) and `--why` (prints the sentence a check stopped on; local eval text only). It exits 1 if any area question is turned away.
+
+The database must be reloaded (`npm run d1:remote`) for the summaries and the quiet counts to reach the Worker.
+

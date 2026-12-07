@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { meaningfulChange, personaFacts, reviewListing, type PersonaFacts, type Review } from "../../backend/persona.mjs";
 import type { ListingEvidence } from "../data/listingEvidence";
 import { getPersona, usePersona } from "../data/persona";
-import { aiApiOn, fetchReview } from "../data/aiApi";
+import { aiReady, fetchReview } from "../data/aiApi";
 import { Emoji } from "./BrandUi";
 
 /**
@@ -58,8 +58,10 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
   const ask = async () => {
     const current = getPersona();
     const facts = personaFacts(current, new Date().toISOString());
-    const answer = aiApiOn() ? await fetchReview(evidence.listingId, current, facts.guesses) : null;
-    const rules: Shown = { source: "rules", text: null, reason: aiApiOn() ? "unreachable" : null, review: reviewListing(current, evidence) };
+    // Both switches on? (Waits for the server's answer the first time.)
+    const on = await aiReady();
+    const answer = on ? await fetchReview(evidence.listingId, current, facts.guesses) : null;
+    const rules: Shown = { source: "rules", text: null, reason: on ? "unreachable" : null, review: reviewListing(current, evidence) };
     return { facts, wait: answer?.reason === "wait", next: answer ? ({ source: answer.source, text: answer.text, reason: answer.reason, review: answer.review } as Shown) : rules };
   };
   /** Syntax: `id` marks this request so a newer one wins; state is set only after the answer

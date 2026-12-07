@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { BROWSER_ONLY_SENTENCE, SAVED, SAVED_NOTES, SAVED_SENTENCE } from "../../backend/saved-data.mjs";
-import { aiApiOn } from "../data/aiApi";
+import { useAiApiOn } from "../data/aiApi";
 
 /**
  * @summary The data notice: one sentence where data is first collected, and the list it links to.
@@ -8,19 +8,22 @@ import { aiApiOn } from "../data/aiApi";
  *   the persona panel at the list. `WhatNestqSaves` is a native <details> fold; `open` (true
  *   when the visitor came through the link) opens it, scrolls it into view and focuses its
  *   heading line so keyboard and screen-reader users land on it.
- * Logic: the sentence must be true for the build the visitor is using. When the AI features
- *   are on, NestQ's server saves answers, clicks and chat messages under a random id: the
- *   sentence says so and the list names every table. When they are off (the live site today),
- *   nothing is sent, so the sentence says the answers stay in this browser. The list's wording
+ * Logic: the sentence must be true whatever the two switches are (the site build's
+ *   VITE_AI_API and the server's AI_ENABLED). Only when BOTH are on does the browser send
+ *   answers, clicks and chat messages to be saved: the sentence then says so and the list
+ *   names every table. In every other combination nothing is sent, so the sentence says the
+ *   answers stay in this browser. The list's wording
  *   lives in backend/saved-data.mjs, next to a test that compares it with the migrations.
  * Connection: used in the survey's first step (src/HomeStory.tsx), the chat panel
  *   (src/components/HelperChat.tsx) and the persona panel (src/components/PersonaPanel.tsx).
  *   Styles: .data-notice and .saves-list in src/styles/redesign-pages.css (sizes provisional).
  */
 export function DataNotice({ onOpen }: { onOpen: () => void }) {
+  // Both switches on (this build and the server): see useAiApiOn() in src/data/aiApi.ts.
+  const aiOn = useAiApiOn();
   return (
     <p className="data-notice">
-      {aiApiOn() ? SAVED_SENTENCE : BROWSER_ONLY_SENTENCE}{" "}
+      {aiOn ? SAVED_SENTENCE : BROWSER_ONLY_SENTENCE}{" "}
       <button type="button" className="data-notice-link" onClick={onOpen}>
         What NestQ saves
       </button>
@@ -30,6 +33,7 @@ export function DataNotice({ onOpen }: { onOpen: () => void }) {
 
 export function WhatNestqSaves({ open }: { open: boolean }) {
   const fold = useRef<HTMLDetailsElement>(null);
+  const aiOn = useAiApiOn();
   /* Syntax: effect on mount. Logic: arriving through the link opens the fold and brings it into
      view; otherwise it stays closed until the visitor opens it. Connection: App's saves flag. */
   useEffect(() => {
@@ -42,7 +46,7 @@ export function WhatNestqSaves({ open }: { open: boolean }) {
   return (
     <details ref={fold} id="what-nestq-saves" className="fold-row fold-outline saves-fold">
       <summary>What NestQ saves</summary>
-      {aiApiOn() ? (
+      {aiOn ? (
         <div className="saves-list">
           <p>NestQ's server saves these, under a random id with no name or email:</p>
           <dl>

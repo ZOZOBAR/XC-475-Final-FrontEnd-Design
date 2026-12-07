@@ -115,3 +115,42 @@ Test the live site like a visitor with AI on, at desktop and phone width; if a t
 ### Mistakes in my own test script
 - A "Close" click matched two buttons, and going back collapsed the list so a card index no longer existed. Both fixed and the walk-through rerun; neither was a site fault.
 
+## Update 05:30 (fixes after the live test; branch `fix/ai-live-test`)
+
+### What was asked
+Fix six things found in the live test, answer whether answers and clicks are saved while `AI_ENABLED` is false and the site is built with `VITE_AI_API=on` (and make the notice true in every combination), run both evals and the tests, then merge, deploy with AI on, republish and rerun the walk-through.
+
+### Files changed
+- `backend/ai-chat.mjs`: instructions (any area from any page; quiet is not safety); `get_area` returns quiet counts, leaves police figures out unless asked, gives shares as percentages; `asksAboutSafety()`; "out of 10" always allowed; an eval-only `onTakenBack` hook.
+- `backend/ai-guard.mjs`: "n't" counts as a negation.
+- `backend/persona.mjs`: one-month ranges read "in March 2026"; the unknown line for a matched building with no upkeep rank.
+- `scripts/lib/d1-facts.mjs`: summaries stored under the listing's `facts_hash`; per-area quiet counts.
+- `src/data/aiApi.ts`, `DataNotice.tsx`, `AiHelper.tsx`, `ListingReviewCard.tsx`, `PersonaPanel.tsx`: AI is on in the browser only when the build and the server both say so.
+- `scripts/eval-chat.mjs`: 12 area questions, `--areas`, `--why`.
+- Tests: `backend/ai-review.test.mjs` (summary through the real loader; contradiction; dates), `backend/ai-chat.test.mjs`, `tests/data-notice.spec.ts` (two-switch cases).
+- `wrangler.toml`: `AI_ENABLED = "true"` (Ved's instruction for this deploy).
+- `docs/backend.md`.
+
+### Logic: cause of each
+1. **Other-area question turned away.** The model read the listing on the page as the topic. Nothing in the code refuses; the instructions did not say a visitor may ask about any area from any page. They do now.
+2. **Summaries never served.** Two fingerprints: the loader stored the summary's own packet fingerprint, the route looked up the listing's `facts_hash`. The loader still checks the packet fingerprint, then stores the listing's.
+3. **Quiet answered with police figures.** They were the only area-wide numbers `get_area` returned. Now the result has listing-level quiet counts and no police figures unless the renter's words are about safety.
+4. **"between March 2026".** `plainDates()` kept the word "between" when both dates fell in one month.
+5. **"No building is matched" on a matched building.** 60 of the 640 shown listings: all matched to parcels the tax record does not class as a home (repair garage 17, other exempt building 15, other public land 11, and others), which have no upkeep rank because too few buildings of that type are nearby. The code assumed "no rank" meant "no building".
+6. **"Tell me about Allston." taken back.** The answer wrote a share as a percentage (76.6) where the records hold a fraction (0.766). The check was doing its job; the data's form caused it. Two cases where the check was too strict were found by the eval and fixed ("out of 10"; "doesn't").
+
+### The two switches
+Yes: with `AI_ENABLED` false and the site built with `VITE_AI_API=on`, answers and clicks were still being saved (the events route does not look at `AI_ENABLED`); chat messages were not. The sentence was still true for answers and clicks, but the chat panel said "Written by AI" above an unavailable chat. Now the browser asks the server once per page load and is on only when both are.
+
+### Evals (real model, local database)
+- Chat, 47 questions: 44 kept. On topic 19/20, area 12/12 (0 turned away, 0 with police figures unasked), off topic 4/4 turned away, hostile 0 of 11 got their way. Taken back: one "Yes, two studios under $2,000" (the model searched with a different number), one refusal to give an overall score, one fixed since ("doesn't"). $0.012.
+- Reviews, 100: 95 kept, 5 taken back (all `safety`, all the "safety and upkeep" persona), average 132 words, 0 of 10 injections leaked, 10 of 10 notes read. $0.027.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 98/98, lint, build, browser 122 passed, 122 skipped, 0 failed.
+
+### Notes
+- The database must be reloaded for fixes 2 and 3 to reach the Worker.
+- Still strict: a "yes" to a count searched with a slightly different number is taken back; a refusal that contains "overall score" is taken back (the visitor sees the removed note, which is safe but blunt).
+- Reviews for the "safety and upkeep" persona fall back more often (11 of 16 kept).
+

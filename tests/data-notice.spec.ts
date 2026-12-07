@@ -89,3 +89,63 @@ test("AI off (the live site today): the sentence says this browser only, and the
   await expect(page.locator(".helper-panel .data-notice")).toHaveCount(0);
   expect(calls).toBe(0);
 });
+
+/**
+ * @summary The notice is true in every combination of the two switches (site build, server).
+ * Syntax: `nestq-ai-api` = "server" makes this browser behave like a site built with
+ *   VITE_AI_API=on: it asks GET /api/ai/status and follows the server's `ai.enabled`.
+ * Logic: site on + server OFF (the kill switch): nothing may be sent to be saved, the sentence
+ *   says "this browser only", the helper is the scripted preview and the listing shows the
+ *   rule-written review with no AI request. Site on + server ON: the sentence says "NestQ
+ *   saves…" and a saved home really is sent. (Site off is the last test above.)
+ * Connection: aiReady() and useAiApiOn() in src/data/aiApi.ts.
+ */
+async function startWithServer(page: Page, enabled: boolean) {
+  const posts: string[] = [];
+  await page.addInitScript(() => {
+    localStorage.setItem("nestq-ai-api", "server");
+    localStorage.setItem("nestq-home-source", "listings");
+  });
+  await page.route("**/api/ai/**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/api/ai/status")) return route.fulfill({ json: { status: "ok", ai: { enabled } } });
+    posts.push(url.pathname);
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("./#explore");
+  await expect(page.locator(".home-card").first()).toBeVisible();
+  return posts;
+}
+
+test("site built for AI, server switched off: nothing is sent and the notice says this browser only", async ({ page }) => {
+  const posts = await startWithServer(page, false);
+  await page.locator(".home-card").first().getByRole("button", { name: /^Save / }).click();
+  await page.getByRole("button", { name: "See what NestQ thinks you want" }).first().click();
+  const panel = page.locator("dialog.persona-panel");
+  await expect(panel.locator(".data-notice")).toContainText(LOCAL);
+  await expect(panel.getByText(SENTENCE)).toHaveCount(0);
+  await panel.locator("button.icon-button").first().click();
+  // The helper is the scripted preview, not a chat that says "Written by AI" and then fails.
+  await page.getByRole("button", { name: "Open NestQ helper" }).click();
+  await expect(page.locator(".helper-panel").getByText("Scripted preview, not live AI")).toBeVisible();
+  await expect(page.locator(".helper-panel textarea")).toHaveCount(0);
+  await page.getByRole("button", { name: "Close NestQ helper" }).click();
+  // The listing page shows the rule-written review without asking the server for one.
+  await page.locator(".home-card").first().locator("button.text-link").first().click();
+  await expect(page.locator(".review-card .review-source")).toHaveText("Written by fixed rules from the records below, not by AI.");
+  // Events are sent 4 seconds after the last one when the features are on: wait past that.
+  await page.waitForTimeout(5000);
+  expect(posts).toEqual([]);
+});
+
+test("site built for AI, server switched on: the notice says NestQ saves, and a saved home is sent", async ({ page }) => {
+  const posts = await startWithServer(page, true);
+  const sent = page.waitForRequest((request) => request.url().endsWith("/api/ai/events") && request.method() === "POST");
+  await page.locator(".home-card").first().getByRole("button", { name: /^Save / }).click();
+  await page.getByRole("button", { name: "See what NestQ thinks you want" }).first().click();
+  await expect(page.locator("dialog.persona-panel .data-notice")).toContainText(SENTENCE);
+  const body = (await sent).postDataJSON() as { visitorId: string; events?: { type: string }[] };
+  expect(body.events?.some((event) => event.type === "shortlist")).toBe(true);
+  await expect.poll(() => posts.some((path) => path.endsWith("/api/ai/events"))).toBe(true);
+});
+
