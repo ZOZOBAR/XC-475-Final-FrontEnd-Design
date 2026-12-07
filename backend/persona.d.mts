@@ -17,7 +17,19 @@ export type Persona = {
   moveIn: string | null;
   priorities: Record<string, number>;
   signals: { type: string; key: string | null; at: string | null }[];
+  events: PersonaEvent[];
+  dismissed: string[];
+  paragraph: string | null;
 };
+export type PersonaEventType = "open" | "shortlist" | "unshortlist" | "compare" | "dwell" | "mapArea" | "hover";
+export type PersonaEvent = { type: PersonaEventType; listingId: string | null; area: string | null; beds: number | null; rent: number | null; seconds?: number | null; at: string };
+export type PersonaFacts = {
+  stated: Record<string, unknown>;
+  shortlist: string[];
+  guesses: { area: string | null; beds: number | null; budget: number | null };
+  topPriorities: string[];
+};
+export type PersonaItem = { key: string; label: string; source: "said" | "guessed"; because: string };
 export type PersonaSignal =
   | { type: "survey"; answers: Record<string, unknown>; at?: string }
   | { type: "filter"; key: string; value: unknown; at?: string }
@@ -45,3 +57,13 @@ export function describePersona(persona: Persona): string[];
 export function explainListing(evidence: unknown): Review["basics"];
 export function reviewListing(persona: Persona | null, evidence: unknown): Review;
 export function buildModelPacket(persona: Persona | null, evidence: unknown): { system: string; user: string; packet: unknown; fallback: Review };
+export const POINTS: Record<string, number>;
+export const POINT_RULES: { halfLifeDays: number; guessMinPoints: number; guessMinShare: number; budgetStep: number; budgetChange: number; maxEvents: number; dwellSeconds: number[] };
+export const EVENT_TYPES: string[];
+export function cleanEvent(raw: unknown): PersonaEvent | null;
+export function applyEvent(persona: Persona, raw: Partial<PersonaEvent> & { type: string }): Persona;
+export function eventPoints(event: PersonaEvent, now: string): number;
+export function personaFacts(persona: Persona | null, now: string): PersonaFacts;
+export function meaningfulChange(before: PersonaFacts, after: PersonaFacts): string[];
+export function personaItems(persona: Persona | null, now: string): PersonaItem[];
+export function removeItem(persona: Persona, key: string): Persona;

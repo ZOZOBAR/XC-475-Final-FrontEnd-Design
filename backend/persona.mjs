@@ -44,6 +44,12 @@ export function emptyPersona() {
     moveIn: null,
     priorities: Object.fromEntries(PRIORITIES.map((p) => [p, 0])),
     signals: [],
+    // Added for the learning persona (brief 12): what the visitor did, which guesses they
+    // removed, and their own paragraph. Older saved personas simply lack these and get the
+    // empty values when read (src/data/persona.ts spreads a saved persona over this object).
+    events: [],
+    dismissed: [],
+    paragraph: null,
   };
 }
 const clampPriority = (n) => Math.max(0, Math.min(2, Math.round(Number(n) || 0)));
@@ -106,7 +112,11 @@ export function applySignal(persona, signal) {
     if (patch.quiet !== undefined && typeof patch.quiet === "boolean") p.priorities.quiet = patch.quiet ? Math.max(1, p.priorities.quiet) : 0;
     for (const [k, v] of Object.entries(patch.priorities ?? {})) if (PRIORITIES.includes(k)) p.priorities[k] = clampPriority(v);
   };
-  if (signal?.type === "freeText") set(parseFreeText(signal.text));
+  if (signal?.type === "freeText") {
+    set(parseFreeText(signal.text));
+    // Keep the visitor's own words (trimmed to 1,000 characters) so the panel can show them.
+    p.paragraph = String(signal.text ?? "").trim().slice(0, 1000) || null;
+  }
   else if (signal?.type === "survey") set(signal.answers ?? {});
   else if (signal?.type === "filter") set({ [signal.key]: signal.value });
   else return persona;
@@ -297,4 +307,250 @@ export function buildModelPacket(persona, ev) {
   };
   const system = "You rewrite a rental listing review for a student who is new to Boston. Use ONLY the facts in the JSON packet. Do not add facts, numbers, opinions about safety, or advice to rent or not rent. Keep every 'not verified', 'approximate' and 'provisional' label. Scores are ranks out of 10 computed by code; never combine them into one score. Write 120-180 words in plain, friendly language: first what matches what the renter said, then what does not, then what is unknown, then two or three questions to ask. End with: '" + DISCLAIMER + "'";
   return { system, user: JSON.stringify(packet), packet, fallback: review };
+}
+
+/* ============================================================================================
+ * The learning persona (brief 12, part B): what the visitor DID, scored in points.
+ * "Points" are plain numbers added up by this file. They are not model weights, and no model
+ * ever sees them: a model is only ever given the resulting persona facts ("2 bedrooms, guessed").
+ * ========================================================================================== */
+
+/**
+ * @summary How many points each kind of activity is worth, and the rules for turning points into a guess.
+ * Syntax: frozen objects of plain numbers, exported so tests and the panel read the same values.
+ * Logic: saving a home says a lot, comparing a fair amount, opening one a little, glancing at one
+ *   almost nothing. Staying 30 seconds on a listing adds 1 point, 90 seconds or more adds 2.
+ *   Points halve every 7 days, so last week's browsing counts half as much as today's. A guess
+ *   is made only when one value has at least 5 points AND at least 40% of all the points for
+ *   that question; otherwise NestQ says nothing.
+ * Connection: observePersona() below; the panel explains these in words (PersonaPanel.tsx).
+ */
+export const POINTS = Object.freeze({ shortlist: 5, compare: 3, open: 1, dwell: 1, mapArea: 0.5, hover: 0.1 });
+export const POINT_RULES = Object.freeze({ halfLifeDays: 7, guessMinPoints: 5, guessMinShare: 0.4, budgetStep: 50, budgetChange: 200, maxEvents: 200, dwellSeconds: [30, 90] });
+export const EVENT_TYPES = Object.freeze(["open", "shortlist", "unshortlist", "compare", "dwell", "mapArea", "hover"]);
+
+/**
+ * @summary Checks one activity event and returns a clean copy, or null if it is not usable.
+ * Syntax: event = { type, listingId?, area?, beds?, rent?, seconds?, at }. Only known keys are
+ *   copied; strings are length-limited; numbers must be finite and in a sane range.
+ * Logic: the event carries the listing's area, bedroom count and asking rent as the page showed
+ *   them, so the persona can be worked out without a database. An event with no time, an unknown
+ *   type, or neither a listing nor an area is dropped. The same check runs in the browser and on
+ *   the server, so a hand-made request cannot store anything else.
+ * Connection: applyEvent() below; backend/ai-routes.mjs POST /api/ai/events.
+ */
+export function cleanEvent(raw) {
+  if (!raw || typeof raw !== "object" || !EVENT_TYPES.includes(raw.type)) return null;
+  const at = typeof raw.at === "string" && raw.at.length <= 30 && Number.isFinite(Date.parse(raw.at)) ? new Date(Date.parse(raw.at)).toISOString() : null;
+  if (!at) return null;
+  const listingId = typeof raw.listingId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(raw.listingId) ? raw.listingId : null;
+  const area = typeof raw.area === "string" && raw.area.trim() && raw.area.length <= 40 ? raw.area.trim() : null;
+  if (raw.type === "mapArea" ? !area : !listingId) return null;
+  const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+  const out = { type: raw.type, listingId: raw.type === "mapArea" ? null : listingId, area, beds: int(raw.beds, 0, 10), rent: int(raw.rent, 1, 50000), at };
+  if (raw.type === "dwell") {
+    out.seconds = int(Math.round(Number(raw.seconds)), 1, 3600);
+    if (out.seconds === null || out.seconds < POINT_RULES.dwellSeconds[0]) return null;
+  }
+  return out;
+}
+
+/**
+ * @summary Adds one activity event to a persona and returns a NEW persona.
+ * Syntax: spread copies; `.slice(-200)` keeps the newest 200 events.
+ * Logic: an unusable event changes nothing. Nothing is scored here; scoring happens when the
+ *   persona is read, so fading always uses the current time.
+ * Connection: src/data/persona.ts recordEvent(), called by App.tsx when a home is opened, saved,
+ *   compared or read for a while.
+ */
+export function applyEvent(persona, raw) {
+  const event = cleanEvent(raw);
+  if (!event) return persona;
+  // Opening, comparing or glancing at the same home again within 30 minutes is one visit, not
+  // several: without this, flipping back and forth would pile up points.
+  const repeat = ["open", "compare", "hover", "mapArea"].includes(event.type) && (persona.events ?? []).some((e) => e.type === event.type && e.listingId === event.listingId && e.area === event.area && Math.abs(Date.parse(event.at) - Date.parse(e.at)) < 30 * 60000);
+  if (repeat) return persona;
+  return { ...persona, events: [...(persona.events ?? []), event].slice(-POINT_RULES.maxEvents) };
+}
+
+/**
+ * @summary The points one event is worth at time `now` (0 for an event from the future or one that scores nothing).
+ * Syntax: `0.5 ** (ageDays / 7)` is the fading: 1 today, 0.5 after 7 days, 0.25 after 14.
+ * Logic: `now` is passed in (never read from the clock here) so the same inputs always give the
+ *   same answer, which is what makes this testable.
+ * Connection: observePersona().
+ */
+export function eventPoints(event, now) {
+  const ageDays = (Date.parse(now) - Date.parse(event.at)) / 86400000;
+  if (!Number.isFinite(ageDays) || ageDays < 0) return 0;
+  const base = event.type === "dwell" ? (event.seconds >= POINT_RULES.dwellSeconds[1] ? 2 : 1) * POINTS.dwell : (POINTS[event.type] ?? 0);
+  return base * 0.5 ** (ageDays / POINT_RULES.halfLifeDays);
+}
+
+/**
+ * @summary Adds up the points and returns what NestQ may guess: favourite area, bedrooms, budget.
+ * Syntax: returns { points: { area: {name: pts}, beds: {n: pts}, total }, guesses: { area, beds,
+ *   budget }, shortlist: [ids], counts }. A guess is { value, points, share } or null.
+ * Logic: 1) a home saved and later removed gives no shortlist points (the newest of the two
+ *   events decides); 2) points are summed per area and per bedroom count; 3) a guess needs 5
+ *   points and a 40% share (see POINT_RULES); 4) the budget guess is the points-weighted middle
+ *   asking rent of the homes the visitor engaged with, rounded to $50, and needs 5 points too.
+ *   The result is a guess about the visitor, never a fact about a home.
+ * Connection: personaFacts() and personaItems() below.
+ */
+export function observePersona(events, now) {
+  const list = (events ?? []).map(cleanEvent).filter(Boolean).sort((a, b) => a.at.localeCompare(b.at));
+  // Latest save/remove per listing decides whether it is on the shortlist now.
+  const savedNow = new Map();
+  for (const e of list) if (e.type === "shortlist" || e.type === "unshortlist") savedNow.set(e.listingId, e.type === "shortlist" ? e.at : null);
+  const area = {}, beds = {}, rents = [];
+  let total = 0;
+  // Distinct homes (or areas) per kind of activity, for the "guessed from…" sentence.
+  const seenIds = { shortlist: new Set(), compare: new Set(), open: new Set(), dwell: new Set(), mapArea: new Set(), hover: new Set() };
+  for (const e of list) {
+    if (e.type === "unshortlist") continue;
+    // Only the save that is still in force scores; earlier saves of a removed home do not.
+    if (e.type === "shortlist" && savedNow.get(e.listingId) !== e.at) continue;
+    const pts = eventPoints(e, now);
+    if (pts <= 0) continue;
+    seenIds[e.type].add(e.listingId ?? e.area);
+    total += pts;
+    if (e.area) area[e.area] = (area[e.area] ?? 0) + pts;
+    if (e.type !== "mapArea") {
+      if (e.beds !== null) beds[e.beds] = (beds[e.beds] ?? 0) + pts;
+      if (e.rent !== null) rents.push([e.rent, pts]);
+    }
+  }
+  const top = (table) => {
+    const entries = Object.entries(table).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const sum = entries.reduce((n, [, v]) => n + v, 0);
+    if (!entries.length || entries[0][1] < POINT_RULES.guessMinPoints || entries[0][1] / sum < POINT_RULES.guessMinShare) return null;
+    return { value: entries[0][0], points: Math.round(entries[0][1] * 10) / 10, share: Math.round((entries[0][1] / sum) * 100) / 100 };
+  };
+  const bedsTop = top(beds);
+  const rentPoints = rents.reduce((n, [, p]) => n + p, 0);
+  let budget = null;
+  if (rentPoints >= POINT_RULES.guessMinPoints) {
+    rents.sort((a, b) => a[0] - b[0]);
+    let run = 0;
+    for (const [rent, pts] of rents) {
+      run += pts;
+      if (run >= rentPoints / 2) {
+        budget = { value: Math.round(rent / POINT_RULES.budgetStep) * POINT_RULES.budgetStep, points: Math.round(rentPoints * 10) / 10, share: 1 };
+        break;
+      }
+    }
+  }
+  return {
+    points: { area, beds, total },
+    guesses: { area: top(area), beds: bedsTop ? { ...bedsTop, value: Number(bedsTop.value) } : null, budget },
+    shortlist: [...savedNow].filter(([, at]) => at).map(([id]) => id).sort(),
+    counts: Object.fromEntries(Object.entries(seenIds).map(([k, set]) => [k, set.size])),
+  };
+}
+
+/** Syntax: the three questions NestQ may guess. Logic: a guess is offered only where the visitor
+ * stated nothing and has not removed that guess. Connection: personaFacts(), personaItems(). */
+const statedHas = { area: (p) => p.areas.length > 0, beds: (p) => p.beds !== null, budget: (p) => p.budget !== null };
+
+/**
+ * @summary The facts about a persona that matter for "has anything meaningful changed?".
+ * Syntax: returns { stated, shortlist, guesses: { area, beds, budget }, topPriorities } with
+ *   plain values only (no points, no timestamps), so two results can be compared directly.
+ * Logic: stated answers always win: a guess appears only for a question the visitor left open
+ *   and has not dismissed. `topPriorities` is the three highest stated priorities, must-haves
+ *   first. This is also all a model is ever told about the visitor.
+ * Connection: meaningfulChange() below; the review route (later PR) hashes this to reuse a saved
+ *   review for the same listing and the same persona.
+ */
+export function personaFacts(persona, now) {
+  const p = { ...emptyPersona(), ...(persona ?? {}) };
+  const seen = observePersona(p.events, now);
+  const guess = (key) => (statedHas[key](p) || (p.dismissed ?? []).includes(key) ? null : (seen.guesses[key]?.value ?? null));
+  return {
+    stated: { budget: p.budget, beds: p.beds, destination: p.destination, commuteMode: p.destination ? p.commuteMode : null, maxCommuteMin: p.maxCommuteMin, areas: [...p.areas].sort(), moveIn: p.moveIn, priorities: Object.fromEntries(PRIORITIES.map((k) => [k, p.priorities?.[k] ?? 0])), paragraph: p.paragraph ?? null },
+    shortlist: seen.shortlist,
+    guesses: { area: guess("area"), beds: guess("beds"), budget: guess("budget") },
+    topPriorities: PRIORITIES.filter((k) => (p.priorities?.[k] ?? 0) > 0).sort((a, b) => p.priorities[b] - p.priorities[a]).slice(0, 3),
+  };
+}
+
+/**
+ * @summary Why a saved review is out of date, as a list of reasons; empty means "keep it".
+ * Syntax: takes two personaFacts() results. JSON.stringify compares small plain objects.
+ * Logic (brief 12, part C): a review may refresh only when 1) anything the visitor stated
+ *   changed, 2) a home was added to or removed from the shortlist, or 3) a guess flipped a
+ *   headline fact: favourite area, bedroom count, the budget guess by $200 or more, or the order
+ *   of the top three priorities. One click, a hover or a scroll never changes any of these on
+ *   its own, so it never refreshes a review.
+ * Connection: the review card (later PR) calls this before offering "Update review".
+ */
+export function meaningfulChange(before, after) {
+  const reasons = [];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!same(before.stated, after.stated)) reasons.push("stated");
+  if (!same(before.shortlist, after.shortlist)) reasons.push("shortlist");
+  if (before.guesses.area !== after.guesses.area) reasons.push("guess:area");
+  if (before.guesses.beds !== after.guesses.beds) reasons.push("guess:beds");
+  const b0 = before.guesses.budget, b1 = after.guesses.budget;
+  if ((b0 === null) !== (b1 === null) || (b0 !== null && Math.abs(b0 - b1) >= POINT_RULES.budgetChange)) reasons.push("guess:budget");
+  if (!same(before.topPriorities, after.topPriorities)) reasons.push("priorities");
+  return reasons;
+}
+
+const PRIORITY_LABEL = { price: "Lower rent", commute: "A short commute", quiet: "A quiet street", safety: "Neighbourhood safety", maintenance: "A well-kept building", dailyLife: "Cafes and shops nearby", transit: "A T stop nearby", parks: "A park nearby" };
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+/**
+ * @summary The list shown in "What NestQ thinks you want": each item, where it came from, how to remove it.
+ * Syntax: returns [{ key, label, source: "said" | "guessed", because }]. `key` is what
+ *   removeItem() takes ("budget", "priority:quiet", "guess:area"…).
+ * Logic: stated items first, in a fixed order, then guesses. A guess says in words what it was
+ *   guessed from ("guessed from 2 homes you saved and 3 you opened"); points are never shown as
+ *   a score of the visitor.
+ * Connection: src/components/PersonaPanel.tsx renders this list; removeItem() below removes one.
+ */
+export function personaItems(persona, now) {
+  const p = { ...emptyPersona(), ...(persona ?? {}) };
+  const seen = observePersona(p.events, now);
+  const facts = personaFacts(p, now);
+  const items = [];
+  const said = (key, label) => items.push({ key, label, source: "said", because: "You said" });
+  if (p.areas.length) said("areas", "Area: " + p.areas.join(" or "));
+  if (p.budget !== null) said("budget", "Budget: up to $" + p.budget.toLocaleString("en-US") + " a month");
+  if (p.beds !== null) said("beds", p.beds === 0 ? "Size: studio" : "Size: " + plural(p.beds, "bedroom"));
+  if (p.destination) said("destination", "Close to " + DESTINATIONS[p.destination] + (p.commuteMode === "bike" ? " by bike" : " on foot"));
+  if (p.maxCommuteMin !== null) said("maxCommuteMin", "Commute: " + p.maxCommuteMin + " minutes at most");
+  if (p.moveIn) said("moveIn", "Move-in: " + p.moveIn);
+  for (const k of PRIORITIES) if ((p.priorities?.[k] ?? 0) > 0) said("priority:" + k, PRIORITY_LABEL[k] + (p.priorities[k] === 2 ? " (must-have)" : ""));
+  const c = seen.counts;
+  const from = [c.shortlist ? plural(c.shortlist, "home") + " you saved" : null, c.compare ? plural(c.compare, "home") + " you compared" : null, c.open ? plural(c.open, "home") + " you opened" : null, c.mapArea ? plural(c.mapArea, "area") + " you looked at" : null].filter(Boolean);
+  const because = "Guessed from " + (from.length > 1 ? from.slice(0, -1).join(", ") + " and " + from.at(-1) : from[0] ?? "your browsing");
+  if (facts.guesses.area !== null) items.push({ key: "guess:area", label: "Area: " + facts.guesses.area, source: "guessed", because });
+  if (facts.guesses.budget !== null) items.push({ key: "guess:budget", label: "Budget: around $" + facts.guesses.budget.toLocaleString("en-US") + " a month", source: "guessed", because });
+  if (facts.guesses.beds !== null) items.push({ key: "guess:beds", label: facts.guesses.beds === 0 ? "Size: studio" : "Size: " + plural(facts.guesses.beds, "bedroom"), source: "guessed", because });
+  return items;
+}
+
+/**
+ * @summary Removes one item from a persona and returns a NEW persona.
+ * Syntax: `key` is an item key from personaItems(). A stated key clears that field; a
+ *   "guess:<name>" key is added to `dismissed`.
+ * Logic: a removed guess stays removed until the visitor resets, however much they browse.
+ *   Removing a stated answer may let a guess for the same question appear, which is correct:
+ *   the panel then shows it as a guess, with its own remove button.
+ * Connection: PersonaPanel.tsx → src/data/persona.ts removePersonaItem().
+ */
+export function removeItem(persona, key) {
+  const p = { ...persona, priorities: { ...persona.priorities }, dismissed: [...(persona.dismissed ?? [])] };
+  if (key.startsWith("guess:")) {
+    const name = key.slice(6);
+    if (name in statedHas && !p.dismissed.includes(name)) p.dismissed.push(name);
+  } else if (key.startsWith("priority:")) {
+    if (PRIORITIES.includes(key.slice(9))) p.priorities[key.slice(9)] = 0;
+  } else if (key === "areas") p.areas = [];
+  else if (key === "destination") p.destination = null;
+  else if (["budget", "beds", "maxCommuteMin", "moveIn", "paragraph"].includes(key)) p[key] = null;
+  else return persona;
+  return p;
 }
