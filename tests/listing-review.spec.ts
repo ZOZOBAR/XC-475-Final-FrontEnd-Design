@@ -45,6 +45,11 @@ test("API off: the rule-written review, labelled, with its records, and no reque
   await expect(card(page).getByRole("heading", { name: "About this home" })).toBeVisible();
   await expect(card(page).locator(".review-source")).toHaveText("Written by fixed rules from the records below, not by AI.");
   await expect(card(page).getByText(/Records this is based on \(\d+\)/)).toBeVisible();
+  // The records start open on desktop and closed on phone widths; either way one tap shows them.
+  const fold = card(page).locator("details");
+  const wide = (page.viewportSize()?.width ?? 0) > 740;
+  expect(await fold.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(wide);
+  if (!wide) await fold.locator("summary").click();
   await expect(card(page).getByText("Questions to ask")).toBeVisible();
   await expect(card(page).getByText("not advice")).toBeVisible();
   expect(calls).toBe(0);

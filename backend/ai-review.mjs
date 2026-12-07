@@ -36,8 +36,10 @@ export const REVIEW_SYSTEM = [
   "- A complaint or violation record is a report, not a repair status: never say a problem was fixed. An owner of record is not who manages the building or who is responsible for repairs.",
   "- If you mention police-report or safety figures, say they are provisional and not verified and describe the whole neighbourhood, not this home. Never call a place safe or dangerous.",
   "- 'guessed' holds things NestQ guessed from browsing. You may mention one as a guess ('you seem to be looking at…'), never as something the renter said.",
-  "Format: 110 to 160 words of plain, friendly prose in second person. No headings, no lists, no markdown, no disclaimer (the page adds one).",
-  "Order: what matches what the renter said; what does not; what is unknown; then two questions to ask, taken from 'questions'.",
+  "- Do not name the owner of record or any other person or company. Do not use the word 'proxy' or other internal terms: say in plain words what was measured (for quiet: the distance to the nearest major road and the noise reports filed nearby).",
+  "Length: 80 to 120 words, 4 to 6 sentences. This is a hard limit; a longer answer is thrown away.",
+  "Do not cover every fact. The page lists all the records under your text. Lead with the two or three things that matter most for what this renter said (or, if they said nothing, the two or three most notable records), then one thing that is unknown, then one question to ask, taken from 'questions'.",
+  "Style: plain, friendly prose in second person. No headings, no lists, no markdown, no disclaimer (the page adds one).",
 ].join("\n");
 
 const today = (now) => now.slice(0, 10);
@@ -98,10 +100,18 @@ export const recordCost = (env, kind, now, usage) => bump(env, today(now), "all"
  * Logic: 1) the matched building's open and closed building-code violations, so the live
  *   review and the pre-written summary are written from the same record; 2) NestQ's guesses,
  *   kept apart from what the renter said. The visitor's own paragraph is not in the packet.
+ *   Two things are taken out: the owner's name, and the internal term "quiet proxy".
  * Connection: reviewRoute(); checkAnswer() compares the answer with exactly this object.
  */
 export function reviewPacket(persona, guesses, facts) {
   const { packet, fallback } = buildModelPacket(persona, facts);
+  // Syntax: split/join replaces every copy of the name. Logic: the pre-written summaries leave
+  // owner names out, so the live review must too; a name the model never sees cannot be written.
+  // Connection: the rule-written review (`fallback`) and the records list keep the full record.
+  const owner = facts.nearestParcel?.ownerOfRecord?.value;
+  if (typeof owner === "string" && owner.trim()) for (const r of packet.records) r.text = r.text.split(owner).join("a named owner");
+  // Logic: "our quiet proxy" is NestQ's internal term; the model is given plain words instead.
+  for (const c of packet.checks) c.text = c.text.replace("on our quiet proxy:", "for quiet, estimated from road distance and nearby noise reports:").replace("That is a proxy, not a sound measurement", "That is an estimate, not a sound measurement");
   const bcv = facts.buildingCodeViolations;
   if (bcv) packet.records.push({ topic: "building-code", state: bcv.state, text: bcv.open + bcv.closed > 0 ? `City building-code violations for the matched building: ${bcv.open} open, ${bcv.closed} closed${bcv.latestDate ? `, latest dated ${bcv.latestDate}` : ""}. ${bcv.note}` : `No City building-code violation is on record for the matched building${bcv.window ? ` (${typeof bcv.window === "string" ? bcv.window : JSON.stringify(bcv.window)})` : ""}. ${bcv.note}` });
   const guessed = Object.fromEntries(Object.entries(guesses).filter(([, v]) => v !== null));

@@ -48,6 +48,8 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
   const [shownFacts, setShownFacts] = useState<PersonaFacts | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  // Syntax: the function runs once, on first render. Logic: wider than a phone = records open.
+  const [recordsOpen] = useState(() => window.matchMedia("(min-width: 741px)").matches);
   const request = useRef(0);
 
   /** Syntax: async, no state changes: it only returns what to show. Logic: read the persona at
@@ -136,11 +138,13 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
             </div>
           )}
           <p className="review-notice" role="status" aria-live="polite">{notice}</p>
-          {/* Section: the records. Syntax: a fold that starts open. Logic: every record the
-              review was written from, in the wording the data build gave it, then what is not
-              known and what to ask. Connection: review.basics / unknowns / questions from
-              backend/persona.mjs reviewListing(). */}
-          <details className="fold-row fold-outline" open>
+          {/* Section: the records. Syntax: a fold; `open` is its starting state only, the visitor
+              can open or close it. Logic: every record the review was written from, in the
+              wording the data build gave it, then what is not known and what to ask. It starts
+              open on desktop and closed on phone widths, where it would push the rest of the
+              page far down (Ved, December 7). Connection: review.basics / unknowns / questions
+              from backend/persona.mjs reviewListing(); the 740px line is the stylesheet's. */}
+          <details className="fold-row fold-outline" open={recordsOpen}>
             <summary>Records this is based on ({shown.review.basics.length})</summary>
             <div className="review-records">
               <ul>

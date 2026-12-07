@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
 import { CAPS, REVIEW_SYSTEM, reviewPacket, reserveCall, cleanGuesses, cleanAnswers } from "./ai-review.mjs";
-import { costMicroUsd } from "./ai-model.mjs";
+import { costMicroUsd, DEFAULT_MAX_OUTPUT_TOKENS } from "./ai-model.mjs";
 import { emptyPersona } from "./persona.mjs";
 import { openLocalD1, migrate } from "./d1-local.mjs";
 import { buildLoad, toSql } from "../scripts/lib/d1-facts.mjs";
@@ -229,3 +229,38 @@ test("paragraph: the model's reading is checked; injected instructions cannot ch
   assert.deepEqual(cleanAnswers('{"beds":0}', "a studio please", []), { beds: 0, priorities: {} });
   assert.equal(cleanAnswers('{"beds":0}', "somewhere nice", []), null);
 });
+
+/**
+ * Syntax: node:test; `load.listings.find` picks a real listing whose tax record names an owner.
+ * Logic: three promises from the first live run (December 7). 1) The owner's name and the
+ *   internal term "quiet proxy" never reach the model, so they cannot appear in a review; the
+ *   rule-written review still carries the full record. 2) The instructions ask for 80 to 120
+ *   words and the answer limit is headroom above that. 3) An answer cut off at the limit is
+ *   never shown: the route returns the rule-written review, with no text, and counts it.
+ * Connection: reviewPacket(), REVIEW_SYSTEM and reviewRoute() in ai-review.mjs; ai-model.mjs.
+ */
+test("no owner name or internal terms reach the model; a cut-off answer is never shown", async () => {
+  const named = load.listings.map((l) => (l.in_scope ? JSON.parse(l.facts_json) : null)).find((f) => f?.nearestParcel?.ownerOfRecord?.value);
+  assert.ok(named, "the data has a listing with a named owner of record");
+  const owner = named.nearestParcel.ownerOfRecord.value;
+  const { packet, fallback } = reviewPacket({ ...emptyPersona(), priorities: { ...emptyPersona().priorities, quiet: 1 } }, { area: null, beds: null, budget: null }, named);
+  assert.ok(!JSON.stringify(packet).includes(owner), "the owner's name is not in the packet");
+  assert.ok(packet.records.some((r) => r.topic === "owner" && r.text.includes("a named owner")));
+  assert.ok(JSON.stringify(fallback).includes(owner), "the rule-written review keeps the record");
+  assert.ok(!/proxy/i.test(JSON.stringify(packet)), "no internal term in the packet");
+  assert.match(REVIEW_SYSTEM, /80 to 120 words/);
+  assert.match(REVIEW_SYSTEM, /Do not name the owner/);
+  assert.equal(DEFAULT_MAX_OUTPUT_TOKENS, 600);
+
+  const t = await setup({ ok: false, outcome: "max_tokens", usage, model: "claude-haiku-5-5", cutText: "At $2,000 a month this home is" });
+  const res = await t.post({ visitorId, listingId: listing.id, persona });
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.source, "rules");
+  assert.equal(body.text, null);
+  assert.equal(body.reason, "model_unavailable");
+  assert.ok(!JSON.stringify(body).includes("this home is\""), "no part of the cut-off answer is returned");
+  assert.equal((await t.db.prepare("SELECT n FROM ai_checks WHERE outcome = 'max_tokens'").first()).n, 1);
+  assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM reviews").first()).n, 0);
+});
+

@@ -46,12 +46,12 @@ migrations_dir = "backend/d1/migrations"
 ALLOWED_ORIGINS = "https://vedantkejariwal.github.io"
 AI_ENABLED = "false"
 AI_MODEL = "claude-haiku-5-5"
-AI_DAILY_BUDGET_USD = "5"
+AI_DAILY_BUDGET_USD = "15"
 # Syntax: a whole number as a string. Logic: the longest answer the model may write, in tokens
-#   (about 300 words). Connection: backend/ai-model.mjs. Prices can be overridden the same way
+#   (headroom: reviews are asked to be 80 to 120 words). Connection: backend/ai-model.mjs. Prices can be overridden the same way
 #   with AI_PRICE_INPUT_PER_MTOK, AI_PRICE_OUTPUT_PER_MTOK, AI_PRICE_CACHE_WRITE_PER_MTOK and
 #   AI_PRICE_CACHE_READ_PER_MTOK if Anthropic changes them (defaults are in that file).
-AI_MAX_OUTPUT_TOKENS = "400"
+AI_MAX_OUTPUT_TOKENS = "600"
 
 # Logic: keeps request logs (status, CPU time) in the Cloudflare dashboard so the 10 ms CPU limit
 #   can be checked on real requests. Nothing a visitor types is logged by our code.

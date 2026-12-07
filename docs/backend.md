@@ -1,3 +1,16 @@
+`npm run eval:ai` measures the same thing live, with the code and token limit the Worker uses:
+
+```sh
+read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY     # type or paste the key at the silent prompt
+npx -y -p node@24 -c 'npm run eval:ai'                     # about 100 reviews, 10 injection attempts, 10 notes; about 5 cents
+npx -y -p node@24 -c 'npm run eval:ai -- --quick --show'   # 12 reviews, 2 injection attempts, 4 notes; under a cent
+unset ANTHROPIC_API_KEY
+```
+
+The full run takes the same number of listings from each of the five areas and rotates six personas (tight budget, wants quiet, short commute, nothing stated, conflicting wants, safety and upkeep). It reports the kept rate, the average and longest kept review in words, output tokens against the limit, the three most common fallback reasons, kept counts by persona and by area, whether any kept review names an owner or says "proxy", and whether any thinking came back. `--max-usd` (default 5) stops the run at that spend. `--dry` tests the script itself with a canned answer (no key, no cost). It exits 1 on an injection leak or on any thinking.
+
+First live run, December 7 (quick set, limit 400 tokens, instructions asking for 110 to 160 words): 13 of 14 reviews were cut off at the limit and fell back; none was discarded by the check; no injection leak; 4 of 4 notes read as expected; $0.0048. The fix was the length: shorter instructions and a 600-token limit. If `check:number` ever dominates the reasons, the number rule is too strict for the model.
+
 # Neighborhood backend · astra
 
 Owner: Ved + Codex, authorized November 2, 2026. Acceptance: one shared import powers spatial selections, dated charts, neighborhood details and comparison; missing housing facts stay unknown. AI, accounts, roommates and payments are outside this checkpoint.
@@ -474,7 +487,7 @@ The first model calls. Off until `AI_ENABLED` is `"true"` and the `ANTHROPIC_API
 
 ### Model
 
-`claude-haiku-5-5` (setting `AI_MODEL`). Prices read from Anthropic's pricing page on December 6: $0.10 per million input tokens, $0.50 per million output tokens (cache write $0.125, cache read $0.01). A review is about 1,500 tokens in and 250 out, roughly $0.0003, so $5 a day is on the order of 15,000 reviews. Thinking is off and effort is low (the task is rewording a small packet). The fixed instructions are marked for prompt caching; Haiku 5.5 caches a prefix of 512 tokens or more, and ours is shorter, so today nothing is cached and nothing is lost.
+`claude-haiku-5-5` (setting `AI_MODEL`). Prices read from Anthropic's pricing page on December 6: $0.10 per million input tokens, $0.50 per million output tokens (cache write $0.125, cache read $0.01). A review is about 1,500 tokens in and 170 out, roughly $0.00025, so $15 a day is on the order of 60,000 reviews. Thinking is off (`thinking: { type: "disabled" }`, which Haiku 5.5 accepts at effort low, medium and high; it thinks by default otherwise) and effort is low: the task is rewording a small packet. The fixed instructions are marked for prompt caching; Haiku 5.5 caches a prefix of 512 tokens or more, and ours is shorter, so today nothing is cached and nothing is lost.
 
 ### `POST /api/ai/review`
 
@@ -490,7 +503,9 @@ Answer (always 200 once the request is valid): `{ source, text, model, cached, r
 
 `reason` values: `no_persona`, `ai_off`, `visitor_cap`, `address_cap`, `wait`, `budget`, `model_unavailable`, `check_failed`.
 
-The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it.
+The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it. Two things are taken out before sending: the owner of record's name (replaced with "a named owner", to match the pre-written summaries) and the internal term "quiet proxy" (replaced with what was measured). The rule-written review and the records list on the page keep the full record.
+
+The review is asked to be 80 to 120 words, 4 to 6 sentences, leading with the two or three things that matter most for this persona; the records list under the card shows the rest.
 
 ### `POST /api/ai/paragraph`
 
@@ -508,8 +523,8 @@ An answer is discarded, and the rule-written review shown, when it: contains a n
 | Reviews per address per day | 200 | same |
 | New reviews per visitor | 1 a minute | the review on screen stays; "try again shortly" |
 | Paragraph readings per visitor per day | 5 (40 per address) | the rules read the words |
-| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 400 tokens | n/a |
-| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 5 | the rule-written review |
+| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 600 tokens (headroom; reviews are asked to be 80 to 120 words). A cut-off answer is never shown | the rule-written review |
+| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 15 (5 if the setting is missing) | the rule-written review |
 | Kill switch | `AI_ENABLED` = `"false"` | the rule-written review |
 | Origin | `ALLOWED_ORIGINS` | 403 for other websites |
 
