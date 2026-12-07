@@ -45,7 +45,22 @@ try {
         (await page.title()).startsWith(brand.name),
         "Old branding still served",
       );
-      assert.equal(await page.locator(".wordmark").innerText(), brand.name);
+      // Syntax: getAttribute reads the button's accessible name; naturalWidth > 0 means the
+      //   image really loaded.
+      // Logic: since Dec 6 the nav shows the NestQ mark only, with no "NestQ" text, so the old
+      //   innerText check always failed. Check what is there now: the button is named
+      //   "NestQ home" and its mark has loaded.
+      // Connection: the .wordmark button and .wordmark-mark image in src/TopNav.tsx.
+      assert.equal(
+        await page.locator(".wordmark").getAttribute("aria-label"),
+        brand.name + " home",
+      );
+      assert(
+        await page
+          .locator(".wordmark .wordmark-mark")
+          .evaluate((img) => img.decode().then(() => img.naturalWidth > 0)),
+        "Nav mark did not load on " + screen,
+      );
       if (screen === "landing")
         assert.equal(await page.locator("main h1").innerText(), brand.tagline);
       assert(
