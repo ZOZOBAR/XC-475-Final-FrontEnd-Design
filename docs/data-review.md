@@ -232,3 +232,17 @@ The product rules say "no safety rating". Dhruv asked for a safety score on Dec 
 - **311:** already used for noise reports; Siyu's wider 311 classification is not imported.
 - **Not added:** housing court (no bulk download; masscourts.org is search-only), Problem Properties page (the City's flag is already in the STR eligibility file), University Accountability reports (they list student addresses, which this repo must not hold; only neighborhood or ZIP totals could be used).
 - **Unique id:** the City parcel id (`GIS_ID` / `map_par_id`) is the one key every source is joined on.
+
+## Review — December 6, 2026: the v4 interface on the citywide data (brief 11)
+
+No data file, script or score changed in this step. This records what the new interface shows from the data above, and three places where what is on screen now differs from the Dec 6 notes above.
+
+- **Areas offered:** five (Allston, Brighton, Fenway, Back Bay, Mission Hill). The data files stay citywide. Shown listings in the five: Brighton 289, Allston 173, Fenway 116, Back Bay 31, Mission Hill 31 = 640 of the 1,220. Brookline is not offered (the MAPC file is Boston only). The list lives in `src/data/pilotAreas.ts` (`interfaceAreas`).
+- **Safety rank on screen (Ved's decision):** the provisional neighbourhood rank is now shown, on Neighborhoods (a card with counts, rate, Boston-median ratio and caveats) and as one row on the listing page labelled "Safety · <Area> as a whole". It carries "Not verified · provisional, under team review" wherever it appears. It is not recomputed and not softened. Back Bay shows 1/10 with the visitor caveat printed on the card (82.3 reports per 1,000 residents, 4.5 times the Boston median; 1,350 of the 1,564 counted reports are property reports). The flag for Professor Villegas above still stands.
+- **Wording (differs from "plain wording" above):** the v4 pages show a missing value through Siyu's shared status label and its five phrases, instead of leaving the row out. Example: a category with no score reads "Price vs Back Bay · Data unavailable". A found value still has no label. This follows Siyu's handoff §3 and brief 11; it is listed for Dhruv in the PR.
+- **Rent card on Neighborhoods:** now counts the shown listings (for example "median of 31 listings" in Back Bay, not the 80 raw rows), so it agrees with Explore. The price ranks inside the evidence files still use every row; that is a question for Dhruv.
+- **Back Bay area records:** the backend snapshot has no area record, evidence or footprints for Back Bay (`/api/areas/back-bay/evidence` answers `data_unavailable`). The map says "Data unavailable" for recorded addresses there. Per-listing evidence and building records for Back Bay listings do exist and are shown. Importing the area is a follow-up for Dhruv and Ved.
+- **Walk section on the listing page:** two of its eight cards are filled from routed walk times that exist (nearest T stop, BU Charles River Campus). Grocery, pharmacy, café, gym, park and laundry stay "—": there is no per-listing places source, and nothing is estimated.
+- **Guides for Mission Hill and Back Bay:** hand-written drafts (Dec 6) from public sources, in `src/data/neighborhoodGuides.ts`. Their "How it feels" levels are judgement, like the other three guides, and are not computed from data. Both await review by Siyu and Dhruv.
+- **Not on screen in this step:** the persona-based review and the address lookup (their routes and data are unchanged; a separate brief covers their v4 screens).
+

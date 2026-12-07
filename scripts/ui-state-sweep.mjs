@@ -21,7 +21,9 @@ const LIVE = /api-v3\.mbta\.com|gbfs\.lyft\.com|api\.weather\.gov|open-meteo\.co
 // Six real listing ids from src/data/listings-snapshot.json, so the Shortlist badge and pages have content.
 const SAVED = ["mapc-564aab17954cb5d8", "mapc-f0717706f8e8f400", "mapc-0c92e94c17699c01", "mapc-39a05e76d46941fe", "mapc-6ccd3042d6aa506f", "mapc-76fcf0c4f4fb6961"];
 const ROUTES = (process.env.ROUTES || ",#explore,#property,#compare,#decision,#shortlist,#neighborhoods,#landlords").split(",");
-const AREAS = width === "desk" ? ["Allston", "Brighton", "Mission Hill", "Brookline"] : ["Mission Hill"];
+// Brief 11 (Dec 6): the interface offers five areas; Fenway is the default tab, so the other four are
+// opened here on desktop, and the two thinnest (new guides) on a phone. Brookline is no longer a tab.
+const AREAS = width === "desk" ? ["Allston", "Brighton", "Back Bay", "Mission Hill"] : ["Back Bay", "Mission Hill"];
 
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();

@@ -289,3 +289,14 @@ August posts are kept (changed 2026-12-06 05:30 at Dhruv's request; the first ve
 ## Frontend contract and UI state sweep — December 6
 
 Before changing an API response or adding a dataset, read `docs/frontend-ui-contract.md`: what each v4 screen expects, the empty/error wording, and two traps (listings with a non-null `commute` are rejected by `src/App.tsx`; an area without a live anchor in `AreaRightNow.tsx` shows Fenway's feeds). `node scripts/ui-state-sweep.mjs <normal|liveoff|alloff|empty|reduced> <desk|phone>` (with `npm run build && npm run preview`; `BASE` and `AUDIT_DIR` env vars) opens every screen in that state, saves screenshots and reports sideways scroll, console errors and leaked `NaN`/`undefined` text. `apiGet()` now ends every double failure (API and snapshot) in "Neighborhood service unavailable. Please retry." instead of the browser's raw import error.
+
+## v4 interface on citywide data — December 6 (brief 11)
+
+No route, response field, script or data file changed. The frontend is now Siyu's v4 pages (`src/pages/`) reading the data layer described above. What a backend change should know:
+
+- **Areas offered:** `src/data/pilotAreas.ts` → `interfaceAreas` (five areas). `pilotAreas` (the four areas that have backend area records) is unchanged and still drives `/api/areas` use. Back Bay is offered but has no area record: `/api/areas/back-bay/evidence` and `/api/map?area=back-bay` return `data_unavailable` / empty, and the pages say "Data unavailable". Importing Back Bay (area evidence + footprints) is an open follow-up.
+- **Files the v4 pages fetch at run time:** `public/evidence/<area>.json` (listing page, Compare, walk section), `public/buildings/violations.json` (listing page), and, new in this step, `public/evidence/neighborhoods.json` (safety card on Neighborhoods; loader `src/data/neighborhoodContext.ts`). All three must be deployed with the site; a missing file shows "Data unavailable", never a guess.
+- **`/api/listings` check:** `src/App.tsx` still accepts a response only when every home has `commute === null` (routed times travel in the evidence files). When it falls back to the packaged snapshot the reason is now visible in Explore's ⓘ.
+- **Not wired to a v4 screen yet:** the persona review (`backend/persona.mjs`, `src/data/persona.ts`) and the address lookup (`backend/address.mjs`, `/api/buildings`). Their code, route and backend tests are unchanged; `App.tsx` still mirrors Explore filters into the persona. A separate brief covers their v4 screens.
+- **Tests:** `tests/v4-demo-path.spec.ts` covers Explore → listing → evidence → Compare and the five Neighborhoods tabs in real-listing mode at both widths. Full contract: `docs/frontend-ui-contract.md` section 6.
+

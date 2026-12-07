@@ -19,12 +19,17 @@ change would silently break the UI. Read sections 1 and 2 before changing an API
    **Before** shipping commute times: change that check in `App.tsx` to accept
    `commute: number | null`, and show the minutes where Property, Compare and the map preview
    now say "Travel time not available yet".
+   *Update, brief 11 (Dec 6):* the check is unchanged on purpose. `Home.commute` stays reserved
+   for sample homes; routed walk times for real listings arrive through the evidence layer
+   (`evidence.transit`, `evidence.commute`) and are shown on Property, Compare and the walk
+   section. The fallback is no longer silent: Explore's ⓘ prints `listingServiceMessage`.
 
 2. **A new area without a live anchor shows Fenway's live data.**
    `src/components/AreaRightNow.tsx` has one anchor per area (T stop id, stop name, lat/lng).
    An area missing from that table falls back to Fenway (`anchors[area] ?? anchors.Fenway`),
    so the "<Area> right now" cards would show Kenmore trains and Fenway bikes under another
    area's name. Add the anchor in the same change that adds the area.
+   *Update, brief 11:* Back Bay has its anchor (Copley, `place-coecl`); a test checks it.
 
 ## 2. Contract by data source
 
@@ -81,8 +86,8 @@ added, map its text into `Weather.description` with words like those (e.g. "Part
 
 | File | Feeds | Rule |
 |---|---|---|
-| `listings-snapshot.json` | Rent card, Explore fallback | Keep the manifest fields (`source`, `sourceUrl`, `period`, `retrievedAt`, `sha256`, `coverage`). Rent card filters by exact `area` name. An area with no rows shows "No listings for <Area> in this snapshot." (Brookline today, since the MAPC file is Boston only). |
-| `neighborhoodGuides.ts` | Neighborhoods guide sections | One `Guide` per area. Areas without a guide (Mission Hill today) fall back to the old evidence dashboard — Siyu's rule: every area must use the Allston/Fenway template. Researched copy comes from the team, not from AI. |
+| `listings-snapshot.json` | Explore fallback (the rent card now reads the shown listings, see section 6) | Keep the manifest fields (`source`, `sourceUrl`, `period`, `retrievedAt`, `sha256`, `coverage`). Rent card filters by exact `area` name. An area with no rows shows "No listings for <Area> in this snapshot." (Brookline today, since the MAPC file is Boston only). |
+| `neighborhoodGuides.ts` | Neighborhoods guide sections | One `Guide` per area. Areas without a guide fall back to the old evidence dashboard — Siyu's rule: every area must use the Allston/Fenway template. Researched copy comes from the team, not from AI. *Brief 11:* all five offered areas have a guide; Mission Hill and Back Bay are Dec 6 drafts authorised by Ved, awaiting Siyu's and Dhruv's line-by-line review. |
 | `landlord-snapshot.json`, `evidence-snapshot.json` | Landlords page, records | Dated public records; keep separate from sample homes. |
 | `photos.json`, `public/civue/photos/` | Home card photos | **Demo street photos, not listing photos** (see `credits.html`). Do not present them as the unit. |
 
@@ -90,7 +95,7 @@ added, map its text into `Weather.description` with words like those (e.g. "Part
 
 1. Guide in `neighborhoodGuides.ts` (same fields as Allston).
 2. Live anchor in `AreaRightNow.tsx` (trap 2).
-3. Tab and colour in `NeighborhoodsPage.tsx` (`tabs`, colour map).
+3. Name and colour in `src/data/pilotAreas.ts` → `interfaceAreas` (brief 11: the tabs, the Explore picker, the Home question and the Landlords buttons all read this one list).
 4. Listings rows with that exact `area` string, or accept the empty rent card.
 5. Check it at 375 px and 1280 px (section 4).
 
@@ -117,14 +122,14 @@ console errors from the app, no `NaN`/`undefined` text.
 
 | Priority | Where | What | Suggestion |
 |---|---|---|---|
-| High | Neighborhoods → Mission Hill | Old evidence dashboard and purple tab; breaks the one-template rule | Guide from team research (2.4) |
-| High | Listings API | Trap 1 (commute) and the unseen `listingServiceMessage` | Change the check before adding commutes; show the message as a small note on Explore |
+| ~~High~~ done (brief 11) | Neighborhoods → Mission Hill | Old evidence dashboard and purple tab; breaks the one-template rule | Guide added (draft, to review); Back Bay too |
+| ~~High~~ half done (brief 11: message shown in Explore's ⓘ) | Listings API | Trap 1 (commute) and the unseen `listingServiceMessage` | Change the check before adding commutes; show the message as a small note on Explore |
 | Medium | Phone, all pages | The floating AI helper button covers content as you scroll (e.g. the first save heart on Explore) | Smaller button or hide while scrolling down; design call |
 | Medium | Map layer pills, phone | Places / Transit / Homes / Records scroll inside their bar; "Records" starts off screen | Shorter labels or two rows on phones |
-| Low | Neighborhoods → Brookline | Map shows "Recorded addresses in this map view (0)" and an empty address picker; Brookline is a separate town with no Boston records | Hide the picker when the count is 0, or say "Brookline is outside Boston's records" |
+| Low (Brookline no longer offered; Back Bay had the same problem and now shows "Data unavailable") | Neighborhoods → Brookline | Map shows "Recorded addresses in this map view (0)" and an empty address picker; Brookline is a separate town with no Boston records | Hide the picker when the count is 0, or say "Brookline is outside Boston's records" |
 | Low | Rent card with no listings | One line of text in a tall card | Optional short hint or smaller card |
 | Low | Status card title | Uses clock hours, so 16:40 after sunset still says "afternoon" | Use sunset for "evening" |
-| Medium | Small grey text (WCAG AA) | axe `color-contrast`, serious: card source lines and Landlords filter labels `#8A8580` on white 3.65:1; inactive map layer pill 3.16:1; Compare "same" cells `#A39D97` 2.68:1; "Map sources" summary `#B37A2A` on `#FBF3E4` 3.32:1 (AA needs 4.5:1). `tests/visual-smoke.spec.ts` fails on these. | Siyu to choose; candidates that pass: warm grey `#6E6A65` (4.65 on `#F3EEE8`, higher on white), `--color-muted` `#686868` (5.57), amber `#94621C` (4.73 on `#FBF3E4`) |
+| ~~Medium~~ fixed (brief 11, section 6.4) | Small grey text (WCAG AA) | axe `color-contrast`, serious: card source lines and Landlords filter labels `#8A8580` on white 3.65:1; inactive map layer pill 3.16:1; Compare "same" cells `#A39D97` 2.68:1; "Map sources" summary `#B37A2A` on `#FBF3E4` 3.32:1 (AA needs 4.5:1). `tests/visual-smoke.spec.ts` fails on these. | Siyu to choose; candidates that pass: warm grey `#6E6A65` (4.65 on `#F3EEE8`, higher on white), `--color-muted` `#686868` (5.57), amber `#94621C` (4.73 on `#FBF3E4`) |
 
 Not bugs: "Travel time not available yet" / "Route unverified" on Property and Decision are the
 intended missing-data copy. Aborted `.geojson` requests in the log come from leaving a page
@@ -244,3 +249,87 @@ CLAUDE.md first. Rules:
    so Siyu can review them. Run `npx playwright test tests/layout-baseline.spec.ts tests/visual-smoke.spec.ts --project=desktop`
    and commit the regenerated tests/__screenshots__ PNGs.
 ```
+
+---
+
+## 6. v4 on citywide data — brief 11 (Dec 6)
+
+Branch `feat/v4-on-citywide-data`: Siyu's v4 pages (this branch's interface) joined to Dhruv's
+data layer from `mvp2`. This section records what the screens now read and what is new on them.
+
+### 6.1 The five areas (one list)
+
+`src/data/pilotAreas.ts` → `interfaceAreas` is the only place that says which areas the
+interface offers: Allston, Brighton, Fenway, Back Bay, Mission Hill (name, id, colour).
+Explore's picker (`demoAreas`), Home question 1, the Neighborhoods tabs, the Landlords area
+buttons and the listing set (`getInterfaceHomes()` in `src/data/demo.ts`) all read it. The data
+files stay citywide. A saved answer that names another area (for example Brookline from an
+older visit) becomes "All areas" (`offeredArea()`).
+
+Hidden, not deleted: the "All Boston neighborhoods" section (`SHOW_ALL_BOSTON = false` in
+`NeighborhoodsPage.tsx`), Dorchester's button on Landlords, the Brookline guide object.
+
+| Area | Shown listings | Guide | Live anchor | Area records in the backend snapshot |
+|---|---|---|---|---|
+| Brighton | 289 | Siyu | Washington St | yes |
+| Allston | 173 | Siyu | Harvard Ave | yes |
+| Fenway | 116 | Siyu | Kenmore | yes |
+| Back Bay | 31 | draft (Dec 6) | Copley | **no** → map says "Data unavailable"; follow-up for Dhruv and Ved |
+| Mission Hill | 31 | draft (Dec 6) | Brigham Circle | yes |
+
+Neither Back Bay nor Mission Hill has an area photo or a guide map image; cards fall back to a
+street photo with an honest alt text (`areaPhotoAlt()` in `HomeCard.tsx`).
+
+### 6.2 What each v4 screen reads from Dhruv's layer
+
+| Screen | Reads | Shown as |
+|---|---|---|
+| Explore cards | slim card evidence (`loadCardEvidence`) | second meta line: matched address · "N% below/above HUD fair rent". No pills, no scores on cards. |
+| Explore map | the first 40 homes or the cards on screen, plus the selected home | price pins (`MAP_PINS` in `ExplorePage.tsx`) |
+| Explore ⓘ | `listing-quality.json` counts, `listingServiceMessage` | data note |
+| Property status card | `evidence.transit.nearestStop`, `evidence.commute`, `evidence.parcel` | status rows |
+| Property "Costs" | `evidence.fairRent` | one line |
+| Property "How it compares" (**new card**) | `evidence.ratings.*` | one row per category, score/10 or a status phrase; "There is no overall score." |
+| Property "Building records" | parcel, RentSmart counts, `public/buildings/violations.json`, owner of record, flags | status rows, only for a `verified` match |
+| Property "Within a 15-minute walk" | routed walk to the T stop and to BU | two of the eight cards; the other six stay "—" until a places source exists |
+| Compare | same evidence | rows "Getting around", "Against fair rent", "Building" |
+| Neighborhoods "Rent in <Area>" | `getInterfaceHomes()` | median and dots of the listings Explore shows |
+| Neighborhoods safety card (**new card**) | `public/evidence/neighborhoods.json`, `evidence-meta.json` caveats | section 6.3 |
+
+Wording lives in `src/data/evidenceText.ts`; the two loaders are hooks in
+`src/data/useListingEvidence.ts` and `src/data/neighborhoodContext.ts`. A missing value always
+goes through `StatusLabel` with one of the five phrases. A match is called verified only when
+`parcel.match === "verified"`; anything else shows no building address.
+
+### 6.3 Safety rank (Ved's decision 2 and 7)
+
+Shown as Dhruv built it, not softened and not recomputed: the 1–10 rank of police-reported
+violent and property incidents per 1,000 residents between Boston neighborhoods, labelled
+"Not verified · provisional, under team review". On the card itself: the counts, the rate, the
+ratio to the Boston median, "about the whole neighborhood, not a building or a street", and for
+areas the data build names (Back Bay, Fenway) the visitor caveat. All five caveats open behind
+the ⓘ. On Property the same rank is one row, "Safety · <Area> as a whole". The old sentence
+"Not a score or a safety rating" was reworded so the page does not contradict itself; "Reports
+are not safety" on the records pulse stays.
+
+### 6.4 Contrast fix (the one authorised CSS-value change)
+
+| Was | Ratio | Now | Ratio |
+|---|---|---|---|
+| `#8A8580` (13 uses) and `--rn-faint` | 3.65 on white | `var(--color-faint)` = `#6E6A65` | 5.37 on white, 4.65 on `#F3EEE8` |
+| `#A39D97` (Compare "same" cells) | 2.68 | `var(--color-faint)` | 5.37 |
+| `#B37A2A` (2 uses, small amber text) | 3.32 on `#FBF3E4` | `var(--color-amber-text)` = `#94621C` | 4.73 |
+| source line on the sand card | 4.42 with the new grey | `var(--color-muted)` `#686868` | 4.59 on `#EFE8E1` |
+
+Both variables are declared in `src/styles/redesign.css`. The axe scan in
+`tests/visual-smoke.spec.ts` passes on all eight screens.
+
+### 6.5 New cards and layout choices that need Siyu's review
+
+1. Property → "How it compares": a fourth card in the three-card row, spanning the full row
+   (inline `grid-column: 1 / -1`, no new CSS rule).
+2. Neighborhoods → "Police reports and safety rank": a fourth card under the three fit cards,
+   also spanning the row.
+3. Home card: one extra meta line (address · fair rent).
+4. Rent dots: a stack stops at three rows so 289 dots fit the 48 px strip.
+5. The two drafted guides (text, `feels` levels, colours `#8A4B6E` and `#6B4D3E`).
