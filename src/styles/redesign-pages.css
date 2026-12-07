@@ -1764,3 +1764,168 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 /* Records explorer tabs and filter pills wrap on phones instead of widening the page. */
 #main-view .records-explorer .pill-row,
 #main-view .records-explorer .filter-bar { flex-wrap: wrap; }
+
+/* ------------------------------------------------------------------------------------------
+   Persona panel (brief 12): "What NestQ thinks you want". NEW SURFACE, needs Siyu's review.
+   Syntax: a native <dialog> pinned to the right edge; `100dvh` is the visible viewport height on
+     phones; `::backdrop` is the dimmed page behind it. Every size here is provisional: there is
+     no Figma frame for this panel yet, so values reuse existing tokens (16/24px spacing, the
+     page and line colours, the 16px card radius) instead of measured ones.
+   Logic: a slide-over, 440px wide on desktop and the full width on phones. One flat surface
+     with hairlines between rows: no raised or inset panel inside it (project ban). The scrim is
+     a tint only, no blur. It slides in over 200ms and appears instantly with reduced motion.
+   Connection: src/components/PersonaPanel.tsx, rendered inside #main-view by App.tsx so the
+     shared .btn, .text-link and focus styles apply.
+   ------------------------------------------------------------------------------------------ */
+.persona-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(440px, 100vw); /* provisional */
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
+  padding: 24px;
+  border: 0;
+  border-left: 1px solid var(--color-line);
+  background: var(--color-page);
+  color: var(--color-ink);
+  overflow-y: auto;
+}
+.persona-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: persona-in 200ms var(--ease-out);
+}
+.persona-panel::backdrop {
+  background: rgba(46, 46, 46, 0.4);
+}
+@keyframes persona-in {
+  from { transform: translateX(24px); opacity: 0; }
+}
+.persona-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+#main-view .persona-panel h2 {
+  margin: 0;
+  font: var(--text-heading);
+}
+#main-view .persona-panel h3 {
+  margin: 0 0 8px;
+  font: var(--text-heading);
+}
+.persona-panel p {
+  margin: 0;
+}
+#main-view .persona-panel .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -10px 0 0;
+}
+.persona-items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.persona-items li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.persona-items li:last-child {
+  border-bottom: 0;
+}
+.persona-items div {
+  display: grid;
+  min-width: 0;
+}
+.persona-items span,
+.persona-words span {
+  color: var(--color-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+/* Syntax: inline-flex so min-height applies to a text link. Logic: every control in the panel
+   is at least 44px tall for touch. */
+/* (The doubled class only raises priority above the shared text-link rule in redesign.css,
+   which sets min-height: 0.) */
+#main-view .persona-panel.persona-panel .text-link,
+#main-view .persona-panel .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  flex: none;
+}
+.persona-empty,
+.persona-form,
+.persona-confirm {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.persona-form label {
+  font-weight: 500;
+}
+.persona-form textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 12px 16px;
+  border: 1px solid #8a8580; /* 3:1 against the page for a control edge */
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-ink);
+  font: inherit;
+  resize: vertical;
+}
+.persona-notice {
+  min-height: 24px; /* reserved, so an announcement never moves the rows below it */
+  color: var(--color-green);
+}
+.persona-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-line);
+}
+#main-view .persona-panel .persona-danger {
+  background: #a3312a; /* provisional destructive colour: 6.5:1 with white text */
+  color: #fff;
+}
+#main-view .persona-panel .persona-danger:hover {
+  background: #8a2822;
+}
+@media (prefers-reduced-motion: reduce) {
+  .persona-panel[open] {
+    animation: none;
+  }
+}
+
+/* Explore status card: "Edit answers" with the persona link under it (brief 12).
+   Syntax: a small grid; the link keeps a 44px touch target. Logic: one secondary button and one
+   text link, so the card still has no second filled button. Connection: ServiceSummary in
+   src/HomeStory.tsx. Provisional spacing (no Figma frame). */
+.answer-actions {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+#main-view :is(.answer-actions, .nq-status-body) > .text-link.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start; /* the card body is a grid: without this the link stretches full width */
+  align-self: flex-start;
+  min-height: 44px;
+}

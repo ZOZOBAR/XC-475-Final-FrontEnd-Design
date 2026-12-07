@@ -47,6 +47,21 @@ function writeAnswers(a: ServiceAnswers | null) {
     /* storage blocked: the summary simply won't show */
   }
 }
+/**
+ * @summary Changes the saved answers from outside the service (the persona panel).
+ * Syntax: `patch` receives the current answers and returns the new ones; a custom window event
+ *   tells a mounted ServiceSummary to read them again.
+ * Logic: when the visitor removes "Budget" in the persona panel, the saved answer must go too,
+ *   or Explore would put it back the next time it opens. No saved answers means nothing to do.
+ * Connection: App.tsx removePersonaAnswer(); ServiceSummary listens for "nestq-answers".
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- shared with App; dev-only HMR note
+export function patchAnswers(patch: (a: ServiceAnswers) => ServiceAnswers) {
+  const a = readAnswers();
+  if (!a) return;
+  writeAnswers(patch(a));
+  window.dispatchEvent(new Event("nestq-answers"));
+}
 /** Syntax: sets a one-time flag, then navigates home.
  * Logic: Explore's "Edit answers" reopens the service on Home with the saved answers.
  * Connection: HomeStory reads and clears the flag when it mounts. */
@@ -533,6 +548,13 @@ export function ServiceSummary({ context }: { context: DemoContext }) {
     if (p.area !== a.area || p.budget !== a.budget || p.beds !== a.beds)
       context.updatePreferences({ area: a.area, budget: a.budget, beds: a.beds, quiet: a.priorities.includes("quiet") });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Syntax: effect with cleanup. Logic: the persona panel can change the saved answers while
+     this box is on screen; read them again when it says so. Connection: patchAnswers() above. */
+  useEffect(() => {
+    const reread = () => setA(readAnswers());
+    window.addEventListener("nestq-answers", reread);
+    return () => window.removeEventListener("nestq-answers", reread);
+  }, []);
   if (!a) return null;
   const update = (next: ServiceAnswers) => {
     setA(next);
@@ -588,9 +610,15 @@ export function ServiceSummary({ context }: { context: DemoContext }) {
             </ul>
           )}
         </div>
-        <button className="btn btn-secondary" onClick={() => reopenService(context.navigate)}>
-          Edit answers
-        </button>
+        {/* Syntax: two actions stacked. Logic (brief 12): the second opens the persona panel,
+            which shows these answers together with what NestQ guessed from browsing.
+            Connection: context.openPersona → PersonaPanel.tsx. */}
+        <div className="answer-actions">
+          <button className="btn btn-secondary" onClick={() => reopenService(context.navigate)}>
+            Edit answers
+          </button>
+          <button className="text-link" onClick={context.openPersona}>See what NestQ thinks you want</button>
+        </div>
       </section>
       {tip && (
         <p className="answer-tip">

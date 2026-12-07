@@ -124,6 +124,9 @@ export function ExplorePage(context: DemoContext) {
           title={visible.length + " homes in " + (preferences.area === "All areas" ? "five areas" : preferences.area)}
         >
           <p className="supporting-text">Use the filters to narrow it down.</p>
+          {/* Logic (brief 12): the persona panel is reachable without answering the questions.
+              Connection: context.openPersona → src/components/PersonaPanel.tsx. */}
+          <button className="text-link" onClick={context.openPersona}>See what NestQ thinks you want</button>
         </StatusCard>
       )}
 
