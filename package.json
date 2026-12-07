@@ -42,7 +42,9 @@
     "d1:local": "wrangler d1 migrations apply nestq --local && node scripts/load-d1.mjs && wrangler d1 execute nestq --local --file .cf-build/d1-data.sql",
     "d1:remote": "wrangler d1 migrations apply nestq --remote && node scripts/load-d1.mjs && wrangler d1 execute nestq --remote --file .cf-build/d1-data.sql",
     "refresh:walk-places": "node scripts/import-walk-places.mjs",
-    "refresh:other-parcels": "node scripts/build-other-parcels.mjs"
+    "refresh:other-parcels": "node scripts/build-other-parcels.mjs",
+    "refresh:site-facts": "node scripts/build-site-facts.mjs",
+    "build:banner": "node scripts/build-hero-banner.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

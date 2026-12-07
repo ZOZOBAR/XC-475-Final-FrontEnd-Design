@@ -5,9 +5,10 @@ import { useEffect } from "react";
  * Syntax: one pointerdown listener on the document (added in useEffect, removed on unmount); each
  *   burst is an absolutely positioned <svg> that removes itself after its animation ends.
  * Logic: only the controls that move the user forward get it (the primary button, a question
- *   choice, the save heart and the helper dot) so it stays special. Never inside the map. Nothing
- *   happens when the system asks for reduced motion. Colour follows the control: red for the
- *   heart, brown for the helper, green otherwise.
+ *   choice and the helper dot) so it stays special. Never inside the map. Nothing happens when
+ *   the system asks for reduced motion. Colour follows the control: brown for the helper, green
+ *   otherwise. Dec 7: buttons marked data-bird (the save heart, "Save home") are skipped; saving
+ *   now sends the NestQ bird to Shortlist instead (src/motion/BirdFlight.ts).
  * Connection: mounted once in App.tsx. Styles: .click-spark in src/styles/redesign.css, section 4.
  */
 const targets =
@@ -20,6 +21,7 @@ export function ClickSpark() {
       if (reduce?.matches) return;
       const el = (e.target as Element | null)?.closest(targets);
       if (!el || el.closest(".geography-panel") || (el as HTMLButtonElement).disabled) return;
+      if (el.hasAttribute("data-bird")) return;
       const color = el.classList.contains("save-heart")
         ? "#B24D4D"
         : el.classList.contains("helper-dot")

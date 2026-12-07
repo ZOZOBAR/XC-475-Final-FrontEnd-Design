@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "note": "Derived from public/buildings/index.json and other.json by scripts/build-site-facts.mjs. Do not edit by hand.",
+  "buildings": {
+    "residential": 79812,
+    "otherAddresses": 7758,
+    "recordsThrough": "2026-12-03",
+    "indexBuiltAt": "2026-12-05T09:40:18.184Z",
+    "source": "City of Boston FY2026 Property Assessment; City of Boston RentSmart"
+  }
+}

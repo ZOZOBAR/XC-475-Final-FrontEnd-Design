@@ -3,6 +3,7 @@ import { money, bedsLabel } from "../data/demo";
 import type { DemoContext } from "../screens";
 import { Emoji } from "../components/BrandUi";
 import { fairRentText, matchedAddress } from "../data/evidenceText";
+import { flyBirdToShortlist } from "../motion/BirdFlight";
 
 /**
  * @summary Area photo for a card. Photos show the neighborhood, never the listed unit.
@@ -97,7 +98,14 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
         className={"save-heart" + (saved ? " is-saved" : "")}
         aria-pressed={saved}
         aria-label={(saved ? "Remove " : "Save ") + home.title}
-        onClick={() => context.toggleSave(home.id)}
+        /* Syntax: data-bird tells ClickSpark to skip this button; e.currentTarget is the heart.
+           Logic (Dhruv, Dec 7): saving sends the NestQ bird from this heart to Shortlist in the
+           nav; removing a home starts no flight. Connection: src/motion/BirdFlight.ts. */
+        data-bird=""
+        onClick={(e) => {
+          if (!saved) flyBirdToShortlist(e.currentTarget);
+          context.toggleSave(home.id);
+        }}
       >
         {/* Syntax: Fluent 3D hearts. Logic: white = not saved, red = saved (v4.1 icon rule). */}
         <Emoji name={saved ? "red_heart" : "white_heart"} size={26} />
