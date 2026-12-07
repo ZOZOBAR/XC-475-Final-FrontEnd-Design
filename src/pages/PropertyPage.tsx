@@ -11,6 +11,8 @@ import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
 import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel, scoreText } from "../data/evidenceText";
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
+import { flyBirdToShortlist } from "../motion/BirdFlight";
+import { PriceCheckCard, TravelTimesCard } from "../components/HomeCharts";
 
 /**
  * @summary A home's page (Figma v4.1 · Property 749:340). Replaces Property() in screens.tsx.
@@ -126,7 +128,19 @@ export function PropertyPage(context: DemoContext) {
               )}
             </ul>
             <div className="page-actions">
-              <button className="btn btn-primary" aria-pressed={saved} onClick={() => context.toggleSave(home.id)}>
+              {/* Syntax: data-bird makes ClickSpark skip this button; e.currentTarget is the button.
+                  Logic (Dec 7): the same save flight as the heart on a card: the NestQ bird flies
+                  to Shortlist when the home is added, and nothing flies when it is removed.
+                  Connection: src/motion/BirdFlight.ts. */}
+              <button
+                className="btn btn-primary"
+                aria-pressed={saved}
+                data-bird=""
+                onClick={(e) => {
+                  if (!saved) flyBirdToShortlist(e.currentTarget.querySelector("img") ?? e.currentTarget);
+                  context.toggleSave(home.id);
+                }}
+              >
                 <Emoji name={saved ? "red_heart" : "white_heart"} size={20} />
                 {saved ? "Saved" : "Save home"}
               </button>
@@ -225,6 +239,19 @@ export function PropertyPage(context: DemoContext) {
           </article>
         )}
       </div>
+
+      {/* Section: two graphs for this home (Dhruv, Dec 7; NEW CARDS, need Siyu's look).
+          Syntax: rendered only for real listings; each card decides by itself whether it has
+          enough data to draw. Logic: "Price check" places the asking rent among same-size ads in
+          the area, with the middle rent and HUD's benchmark; "Getting there" shows walk and bike
+          minutes to seven places. Both use the Landlords graph style.
+          Connection: src/components/HomeCharts.tsx; numbers from backend/home-charts.mjs. */}
+      {home.listing && (
+        <div className="home-charts">
+          <PriceCheckCard home={home} evidence={ev} />
+          <TravelTimesCard evidence={ev} />
+        </div>
+      )}
 
       {/* Section: the shared map (CityMap via NeighborhoodMap), this home only. */}
       <NeighborhoodMap area={home.area} homes={[home]} selectedHomeId={home.id} onHomeSelect={context.select} />

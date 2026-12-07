@@ -10,6 +10,9 @@ import { DataNotice } from "./components/DataNotice";
 import { countTail } from "./data/demo";
 import { applySignal, emptyPersona, personaItems, removeItem, type Persona } from "../backend/persona.mjs";
 import { getPersona, recordSignal, removePersonaItem, understandWords, WORDS_MAX } from "./data/persona";
+import brand from "./data/brand.json" with { type: "json" };
+import siteFacts from "./data/site-facts.json" with { type: "json" };
+import { publicAsset } from "./data/assets";
 
 /**
  * @summary Answers from the "Find my neighborhood" service, kept for the Explore summary.
@@ -91,29 +94,16 @@ const areaHint: Record<string, string> = {
   "Back Bay": "Brownstone rows near Copley and the river.",
 };
 const photo = (file: string) => import.meta.env.BASE_URL + "civue/photos/" + file;
-const slides = [
-  { file: "allston-street.webp", caption: "Allston · Commonwealth Ave" },
-  { file: "fenway.webp", caption: "Fenway · Saint Stephen St" },
-  { file: "brighton.webp", caption: "Brighton · Winship St" },
-  { file: "allston-homes.webp", caption: "Allston · homes" },
-];
-
-/**
- * @summary Hook: the index of the hero photo, advancing every 6 s unless paused.
- * Syntax: setInterval inside useEffect, cleared on pause/unmount; matchMedia checks motion settings.
- * Logic: people who ask for reduced motion keep the first photo (Figma 01b rule).
- * Connection: HomeStory hero; timings match src/motion/presets.ts `hero`.
- */
-function useSlides(count: number, paused: boolean) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (paused || reduce) return;
-    const t = window.setInterval(() => setI((x) => (x + 1) % count), 6000);
-    return () => window.clearInterval(t);
-  }, [count, paused]);
-  return [i, setI] as const;
-}
+/* Syntax: a path under Vite's site base. Logic (Dhruv, Dec 7): one NestQ banner replaces the four
+   rotating area photos: an original drawing of Boston row houses at dusk with the NestQ bird on
+   a roof. The bird hops and a few windows fade inside the SVG file itself; both stop for people
+   who ask for reduced motion. Connection: file written by scripts/build-hero-banner.mjs;
+   .hero-banner in src/styles/redesign.css. The old useSlides() hook and dots are gone. */
+const banner = import.meta.env.BASE_URL + "brand/nestq-banner.svg";
+/* Syntax: Date + toLocaleDateString with a fixed UTC zone, so "2026-12-03" reads "Dec 3, 2026"
+   in every browser time zone. Logic: the last day covered by the building records in the
+   address check. Connection: src/data/site-facts.json; the buildings tile in "What's real here". */
+const recordsThrough = new Date(siteFacts.buildings.recordsThrough + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /**
  * @summary The Home page: brand story first, one clear way into the service.
@@ -137,28 +127,20 @@ export function HomeStory({ context }: { context: DemoContext }) {
     }
     return false;
   });
-  const [paused, setPaused] = useState(false);
-  const [slide, setSlide] = useSlides(slides.length, paused || open);
   const start = () => setOpen(true);
   return (
     <main className="landing-page" aria-label="NestQ home">
-      {/* Syntax: stacked <img> layers, only one has .is-on. Logic: cross-fade + slow zoom,
-          paused while hovered. Connection: dots below switch slides; captions credit the area. */}
-      <section
-        className="home-hero"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-      >
-        {slides.map((s, k) => (
-          <img
-            key={s.file}
-            className={"hero-photo" + (k === slide ? " is-on" : "")}
-            src={photo(s.file)}
-            alt=""
-          />
-        ))}
+      {/* Syntax: one decorative <img> behind the text (alt="" because the headline carries the
+          meaning). Logic: a single brand banner, no slideshow, so nothing to pause or page through.
+          Connection: `banner` above; .hero-banner in src/styles/redesign.css. */}
+      <section className="home-hero">
+        <img className="hero-banner" src={banner} alt="" />
         <div className="hero-content">
-          {/* v4.1: eyebrow and lead removed (design by subtraction); the headline says it. */}
+          {/* Syntax: a <p> above the <h1>, so the page still has one h1. Logic (Dhruv, Dec 7): the
+              first page had no "NestQ" anywhere; the name is set as text in the brand's own style
+              (no second logo: the nest mark stays in the nav only). Needs Siyu's look.
+              Connection: brand.json name; .hero-wordmark in src/styles/redesign.css. */}
+          <p className="hero-wordmark">{brand.name}</p>
           <h1>Know the neighborhood before you sign the lease.</h1>
           <div className="hero-actions">
             <button className="btn btn-primary btn-breathe" onClick={start}>
@@ -171,20 +153,6 @@ export function HomeStory({ context }: { context: DemoContext }) {
               Have an address? Check it
             </button>
           </div>
-        </div>
-        <div className="hero-footer">
-          <div className="hero-dots" role="tablist" aria-label="Hero photos">
-            {slides.map((s, k) => (
-              <button
-                key={s.file}
-                role="tab"
-                aria-selected={k === slide}
-                aria-label={s.caption}
-                onClick={() => setSlide(k)}
-              />
-            ))}
-          </div>
-          <span className="hero-caption">{slides[slide].caption}</span>
         </div>
       </section>
 
@@ -212,37 +180,37 @@ export function HomeStory({ context }: { context: DemoContext }) {
       </section>
 </Reveal>
 
-      {/* Syntax: ordered list of three cards. Logic: each step names a real screen, so the
-          promise matches the product; v4.1 swaps "Step n" eyebrows for Fluent icons.
-          Connection: links navigate to those screens. */}
+      {/* Syntax: ordered list of three cards. Logic: each step describes a real screen; v4.1 swaps
+          "Step n" eyebrows for Fluent icons. Dec 7 (Dhruv): the three text links are removed, so
+          the first page has one way in (the questions) and the nav for everything else.
+          Connection: static copy; photos in public/civue/photos (credits behind the ⓘ below). */}
       <Reveal>
 <section className="home-section">
         <h2 className="section-title">Three steps, in the order you decide.</h2>
         <ol className="step-list step-list-v41">
           {[
-            ["station", "Pick an area", "How a weekday feels in five Boston areas.", "See neighborhoods", "neighborhoods", "fenway.webp"],
-            ["house", "See homes on the map", "Homes that fit your budget, near the T and campus.", "Explore homes", "explore", "allston-homes.webp"],
-            ["office_building", "Check the building", "Public records, in plain words, before the tour.", "Check records", "landlords", "brighton.webp"],
-          ].map(([icon, h, p, link, go, img]) => (
+            ["station", "Pick an area", "How a weekday feels in five Boston areas.", "fenway.webp"],
+            ["house", "See homes on the map", "Homes that fit your budget, near the T and campus.", "allston-homes.webp"],
+            ["office_building", "Check the building", "Public records, in plain words, before the tour.", "brighton.webp"],
+          ].map(([icon, h, p, img]) => (
             <li key={h}>
               <img src={photo(img)} alt="" />
               <h3><Emoji name={icon} size={26} />{h}</h3>
               <p>{p}</p>
-              <button
-                className="text-link"
-                onClick={() => context.navigate(go as Parameters<DemoContext["navigate"]>[0])}
-              >
-                {link} →
-              </button>
             </li>
           ))}
         </ol>
       </section>
 </Reveal>
 
-      {/* Syntax: three number tiles + an ⓘ. Logic: the data in three facts; caveats behind ⓘ
-          (v4.1: no small print by default). The listing count is counted from the data, not typed.
-          Connection: context.homes (src/data/demo.ts); RentSmart snapshot date from LandlordsPage. */}
+      {/* Syntax: four number tiles + an ⓘ; every number is read from the data, none is typed.
+          Logic: the data in four facts; caveats behind ⓘ (v4.1: no small print by default).
+          Dec 7 (Dhruv): the area tile now counts the five interface areas (it said 4), and a new
+          tile says how many Boston buildings the address check can look up. Photo credits moved
+          here from the footer: the area photos are CC BY / CC BY-SA and must stay credited.
+          Connection: context.homes (src/data/demo.ts); interfaceAreaNames (src/data/pilotAreas.ts);
+          src/data/site-facts.json (scripts/build-site-facts.mjs); RentSmart snapshot date from
+          LandlordsPage. */}
       <Reveal>
 <section className="home-section">
         <div className="section-title-row">
@@ -250,13 +218,16 @@ export function HomeStory({ context }: { context: DemoContext }) {
           <InfoTip label="About this data">
             Homes are real listings posted in September 2026: a dated sample, not live
             availability. Photos show the area, not the apartment. Building records come from the
-            City of Boston.
+            City of Boston; the address check covers residential buildings on the City's FY2026
+            tax roll.{" "}
+            <a href={publicAsset("civue/photos/credits.html")} target="_blank" rel="noopener noreferrer">Photo credits ↗</a>
           </InfoTip>
         </div>
         <ul className="fact-tiles">
           {([
             ["house", String(context.homes.filter((h) => h.listing).length), "real listings", "MAPC · Sept 2026"],
-            ["station", "4", "areas covered", "Allston · Brighton · Fenway · Mission Hill"],
+            ["office_building", siteFacts.buildings.residential.toLocaleString("en-US"), "Boston buildings to look up", "City of Boston · records to " + recordsThrough],
+            ["station", String(interfaceAreaNames.length), "areas covered", interfaceAreaNames.join(" · ")],
             ["clipboard", "Oct 14", "city records updated", "City of Boston RentSmart"],
           ] as const).map(([icon, n, label, src]) => (
             <li key={label} className="bento-card">
@@ -496,7 +467,9 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           {step === 1 && (
             <>
               <h2 className="section-title">What can you pay each month?</h2>
-              <p className="supporting-text">Your share of the rent, before utilities.</p>
+              {/* Dec 7: said "Your share of the rent", but Explore filters on the whole home's rent
+                  (the price on every card). The line now says what the filter does. */}
+              <p className="supporting-text">The whole home's rent, before utilities. Sharing? Add your shares together.</p>
               <div className="choice-grid choice-pair">
                 {budgetPresets.map((v) => (
                   <button

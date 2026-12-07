@@ -45,7 +45,6 @@ import { LandlordsPage } from "./pages/LandlordsPage";
 import { PropertyPage } from "./pages/PropertyPage";
 import { DecisionPage } from "./pages/DecisionPage";
 import { areaProfiles } from "./data/evidence";
-import { publicAsset } from "./data/assets";
 import brand from "./data/brand.json" with { type: "json" };
 import "./App.css";
 import "./feedback.css";
@@ -521,23 +520,15 @@ export default function App() {
           />
         )}
       </div>
+      {/* Syntax: one line of text. Logic (Dhruv, Dec 7): the footer keeps only the name and
+          tagline. The old "Frontend demo · illustrative homes · no live AI" line was no longer
+          true (homes are real listings, AI review is on), and the Sources and Photo credits links
+          moved: sources are on Landlords, photo credits behind the ⓘ on Home ("What's real here").
+          Connection: brand.json; .site-footer in src/styles/layout.css. */}
       <footer className="site-footer">
         <span>
           {brand.name} · {brand.tagline}
         </span>
-        <span>
-          Frontend demo · illustrative homes · dated public records · no live AI
-        </span>
-        <button onClick={() => navigate("landlords")}>
-          Sources & coverage ↗
-        </button>
-        <a
-          href={publicAsset("civue/photos/credits.html")}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Photo credits ↗
-        </a>
       </footer>
       {/* Syntax: props. Logic: the chat is told which page, listing and shortlist the visitor
           has (ids only), and can open a listing it mentioned. Sample homes are never sent:
