@@ -23,7 +23,7 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 5. Docs: `docs/backend.md` "Cloudflare Worker and D1", `docs/data-review.md`, `changes/`.
 
 ## Next
-- **Ved:** the four Cloudflare commands in `docs/backend.md` → "Steps only Ved can do", then report what `/api/health` and `/api/ai/status` answer on the deployed Worker (the CPU-limit question).
+- **Ved:** review and merge PR #30.
 - **Then PR 2** (`feat/persona-learning`, from `feat/cf-worker-d1`): extend `backend/persona.mjs` with an observed layer. Call the scoring "points", never "weights"; the model only ever sees the resulting persona facts. Points: shortlist 5, compare 3, open 1, 30 s on a listing +1 (max +2), map area 0.5, hover 0.1; halve every 7 days; a guess needs 5 points and a 40% share; stated beats guessed; a removed guess stays removed. Migration `0002` for `visitors`, `persona_snapshots`, `events`.
 
 ## Decisions from Ved (Dec 6)
@@ -33,8 +33,12 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 - Summaries: `public/ai/listing-summaries.json`, `{ dataVersion, model, generatedAt, summaries: { [listingId]: { text, factsHash } } }`, written by the `feat/prewrite-summaries` session. Build for it being absent or partial; a `factsHash` mismatch means "no summary".
 - Not in this brief (list in every PR as follow-ups): the data notice, the "delete my data" button, the instructor check.
 
-## Open risk
-Existing routes parse a 24.9 MB snapshot on a Worker instance's first request (about 130 ms CPU locally; free plan allows about 10 ms). AI routes are not affected and the site falls back to its bundled snapshot. Decide after the first deploy: Workers Paid ($5 a month) or leave the old routes to the site.
+## Cloudflare: done (Dec 6, by Ved and another session)
+- Deployed on the free plan: `https://nestq-api.vedantkejariwal.workers.dev`. Real `database_id` is in `wrangler.toml` (commit `3b3b39a`). Remote D1: 1,220 listings, 1,220 summaries.
+- Measured (47 requests in `wrangler tail`): no error 1102; old routes 200; CPU warm 0-69 ms, cold 157-372 ms (over the stated 10 ms, tolerated, not guaranteed); `/api/map` 2.3-5.3 s.
+- Decision: stay on the free plan, keep the old routes on the Worker, keep the site's bundled-snapshot fallback. Details: `docs/backend.md` "CPU limit".
+- Do not deploy without asking Ved. Do not point the live site at the new address yet.
+- PR #31 (summaries) is merged into `demo-day` and merged into this branch; the D1 load takes all 1,220 summaries (0 stale).
 
 ## How to resume
 - This machine defaults to Node 20; the repo and wrangler need Node 24: `npx -y -p node@24 -c 'npm run verify'` (same for `d1:local`, `cf:dev`, `cf:check`).

@@ -333,7 +333,7 @@ Size: about 10 MB. Tables for visitors, events, reviews, chat and usage are adde
 
 - `GET /api/ai/status` → `{ status, d1: { dataVersion, listings, listingsInScope, areas, summaries, loadedAt } | null, ai: { enabled, model } }`. `d1` is `null` when no database is bound or loaded. `ai.enabled` is true only when `AI_ENABLED` is `"true"` and the key secret exists. The key is never returned. Never cached.
 - `/api/health` gains `ai: { d1, enabled }` on this Worker only.
-- `POST /api/ai/*`: the gate is in place (allowed `Origin` or 403, `application/json` or 415, at most 8 kB or 413, a JSON object or 400), but no POST route exists yet (404). Every other path still answers 405 to anything but GET and OPTIONS.
+- `POST /api/ai/*`: checked in this order: an allowed `Origin` (else 403), a known route (else 404), `application/json` (else 415), at most 8 kB (else 413), a JSON object (else 400). No POST route exists in PR 1, so every POST from an allowed origin answers 404 whatever its content type; 415 can only be seen once a route exists (PR 2 adds the first and raises the size limit to 16 kB). Every other path still answers 405 to anything but GET and OPTIONS.
 - CORS: the allowed origins come from the `ALLOWED_ORIGINS` setting (the Pages origin by default). An origin that is not on the list gets the Pages origin back, as before.
 
 ### Settings
@@ -354,14 +354,28 @@ curl http://127.0.0.1:8787/api/ai/status
 
 `npm run cf:check` bundles the Worker without deploying (2,062 KiB, 2,033 KiB gzip on 2026-12-06). `npm run d1:build` only writes `.cf-build/d1-data.sql`. Re-run `npm run d1:local` (or `d1:remote`) after any data refresh; the same files give the same data version.
 
-### CPU limit: measured, and an open risk
+### CPU limit: measured on the deployed Worker (December 6)
 
-- `/api/ai/*` never parses the snapshot (a test asserts this), so it is not affected.
-- The existing routes inflate and parse the whole snapshot on the first request of each Worker instance: 2.07 MB gzip, 24.9 MB of JSON, about 130 ms of CPU on a 2026 laptop (local `wrangler dev`: first `/api/health` 162 ms, later ones 9 ms). The free plan allows about 10 ms of CPU per request, so **the first request to an existing route on a new instance is likely to be refused on the free plan**. This cannot be confirmed locally because `wrangler dev` does not enforce the limit.
-- The site is safe either way: `src/data/api.ts` asks `/api/health` first and, if that fails, answers every route from the snapshot bundled with the site.
-- After the first deploy, check real numbers (commands below). If the old routes fail, the choice is Workers Paid ($5 a month, 30 s of CPU) or leaving them to the site's bundled snapshot. The AI features work in both cases, because the site will ask `/api/ai/status`, not `/api/health`, to find them.
+Deployed by Ved on the free plan at `https://nestq-api.vedantkejariwal.workers.dev`. The remote D1 holds 1,220 listings and 1,220 summaries (`/api/ai/status` confirms). 47 requests were watched in `wrangler tail`:
 
-### Steps only Ved can do
+| Check | Result |
+|---|---|
+| Error 1102 (CPU limit exceeded) | None on any route |
+| Existing data routes | All answered 200 |
+| CPU, warm instance | 0 to 69 ms |
+| CPU, cold start (snapshot inflated and parsed) | 157 to 372 ms |
+| `/api/map` | Slow: 2.3 to 5.3 s, 3.3 MB |
+| POST to `/api/ai/*` from a wrong origin | 403 |
+| Non-GET on any other route | 405 |
+
+- These CPU times are above the 10 ms the free plan states, but Cloudflare did not refuse any request. **Treat this as tolerated, not guaranteed**: it can change without notice.
+- **Decision (Ved, December 6): stay on the free plan and keep the existing routes on this Worker**, since they work.
+- Because it is not guaranteed, the site must keep its bundled-snapshot fallback and must never break if the Worker refuses or fails a request. `src/data/api.ts` asks `/api/health` first and, if that fails, answers every route from the snapshot bundled with the site. Do not remove that path.
+- `/api/ai/*` never parses the snapshot (a test asserts this), so AI routes do not depend on the above.
+- If error 1102 ever appears: Workers Paid ($5 a month, 30 s of CPU) or leaving the old routes to the bundled snapshot.
+- The live site still points at the old address. Pointing it at this Worker is a separate step that Ved decides.
+
+### Steps only Ved can do (done on December 6; kept for a rebuild)
 
 Run from the repo root. None of these needs the Anthropic key yet. `npm run cf -- <args>` is wrangler; the `npx -y -p node@24 -c '…'` wrapper is only needed while this machine defaults to Node 20.
 
