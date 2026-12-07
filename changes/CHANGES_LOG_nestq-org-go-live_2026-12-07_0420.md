@@ -80,3 +80,14 @@ When a filter is narrowing the list, the count card says so ("387 of 640 homes Â
 - `npm run typecheck`, `npm run lint`, `npm run build`: passed.
 - Browser tests that open Explore or read the count cards (14 spec files): 92 passed, 0 failed; the rest skipped by design. Full verify not run.
 
+## Update 04:42 (AI switched on for the live site)
+
+### What was asked
+Ved authorised, once: set `AI_ENABLED = "true"` (small PR), deploy the Worker, republish nestq.org with `VITE_AI_API=on`, then test the live site like a visitor; flip the kill switch if a visitor would notice a failure.
+
+### Files changed
+- `wrangler.toml`: `AI_ENABLED = "true"`. The key secret was already on the Worker (`wrangler secret list` shows its name only).
+
+### Tests run
+- `npm run lint`, `npm run build`: passed. Live results are in the next update.
+

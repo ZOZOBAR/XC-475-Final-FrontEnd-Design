@@ -45,7 +45,7 @@ migrations_dir = "backend/d1/migrations"
 [vars]
 # The site's own addresses: the old GitHub Pages origin first (the default answer), then nestq.org.
 ALLOWED_ORIGINS = "https://vedantkejariwal.github.io,https://nestq.org,https://www.nestq.org"
-AI_ENABLED = "false"
+AI_ENABLED = "true"
 AI_MODEL = "claude-haiku-5-5"
 AI_DAILY_BUDGET_USD = "15"
 # Syntax: a whole number as a string. Logic: the longest answer the model may write, in tokens
