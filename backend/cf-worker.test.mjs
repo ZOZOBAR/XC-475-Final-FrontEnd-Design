@@ -40,7 +40,7 @@ test("AI status reads D1, hides the key and never loads the snapshot", async () 
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("cache-control"), "no-store");
   const body = await r.json();
-  assert.deepEqual(body.d1, { dataVersion: load.dataVersion, listings: 1220, listingsInScope: 640, areas: 26, summaries: 0, loadedAt: "2026-12-06T00:00:00.000Z" });
+  assert.deepEqual(body.d1, { dataVersion: load.dataVersion, listings: 1220, listingsInScope: 640, areas: 26, summaries: load.summaries.length, loadedAt: "2026-12-06T00:00:00.000Z" });
   assert.deepEqual(body.ai, { enabled: true, model: "claude-haiku-5-5" });
   assert.ok(!JSON.stringify(body).includes(KEY) && !JSON.stringify(body).includes("sk-ant"));
   assert.equal(snapshotLoads, 0, "an AI route must not parse the snapshot");
