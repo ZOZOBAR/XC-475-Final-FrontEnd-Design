@@ -185,6 +185,13 @@ export function PropertyPage(context: DemoContext) {
               <ScoreRow icon="shopping_cart" label="Daily life" rating={ev.ratings.dailyLife} />
               <ScoreRow icon="metro" label="Walk to BU" rating={ev.ratings.commute} />
               <ScoreRow icon="crescent_moon" label="Quiet" rating={ev.ratings.quiet} note="from road type and noise reports, not a sound measurement" />
+              {/* Syntax: one more ScoreRow, present only when the evidence carries a safety rating.
+                  Logic (Ved's decision 2): the provisional neighborhood rank from police reports is
+                  shown as built, with its "Not verified" label, and worded so it cannot read as a
+                  verdict on this home: the label names the area "as a whole" and the note says it
+                  is the same for every home there. The full panel and caveats are on Neighborhoods.
+                  Connection: ev.ratings.safety; SafetyCard in src/pages/NeighborhoodsPage.tsx. */}
+              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} note={"provisional rank from police reports per resident; the same for every home in " + home.area + ", not about this building. Details on Neighborhoods"} />
             </ul>
             <p className="supporting-text">Each score is 1 to 10 against similar listings or buildings. Higher is better. There is no overall score.</p>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>

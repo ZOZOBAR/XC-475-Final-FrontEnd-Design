@@ -2640,7 +2640,18 @@ export function CityMap({
       */}
       {data && (
         <>
-          {records && (
+          {/* Syntax: a second condition beside the picker's own. Logic (brief 11): Back Bay is offered
+              in the interface but its area records are not in the backend snapshot, so the picker
+              would read "Recorded addresses (0)" with an empty list, which looks like "no records".
+              For an area outside the snapshot's coverage the map says "Data unavailable" instead.
+              Connection: data.coverage from /api/map; pilotAreas vs interfaceAreas in
+              src/data/pilotAreas.ts; follow-up for Dhruv and Ved to import Back Bay. */}
+          {records && properties.length === 0 && area !== "All areas" && !data.coverage.includes(id) && (
+            <p className="record-select-label">
+              Recorded addresses in {area}: <StatusLabel status="data_unavailable" note="area records are not imported for this neighborhood yet" />
+            </p>
+          )}
+          {records && !(properties.length === 0 && area !== "All areas" && !data.coverage.includes(id)) && (
             <>
               <label className="record-select-label">
                 Recorded addresses in this map view ({properties.length})

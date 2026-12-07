@@ -4,7 +4,7 @@ import { loadWeather, type Weather } from "../live/weather";
 import { loadDocks, type Dock } from "../live/bluebikes";
 import { liveEnabled } from "../live/feed";
 import { bostonClock, sunTimes } from "../live/sun";
-import snapshot from "../data/listings-snapshot.json" with { type: "json" };
+import { getInterfaceHomes } from "../data/demo";
 
 const emoji = (file: string) => import.meta.env.BASE_URL + "design/emoji/" + file;
 /**
@@ -148,7 +148,11 @@ export function AreaRightNow({ area }: { area: string }) {
   const alertList = alerts.data ?? [];
   // Busy = many trains in the next half hour; an alert turns the dot amber but never invents a rush.
   const busy = list.filter((a) => minutesUntil(a.at) <= 30).length >= 6;
-  const homes = (snapshot as { homes: { area: string; rent: number; beds: number }[] }).homes.filter((h) => h.area === area);
+  /* Syntax: getInterfaceHomes() is the shown-listing set (quality rule, five areas).
+     Logic (Ved, Dec 6): the rent card counts the same listings Explore shows, so "median of N
+     listings" agrees with the list (Back Bay 31, not the 80 raw rows). Flagged for Dhruv: his
+     price ranks still use every row. Connection: src/data/demo.ts; listing-quality.json. */
+  const homes = getInterfaceHomes().filter((h) => h.area === area);
   const rents = homes.map((h) => h.rent).sort((x, y) => x - y);
   const median = rents.length ? rents[Math.floor(rents.length / 2)] : null;
   const sizes = [
@@ -174,7 +178,9 @@ export function AreaRightNow({ area }: { area: string }) {
   const stackCount: Record<number, number> = {};
   const dots = rents.map((r) => {
     const bucket = Math.round(pos(r) / 2);
-    const level = (stackCount[bucket] = (stackCount[bucket] ?? -1) + 1);
+    // Logic: the strip is 48 px tall, built for a few dozen dots. With up to 289 listings a tall
+    // stack would cover the card above, so a stack stops at three rows; further dots overlap the top one.
+    const level = Math.min(2, (stackCount[bucket] = (stackCount[bucket] ?? -1) + 1));
     return { r, left: pos(r), level };
   });
   const ticks = Array.from({ length: (hi - lo) / 1000 + 1 }, (_, i) => lo + i * 1000).filter((_, i, all) => all.length <= 5 || i % 2 === 0);
@@ -282,7 +288,7 @@ export function AreaRightNow({ area }: { area: string }) {
       <div className="rn-row rn-row-2">
         {/* Syntax: rent card (748:1040). Logic: median and range, every listing as a dot on a
             whole-thousand axis (stacked when they overlap), then listings by size as a green scale.
-            Connection: src/data/listings-snapshot.json (MAPC, Sept 2026). */}
+            Connection: getInterfaceHomes() in src/data/demo.ts (MAPC, Sept 2026, shown listings). */}
         <article className="rn-card">
           <h3><img src={emoji("house_3d.png")} alt="" />Rent in {area}</h3>
           {median !== null ? (
@@ -315,7 +321,7 @@ export function AreaRightNow({ area }: { area: string }) {
           ) : (
             <p className="rn-sub">No listings for {area} in this snapshot.</p>
           )}
-          <p className="source-line">MAPC listings · Sept 2026 · a sample, not a market median</p>
+          <p className="source-line">MAPC listings shown on Explore · Sept 2026 · a sample, not a market median</p>
         </article>
 
         {/* Syntax: Bluebikes card (748:1095). Logic: nearest renting docks; the bar splits bikes

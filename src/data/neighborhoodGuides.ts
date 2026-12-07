@@ -2,10 +2,11 @@
  * @summary Neighborhood guide content for the four researched areas (Fenway, Allston, Brighton,
  *   Brookline), copied from Siyu's "NestQ Neighborhood Pages" PDF (16 Nov 2026).
  * Syntax: one typed object per area; the `Guide` type lists every section the page renders.
- * Logic: these are character notes from NestQ's neighborhood research, not scores or safety
- *   ratings, and the page says so. Facts with a public source (T lines, landmarks, Fenway home
+ * Logic: these are character notes from NestQ's neighborhood research. They are separate from the
+ *   computed police-report rank the page also shows (SafetyCard), and the page says which is which. Facts with a public source (T lines, landmarks, Fenway home
  *   games, the Sept 1 turnover, Brookline's 2–6 am parking ban) are named in `sources`.
- *   Mission Hill has no guide yet; the page falls back to the existing evidence dashboard.
+ *   Mission Hill and Back Bay were added on Dec 6 as drafts (see the comment above them). The
+ *   Brookline guide is kept but Brookline is no longer offered in the interface (brief 11).
  * Connection: read only by src/pages/NeighborhoodsPage.tsx. Map images live in public/guides/.
  */
 export type Guide = {
@@ -204,9 +205,113 @@ export const guides: Guide[] = [
     questions: ["Is there off-street parking, given the overnight ban?", "Which town office handles code complaints for this building?", "Is heat included, and how old is the boiler?", "How long have the current tenants stayed?"],
     sources: "Town of Brookline (pending) · MBTA · OpenStreetMap",
   },
+  /*
+    Syntax: two more Guide objects in the same shape as Fenway, Allston and Brighton.
+    Logic (brief 11, decisions 4 to 6): Mission Hill and Back Bay had no guide. These two are
+      DRAFTS written on Dec 6, 2026 from public sources (City of Boston neighborhood pages, MBTA
+      station pages, WBUR's Mission Hill field guide, Boston Planning) in the voice of Siyu's
+      guides, authorised by Ved for these two areas only. They are listed in the PR for Siyu and
+      Dhruv to review line by line. `feels` levels are judgement, as in the other guides; they are
+      not Dhruv's computed scores. `map` is empty because no map image exists (v4 does not draw
+      it); the Orange Line uses kind "rail" because the Guide type has no Orange value and v4 does
+      not draw the transit list either. Back Bay's colour is the brown Siyu chose for Brookline.
+    Connection: NeighborhoodsPage GuideSections; colours repeat interfaceAreas in pilotAreas.ts;
+      live anchors in src/components/AreaRightNow.tsx (Brigham Circle, Copley).
+  */
+  {
+    area: "Mission Hill",
+    color: "#8A4B6E",
+    map: "",
+    title: "Mission Hill, through your lens.",
+    lead: "Triple-deckers and brick row houses on a steep hill, with the hospitals at the bottom and the skyline from the top. Mission Hill is where Longwood's students and staff walk home.",
+    transit: [
+      { line: "Green E", stop: "Brigham Circle", kind: "green" },
+      { line: "Green E", stop: "Fenwood Road · Mission Park", kind: "green" },
+      { line: "Orange Line", stop: "Roxbury Crossing", kind: "rail" },
+      { line: "Bus 39 · 66", stop: "Huntington Ave", kind: "bus" },
+    ],
+    transitNote: "Past Brigham Circle the E line runs in the street with traffic, and trains sometimes turn back there. Bus 39 covers the same stretch.",
+    market: "Real listings from Sept 2026 are on the Explore map. Building records for Mission Hill are on Landlords.",
+    story: {
+      label: "The hill itself",
+      title: "The view is the reward for the climb.",
+      body: "Kevin W. Fitzgerald Park is one block up from Brigham Circle, with benches that look over the Longwood hospitals to the skyline. The twin spires of Mission Church on Tremont Street are how you find your way home.",
+      stats: [["1878", "the year Mission Church was built"], ["¾ sq mi", "the whole neighborhood"], ["2 lines", "Green E and Orange, both a walk away"]],
+    },
+    dayTitle: "A weekday in Mission Hill",
+    day: [
+      ["Morning", "Walk to Longwood", "Hospitals, labs and colleges are a short walk downhill."],
+      ["Afternoon", "Errands at Brigham Circle", "The supermarket, pharmacy and banks share one corner."],
+      ["Evening", "Tremont Street", "Small restaurants and pubs along Tremont and Huntington."],
+      ["Late", "Depends on the block", "Student streets can run late on weekends. Others go quiet early."],
+    ],
+    feels: [
+      { label: "Hills", value: "Steep", level: 5, note: "Parker Hill is a real climb, harder with groceries or snow." },
+      { label: "Walk to Longwood", value: "Very short", level: 5, note: "The medical area starts at Brigham Circle." },
+      { label: "Student density", value: "High", level: 4, note: "Many students from nearby colleges live here." },
+      { label: "Green space", value: "Some", level: 3, note: "Fitzgerald Park, McLaughlin Playground and Mission Hill Playground." },
+    ],
+    around: [
+      ["Brigham Circle", "Groceries, food and the E line where Tremont meets Huntington"],
+      ["Mission Church", "The basilica on Tremont Street that gives the hill its name"],
+      ["Kevin W. Fitzgerald Park", "Hilltop paths and a skyline view"],
+      ["Roxbury Crossing", "Orange Line station on Tremont Street"],
+      ["Longwood Medical Area", "Hospitals, research and colleges next door"],
+    ],
+    love: ["You study or work in Longwood", "You want two T lines within a walk", "You will trade a climb for a view"],
+    think: ["You don't want to carry groceries uphill", "You need a car: streets are resident-permit parking", "You want guaranteed quiet: ask about the block"],
+    questions: ["How steep is the walk from the nearest T stop, and is it cleared in winter?", "Is this street resident-permit parking?", "How many tenants share the unit, and is the bedroom count legal?", "Any heat or pest complaints last winter, and what was fixed?"],
+    sources: "City of Boston RentSmart · MAPC Sept 2026 · MBTA · OpenStreetMap",
+  },
+  {
+    area: "Back Bay",
+    color: "#6B4D3E",
+    map: "",
+    title: "Back Bay, through your lens.",
+    lead: "Brownstone rows, the tree-lined Comm Ave Mall and the river a few blocks north. Back Bay is postcard Boston, and you share it with half the city.",
+    transit: [
+      { line: "Green B · C · D · E", stop: "Copley", kind: "green" },
+      { line: "Green B · C · D · E", stop: "Arlington", kind: "green" },
+      { line: "Green B · C · D", stop: "Hynes Convention Center", kind: "green" },
+      { line: "Orange Line", stop: "Back Bay", kind: "rail" },
+      { line: "Commuter Rail", stop: "Back Bay", kind: "rail" },
+    ],
+    transitNote: "Back Bay Station has the Orange Line, four commuter rail lines and Amtrak in one building.",
+    market: "Real listings from Sept 2026 are on the Explore map. There are fewer here than in Allston or Brighton.",
+    story: {
+      label: "Everyone's neighborhood",
+      title: "You share these streets with the whole city.",
+      body: "Newbury Street's shops, Copley Square, the Marathon finish line and the Prudential Center bring crowds every day. That is also why police-report numbers here look high next to the number of people who actually live here.",
+      stats: [["8 blocks", "of shops and cafés on Newbury Street"], ["1895", "the year the library on Copley Square was finished"], ["4", "commuter rail lines at Back Bay Station"]],
+    },
+    dayTitle: "A weekday in Back Bay",
+    day: [
+      ["Morning", "Run the Esplanade", "River paths a few blocks north of Beacon Street."],
+      ["Afternoon", "Study at the library", "The Boston Public Library on Copley Square is free to use."],
+      ["Evening", "Boylston and Newbury", "Restaurants and cafés, busiest on weekends."],
+      ["Late", "Calmer on the side streets", "Marlborough and Beacon are mostly residential."],
+    ],
+    feels: [
+      { label: "Crowds by day", value: "Very busy", level: 5, note: "Shoppers and visitors around Newbury, Boylston and Copley." },
+      { label: "Transit choice", value: "Excellent", level: 5, note: "Green Line, Orange Line, commuter rail and Amtrak." },
+      { label: "Green space", value: "Plenty", level: 4, note: "Comm Ave Mall, the Esplanade and the Public Garden." },
+      { label: "Quiet streets", value: "Mixed", level: 3, note: "Residential blocks are calmer than the shopping streets." },
+    ],
+    around: [
+      ["Newbury Street", "Shops, galleries and cafés in old brownstones"],
+      ["Copley Square", "The public library and Trinity Church"],
+      ["Commonwealth Avenue Mall", "A tree-lined walk down the middle of the avenue"],
+      ["Charles River Esplanade", "Running and biking paths along the river"],
+      ["Prudential Center", "Indoor shops and a landmark tower"],
+    ],
+    love: ["You want to walk to almost everything", "You ride the commuter rail or Amtrak", "You like a busy street outside and a park nearby"],
+    think: ["You are looking for the lowest rent", "You need parking for a car", "Crowds and event days wear you out"],
+    questions: ["Which floor is the unit on, and is there an elevator?", "Is heat included, and how old is the system?", "Is there laundry in the building?", "How loud is this street on weekend nights and event days?"],
+    sources: "City of Boston RentSmart · MAPC Sept 2026 · MBTA · OpenStreetMap",
+  },
 ];
 
-/** Syntax: lookup by area name. Logic: undefined means "no guide yet" (Mission Hill).
+/** Syntax: lookup by area name. Logic: undefined means "no guide yet" (none of the five offered areas today).
  * Connection: NeighborhoodsPage decides between the guide and the evidence dashboard. */
 export const guideFor = (area: string) => guides.find((g) => g.area === area);
 

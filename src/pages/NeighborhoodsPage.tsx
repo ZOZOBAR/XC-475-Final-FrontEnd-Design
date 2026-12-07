@@ -5,9 +5,14 @@ import { interfaceAreas, interfaceAreaNames } from "../data/pilotAreas";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { Reveal, useAfterFirstPaint } from "../motion/MotionParts";
 import { AreaRightNow } from "../components/AreaRightNow";
+import { Emoji, InfoTip } from "../components/BrandUi";
+import { StatusLabel } from "../components/StatusLabel";
+import { useAreaSafety } from "../data/neighborhoodContext";
+import { evidenceMeta } from "../data/listingEvidence";
 
-/* Syntax: lazy import. Logic: Mission Hill has no guide yet, so it keeps the existing evidence
-   dashboard. Connection: src/evidenceScreens.tsx Neighborhoods. */
+/* Syntax: lazy import. Logic: an area without a guide falls back to the older evidence dashboard.
+   Since Dec 6 all five offered areas have a guide (Mission Hill and Back Bay were added), so this
+   path is only a safety net for a future area. Connection: src/evidenceScreens.tsx Neighborhoods. */
 const EvidenceNeighborhoods = lazy(() =>
   import("../evidenceScreens").then((m) => ({ default: m.Neighborhoods })),
 );
@@ -183,7 +188,11 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
       <Reveal>
         <section className="content-section">
           <h2 className="section-title">Is {guide.area} for you?</h2>
-          <p className="supporting-text">Notes from NestQ's research and student interviews. Not a score or a safety rating.</p>
+          {/* Syntax: one sentence, reworded on Dec 6. Logic: the old line said "Not a score or a
+              safety rating", which can no longer sit beside the police-report rank in the last card
+              (Ved's decision 7). It now says which part is hand-written and which part is computed.
+              Connection: guide.feels (notes) vs SafetyCard (rank). */}
+          <p className="supporting-text">The first three cards are notes from NestQ's research and student interviews, not measurements. The last card is a provisional rank computed from police reports, with its limits.</p>
           <div className="fit-row-v4">
             <article className="bento-card">
               <h3>How it feels</h3>
@@ -207,6 +216,7 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
               <h3 className="fit-think"><img src={emoji("light_bulb_3d.png")} alt="" width={28} height={28} />Think twice if</h3>
               <ul className="bullet-list">{guide.think.map((x) => <li key={x}>{x}</li>)}</ul>
             </article>
+            <SafetyCard area={guide.area} />
           </div>
         </section>
       </Reveal>
@@ -215,7 +225,7 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
       <details className="fold-row">
         <summary>Sources for {guide.area}</summary>
         <p>
-          {guide.sources} · MBTA, NWS and Bluebikes live feeds.{" "}
+          {guide.sources} · Boston Police incident reports ({evidenceMeta.sources.safety?.window ?? "window not recorded"}) · MBTA, NWS and Bluebikes live feeds.{" "}
           {guide.area !== "Brookline" && (
             <button className="text-link" onClick={() => context.navigate("landlords")}>
               Open building records →
@@ -224,5 +234,61 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
         </p>
       </details>
     </>
+  );
+}
+
+/**
+ * @summary Dhruv's neighborhood safety panel and provisional 1–10 rank, as one v4 card.
+ * Syntax: a `.bento-card` built only from existing parts (big-number, status-rows, StatusLabel,
+ *   InfoTip, source-line). `useAreaSafety()` is undefined while loading and null on failure. The
+ *   inline `gridColumn: "1 / -1"` makes the card span the row under the three fit cards.
+ * Logic (brief 11, decisions 2 and 7; NEW CARD, needs Siyu's review): shows the rank exactly as
+ *   built: police-reported violent and property incidents per 1,000 residents, ranked between
+ *   Boston neighborhoods, marked provisional and "Not verified". Under it: the counts by group,
+ *   the rate, and the ratio to the Boston median. Two limits stay on the card itself: it is about
+ *   the whole neighborhood, never a building or street; and for the areas the data build names
+ *   (Back Bay, Fenway) the visitor caveat is printed, because shoppers and visitors inflate a
+ *   per-resident rate. All five of Dhruv's caveats sit behind the ⓘ. Nothing is recomputed,
+ *   softened or hidden; an area with no score shows the status phrase instead of a number.
+ * Connection: GuideSections above (end of "Is <Area> for you?"); data from
+ *   public/evidence/neighborhoods.json via src/data/neighborhoodContext.ts; caveats from
+ *   src/data/evidence-meta.json; docs/data-review.md "the safety score".
+ */
+function SafetyCard({ area }: { area: string }) {
+  const panel = useAreaSafety(area);
+  const caveats = evidenceMeta.sources.safety?.caveats ?? [];
+  const visitors = caveats.find((c) => c.includes(area) && /visitors/i.test(c));
+  const s = panel?.area;
+  const score = s?.score?.score ?? null;
+  const n = (v: number) => v.toLocaleString("en-US");
+  return (
+    <article className="bento-card" style={{ gridColumn: "1 / -1" }}>
+      <h3><Emoji name="information" size={28} />Police reports and safety rank</h3>
+      {panel === undefined ? (
+        <p className="supporting-text">Checking…</p>
+      ) : !s || !s.counts || !s.per1000 ? (
+        <p><StatusLabel status="data_unavailable" /></p>
+      ) : (
+        <>
+          <strong className="big-number">{score === null ? "—" : score + "/10"}</strong>
+          <span className="supporting-text">
+            {score === null
+              ? "No rank for this area. "
+              : "Provisional rank of " + area + " among Boston neighborhoods. 10 means the fewest reports per resident. "}
+            <StatusLabel status="not_verified" note="provisional, under team review" />
+          </span>
+          <ul className="status-rows">
+            <li><Emoji name="clipboard" /><div><strong>Reports to police, {panel.window}</strong><span>{n(s.counts.violent)} violent · {n(s.counts.property)} property · {n(s.counts.otherReports)} other reports (not in the rank)</span></div></li>
+            <li><Emoji name="bar_chart" /><div><strong>Per 1,000 residents</strong><span>{s.per1000.violentPlusProperty ?? "—"} violent and property reports{s.vsCityMedian != null ? " · " + s.vsCityMedian + " times the Boston median" : ""}{s.population ? " · " + n(s.population) + " residents" : ""}</span></div></li>
+            <li><Emoji name="house" /><div><strong>About the whole neighborhood</strong><span>The same for every home in {area}. It says nothing about a building or a street, and reports are not a measure of personal risk.</span></div></li>
+            {visitors && <li><Emoji name="warning" /><div><strong>Why {area} can look high</strong><span>{visitors}</span></div></li>}
+          </ul>
+          <InfoTip label="About this rank">
+            <ul className="bullet-list">{caveats.map((c) => <li key={c}>{c}</li>)}</ul>
+          </InfoTip>
+        </>
+      )}
+      <p className="source-line">{panel?.source ?? "Boston Police Department incident reports"} · observed {panel?.window ?? evidenceMeta.sources.safety?.window ?? ""}</p>
+    </article>
   );
 }
