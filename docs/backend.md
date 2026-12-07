@@ -580,3 +580,13 @@ Switch on: set `AI_ENABLED` to `"true"` (dashboard variable, or `wrangler.toml` 
 
 The data notice, the "delete my data" button, the instructor check. Streaming chat (PR 4). Sign-in (PR 5).
 
+
+## Own domain: nestq.org — December 7 (Dhruv)
+
+The site is published to **https://nestq.org/**. Hosting is still GitHub Pages (public repo `xc475-mvp1-demo`, branch `gh-pages`); only the address changed.
+
+- **DNS (Cloudflare, done 2026-12-07 by Dhruv):** four `A` records for `nestq.org` (185.199.108.153, .109.153, .110.153, .111.153) and a `CNAME` for `www` to `vedantkejariwal.github.io`, all "DNS only" (not proxied, so GitHub can issue the certificate).
+- **Publish script:** `scripts/deploy-pages.mjs` builds with base `/` and writes a `CNAME` file (`nestq.org`) into the published branch on every run, because the script replaces every file there. Set `siteDomain` to `""` in that script to go back to the repository path.
+- **API:** the site's addresses are allowed by CORS: `https://nestq.org`, `https://www.nestq.org` and the old `https://vedantkejariwal.github.io` (`SITE_ORIGINS` in `backend/cf-handler.mjs`, the list in `backend/worker.mjs`, `ALLOWED_ORIGINS` in `wrangler.toml`, the default in `backend/server.mjs`). An unknown origin still gets the old Pages origin back. **The hosted API must be redeployed** for this to take effect; until then the site on nestq.org uses its packaged snapshot.
+- **Switch-over, once:** 1) merge this change; 2) redeploy the API; 3) run `npm run deploy:pages` from `demo-day`; 4) in the `xc475-mvp1-demo` repo, Settings → Pages, confirm "Custom domain" shows `nestq.org` (type it if blank) and tick "Enforce HTTPS" when offered (can take up to a day). The old `vedantkejariwal.github.io/xc475-mvp1-demo/` address then redirects to nestq.org.
+- **Day to day:** unchanged. Merge into `demo-day`, then `VITE_API_BASE_URL=<api> npm run deploy:pages`.

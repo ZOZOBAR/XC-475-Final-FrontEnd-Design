@@ -149,3 +149,7 @@ Detail: [CHANGES_LOG_12-ai-review-persona-chat_2026-12-06_2238.md](CHANGES_LOG_1
 ## 2026-12-07 02:45 | readme-demo-day (Ved's instruction, no prompt file)
 Asked: rewrite the README for Demo Day so it says what is true today, with new screenshots of the v4 interface. Done on `docs/readme-demo-day`: new `README.md` (status table checked against GitHub, `wrangler.toml` and the two deployed services; tour; trust rules; two Mermaid diagrams; honest counts; run, verify and deploy blocks; known limits; credits), eleven `v4-*.png` images in `docs/images/readme/`, and `scripts/capture-readme.mjs` rewritten for the v4 screens. No app code, backend, data or config changed. `npm run verify` under Node 24 was still running when this was written; its result is in the PR. Commit: see the PR.
 Detail: [CHANGES_LOG_readme-demo-day_2026-12-07_0245.md](CHANGES_LOG_readme-demo-day_2026-12-07_0245.md)
+
+## 2026-12-07 03:40 | 13-custom-domain
+Asked (Dhruv): publish the site to nestq.org (bought on Cloudflare, DNS already set) with the same merge-then-deploy routine. Changed on `chore/custom-domain`: `scripts/deploy-pages.mjs` builds for the domain root and writes the `CNAME` file on every publish; the API's CORS lists allow nestq.org and www.nestq.org alongside the old Pages origin. Tests: see PR. Merge, API redeploy and the publish are Ved's.
+Detail: [CHANGES_LOG_13-custom-domain_2026-12-07_0340.md](CHANGES_LOG_13-custom-domain_2026-12-07_0340.md)

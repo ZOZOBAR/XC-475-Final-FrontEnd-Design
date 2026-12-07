@@ -18,12 +18,22 @@ import { aiRoute, aiEnabled, d1Status } from "./ai-routes.mjs";
  *   are not changed.
  */
 export const PAGES_ORIGIN = "https://vedantkejariwal.github.io";
+/**
+ * @summary Every web address the site is served from, as the default CORS allow-list.
+ * Syntax: one comma-separated string, the same format as the ALLOWED_ORIGINS setting.
+ * Logic (2026-12-07): the site moved to its own domain, nestq.org. The old GitHub Pages address
+ *   stays first, so an unknown or absent origin still gets that one back as before, and a browser
+ *   on nestq.org or www.nestq.org gets its own origin back and may read the reply.
+ * Connection: used below when ALLOWED_ORIGINS is not set; wrangler.toml sets the same list;
+ *   scripts/deploy-pages.mjs publishes the site to that domain.
+ */
+export const SITE_ORIGINS = PAGES_ORIGIN + ",https://nestq.org,https://www.nestq.org";
 
 export function createHandler({ loadSnapshot }) {
   let snapshot;
   return {
     async fetch(request, env = {}) {
-      const allowed = String(env.ALLOWED_ORIGINS || PAGES_ORIGIN).split(",").map((o) => o.trim()).filter(Boolean);
+      const allowed = String(env.ALLOWED_ORIGINS || SITE_ORIGINS).split(",").map((o) => o.trim()).filter(Boolean);
       const origin = request.headers.get("Origin");
       const originAllowed = origin !== null && allowed.includes(origin);
       let url;
