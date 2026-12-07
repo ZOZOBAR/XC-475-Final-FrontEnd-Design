@@ -178,3 +178,7 @@ Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org
 Asked: switch the AI features on for nestq.org. Changed: `AI_ENABLED = "true"` in `wrangler.toml`; the Worker deploy and the site publish with `VITE_AI_API=on` follow the merge. Lint and build passed. To switch off: set it back to `"false"` and deploy (`docs/backend.md`).
 Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md) ("Update 04:42")
 
+## 2026-12-07 05:01 | AI switched off again after the live test (Ved's rule)
+Asked: test the live site with AI on and flip the kill switch if a visitor would notice a failure. Result: survey, persona panel, guesses, three AI reviews, chat on a listing, off-topic and wrong-rent handling and the data notice all worked at both widths with no errors. One failure a visitor would notice: on a listing page the chat turns away a question about a different area. One they would not: the pre-written summaries are never served (the lookup compares two different fingerprints). `AI_ENABLED` is back to `"false"` and the Worker redeployed; the site build still has `VITE_AI_API=on` and was not republished. 32 model calls, 30 kept, about $0.007. Nothing fixed yet: waiting for Ved.
+Detail: [CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md](CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md) ("Update 05:01")
+
