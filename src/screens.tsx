@@ -568,7 +568,7 @@ export function Explore(context: DemoContext) {
             </select>
           </label>
           {!context.examples && (
-            <a href={listingSnapshot.sourceUrl} target="_blank" rel="noreferrer">
+            <a href={listingSnapshot.sourceUrl} target="_blank" rel="noopener noreferrer">
               MAPC source ↗
             </a>
           )}

@@ -43,7 +43,9 @@ function ScoreRow({ icon, label, rating, note }: { icon: string; label: string; 
         <strong>{label}{score ? " · " + score : ""}</strong>
         <span>
           {score ? [plainBasis(rating.basis), note].filter(Boolean).join(" · ") + " " : ""}
-          <StatusLabel status={status.status} note={status.note} />
+          {/* The reason sits beside the pill as plain text: a pill never wraps, so a long note
+              inside it made the phone page scroll sideways. */}
+          <StatusLabel status={status.status} />{status.note ? " " + status.note : ""}
         </span>
       </div>
     </li>

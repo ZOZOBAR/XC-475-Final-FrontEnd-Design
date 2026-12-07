@@ -275,7 +275,7 @@ function SafetyCard({ area }: { area: string }) {
             {score === null
               ? "No rank for this area. "
               : "Provisional rank of " + area + " among Boston neighborhoods. 10 means the fewest reports per resident. "}
-            <StatusLabel status="not_verified" note="provisional, under team review" />
+            <StatusLabel status="not_verified" /> Provisional, under team review.
           </span>
           <ul className="status-rows">
             <li><Emoji name="clipboard" /><div><strong>Reports to police, {panel.window}</strong><span>{n(s.counts.violent)} violent · {n(s.counts.property)} property · {n(s.counts.otherReports)} other reports (not in the rank)</span></div></li>

@@ -92,7 +92,7 @@ function BarCard({ icon, title, rows, kind, selected, onSelect, partialLast, not
       )}
       {onSelect && <p className="supporting-text hint">{kind === "months" ? "Tap a month to focus. Tap again to clear." : "Tap a row to focus. Tap again to clear."}</p>}
       <p className="supporting-text">{note}</p>
-      <a className="source-line" href={source} target="_blank" rel="noreferrer">Original source ↗</a>
+      <a className="source-line" href={source} target="_blank" rel="noopener noreferrer">Original source ↗</a>
     </article>
   );
 }
@@ -195,7 +195,7 @@ export function RecordsExplorer({ area }: { area: string }) {
           <article className="bento-card">
             <h3><img src={emoji("information_3d.png")} alt="" />Two sources, two meanings</h3>
             <p>Code rows are not the same as City-designated problem properties. Neither shows who was responsible without further checks. Reviewed {publicContext.problemProperties.reviewed}.</p>
-            <a className="source-line" href={publicContext.problemProperties.source} target="_blank" rel="noreferrer">Official designation page ↗</a>
+            <a className="source-line" href={publicContext.problemProperties.source} target="_blank" rel="noopener noreferrer">Official designation page ↗</a>
           </article>
         </>
       )}
@@ -258,11 +258,11 @@ export function RecordsExplorer({ area }: { area: string }) {
             <p>RentSmart: 2024–2026, four neighborhoods, up to six recent examples per area and year. Building violations: {number(lab.bpv.distinct)} de-duplicated records; {lab.bpv.missingDates} without a date.</p>
             <p className="supporting-text">Keep 311, RentSmart and ISD totals separate. No risk ranking.</p>
             <ul className="source-list">
-              <li><a href={lab.rentSmart.source} target="_blank" rel="noreferrer">RentSmart ↗</a></li>
-              <li><a href={lab.bpv.source} target="_blank" rel="noreferrer">Building and property violations ↗</a></li>
-              <li><a href={lab.assessments.source} target="_blank" rel="noreferrer">Property assessment FY2026 ↗</a></li>
-              <li><a href={publicContext.problemProperties.source} target="_blank" rel="noreferrer">Problem properties ↗</a></li>
-              <li><a href={publicContext.student.source} target="_blank" rel="noreferrer">Student housing trends ↗</a></li>
+              <li><a href={lab.rentSmart.source} target="_blank" rel="noopener noreferrer">RentSmart ↗</a></li>
+              <li><a href={lab.bpv.source} target="_blank" rel="noopener noreferrer">Building and property violations ↗</a></li>
+              <li><a href={lab.assessments.source} target="_blank" rel="noopener noreferrer">Property assessment FY2026 ↗</a></li>
+              <li><a href={publicContext.problemProperties.source} target="_blank" rel="noopener noreferrer">Problem properties ↗</a></li>
+              <li><a href={publicContext.student.source} target="_blank" rel="noopener noreferrer">Student housing trends ↗</a></li>
             </ul>
           </article>
         </div>

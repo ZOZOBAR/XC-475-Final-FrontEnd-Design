@@ -101,7 +101,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
             <div className="verification-next" role="status">
               <strong>Bring these questions to your tour.</strong>
               <p>Ask for the lease, full costs, repair history and source dates. NestQ can't verify them for you.</p>
-              <a href="https://www.boston.gov/departments/inspectional-services/inspecting-housing-boston" target="_blank" rel="noreferrer">
+              <a href="https://www.boston.gov/departments/inspectional-services/inspecting-housing-boston" target="_blank" rel="noopener noreferrer">
                 Boston housing inspections ↗
               </a>
             </div>
@@ -123,7 +123,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
         >
           Save decision summary
         </button>
-        <a className="text-link" href="https://www.zillow.com/boston-ma/rentals/" target="_blank" rel="noreferrer">
+        <a className="text-link" href="https://www.zillow.com/boston-ma/rentals/" target="_blank" rel="noopener noreferrer">
           Continue to an outside rental search ↗
         </a>
       </div>

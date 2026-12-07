@@ -2598,8 +2598,8 @@ export function CityMap({
         <div className="city-credit">
           <InfoTip label="Map credits" align="end">
             Stylized · real geometry · {homes.some((h) => h.listing) ? "dated listing records" : "sample listings"}.{" "}
-            © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © OpenMapTiles ·
-            Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors ·
+            © <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © OpenMapTiles ·
+            Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors ·
             Footprints: MassGIS.
           </InfoTip>
         </div>
@@ -2648,7 +2648,7 @@ export function CityMap({
               src/data/pilotAreas.ts; follow-up for Dhruv and Ved to import Back Bay. */}
           {records && properties.length === 0 && area !== "All areas" && !data.coverage.includes(id) && (
             <p className="record-select-label">
-              Recorded addresses in {area}: <StatusLabel status="data_unavailable" note="area records are not imported for this neighborhood yet" />
+              Recorded addresses in {area}: <StatusLabel status="data_unavailable" /> Area records are not imported for this neighborhood yet.
             </p>
           )}
           {records && !(properties.length === 0 && area !== "All areas" && !data.coverage.includes(id)) && (
