@@ -381,3 +381,13 @@ npx -y -p node@24 -c 'npm run cf -- tail'             # live requests, with CPU 
 ```
 
 Rollback: the live site is not pointed at this Worker until Pages is rebuilt with the new address, so there is nothing to roll back yet. Later: `npm run cf -- rollback` returns to the previous Worker version, and rebuilding Pages with the old `VITE_API_BASE_URL` returns the site to the first Worker.
+
+## Pre-written listing summaries — December 6
+
+One plain-language generic summary (no persona) per shown listing, written once in a Claude Code session (no API key, no API calls) and saved as a static file. No route, response field or existing data file changed. Full notes: `docs/listing-summaries.md`.
+
+- **File:** `public/ai/listing-summaries.json`, shaped `{ dataVersion, model, generatedAt, summaries: { [listingId]: { text, factsHash } } }` (the path and shape the AI review session reads). Served with the site; not in the Worker bundle, so the 3 MB limit is unaffected. Covers all 1,220 shown listings.
+- **Code:** `backend/summaries.mjs` (pure): `buildSummaryPacket(evidence, violationsRow)` copies the facts a summary may use from `public/evidence/<area>.json` and `public/buildings/violations.json`; `checkSummary(text, packet)` rejects a summary with any number not in the packet, advice, a score or rank, safety wording, a repair claim, owner responsibility, a guessed missing fact, or a dropped caveat. `scripts/prewrite-summaries.mjs` (`status`, `packets`, `check`, `merge`, `verify`, `flags`, `manifest`).
+- **Staleness:** `factsHash` is per listing; `dataVersion` names the capture times of the evidence files, `src/data/listing-quality.json` and `public/buildings/violations.json`. After any refresh of those, run `node scripts/prewrite-summaries.mjs verify`: it lists every summary whose facts changed, and `backend/summaries.test.mjs` (in `npm run test:backend`) fails until they are rewritten.
+- **Not wired to a screen.** Loading: fetch `ai/listing-summaries.json` once and read `summaries[listingId]?.text`; show nothing when an id is missing.
+- **Provenance:** `listing-summaries` row in `backend/data/manifest.json`.
