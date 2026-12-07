@@ -2217,3 +2217,11 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   .chart-card .mini-switch button { border-radius: 22px; }
   #main-view .widen-tip .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 }
+/* Phones: the footer is now one short line, and the round Ask NestQ button (fixed, bottom right)
+   sat on top of it at the end of every page. The extra space below the line lets the page scroll
+   until the footer is clear of the button. It also keeps the last map on Explore scrollable past
+   its own edge (tests/map-game.spec.ts needs room to scroll while the pointer is over the map).
+   Connection: .site-footer in src/App.tsx; .helper in src/styles/redesign.css §8. */
+@media (max-width: 760px) {
+  .app-shell .site-footer { padding-bottom: 96px; }
+}
