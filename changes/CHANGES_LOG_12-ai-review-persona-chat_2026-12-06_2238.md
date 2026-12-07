@@ -118,3 +118,49 @@ Ved confirmed decisions 2 to 5 of PR #32 and changed decision 1: the paragraph i
 - Step 5 changes Siyu's survey and has no Figma frame: needs her review.
 - On a phone the character count wraps under the hint with more space than needed; cosmetic, left for Siyu's pass.
 
+## Update 00:29 (Dec 7; PR 3: AI review, branch `feat/ai-review`)
+
+### What was asked
+Part C of the brief: a review on the listing page that is AI-written when possible, correct against the records, personal when a persona exists, and falls back cleanly. Also the model reading of the visitor's own words, the caps and daily budget, a log of how often answers fail the check, and an eval script that reports that rate.
+
+### Files changed
+- `backend/ai-guard.mjs` (+ test): `checkAnswer()`, the check every model answer must pass.
+- `backend/ai-model.mjs`: the one model call (official `@anthropic-ai/sdk` 1.17.0) and the cost arithmetic.
+- `backend/ai-review.mjs` (+ test): `POST /api/ai/review`, `POST /api/ai/paragraph`, caps, budget, today's counts.
+- `backend/d1/migrations/0003_reviews_usage.sql`: `reviews`, `usage`, `ai_checks`.
+- `backend/ai-routes.mjs`: registers the two routes; passes the caller's address on for hashing; `ai.today` on `/api/ai/status`.
+- `backend/persona.mjs`: a `freeText` signal may carry checked `answers` (same change as on the persona branch).
+- `src/components/ListingReviewCard.tsx`: new card on the listing page. `src/pages/PropertyPage.tsx` renders it for real listings.
+- `src/data/aiApi.ts`: `fetchReview()`, `readParagraph()`. `src/data/persona.ts`: `understandWords()` uses the model reading when the API is on. `src/components/PersonaPanel.tsx`: same.
+- `src/styles/redesign-pages.css`: `.review-card` (provisional sizes).
+- `scripts/eval-ai.mjs`, `package.json` (`eval:ai`, SDK dependency), `wrangler.toml` (`AI_MAX_OUTPUT_TOKENS`).
+- `tests/listing-review.spec.ts`: new, 4 tests at both widths.
+- `CLAUDE.md` ("AI generation is paused" line), `docs/backend.md`, `HANDOFF.md`.
+
+### Logic
+- The browser sends a listing id, the persona and NestQ's guesses. Facts come from D1 only; an extra key is refused.
+- No persona: the pre-written summary when its facts hash matches, else the rules. Persona: a saved review for the same listing, persona, facts and model, else one model call.
+- Any failure (AI off, a cap, the budget, the once-a-minute limit, a refusal, a failed check) returns the rule-written review with a reason. Never an error page.
+- The card never swaps text by itself. "Update review" appears only when `meaningfulChange()` says so.
+- Decisions made here, for Ved to confirm:
+  1. Thinking is off and effort is low for these calls, so the 400-token limit goes to the answer.
+  2. The safety check has no exception for hedged sentences: any "is safe / is dangerous" wording is discarded.
+  3. The paragraph reading is rejected whole if it contains a number the visitor did not write.
+  4. The records fold on the card starts open ("visible beneath"), which makes the card long on a phone.
+  5. With the API off (the live site today) the card still shows, with the rule-written review and a label saying so.
+
+### What worked / what didn't
+- Mistake: I wrote the new card to `src/components/ReviewCard.tsx`, which already existed (the scripted review on the landlord pages). Caught before any commit; the original was restored from git and the new card is `ListingReviewCard.tsx`.
+- The first browser run showed "undefined" and "NaN" in the rule-written text: the listing page first has a short copy of the evidence. The card now waits for the full evidence. The test that caught it stays.
+- After merging the persona branch the stylesheet lost a closing brace and the build failed; fixed.
+- No live model call has been made: all tests use a fake model. `npm run eval:ai` is the live check and needs Ved's key.
+
+### Tests run
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 82/82, lint, build, browser 98 passed, 122 skipped, 0 failed.
+- `npm run cf:check`: the Worker bundles at 2,245 KiB gzip with the SDK (limit 3 MB).
+
+### Notes
+- Not built: the data notice, the "delete my data" button, the instructor check, chat (PR 4), sign-in (PR 5).
+- The review card is a new surface with no Figma frame: needs Siyu's review.
+- The system prompt is under Haiku 5.5's 512-token caching minimum, so prompt caching does nothing yet. It will matter for chat.
+
