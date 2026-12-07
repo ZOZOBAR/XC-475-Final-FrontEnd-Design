@@ -88,11 +88,13 @@ export function listingRow(ev, areaId, violations) {
  *   about safety always carries "provisional" and the five caveats Dhruv wrote.
  * Connection: buildLoad(); read by the chat's area tool in a later PR.
  */
-export function areaRow(id, area, context, shownListings) {
+export function areaRow(id, area, context, shownListings, quiet = null) {
   const facts = {
     id,
     name: area.name,
     shownListings,
+    // Listing-level quiet estimates, counted for this area: NestQ has no area-wide noise measure.
+    quietEstimates: quiet,
     listingsPeriod: context.listingsPeriod ?? null,
     medianRentByBeds: area.medianRentByBeds ?? null,
     safety: area.safety ?? null,
@@ -127,11 +129,30 @@ export function buildLoad({ areaFiles, quality, violations, neighborhoods, summa
   listings.sort((a, b) => a.id.localeCompare(b.id));
   const perArea = new Map();
   for (const l of listings) perArea.set(l.area_id, (perArea.get(l.area_id) ?? 0) + 1);
+  /* Syntax: one pass over the shown listings, counting each area's quiet ranks into three bands.
+     Logic: the only quiet facts NestQ has are per listing (a 1-10 rank estimated from distance
+     to a busy road and nearby noise reports). Counting them per area lets the chat answer "is
+     Fenway quiet?" with what exists, without inventing an area-wide measure. The bands are the
+     same ones the review uses (7 and up, 5 to 6, 4 and under). Connection: areaRow(); the
+     chat's get_area tool in backend/ai-chat.mjs. */
+  const quietByArea = new Map();
+  for (const l of listings) {
+    const score = evById.get(l.id)?.ratings?.quiet?.score;
+    if (!Number.isInteger(score)) continue;
+    const q = quietByArea.get(l.area_id) ?? { listingsWithEstimate: 0, ranked7to10: 0, ranked5to6: 0, ranked1to4: 0 };
+    q.listingsWithEstimate++;
+    if (score >= 7) q.ranked7to10++;
+    else if (score >= 5) q.ranked5to6++;
+    else q.ranked1to4++;
+    quietByArea.set(l.area_id, q);
+  }
+  const quietOf = (id) => (quietByArea.has(id) ? { ...quietByArea.get(id), note: "Counts of listings by their own quiet rank out of 10 (10 is quietest). Each rank is an estimate from distance to a busy road and noise reports filed nearby, for one listing; it is not a sound measurement and not a rating of the area." } : null);
   const areas = Object.entries(neighborhoods.areas ?? {})
-    .map(([id, area]) => areaRow(id, area, neighborhoods, perArea.get(id) ?? 0))
+    .map(([id, area]) => areaRow(id, area, neighborhoods, perArea.get(id) ?? 0, quietOf(id)))
     .sort((a, b) => a.id.localeCompare(b.id));
   const dataVersion = hash16(JSON.stringify([listings.map((l) => [l.id, l.facts_hash]), areas.map((a) => a.facts_json)]));
 
+  const listingHash = new Map(listings.map((l) => [l.id, l.facts_hash]));
   const summaryRows = [];
   const summaryStats = { inFile: 0, loaded: 0, staleFacts: 0, unknownListing: 0, notChecked: 0 };
   for (const [id, s] of Object.entries(summaries?.summaries ?? {})) {
@@ -144,7 +165,11 @@ export function buildLoad({ areaFiles, quality, violations, neighborhoods, summa
       const row = pid ? violations?.byBuilding?.[pid] : null;
       const isd = row ? { row, items: violations.openItems?.[pid] ?? [] } : null;
       if (typeof s?.text === "string" && summaryPacket(ev, isd).factsHash === s.factsHash) {
-        summaryRows.push({ listing_id: id, text: s.text, facts_hash: s.factsHash, model: summaries.model ?? null, generated_at: summaries.generatedAt ?? null });
+        // One fingerprint in the database: a summary that still matches today's facts (its own
+        // packet fingerprint was just checked above) is stored under the LISTING's facts_hash,
+        // the value the review route looks it up by. Before, the packet fingerprint was stored
+        // here and the route compared it with the listing's, so no summary was ever served.
+        summaryRows.push({ listing_id: id, text: s.text, facts_hash: listingHash.get(id), model: summaries.model ?? null, generated_at: summaries.generatedAt ?? null });
         summaryStats.loaded++;
       } else summaryStats.staleFacts++;
     }

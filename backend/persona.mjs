@@ -152,7 +152,7 @@ const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
  *   match inside a longer run of digits, so a street range like "2031-2309" is left alone.
  * Logic: 1) a range ("in 2026-01-01 to 2026-11-30", "between 2022-08-22 and 2026-11-02") is
  *   given to the month: "from January to November 2026", "between August 2022 and November
- *   2026". 2) a single date keeps its day: "since December 30, 2021". 3) "Advertised 2026-09"
+ *   2026"; a range inside one month is "in March 2026". 2) a single date keeps its day: "since December 30, 2021". 3) "Advertised 2026-09"
  *   becomes "Advertised in September 2026". Anything that is not a real month is left as it is.
  * Connection: every sentence of explainListing() and reviewListing() passes through here, so the
  *   rule-written review, the records list and the packet sent to the model read the same
@@ -166,7 +166,10 @@ export function plainDates(text) {
   return text
     .replace(new RegExp("(\\bin |\\bbetween |\\bfrom )?" + ISO_DAY + " (to|and) " + ISO_DAY, "g"), (_, lead, y1, m1, _d1, join, y2, m2) => {
       const span = y1 === y2 ? (m1 === m2 ? month(m1) + " " + y1 : month(m1) + " " + join + " " + month(m2) + " " + y2) : month(m1) + " " + y1 + " " + join + " " + month(m2) + " " + y2;
-      return (lead === "in " ? (y1 === y2 && m1 === m2 ? "in " : "from ") : lead ?? "") + span;
+      // Both dates in one month: "in March 2026", whatever word led the range ("between March
+      // 2026" reads wrong).
+      if (y1 === y2 && m1 === m2) return (lead ? "in " : "") + span;
+      return (lead === "in " ? "from " : lead ?? "") + span;
     })
     .replace(new RegExp(ISO_DAY, "g"), (_, y, m, d) => month(m) + " " + Number(d) + ", " + y)
     .replace(/\bAdvertised ((?:19|20)\d{2})-(0[1-9]|1[0-2])(?![\d-])/g, (_, y, m) => "Advertised in " + month(m) + " " + y);
@@ -273,9 +276,17 @@ export function reviewListing(persona, ev) {
   if (want("maintenance")) {
     const m = r.maintenance;
     if (m?.score != null) fits.push(fit("maintenance", m.score >= 7 ? "match" : m.score <= 4 ? "mismatch" : "mixed", `You want a well-kept building.${must("maintenance")} It ranks ${m.score}/10: ${m.basis}${unverified(m.state) ? " (approximate building match)" : ""}. A violation record is a report, not a repair status.`, "City of Boston RentSmart"));
-    else {
+    else if ((ev.parcel?.match ?? "none") === "none") {
       unknowns.push("The building's violation history (no building is matched to this listing).");
       questions.push("What is the exact address? With it you can look up the building's City records.");
+    } else {
+      // A building IS matched but has no upkeep rank: too few buildings of its tax type nearby to
+      // compare it with (60 shown listings, all on parcels the tax record does not class as a
+      // home: a garage, a store, an exempt building). Saying "no building is matched" here
+      // contradicted the records list above it.
+      const type = ev.nearestParcel?.buildingType?.value;
+      unknowns.push(`How this building's record compares with similar buildings: there are too few${type ? ` of its tax type (${type})` : " like it"} nearby to rank it.`);
+      questions.push("What is the exact address and unit? With it you can check that the City records above are for the right building.");
     }
   }
   if (want("price") && !p.budget) {
