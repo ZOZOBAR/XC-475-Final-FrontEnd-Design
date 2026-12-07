@@ -2,18 +2,20 @@ import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 /**
- * @summary Captures every README screenshot from a running local build into docs/images/readme/.
+ * @summary Captures the README screenshots of the v4 (demo-day) interface into docs/images/readme/.
  * Syntax: top-level `await` (ES module); `process.argv[2]` is an optional base URL; Playwright's
- *   `locator.screenshot()` crops to one element and `page.screenshot()` to the viewport.
- * Logic: 1) open the real app (default listing snapshot, live feeds on, day palette); 2) walk the
- *   "Follow Alice" path (Fenway → street level → pin → listing facts → save → compare) and take one
- *   shot per step; 3) take the feature shots (map overview, walk mode, live strip, Neighborhoods,
- *   Landlords, Shortlist, Compare) and one 1440/390 pair. Each step waits for the same attributes
- *   the Playwright specs use, so a shot is only taken once the state it shows is real.
+ *   `page.screenshot()` crops to the viewport and `locator.screenshot()` to one element.
+ * Logic: one pass, real listings, day palette. Desktop (1440×900): Home, the survey's own-words
+ *   step, Explore with the map, the persona panel, a listing page (two bands), Compare, a
+ *   Neighborhoods guide (top band) and the 3D map. Phone (390×844): Explore and the listing page. Each shot
+ *   is its own step: a step that fails is reported at the end and the others still run, so a
+ *   broken screen is named instead of hidden.
  * Connection: run `npm run build`, then `npm run api` and
- *   `npm run preview -- --host 127.0.0.1 --port 4186` in other terminals, then
- *   `node scripts/capture-readme.mjs [http://127.0.0.1:4186/]`. README.md embeds the PNGs; selectors
- *   match tests/map-game.spec.ts and tests/state-contract.spec.ts, so a renamed control breaks both.
+ *   `npm run preview -- --host 127.0.0.1 --port 4186`, then
+ *   `node scripts/capture-readme.mjs [http://127.0.0.1:4186/]`. README.md embeds the `v4-*.png`
+ *   files; selectors match tests/v4-demo-path.spec.ts, tests/survey-five-steps.spec.ts and
+ *   tests/persona-panel.spec.ts, so a renamed control breaks both. The November `alice-*` and
+ *   `*-1440` images in the same folder are the pre-v4 interface, kept for history.
  */
 const base = process.argv[2] || "http://127.0.0.1:4186/";
 const out = "docs/images/readme";
@@ -21,150 +23,150 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
 });
-const consoleErrors = [];
+const problems = [];
 
 /**
  * @summary Opens a fresh page at one width with the README's storage defaults.
  * Syntax: `addInitScript` runs before the app's own scripts on every navigation.
- * Logic: real listings (not the five samples), live feeds on, palette pinned to day so shots
- *   do not depend on the hour; reduced motion keeps the frame still.
- * Connection: the keys are read by src/App.tsx, src/live/feed.ts and CityMap.tsx.
+ * Logic: real listings (not the five samples) and the palette pinned to day, so shots do not
+ *   depend on the hour; reduced motion keeps the frame still. Live feeds stay on, as on the site.
+ * Connection: the keys are read by src/App.tsx and CityMap.tsx.
  */
 async function openPage(width, height) {
   const page = await browser.newPage({ viewport: { width, height } });
-  page.setDefaultTimeout(30000); // a missing control fails the run instead of hanging it
+  page.setDefaultTimeout(20000); // a missing control fails the step instead of hanging the run
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     localStorage.setItem("nestq-home-source", "listings");
-    localStorage.setItem("nestq-live", "on");
     localStorage.setItem("nestq-map-time", "day");
   });
-  page.on("pageerror", (e) => consoleErrors.push(`${width}: ${e.message}`));
+  page.on("pageerror", (e) => problems.push(`${width}: page error: ${e.message}`));
   return page;
 }
+/**
+ * @summary Runs one capture step and records a failure instead of stopping the pass.
+ * Syntax: `try/catch` around an async callback. Logic: name + first line of the error.
+ * Connection: the list is printed at the end; a listed shot is missing or stale in the README.
+ */
+async function step(name, fn) {
+  try {
+    await fn();
+  } catch (e) {
+    problems.push(`${name}: ${String(e.message).split("\n")[0]}`);
+  }
+}
 const settle = (page, ms = 2500) => page.waitForTimeout(ms);
-const mapRegion = (page) => page.getByRole("region", { name: "Real Boston neighborhood map" });
+const shoot = (target, name) => target.screenshot({ path: `${out}/${name}.png`, animations: "disabled" });
+/**
+ * @summary Saves one band of a long page: `y` px from the top, `height` px tall, full width.
+ * Syntax: `fullPage` with `clip` makes Playwright cut the band out of the whole scrolled page.
+ * Logic: the README needs readable crops, not 4,000 px strips. The listing's records band stops
+ *   above the "Owner of record" row, because that row prints a person's name from the tax record.
+ * Connection: used for the listing page and the Neighborhoods guide below.
+ */
+const shootBand = (page, name, y, height) =>
+  page.screenshot({ path: `${out}/${name}.png`, animations: "disabled", fullPage: true, clip: { x: 0, y, width: 1440, height } });
 
 /**
- * @summary Opens Explore on Fenway and waits until the map framing has finished.
- * Syntax: `selectOption` sets the native <select>; `scrollIntoViewIfNeeded` brings the map on screen.
- * Logic: same steps as `exploreArea()` in tests/map-game.spec.ts.
- * Connection: the "Neighborhood" select lives in src/screens.tsx (Explore filters).
+ * @summary Answers the survey's first four questions and types the own-words paragraph.
+ * Syntax: role and label locators, as in tests/survey-five-steps.spec.ts.
+ * Logic: Fenway, up to $3,000, 1 bedroom +, skip priorities, then fill step 5 without finishing.
+ * Connection: ServiceFlow in src/HomeStory.tsx.
  */
-async function exploreFenway(page) {
-  await page.goto(new URL("?map=v2#explore", base).href);
-  const map = mapRegion(page);
-  await map.locator(".city-map canvas").waitFor();
-  await page.getByLabel("Neighborhood", { exact: true }).selectOption("Fenway");
-  await map.locator(".city-stage").scrollIntoViewIfNeeded();
-  await settle(page, 4000);
-  return map;
+async function surveyToStepFive(page) {
+  const flow = page.getByRole("dialog", { name: "Find my neighborhood" });
+  await page.getByRole("button", { name: "Find my neighborhood" }).first().click();
+  await flow.getByRole("button", { name: /^Fenway/ }).click();
+  await flow.getByRole("button", { name: "Up to $3,000" }).click();
+  await flow.getByRole("button", { name: "1 bedroom +" }).click();
+  await flow.getByRole("button", { name: "Skip this question" }).click();
+  await flow.getByLabel("What you're looking for").fill("quiet 1 bed near BU under $2,800");
+  return flow;
 }
-/** Logic: zoom in once and wait for the street-level flag plus tiles (as in the specs). */
-async function toStreetLevel(page, map) {
-  await map.getByRole("button", { name: "Zoom in" }).click();
-  await map.locator('.city-stage[data-level="2"]').waitFor({ timeout: 15000 });
-  await settle(page, 4000);
-}
-const shoot = (target, name) => target.screenshot({ path: `${out}/${name}.png`, animations: "disabled" });
 
 try {
-  // ---- Follow Alice + map feature shots (1440 wide) ----
+  // ---- Desktop, 1440 wide ----
   const page = await openPage(1440, 900);
-  const map = await exploreFenway(page);
-  await shoot(page, "alice-1-pick-fenway");
-  await shoot(map.locator(".city-stage"), "map-overview-1440");
-
-  await toStreetLevel(page, map);
-  await shoot(map.locator(".city-stage"), "hero-fenway-street-1440");
-  await shoot(map.locator(".city-stage"), "alice-2-street-level");
-
-  // Street level preselects the cheapest home, so tap a different pin to show the change.
-  // Only a pin fully inside the visible stage can be tapped (others sit under the page chrome).
-  const stageBox = await map.locator(".city-stage").boundingBox();
-  const pins = map.locator('.home-price-pin:not(.is-cluster)[aria-pressed="false"]');
-  let tapped = false;
-  for (let i = 0; i < (await pins.count()) && !tapped; i++) {
-    const b = await pins.nth(i).boundingBox();
-    const inside = b && stageBox && b.x > stageBox.x + 40 && b.y > stageBox.y + 120 &&
-      b.x + b.width < stageBox.x + stageBox.width - 200 && b.y + b.height < stageBox.y + stageBox.height - 80;
-    if (inside) {
-      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-      tapped = true;
-    }
-  }
-  if (!tapped) await map.getByRole("button", { name: "Next home by price" }).click();
-  await map.locator('.home-price-pin[aria-pressed="true"]').waitFor();
-  const preview = map.getByRole("article", { name: "Selected map home" });
-  await preview.getByText(/Building record: (Not verified|No records found|Data unavailable|found)/).waitFor({ timeout: 15000 }).catch(() => {});
-  await settle(page, 1500);
-  await shoot(map, "alice-3-tap-pin");
-  // Live strip after the arrivals feed has had time to answer (it shows "loading…" before).
-  const strip = page.getByRole("region", { name: "Boston right now" }).first();
-  await strip.locator('[data-feed="arrivals"]').filter({ hasNotText: "loading" }).waitFor({ timeout: 20000 }).catch(() => {});
-  await shoot(strip, "live-strip-1440");
-
-  const card = page.locator(".result-list .listing-card").first();
-  await card.scrollIntoViewIfNeeded();
-  await card.locator(".listing-facts").getByText(/Building record:/).waitFor({ timeout: 15000 });
-  await settle(page, 800);
-  await shoot(card, "alice-4-building-badge");
-
-  await card.locator(".save-button").click();
-  await card.locator('.save-button[data-save-state="saved"]').waitFor();
-  await shoot(card, "alice-5-save");
-
-  // The default compare pair is the first two homes in any area, which the Fenway filter hides,
-  // and a third pick replaces the last slot (App.tsx toggleCompare). So clear the pair under
-  // "All areas" first, then pick two Fenway homes.
-  const pressed = page.locator('.result-list .compare-toggle[aria-pressed="true"]');
-  await page.getByLabel("Neighborhood", { exact: true }).selectOption("All areas");
-  await settle(page, 1500);
-  for (let i = 0; i < 4 && (await pressed.count()) > 0; i++) await pressed.first().click();
-  await page.getByLabel("Neighborhood", { exact: true }).selectOption("Fenway");
-  await settle(page, 1500);
-  // First and last Fenway result, so the two columns differ (the first two are both studios).
-  const toggles = page.locator(".result-list .listing-card .compare-toggle");
-  await toggles.first().click();
-  await toggles.last().click();
-  await page.locator(".results-bento .compare-progress").getByRole("button", { name: "Compare selected →" }).click();
-  await page.locator("main h1").first().waitFor();
-  await settle(page, 1200);
-  await shoot(page, "alice-6-compare");
-  await shoot(page, "compare-1440");
-
-  // Walk mode from a fresh Fenway street view.
-  const walkMap = await exploreFenway(page);
-  await toStreetLevel(page, walkMap);
-  await walkMap.getByRole("button", { name: "Walk this street" }).click();
-  const hud = walkMap.getByRole("group", { name: "Walk mode" });
-  await hud.waitFor({ timeout: 15000 });
-  for (let i = 0; i < 2; i++) await hud.getByRole("button", { name: "Step forward" }).click();
-  await settle(page, 2500);
-  await shoot(walkMap.locator(".city-stage"), "walk-mode-1440");
-  await page.keyboard.press("Escape");
-
-  for (const screen of ["neighborhoods", "landlords", "shortlist"]) {
-    await page.goto(new URL("#" + screen, base).href);
-    await page.locator("main h1").first().waitFor();
-    await page.evaluate(() => document.fonts.ready);
-    await settle(page, 3000);
-    await shoot(page, `${screen}-1440`);
-  }
+  await step("v4-home-1440", async () => {
+    await page.goto(base);
+    await page.locator("h1").first().waitFor();
+    await settle(page);
+    await shoot(page, "v4-home-1440");
+  });
+  await step("v4-survey-words-1440", async () => {
+    const flow = await surveyToStepFive(page);
+    await settle(page, 800);
+    await shoot(page, "v4-survey-words-1440");
+    await flow.getByRole("button", { name: "Finish" }).click();
+    await flow.getByRole("button", { name: /Use these and show homes|Show my homes/ }).click();
+    await page.locator(".home-card").first().waitFor();
+  });
+  await step("v4-explore-1440", async () => {
+    if (!page.url().includes("#explore")) await page.goto(new URL("#explore", base).href);
+    await page.locator(".home-card").first().waitFor();
+    await settle(page, 6000); // map tiles and pins
+    await shoot(page, "v4-explore-1440");
+  });
+  await step("v4-persona-1440", async () => {
+    // Logic: two saves give the panel a labelled guess next to what the visitor said.
+    const cards = page.locator(".home-card");
+    await cards.nth(0).getByRole("button", { name: /^Save / }).click();
+    await cards.nth(1).getByRole("button", { name: /^Save / }).click();
+    await page.getByRole("button", { name: "See what NestQ thinks you want" }).click();
+    await page.getByRole("dialog", { name: "What NestQ thinks you want" }).waitFor();
+    await settle(page, 800);
+    await shoot(page, "v4-persona-1440");
+    await page.keyboard.press("Escape");
+  });
+  await step("v4-listing-1440", async () => {
+    await page.locator(".home-card").first().getByRole("button", { name: /View details/ }).click();
+    const main = page.locator("main.property-v41");
+    await main.getByRole("heading", { level: 1 }).waitFor();
+    await main.locator(".walk-card.is-pending").first().waitFor({ state: "detached" }).catch(() => {});
+    await settle(page, 5000); // area evidence file, violations file, walk places
+    await shootBand(page, "v4-listing-1440", 0, 1650);
+    await shootBand(page, "v4-listing-records-1440", 2380, 905);
+    console.log("listing shown: " + (await main.getByRole("heading", { level: 1 }).innerText()));
+  });
+  await step("v4-compare-1440", async () => {
+    await page.locator("main.property-v41").getByRole("button", { name: "Compare", exact: true }).click();
+    await page.getByRole("region", { name: "Comparison" }).waitFor();
+    await settle(page);
+    await shoot(page, "v4-compare-1440");
+  });
+  await step("v4-neighborhood-1440", async () => {
+    await page.goto(new URL("#neighborhoods", base).href);
+    await page.getByRole("tab", { name: "Fenway" }).click();
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
+    await settle(page, 6000); // live cards and the map
+    await shootBand(page, "v4-neighborhood-1440", 0, 1800);
+  });
+  await step("v4-map-1440", async () => {
+    // Logic: the same page's 3D map on its own; `.city-stage` is the map's frame in CityMap.tsx.
+    const stage = page.locator(".city-stage").first();
+    await stage.scrollIntoViewIfNeeded();
+    await settle(page, 4000);
+    await shoot(stage, "v4-map-1440");
+  });
   await page.close();
 
-  // ---- Phone pair (390 wide) ----
+  // ---- Phone, 390 wide ----
   const phone = await openPage(390, 844);
-  for (const screen of ["neighborhoods", "explore"]) {
-    await phone.goto(new URL("#" + screen, base).href);
-    await phone.locator("main h1").first().waitFor();
-    await phone.evaluate(() => document.fonts.ready);
-    await settle(phone, 3000);
-    await shoot(phone, `${screen}-390`);
-  }
+  await step("v4-explore-390", async () => {
+    await phone.goto(new URL("#explore", base).href);
+    await phone.locator(".home-card").first().waitFor();
+    await settle(phone, 4000);
+    await shoot(phone, "v4-explore-390");
+  });
+  await step("v4-listing-390", async () => {
+    await phone.locator(".home-card").first().getByRole("button", { name: /View details/ }).click();
+    await phone.locator("main.property-v41").getByRole("heading", { level: 1 }).waitFor();
+    await settle(phone, 5000);
+    await shoot(phone, "v4-listing-390");
+  });
   await phone.close();
 } finally {
   await browser.close();
 }
-if (consoleErrors.length) console.log("page errors:\n" + consoleErrors.join("\n"));
+console.log(problems.length ? "problems:\n" + problems.join("\n") : "no problems");
 console.log("README screenshots written to " + out);
