@@ -3,14 +3,14 @@
  *   areas: groceries, pharmacies, cafés, laundries, gyms and parks, with routed walking minutes.
  * Syntax: `npm run refresh:walk-places` (optional `-- --raw <file>` re-uses a saved places file
  *   instead of asking OpenStreetMap again). Top-level await; `matchAll` walks the OSM XML;
- *   Maps and Sets de-duplicate points; one OSRM "table" request per listing point.
+ *   Maps and Sets de-duplicate points; OSRM "table" requests for groups of listing points.
  * Logic: 1) take the listings the site shows (src/data/listing-quality.json) in the five areas
  *   of the interface; 2) download OpenStreetMap map tiles that cover every point within
  *   CANDIDATE_M of a listing (the Overpass servers are often unreachable, so the main OSM API is
  *   used in small tiles, split in four when a tile is too dense) and keep named places by tag;
  *   3) parks come from the City's Open Space file already in backend/data/parks.json, using the
- *   park edge point nearest the listing; 4) for each distinct listing point, ask the OSRM foot
- *   router for the walking time to every candidate place; 5) keep places at most WALK_SECONDS
+ *   park edge point nearest the listing; 4) for the distinct listing points, in groups, ask the OSRM
+ *   foot router for the walking time to every candidate place; 5) keep places at most WALK_SECONDS
  *   away, sorted by minutes, and, when a category has none in range, the single nearest one so
  *   the page can say how far it is. Nothing is estimated from straight-line distance: a place
  *   with no routed time is left out. Listing pins are approximate, so times are to the pin.
@@ -144,33 +144,37 @@ for (const p of osmPlaces.sort((a, b) => a.id.localeCompare(b.id)))
   if (!places.some((q) => q.category === p.category && q.name === p.name && metres([q.lon, q.lat], [p.lon, p.lat]) < 40)) places.push(p);
 const parks = JSON.parse(readFileSync("backend/data/parks.json", "utf8")).parks;
 
-/** Syntax: OSRM table with one source and many destinations; returns seconds per destination or
- * null. Logic: three tries, then give up on that point (its homes get no places, never a guess).
- * Connection: same public router as scripts/import-commute.mjs. */
-async function walkSeconds(from, to) {
-  const coords = [from, ...to].map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(";");
-  const url = `${OSRM}${coords}?sources=0&destinations=${to.map((_, i) => i + 1).join(";")}&annotations=duration`;
+/**
+ * @summary Walking seconds from several listing points to several places in one OSRM table call.
+ * Syntax: returns a matrix `seconds[sourceIndex][destinationIndex]`, or null after three tries.
+ * Logic: the public router answers about one request every ten seconds, so points are sent in
+ *   groups instead of one by one. A failed group is split in half and tried again; a single
+ *   point that still fails gets no places (never a guess).
+ * Connection: same public router as scripts/import-commute.mjs.
+ */
+async function walkTable(from, to) {
+  const coords = [...from, ...to].map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(";");
+  const url = `${OSRM}${coords}?sources=${from.map((_, i) => i).join(";")}&destinations=${to.map((_, i) => i + from.length).join(";")}&annotations=duration`;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, { headers: UA });
       if (res.ok) {
         const j = await res.json();
-        if (j.code === "Ok") return j.durations[0];
+        if (j.code === "Ok") return j.durations;
       }
     } catch {
       /* retry below */
     }
-    await sleep(2000);
+    await sleep(4000);
   }
   return null;
 }
 
 const CATEGORIES = ["groceries", "pharmacy", "cafes", "laundry", "gym", "park"];
-const byPoint = new Map();
-let routed = 0,
-  failed = 0;
-for (const from of points) {
-  // Candidates: every place within CANDIDATE_M, plus the nearest of each category out to FALLBACK_M.
+/** Syntax: returns the candidate places for one listing point. Logic: every place within
+ * CANDIDATE_M (parks: the ten nearest), or, when a category has none, its two nearest out to
+ * FALLBACK_M so the page can say how far the nearest one is. Connection: routed below. */
+function candidatesFor(from) {
   const candidates = [];
   for (const category of CATEGORIES) {
     const pool =
@@ -189,22 +193,47 @@ for (const from of points) {
     const near = pool.filter((p) => p.d <= CANDIDATE_M).slice(0, category === "park" ? 10 : 60);
     candidates.push(...(near.length ? near : pool.filter((p) => p.d <= FALLBACK_M).slice(0, 2)));
   }
-  const seconds = candidates.length ? await walkSeconds(from, candidates.map((c) => c.point)) : [];
-  if (seconds === null) failed++;
-  const result = {};
-  for (const category of CATEGORIES) {
-    const timed = candidates
-      .map((c, i) => ({ ...c, s: seconds?.[i] ?? null }))
-      .filter((c) => c.category === category && c.s !== null)
-      .sort((a, b) => a.s - b.s);
-    const inRange = timed.filter((c) => c.s <= WALK_SECONDS);
-    result[category] = { inRange, nearest: inRange.length ? null : (timed[0] ?? null) };
-  }
-  byPoint.set(from.join(","), result);
-  routed++;
-  if (routed % 50 === 0) console.error(`routed ${routed}/${points.length}`);
-  await sleep(350);
+  return candidates;
 }
+
+const byPoint = new Map();
+let routed = 0,
+  failed = 0;
+/** Syntax: recursive; `group` is a list of listing points. Logic: one table call for the group
+ * against the union of its candidates; on failure, halve the group. Connection: fills byPoint. */
+async function routeGroup(group) {
+  const wanted = group.map((from) => candidatesFor(from));
+  const union = new Map();
+  for (const list of wanted) for (const c of list) union.set(c.point.join(","), c.point);
+  const keys = [...union.keys()];
+  const seconds = keys.length ? await walkTable(group, [...union.values()]) : [];
+  if (seconds === null && group.length > 1) {
+    const half = Math.ceil(group.length / 2);
+    await routeGroup(group.slice(0, half));
+    await routeGroup(group.slice(half));
+    return;
+  }
+  group.forEach((from, row) => {
+    if (seconds === null) failed++;
+    const result = {};
+    for (const category of CATEGORIES) {
+      const timed = wanted[row]
+        .filter((c) => c.category === category)
+        .map((c) => ({ ...c, s: seconds?.[row]?.[keys.indexOf(c.point.join(","))] ?? null }))
+        .filter((c) => c.s !== null)
+        .sort((a, b) => a.s - b.s);
+      const inRange = timed.filter((c) => c.s <= WALK_SECONDS);
+      result[category] = { inRange, nearest: inRange.length ? null : (timed[0] ?? null) };
+    }
+    byPoint.set(from.join(","), result);
+    routed++;
+  });
+  console.error(`routed ${routed}/${points.length}`);
+  await sleep(1000);
+}
+// Neighbouring points share candidates, so sort west to east in bands before grouping.
+const ordered = [...points].sort((a, b) => Math.round(a[1] * 150) - Math.round(b[1] * 150) || a[0] - b[0]);
+for (let i = 0; i < ordered.length; i += 12) await routeGroup(ordered.slice(i, i + 12));
 
 mkdirSync("public/walk", { recursive: true });
 const capturedAt = new Date().toISOString();

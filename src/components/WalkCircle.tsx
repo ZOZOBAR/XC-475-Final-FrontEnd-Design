@@ -1,7 +1,8 @@
 /**
  * @summary "Within a 15-minute walk": eight cards, each with a walking time and, for places, a
  *   list the visitor can open.
- * Syntax: a function component; `useState` holds which card's list is open (one at a time);
+ * Syntax: a function component; `useState` holds which card's list is open (one at a time) and
+ *   whether that list is shown in full;
  *   `aria-expanded` and `aria-controls` tie each button to its list for screen readers.
  * Logic: each card shows the nearest place's walking minutes and how many are in range. A card
  *   with places gets a "Show all" button that opens the full list (name and minutes) inside the
@@ -23,6 +24,7 @@ const LIST_LIMIT = 12;
 export function WalkCircle({ home }: { home: Home }) {
   const walk = getWalkCircle(home, useFullEvidence(home), useWalkPlaces(home));
   const [open, setOpen] = useState<string | null>(null);
+  const [full, setFull] = useState(false);
   const ready = walk.status === "ok";
   return (
     <section className="walk-circle" aria-labelledby="walk-circle-title">
@@ -65,8 +67,8 @@ export function WalkCircle({ home }: { home: Home }) {
                 </span>
               )}
               {/* Syntax: a toggle button and the list it controls. Logic: one list open at a
-                  time; the list shows every place in range, nearest first, capped at LIST_LIMIT
-                  with a count of the rest. Connection: `list` from getWalkCircle(). */}
+                  time; the list shows the nearest LIST_LIMIT places in range and a second button
+                  shows the rest, so every place can be read. Connection: `list` from getWalkCircle(). */}
               {list.length > 0 && (
                 <>
                   <button
@@ -74,20 +76,27 @@ export function WalkCircle({ home }: { home: Home }) {
                     className="walk-toggle"
                     aria-expanded={isOpen}
                     aria-controls={listId}
-                    onClick={() => setOpen(isOpen ? null : c.id)}
+                    onClick={() => {
+                      setOpen(isOpen ? null : c.id);
+                      setFull(false);
+                    }}
                   >
-                    {isOpen ? "Hide list" : list.length === 1 ? "Show it" : "Show all " + list.length}
+                    {isOpen ? "Hide list" : list.length === 1 ? "Show name" : "Show all " + list.length}
                   </button>
                   {isOpen && (
                     <ul className="walk-list" id={listId} aria-label={c.label + " within a 15-minute walk"}>
-                      {list.slice(0, LIST_LIMIT).map((place, i) => (
+                      {(full ? list : list.slice(0, LIST_LIMIT)).map((place, i) => (
                         <li key={place.name + i}>
                           <span>{place.name}</span>
                           <span className="walk-list-min">{place.minutes} min</span>
                         </li>
                       ))}
-                      {list.length > LIST_LIMIT && (
-                        <li className="walk-list-more">and {list.length - LIST_LIMIT} more</li>
+                      {!full && list.length > LIST_LIMIT && (
+                        <li className="walk-list-more">
+                          <button type="button" className="walk-toggle" onClick={() => setFull(true)}>
+                            Show {list.length - LIST_LIMIT} more
+                          </button>
+                        </li>
                       )}
                     </ul>
                   )}

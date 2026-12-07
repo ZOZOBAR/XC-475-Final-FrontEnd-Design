@@ -246,3 +246,11 @@ No data file, script or score changed in this step. This records what the new in
 - **Guides for Mission Hill and Back Bay:** hand-written drafts (Dec 6) from public sources, in `src/data/neighborhoodGuides.ts`. Their "How it feels" levels are judgement, like the other three guides, and are not computed from data. Both await review by Siyu and Dhruv.
 - **Not on screen in this step:** the persona-based review and the address lookup (their routes and data are unchanged; a separate brief covers their v4 screens).
 
+
+## Review — December 6, 2026 (evening): 15-minute walk places, labels, MBTA wording (Dhruv)
+
+- **Walk section:** the six empty cards (groceries, pharmacy, cafés, laundry, gym, park) are filled for all 640 shown listings in the five areas. Minutes are routed on foot from the listing's approximate pin; nothing is estimated from straight-line distance. Each card opens a list of every place in range.
+- **Limits:** places are what OpenStreetMap volunteers have mapped and named, so a real shop can be missing and a closed one can linger. `shop=laundry` includes some dry cleaners. Mission Hill has no mapped laundry or gym inside 15 minutes for any listing (the card says "None" and names the nearest). The 580 shown listings outside the five areas have no walk file.
+- **"Not verified" on listing pages:** a score that exists but is an estimate now carries "Estimate" (quiet) or "Area-level" (safety) in the same pill; the Neighborhoods safety card says "Provisional". The lease row reads "Ask the landlord for terms and availability". This changes wording Ved and Siyu approved (brief 11, decision 2) and is flagged in the PR.
+- **MBTA cards:** when the stop has a SUSPENSION or SHUTTLE alert and no predictions, the cards say service is suspended there. Checked against the live API on Dec 6: Kenmore, Brigham Circle and Copley had a suspension alert and zero rail predictions; Harvard Avenue and Warren Street had predictions.
+- **Found, not changed:** Landlords → "Check this address" does not use the 79,812-building index (it answered "No public example at that address" for 1152 Commonwealth Ave, which is in the index). The lookup code exists (`src/data/buildingLookup.ts`); the screen is Ved's separate brief.

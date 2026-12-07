@@ -105,3 +105,7 @@ Detail: [CHANGES_LOG_11-v4-ui-on-citywide-data_2026-12-06_2044.md](CHANGES_LOG_1
 ## 2026-12-06 22:10 | demo-day working branch (Ved's instruction, no prompt file)
 Ved authorised, once, merging PR #28 into `mvp2` (merge commit `9250fb9`) and deploying it to GitHub Pages; `demo-day` was then cut from `mvp2`. This entry makes `demo-day` the working branch: `CLAUDE.md` and `CONTRIBUTING.md` say new work branches from `demo-day` and PRs go into it, `scripts/deploy-pages.mjs` allows deploying from it, and Ved's "commit often" rule is added to `CLAUDE.md`. No app code changed. `npm run verify` under Node 24: see the PR for the run result. Known: `scripts/check-pages.mjs` still asserts the pre-v4 wordmark and fails on the live v4 site; `.github/workflows/ci.yml` does not yet list `demo-day` for pull requests.
 
+
+## 2026-12-06 23:30 | 12-walk-places
+Asked (Dhruv): fill the "Within a 15-minute walk" cards for every home and add a list of the places on each card; remove "Not verified" from listings; check the live train cards. Changed on `feat/walk-places`: new `scripts/import-walk-places.mjs` and `public/walk/` give all 640 shown listings in the five areas routed walking minutes to groceries, pharmacies, cafés, laundries, gyms and parks, with a list per card; estimate scores read "Estimate" / "Area-level"; the train cards say when service is suspended. Tests: see PR.
+Detail: [CHANGES_LOG_12-walk-places_2026-12-06_2330.md](CHANGES_LOG_12-walk-places_2026-12-06_2330.md)

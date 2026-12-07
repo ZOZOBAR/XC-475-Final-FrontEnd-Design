@@ -300,3 +300,14 @@ No route, response field, script or data file changed. The frontend is now Siyu'
 - **Not wired to a v4 screen yet:** the persona review (`backend/persona.mjs`, `src/data/persona.ts`) and the address lookup (`backend/address.mjs`, `/api/buildings`). Their code, route and backend tests are unchanged; `App.tsx` still mirrors Explore filters into the persona. A separate brief covers their v4 screens.
 - **Tests:** `tests/v4-demo-path.spec.ts` covers Explore → listing → evidence → Compare and the five Neighborhoods tabs in real-listing mode at both widths. Full contract: `docs/frontend-ui-contract.md` section 6.
 
+
+## Places within a 15-minute walk — December 6 (Dhruv)
+
+`scripts/import-walk-places.mjs` (`npm run refresh:walk-places`; optional `-- --raw <file>` re-uses a saved places file) writes `public/walk/<area>.json` for the five interface areas and `public/walk/index.json` (275 kB in all, static, not in the Worker).
+
+- **Covers:** the 640 listings the site shows in Allston, Brighton, Fenway, Back Bay and Mission Hill (462 distinct map points).
+- **Places:** 492 named OpenStreetMap places by tag (cafés 277, gyms 79, groceries 57, pharmacies 56, laundries 26) from OSM API map tiles near the listings, plus parks from `backend/data/parks.json` (nearest park edge point). Convenience stores are not counted as groceries.
+- **Times:** OSRM foot router, in groups of 12 points per table request. A place is kept at 15 minutes or less. When a category has none in range, the single nearest one further away is kept so the page can say how far it is.
+- **Shape:** `places` is a table of `[name, category]`; `homes[listingId][category]` is either `[[placeIndex, minutes], …]` nearest first, or `{nearest: [placeIndex, minutes]}`.
+- **Use:** `src/data/walkPlaces.ts` (`useWalkPlaces`) → `getWalkCircle()` → `src/components/WalkCircle.tsx`. T stop and BU times still come from the listing evidence.
+- Every one of the 640 listings has all six categories (in range, or nearest further away). No point failed to route.

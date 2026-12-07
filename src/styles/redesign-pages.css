@@ -949,6 +949,9 @@
      clear value; the list is plain rows with a hairline between them, name left, minutes right,
      and no nested relief inside the card. An open card keeps its place in the grid and grows.
    Connection: src/components/WalkCircle.tsx. */
+.walk-grid {
+  align-items: start;
+}
 .walk-card {
   align-content: start;
 }
@@ -981,7 +984,10 @@
   padding: 8px 0;
   border-top: 1px solid var(--color-line);
   font: 400 14px / 20px var(--font-system);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.walk-list li.walk-list-more {
+  padding: 0;
 }
 .walk-list-min {
   flex: none;
@@ -996,6 +1002,9 @@
 @media (max-width: 740px) {
   .walk-toggle {
     min-height: 44px;
+  }
+  .walk-card.is-open {
+    grid-column: 1 / -1;
   }
 }
 .walk-note {
