@@ -11,7 +11,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
 | 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | merged (PR #34, Dec 7). Live eval: 97 of 100 reviews kept. Worker deployed once with AI off |
 | 4 | `feat/ask-nestq-chat` | Plain-English dates; streaming chat with three D1 tools; chat panel; never confirms a visitor's own number | merged (PR #37, Dec 7). Migration 0004 applied; Worker deployed with AI off |
-| 4b | `feat/data-notice` | Data notice sentence in the survey, chat and persona panel; "What NestQ saves" list checked against the migrations | draft PR opened; verify passed (backend 97/97, browser 116 passed) |
+| 4b | `feat/data-notice` | Data notice sentence in the survey, chat and persona panel; "What NestQ saves" list checked against the migrations | draft PR #39 (https://github.com/VedantKejariwal/xc475Codebase/pull/39); verify passed (backend 97/97, browser 116 passed) |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
 Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
