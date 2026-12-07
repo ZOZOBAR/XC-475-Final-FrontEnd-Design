@@ -79,3 +79,48 @@ test("a looked-up building can be reviewed without invented rent or commute minu
   assert.equal(r.fits.find((f) => f.topic === "commute").verdict, "unknown");
   assert.ok(r.fits.some((f) => f.topic === "maintenance"));
 });
+
+/**
+ * Syntax: reads public/buildings/other.json and calls the pure finder.
+ * Logic: an address that is not a residential building (a university building) is found among
+ *   the non-residential parcels with its land use and owner; an address that is in the
+ *   residential index is not duplicated there; a number that is not on record finds nothing.
+ * Connection: scripts/build-other-parcels.mjs; findOtherParcels() in backend/address.mjs.
+ */
+test("non-residential addresses are found with land use and owner, and never duplicate the index", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { findOtherParcels, parseAddress: parse } = await import("./address.mjs");
+  const other = JSON.parse(readFileSync("public/buildings/other.json", "utf8"));
+  const hit = findOtherParcels(other, parse("10 Buick Street, Boston"));
+  assert.equal(hit.length, 1);
+  assert.match(hit[0].landUse, /College/);
+  assert.match(hit[0].ownerOfRecord, /BOSTON UNIVERSITY/);
+  assert.deepEqual(findOtherParcels(other, parse("99999 Buick St")), []);
+  assert.deepEqual(findOtherParcels(other, parse("Buick St")), []);
+  const indexed = new Set();
+  for (const f of readdirSync("public/buildings"))
+    if (/^\d{5}\.json$/.test(f)) for (const row of JSON.parse(readFileSync("public/buildings/" + f, "utf8")).rows) indexed.add(row[0]);
+  assert.ok(other.rows.every((r) => !indexed.has(r[0])));
+  assert.equal(other.rows.length, other.counts.addresses);
+});
+
+/**
+ * Syntax: parseAddress() and zipsForStreet() against the committed index.
+ * Logic: regressions found on 2026-12-06 by looking up 2,000 random indexed buildings by their own
+ *   address: street names that begin like a unit marker ("St Stephen", "Stellman"), a street
+ *   named for the state ("Massachusetts Av"), and suffixes the index spells in full ("Row",
+ *   "Blvd") must all resolve; a trailing "Boston MA" and a unit are still dropped.
+ * Connection: parseAddress(), zipsForStreet() in backend/address.mjs.
+ */
+test("street names that look like units, states or long suffixes still resolve", () => {
+  const index = JSON.parse(readFileSync("public/buildings/index.json", "utf8"));
+  assert.equal(parseAddress("86 St Stephen St, Boston MA 02115").street, "ST STEPHEN ST");
+  assert.equal(parseAddress("7 Stellman Rd").street, "STELLMAN RD");
+  assert.equal(parseAddress("631 Massachusetts Ave Boston MA").street, "MASSACHUSETTS AV");
+  assert.deepEqual(parseAddress("19 Cumberland St Apt 4 Boston MA 02115"), { number: 19, street: "CUMBERLAND ST", zip: "02115", unit: "4" });
+  for (const typed of ["85 East India Row", "150 Seaport Boulevard", "631 Massachusetts Avenue"]) {
+    const found = zipsForStreet(index, parseAddress(typed));
+    assert.ok(found.zips.length > 0, typed);
+    assert.ok(index.streets[found.street], typed);
+  }
+});

@@ -57,6 +57,12 @@
       name="description"
       content="NestQ — Where is your nest? A Boston student housing demo with sample homes, dated public evidence and comparisons."
     />
+    <!--
+      Syntax: %BASE_URL% is replaced by Vite with the site base at build time.
+      Logic: Dec 6 logo: the app icon (mark on dark brown) as the tab icon.
+      Connection: public/brand/nestq-app-icon.svg; allowed by img-src 'self' in the CSP above.
+    -->
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%brand/nestq-app-icon.svg" />
     <title>NestQ — Where is your nest?</title>
   </head>
   <body>

@@ -245,5 +245,33 @@
     "file": "public/ai/listing-summaries.json",
     "sha256": "a3a3179343bb15ba625a974125e508135dc508eda47c26a2b0c4f4bd0f56fb2f",
     "bytes": 818690
+  },
+  "walk-places": {
+    "label": "Everyday places within a 15-minute walk of each shown listing (five interface areas)",
+    "sourceUrl": "https://api.openstreetmap.org/api/0.6/map",
+    "license": "Places © OpenStreetMap contributors, ODbL 1.0. Parks: City of Boston Open Space (PDDL). Routing: OSRM over OpenStreetMap.",
+    "retrievedAt": "2026-12-07T03:52:57.550Z",
+    "observedAt": "2026-12-07",
+    "inputs": [
+      "src/data/listings-snapshot.json",
+      "src/data/listing-quality.json",
+      "backend/data/parks.json"
+    ],
+    "method": "OSM API map tiles near listings, named places by tag; OSRM foot table per distinct listing point; kept at 15 minutes or less.",
+    "file": "public/walk/index.json",
+    "sha256": "b8ce0d23d3cc62c6e6405a4e3634e4bd0f1149b05e110f5f5c8782c36f6d6ba7",
+    "bytes": 516,
+    "rows": 640
+  },
+  "other-parcels": {
+    "label": "Non-residential Boston addresses for the address check (derived)",
+    "sourceUrl": "https://data.boston.gov/dataset/property-assessment",
+    "license": "Derived from City of Boston open data (PDDL)",
+    "retrievedAt": "2026-12-07T04:18:41.326Z",
+    "observedAt": "FY2026 assessment",
+    "file": "public/buildings/other.json",
+    "sha256": "eec74ab4f6462aaf9aad0574532d1b32f3f7430513074a6beedbd17e96634de8",
+    "bytes": 961705,
+    "rows": 7758
   }
 }

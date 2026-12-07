@@ -146,6 +146,13 @@ export function AreaRightNow({ area }: { area: string }) {
   const hour = clock.getHours();
   const part = hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "afternoon" : hour >= 17 && hour < 22 ? "evening" : "night";
   const alertList = alerts.data ?? [];
+  /* Syntax: `.some` is true when any current alert at this stop is a suspension or a shuttle.
+     Logic (Dhruv, 2026-12-06): during a planned shutdown the MBTA sends no predictions, and the
+     cards read "No trains predicted", which looks like missing data. When the stop has such an
+     alert, the cards say service is suspended there instead. Nothing is inferred beyond the
+     MBTA's own alert effect. Connection: loadAlerts() in src/live/mbta.ts; the Trains row and
+     the "Next trains" empty line below. */
+  const suspended = alertList.some((a) => a.effect === "SUSPENSION" || a.effect === "SHUTTLE");
   // Busy = many trains in the next half hour; an alert turns the dot amber but never invents a rush.
   const busy = list.filter((a) => minutesUntil(a.at) <= 30).length >= 6;
   /* Syntax: getInterfaceHomes() is the shown-listing set (quality rule, five areas).
@@ -175,14 +182,12 @@ export function AreaRightNow({ area }: { area: string }) {
   const lo = rents.length ? Math.floor(rents[0] / 1000) * 1000 : 0;
   const hi = rents.length ? Math.max(lo + 1000, Math.ceil(rents[rents.length - 1] / 1000) * 1000) : 1;
   const pos = (r: number) => ((r - lo) / (hi - lo)) * 100;
-  const stackCount: Record<number, number> = {};
-  const dots = rents.map((r) => {
-    const bucket = Math.round(pos(r) / 2);
-    // Logic: the strip is 48 px tall, built for a few dozen dots. With up to 289 listings a tall
-    // stack would cover the card above, so a stack stops at three rows; further dots overlap the top one.
-    const level = Math.min(2, (stackCount[bucket] = (stackCount[bucket] ?? -1) + 1));
-    return { r, left: pos(r), level };
-  });
+  /* Syntax: one {r, left, level} per listing; `level` is kept so the JSX below is unchanged.
+     Logic (Dec 7): with 100+ listings the 3-row stacks merged into one green block. Now every dot
+       sits on one line and is translucent (.rn-dots span), so where listings crowd the colour gets
+       darker: a strip plot that reads as density instead of a blob.
+     Connection: rendered in the "Every listing, by rent" strip below; styles in redesign-pages.css. */
+  const dots = rents.map((r) => ({ r, left: pos(r), level: 0 }));
   const ticks = Array.from({ length: (hi - lo) / 1000 + 1 }, (_, i) => lo + i * 1000).filter((_, i, all) => all.length <= 5 || i % 2 === 0);
 
   /* Wind ticks: 22 ticks, 2 km/h each; blue = calm, green = breezy, amber = strong. */
@@ -212,7 +217,7 @@ export function AreaRightNow({ area }: { area: string }) {
         <article className="rn-card rn-status">
           <h3><span className={"rn-dot" + (alertList.length ? " is-busy" : "")} aria-hidden="true" />{(busy ? "Busy " : "Quiet ") + part}</h3>
           <ul className="rn-status-rows">
-            <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{soonest && nextMin !== undefined ? lineName(soonest.route).replace(/ [A-E]$/, "") + " running. Next train at " + anchor.stopName + " in " + nextMin + " min." : arrivals.failed ? "Not available right now." : arrivals.data ? "No trains predicted at " + anchor.stopName + " right now." : "Checking " + anchor.stopName + "…"}</span></div></li>
+            <li><img src={emoji("metro_3d.png")} alt="" /><div><strong>Trains</strong><span>{soonest && nextMin !== undefined ? lineName(soonest.route).replace(/ [A-E]$/, "") + " running. Next train at " + anchor.stopName + " in " + nextMin + " min." : arrivals.failed ? "Not available right now." : arrivals.data ? (suspended ? "Train service is suspended at " + anchor.stopName + " right now. See the alert below." : "No trains predicted at " + anchor.stopName + " right now.") : "Checking " + anchor.stopName + "…"}</span></div></li>
             <li><img src={emoji(skyIcon(desc, isNight))} alt="" /><div><strong>Weather</strong><span>{temp != null ? (desc ?? "Now") + " and " + temp + "°C." + walkWord : weather.failed ? "Not available right now." : "Checking…"}</span></div></li>
             <li><img src={emoji("bicycle_3d.png")} alt="" /><div><strong>Bikes</strong><span>{docks.data?.[0] ? docks.data[0].bikes + " bikes free at " + docks.data[0].name + "." : docks.failed ? "Not available right now." : "Checking…"}</span></div></li>
             <li><img src={emoji("warning_3d.png")} alt="" /><div><strong>Alerts</strong><span title={alertList[0]?.text}>{alerts.data ? (alertList.length ? shortAlert(alertList[0].text) + (alertList.length > 1 ? " +" + (alertList.length - 1) + " more" : "") : "No alerts at " + anchor.stopName + ".") : alerts.failed ? "Not available right now." : "Checking…"}</span></div></li>
@@ -236,7 +241,7 @@ export function AreaRightNow({ area }: { area: string }) {
           <p className="rn-label">Next 30 minutes</p>
           <div className="rn-trains" role="img" aria-label={soon.length + " trains predicted in the next 30 minutes"}>
             <i className="rn-now" />
-            {soon.length === 0 && <p className="rn-empty">{arrivals.data ? "No trains predicted in the next 30 minutes." : arrivals.failed ? "Predictions not available right now." : "Checking…"}</p>}
+            {soon.length === 0 && <p className="rn-empty">{arrivals.data ? (suspended ? "Service is suspended here right now, so the MBTA is not predicting trains." : "No trains predicted in the next 30 minutes.") : arrivals.failed ? "Predictions not available right now." : "Checking…"}</p>}
             {soon.map((a) => (
               <span key={a.id} style={{ left: "calc(12px + " + (minutesUntil(a.at) / 30) * 92 + "%)", height: a.directionId === 1 ? 44 : 30, background: branchColor[branchOf(a.route)] ?? "#00843d" }} title={lineName(a.route) + " · " + minutesUntil(a.at) + " min"} />
             ))}

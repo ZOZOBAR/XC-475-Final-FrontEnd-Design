@@ -47,7 +47,19 @@ export type Building = {
 };
 export function normalizeStreet(name: string): string;
 export function parseAddress(input: string): ParsedAddress | null;
-export function zipsForStreet(index: BuildingIndex, parsed: ParsedAddress): { zips: string[]; suggestions: string[] };
+export function zipsForStreet(index: BuildingIndex, parsed: ParsedAddress): { zips: string[]; suggestions: string[]; street: string };
 export function rowToBuilding(columns: string[], row: unknown[], index?: BuildingIndex): Building;
 export function findBuildings(index: BuildingIndex, files: ZipFile[], parsed: ParsedAddress): { parsed: ParsedAddress; matches: Building[]; sameStreet: { id: string; address: string; zip: string }[] };
 export function buildingAsEvidence(building: Building, area?: unknown, destinations?: { id: string; name: string; longitude: number; latitude: number }[]): unknown;
+export type OtherParcelFile = { builtAt: string; columns: string[]; rows: unknown[][] };
+export type OtherParcel = {
+  id: string;
+  address: string;
+  zip: string | null;
+  landUse: string | null;
+  ownerOfRecord: string | null;
+  yearBuilt: number | null;
+  reports: number;
+  latestReport: string | null;
+};
+export function findOtherParcels(file: OtherParcelFile | null | undefined, parsed: ParsedAddress | null): OtherParcel[];

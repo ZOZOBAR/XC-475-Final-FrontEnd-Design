@@ -1,5 +1,6 @@
 import type { Home } from "./demo";
 import { evidenceMeta, type ListingEvidence } from "./listingEvidence";
+import type { NearbyPlace, WalkPlacesForHome } from "./walkPlaces";
 
 /**
  * @summary Data contract for the "Within a 15-minute walk" section (reserved, Dec 5).
@@ -30,6 +31,10 @@ export type WalkPlace = {
   nearestMinutes: number | null;
   /** Name of the nearest one, e.g. "Star Market"; null = unknown. */
   nearestName: string | null;
+  /** Every place of this kind inside the 15-minute walk, nearest first (absent when unknown). */
+  list?: NearbyPlace[];
+  /** Set when none is inside 15 minutes: the nearest one further away. */
+  beyond?: NearbyPlace | null;
 };
 
 export type WalkCircle = {
@@ -65,30 +70,42 @@ const unknown: WalkPlace = { count: null, nearestMinutes: null, nearestName: nul
  *   into the loaded WalkCircleFile once it exists; keep the pending fallback for missing homes.
  * Connection: WalkCircle.tsx.
  */
-export function getWalkCircle(home: Home, evidence?: ListingEvidence): WalkCircle {
+export function getWalkCircle(home: Home, evidence?: ListingEvidence, nearby?: WalkPlacesForHome): WalkCircle {
   const places = Object.fromEntries(walkCategories.map((c) => [c.id, unknown])) as Record<WalkCategory, WalkPlace>;
   /* Syntax: `!= null` is true for a number and false for null or undefined; optional chaining
-       reads nested evidence fields safely.
-     Logic (brief 11): Dhruv's evidence has two walking times that were actually routed on foot
-       (OSRM over OpenStreetMap): the nearest T stop and BU's Charles River campus. Those two
-       cards are filled. Cafés, groceries and parks only have straight-line distances, and
-       pharmacy, laundry and gym have no source, so they stay unknown ("—"): a distance is never
-       turned into minutes here. `count` stays null because nothing counts places inside a
-       15-minute walk yet.
-     Connection: evidence from useFullEvidence() (src/data/useListingEvidence.ts); routed times
-       from scripts/import-commute.mjs via scripts/refresh-listing-evidence.mjs. */
+       reads nested fields safely; `for...of` walks the six place categories.
+     Logic: every minute shown was routed on foot (OSRM over OpenStreetMap); a straight-line
+       distance is never turned into minutes. The nearest T stop and the walk to BU's Charles
+       River campus come from the listing evidence. Groceries, pharmacy, cafés, laundry, gym and
+       park come from the walk-places file: the nearest one's minutes, how many are inside 15
+       minutes, and the full list for the card's dropdown. A category with none in range keeps
+       `nearestMinutes: null` and carries `beyond` (the nearest one further away). A category the
+       file has no routed time for stays unknown ("—").
+     Connection: evidence from useFullEvidence() (src/data/useListingEvidence.ts); `nearby` from
+       useWalkPlaces() (src/data/walkPlaces.ts, built by scripts/import-walk-places.mjs). */
+  for (const id of ["groceries", "pharmacy", "cafes", "laundry", "gym", "park"] as const) {
+    const found = nearby?.[id];
+    if (!found) continue;
+    places[id] = found.inRange.length
+      ? { count: found.inRange.length, nearestMinutes: found.inRange[0].minutes, nearestName: found.inRange[0].name, list: found.inRange }
+      : { count: 0, nearestMinutes: null, nearestName: null, list: [], beyond: found.nearest };
+  }
   const tStop = evidence?.nearby.tStop;
   if (tStop?.walkMin != null)
     places.tStop = { count: null, nearestMinutes: tStop.walkMin, nearestName: tStop.name ?? null };
   const bu = evidence?.commute?.destinations?.["bu-charles-river"]?.walk;
   if (bu) places.campus = { count: null, nearestMinutes: bu.min, nearestName: "BU Charles River Campus" };
-  const any = places.tStop.nearestMinutes !== null || places.campus.nearestMinutes !== null;
+  const any = places.tStop.nearestMinutes !== null || places.campus.nearestMinutes !== null || nearby !== undefined;
   return {
     homeId: home.id,
     status: any ? "ok" : "pending",
     centre: home.listing ? { lat: home.listing.latitude, lng: home.listing.longitude, approximate: true } : null,
     places,
-    source: any ? "Walking routes: OSRM over OpenStreetMap · T stop and BU only so far" : null,
-    retrievedAt: any ? evidenceMeta.capturedAt : null,
+    source: any
+      ? nearby
+        ? "Places: OpenStreetMap and City of Boston parks · Walking routes: OSRM"
+        : "Walking routes: OSRM over OpenStreetMap · T stop and BU only so far"
+      : null,
+    retrievedAt: any ? (nearby?.capturedAt ?? evidenceMeta.capturedAt) : null,
   };
 }

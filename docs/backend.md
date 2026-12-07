@@ -474,6 +474,27 @@ Body `{ visitorId, events?: [up to 40], persona?: {…} }` → `200 { saved, dro
 
 The data notice, the "delete my data" button and the instructor check. Reading the paragraph with a model (PR 3; rules read it for now; the words are entered in the survey's fifth step or the panel, 500 characters at most). Guessed priority order and hover recording.
 
+## Places within a 15-minute walk — December 6 (Dhruv)
+
+`scripts/import-walk-places.mjs` (`npm run refresh:walk-places`; optional `-- --raw <file>` re-uses a saved places file) writes `public/walk/<area>.json` for the five interface areas and `public/walk/index.json` (275 kB in all, static, not in the Worker).
+
+- **Covers:** the 640 listings the site shows in Allston, Brighton, Fenway, Back Bay and Mission Hill (462 distinct map points).
+- **Places:** 492 named OpenStreetMap places by tag (cafés 277, gyms 79, groceries 57, pharmacies 56, laundries 26) from OSM API map tiles near the listings, plus parks from `backend/data/parks.json` (nearest park edge point). Convenience stores are not counted as groceries.
+- **Times:** OSRM foot router, in groups of 12 points per table request. A place is kept at 15 minutes or less. When a category has none in range, the single nearest one further away is kept so the page can say how far it is.
+- **Shape:** `places` is a table of `[name, category]`; `homes[listingId][category]` is either `[[placeIndex, minutes], …]` nearest first, or `{nearest: [placeIndex, minutes]}`.
+- **Use:** `src/data/walkPlaces.ts` (`useWalkPlaces`) → `getWalkCircle()` → `src/components/WalkCircle.tsx`. T stop and BU times still come from the listing evidence.
+- Every one of the 640 listings has all six categories (in range, or nearest further away). No point failed to route.
+
+## Address check on the Landlords page — December 6 (Dhruv)
+
+"Check this address" now searches the citywide building index in the browser (`src/data/buildingLookup.ts` → `backend/address.mjs`), not the October sample.
+
+- **Residential buildings:** `public/buildings/<zip>.json` (79,812). Result cards: the building, City records (RentSmart by type, open and closed building-code violations from `violations.json`, flags), how it compares (upkeep rank, nearest T stop and park, quiet estimate).
+- **Non-residential addresses:** new `public/buildings/other.json` (0.96 MB, 7,758 addresses on 7,680 parcels) from `scripts/build-other-parcels.mjs` (`npm run refresh:other-parcels -- <assessment.csv> <rentsmart.csv>`): exempt, commercial and industrial parcels with land use, owner of record and year built. No scores. Fetched only when the residential index has no building at the address.
+- **Lookup order:** residential match → non-residential match → other addresses on the same street → close street names. A number not on record never borrows a neighbour's building.
+- **Parser fixes** (found by looking up 2,000 random indexed buildings by their own address; 98.3% → 99.8% found): unit markers must be whole words ("St Stephen St", "Stellman Rd" were being cut); city and state are dropped only at the end ("Massachusetts Ave" was being cut); suffixes the index spells in full ("Row", "Blvd") resolve; a long street reads up to eight ZIP files. `zipsForStreet()` now also returns `street`, the index's spelling.
+- The typed-ahead suggestions still come from the October sample and open the older result view.
+
 ## AI review and paragraph reading — December 7 (brief 12, PR 3)
 
 The first model calls. Off until `AI_ENABLED` is `"true"` and the `ANTHROPIC_API_KEY` secret is set; with either missing, every route below still answers, with rule-written results.
