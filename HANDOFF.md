@@ -10,7 +10,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | merged (PR #30) |
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
 | 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | merged (PR #34, Dec 7). Live eval: 97 of 100 reviews kept. Worker deployed once with AI off |
-| 4 | `feat/ask-nestq-chat` | Plain-English dates in review sentences; streaming chat (sentence by sentence, checked) with three D1 tools; chat panel | built; live eval 30 of 32 kept, no hostile question got its way; draft PR opened; waiting for Ved: `npm run d1:remote` (migration 0004), deploy |
+| 4 | `feat/ask-nestq-chat` | Plain-English dates in review sentences; streaming chat (sentence by sentence, checked) with three D1 tools; chat panel | built; live eval 30 of 32 kept, no hostile question got its way; draft PR #37 (https://github.com/VedantKejariwal/xc475Codebase/pull/37); verify passed (backend 94/94, browser 108 passed); waiting for Ved: `npm run d1:remote` (migration 0004), deploy |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
 Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
