@@ -7,9 +7,9 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 
 | PR | Branch | Contains | Status |
 |---|---|---|---|
-| 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | draft PR #30 (https://github.com/VedantKejariwal/xc475Codebase/pull/30), verify passed, waiting for Ved's Cloudflare steps |
-| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, `POST /api/ai/events`, "What NestQ thinks you want" panel with the paragraph box | verify passed (backend 65/65, browser 84 passed); draft PR #32 (https://github.com/VedantKejariwal/xc475Codebase/pull/32) |
-| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review route and card, model paragraph parse, `CLAUDE.md` line | not started; needs the API key secret |
+| 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | merged (PR #30) |
+| 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
+| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | draft PR #34. Live eval Dec 7: 97 of 100 reviews kept, none cut off, no injection leaks. Worker deployed once (AI off). Verify passed (backend 83/83, browser 98 passed). Waiting for Ved to merge and to switch `AI_ENABLED` on |
 | 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
@@ -30,11 +30,11 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
 
 ## Next
-- **Ved:** review and merge PR #30, then PR #32.
-- **Then PR 3** (`feat/ai-review`, from `feat/persona-learning`): model client (official `@anthropic-ai/sdk`, `claude-haiku-5-5` from `AI_MODEL`), `checkAnswer` guardrails, caps and the $5 daily budget in D1 (`0003_…`), review route and card, model reading of the paragraph, check-fail logging, `scripts/eval-ai.mjs` reporting the fail and fallback rate, the "AI generation is paused" line in `CLAUDE.md`. Use `meaningfulChange()` before regenerating a review. Needs Ved to run `wrangler secret put ANTHROPIC_API_KEY` himself; code and tests can be written first with a fake model client.
+- **Ved:** merge PR #34; switch `AI_ENABLED` to `"true"` when ready; decide when the live site is built with `VITE_AI_API=on` and pointed at the Worker.
+- **Then PR 4** (`feat/ask-nestq-chat`, from `feat/ai-review`): Ask NestQ chat in `src/AiHelper.tsx`, streamed sentence by sentence with `checkAnswer` per sentence, three D1 tools (search listings, one listing, one area), caps 30 messages a day and 500 characters, chat tables in migration `0004`, "chat unavailable" state. Make the system prompt at least 512 tokens so prompt caching applies.
 
 ## Decisions from Ved (Dec 6)
-- Budget $5 a day as a config value (`AI_DAILY_BUDGET_USD`); keep the kill switch (`AI_ENABLED`).
+- Budget as a config value (`AI_DAILY_BUDGET_USD`, $15 a day since Dec 7, was $5); keep the kill switch (`AI_ENABLED`).
 - Chat streams sentence by sentence with the number check.
 - Log how often answers fail the check and fall back; `scripts/eval-ai.mjs` reports that rate (PR 3).
 - Summaries: `public/ai/listing-summaries.json`, `{ dataVersion, model, generatedAt, summaries: { [listingId]: { text, factsHash } } }`, written by the `feat/prewrite-summaries` session. Build for it being absent or partial; a `factsHash` mismatch means "no summary".

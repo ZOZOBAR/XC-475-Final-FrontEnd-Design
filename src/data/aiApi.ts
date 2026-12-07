@@ -1,4 +1,4 @@
-import type { Persona, PersonaEvent } from "../../backend/persona.mjs";
+import type { Persona, PersonaEvent, PersonaFacts, Review } from "../../backend/persona.mjs";
 
 /**
  * @summary Sends the visitor's activity and persona to the NestQ API, when that API exists.
@@ -98,4 +98,56 @@ export function queuePersona(next: Persona) {
   if (!aiApiOn()) return;
   persona = next;
   schedule();
+}
+
+/**
+ * @summary Asks the NestQ API for a review or a reading of the visitor's words.
+ * Syntax: `postAi` sends one JSON POST and returns the parsed answer, or null on any failure
+ *   (switched off, offline, timeout after 25 s, a non-200 answer). `AbortSignal.timeout` cancels
+ *   a slow request.
+ * Logic: null always means "use what the browser can do alone": the rule-written review, or
+ *   the rules that read a sentence. The page never shows an error for a missing AI answer.
+ *   Only a listing id, the persona and NestQ's guesses are sent; listing facts are never sent,
+ *   because the server reads those itself.
+ * Connection: src/components/ListingReviewCard.tsx and PersonaPanel.tsx; routes in backend/ai-review.mjs.
+ */
+export type AiReview = {
+  source: "ai" | "summary" | "rules";
+  text: string | null;
+  model: string | null;
+  cached: boolean;
+  reason: string | null;
+  generatedAt: string | null;
+  disclaimer: string;
+  review: Review;
+};
+async function postAi<T>(path: string, body: unknown): Promise<T | null> {
+  if (!aiApiOn()) return null;
+  try {
+    const response = await fetch((import.meta.env.VITE_API_BASE_URL || "") + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+/** Syntax: the persona goes without its event list, signal log and paragraph. Logic: the review
+ * needs what the visitor wants, not their browsing record or their own words. */
+export function fetchReview(listingId: string, current: Persona, guesses: PersonaFacts["guesses"]): Promise<AiReview | null> {
+  const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = current;
+  void _events;
+  void _signals;
+  void _paragraph;
+  return postAi<AiReview>("/api/ai/review", { visitorId: visitorId(), listingId, persona: stated, guesses });
+}
+/** Syntax: returns checked answers or null. Logic: the server reads the words with a model and
+ * checks the result; null means the browser's own rules read them instead. */
+export async function readParagraph(text: string): Promise<{ source: "ai" | "rules"; answers: Record<string, unknown> } | null> {
+  const result = await postAi<{ source: "ai" | "rules"; answers: Record<string, unknown> }>("/api/ai/paragraph", { visitorId: visitorId(), text });
+  return result && result.answers && typeof result.answers === "object" ? result : null;
 }
