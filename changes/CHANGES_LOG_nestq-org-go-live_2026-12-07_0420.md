@@ -154,3 +154,24 @@ Yes: with `AI_ENABLED` false and the site built with `VITE_AI_API=on`, answers a
 - Still strict: a "yes" to a count searched with a slightly different number is taken back; a refusal that contains "overall score" is taken back (the visitor sees the removed note, which is safe but blunt).
 - Reviews for the "safety and upkeep" persona fall back more often (11 of 16 kept).
 
+## Update 06:25 (AI on; second live walk-through)
+
+### What happened
+- PR #45 merged (`b9536f0`). `npm run d1:remote` reloaded the listing facts (needed for the summaries and quiet counts; visitor tables untouched: 9 visitors and 42 chat messages before and after). In the live database all 1,220 summaries now match, 640 of 640 shown listings.
+- Worker deployed with `AI_ENABLED = "true"` (version `70c98594`); site republished from `b9536f0` with `VITE_AI_API=on`.
+- Walk-through at 1280 and 375 px: survey reading right; panel shows the five stated items; an Allston guess after two saves; three reviews (Allston, Back Bay, Brighton) written by AI, naming the persona, matching the records; a fresh browser gets the pre-written summary ("Written by AI ahead of time"); the notice reads "NestQ saves…" in the survey, chat and panel; no errors, failed requests or sideways scrolling.
+- Chat, both widths, on a listing page in Allston: budget and T-stop question answered from the record; "What is Fenway like for someone who wants quiet streets?" answered with listing quiet counts and no police figures; "Tell me about Mission Hill." answered (rents, quiet counts, a census share as a percentage); the poem turned away; the wrong rent corrected. From Explore in the same conversation: "Is Back Bay quiet?" answered without police figures; "Is Back Bay safe?" answered with labelled police-report figures on the phone run and taken back by the safety check on the desktop run (the visitor sees the "took it back" note).
+- Checked directly on the live API: a one-month range reads "for this parcel in March 2026"; a matched building with no upkeep rank says "too few of its tax type … nearby to rank it".
+- No failure a visitor would notice, so AI stays on.
+
+### Counts for December 7 (UTC day) after the walk-through
+63 model calls, 60 answers kept, 3 chat answers taken back by the check (2 safety, 1 number), 0 other failures; spend in the summary to Ved.
+
+### Mistakes in my own test script
+- It tried to click Send while the chat panel was closing (the panel closes when the page changes). Waited for it to close and reopened it.
+- It read the survey notice in the same instant the page loaded on one run and caught the "this browser only" sentence shown for a moment before the server's answer arrives. Re-read at once and after 2.5 seconds on a later run: "NestQ saves…" both times.
+
+### Notes
+- For a moment after a page loads (until `/api/ai/status` answers) the notice can read "this browser only". Nothing has been sent at that point, so it is true, but the sentence can change in front of the visitor.
+- README and HANDOFF updates for "AI is on" are on branch `docs/ai-live-on` (draft PR, not merged: the one authorised merge was #45).
+
