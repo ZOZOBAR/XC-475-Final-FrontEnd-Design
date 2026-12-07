@@ -100,3 +100,39 @@ test("API on but failing, or over a limit: the rules stand in and say why", asyn
   await expect(card(page).locator(".review-source")).toHaveText("AI reviews have reached today's limit, so this one is written by fixed rules, not AI.");
   await expect(card(page).getByText("This is under your budget.")).toBeVisible();
 });
+
+test("API on: the survey's fifth step shows the model's checked reading, and falls back to rules", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("nestq-ai-api", "on"));
+  await page.route("**/api/ai/events", (route) => route.fulfill({ json: {} }));
+  const sent: { text: string }[] = [];
+  let up = true;
+  await page.route("**/api/ai/paragraph", (route) => {
+    sent.push(route.request().postDataJSON());
+    return up ? route.fulfill({ json: { source: "ai", reason: null, answers: { budget: 2800, areas: ["Fenway"], priorities: { parks: 2 } } } }) : route.abort();
+  });
+  const flow = page.getByRole("dialog", { name: "Find my neighborhood" });
+  const toStepFive = async () => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Find my neighborhood" }).first().click();
+    await flow.getByRole("button", { name: "Not sure yet" }).click();
+    await expect(flow.getByText("Question 2 of 5")).toBeVisible();
+    await flow.getByRole("button", { name: "Up to $3,000" }).click();
+    await expect(flow.getByText("Question 3 of 5")).toBeVisible();
+    await flow.getByRole("button", { name: "1 bedroom +" }).click();
+    await expect(flow.getByText("Question 4 of 5")).toBeVisible();
+    await flow.getByRole("button", { name: "Skip this question" }).click();
+    await flow.getByLabel("What you're looking for").fill("Fenway, by a park, under $2,800");
+    await flow.getByRole("button", { name: "Finish" }).click();
+    await expect(flow.getByRole("heading", { name: "Here's what NestQ understood" })).toBeVisible();
+  };
+  await toStepFive();
+  expect(sent[0].text).toBe("Fenway, by a park, under $2,800");
+  const items = flow.locator(".persona-items li");
+  await expect(items.filter({ hasText: "Budget: up to $2,800 a month" })).toBeVisible();
+  await expect(items.filter({ hasText: "Fenway" })).toBeVisible();
+  await expect(items.filter({ hasText: "must-have" })).toBeVisible();
+  // The API unreachable: the rules still read the budget.
+  up = false;
+  await toStepFive();
+  await expect(items.filter({ hasText: "Budget: up to $2,800 a month" })).toBeVisible();
+});

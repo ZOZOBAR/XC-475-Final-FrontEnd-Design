@@ -1985,7 +1985,9 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   align-items: center;
   justify-self: start;
   min-height: 44px;
+}
 
+/* ------------------------------------------------------------------------------------------
    Survey step 5: the visitor's own words (brief 12; Ved, Dec 7). Changes Siyu's survey: needs
    her review. Sizes are provisional (no Figma frame); colours, radius and spacing reuse the
    survey's and the persona panel's.
