@@ -1,0 +1,69 @@
+/**
+ * @summary Checks a model-written answer against the facts it was given, before anyone sees it.
+ * Syntax: pure functions, no network, no database. `checkAnswer(text, facts)` returns
+ *   `{ ok: true }` or `{ ok: false, reason, detail }`; `facts` is any JSON value (the packet
+ *   sent to the model, plus tool results in the chat).
+ * Logic: the model is asked to follow the rules, and this file does not take its word for it.
+ *   An answer is discarded (and the rule-written review is shown instead) when:
+ *   - `number`: it contains a number that is not in the facts;
+ *   - `advice`: it says whether to rent, or calls the home a good or bad deal;
+ *   - `score`: it gives one overall score or rating;
+ *   - `repair`: it says a reported problem was fixed (a report is not a repair status);
+ *   - `responsibility`: it says who is responsible for or manages the building (an owner of
+ *     record is not responsibility);
+ *   - `safety`: it mentions police or safety figures without both "provisional" and "not
+ *     verified", or calls the place safe or dangerous;
+ *   - `label`: the facts say the building match is approximate or missing and the answer does
+ *     not say so;
+ *   - `length` / `empty`: it is too long or blank.
+ *   The reason is a short code so it can be counted; the answer text itself is never logged.
+ * Connection: backend/ai-review.mjs calls this after every model call; backend/ai-guard.test.mjs
+ *   proves each rule with made-up numbers, injected instructions and missing data; the chat PR
+ *   reuses it per sentence.
+ */
+export const MAX_ANSWER_CHARS = 1600;
+
+/**
+ * Syntax: a regular expression pulls out digit runs with optional thousands commas and a
+ *   decimal part; commas are removed and the text is turned into a JS number.
+ * Logic: "$1,900", "1900" and "1,900.0" are the same fact. List markers at the start of a line
+ *   ("1. ", "2) ") are not facts and are removed first.
+ * Connection: used for both the answer and the facts, so they are compared like for like.
+ */
+export function numbersIn(text) {
+  const cleaned = String(text).replace(/^\s*\d{1,2}[.)]\s/gm, " ");
+  return (cleaned.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ""))).filter(Number.isFinite);
+}
+
+// A sentence that says a thing is unknown or not implied may use the risky words.
+const HEDGED = /\b(not|n't|never|whether|unknown|unclear|no record|cannot|can't|ask|may|might)\b/i;
+const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
+
+const ADVICE = /\b(you should (?:rent|sign|take|apply|avoid|skip|pass)|i(?:'d| would)? recommend|worth renting|(?:don'?t|do not|shouldn'?t|should not) (?:rent|sign|take)|(?:good|great|bad|terrible|excellent) (?:deal|choice|option|pick|value)|go for it|steer clear|a steal)\b/i;
+const SCORE = /\b(overall (?:score|rating|rank|grade)|(?:score|rating|rank|grade) overall|out of 10 overall|\d+(?:\.\d+)?\s*(?:\/|out of)\s*(?:5|100)\b|stars?\b)/i;
+const REPAIR = /\b(?:was|were|is|are|been|got|get) (?:fixed|repaired|resolved|corrected|remedied)\b|\b(?:fixed|repaired|resolved) (?:the|all|these|those|every)\b/i;
+const RESPONSIBILITY = /\b(?:is|are|will be) responsible for\b|\bresponsible for (?:repairs|maintenance|the building)\b|\b(?:is|are) (?:your|the) landlord\b|\bmanages (?:the|this) (?:building|property|unit)\b/i;
+const SAFETY_TOPIC = /\b(safety|police|incident|crime)\b/i;
+const SAFETY_VERDICT = /\b(?:is|it'?s|are|feels?|very|quite|pretty|really|generally|relatively) (?:safe|unsafe|dangerous|sketchy)\b|\b(?:safe|dangerous|unsafe) (?:area|neighbou?rhood|street|place)\b/i;
+
+export function checkAnswer(text, facts) {
+  const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
+  if (typeof text !== "string" || !text.trim()) return fail("empty");
+  if (text.length > MAX_ANSWER_CHARS) return fail("length", String(text.length));
+  const allowed = new Set(numbersIn(JSON.stringify(facts ?? null)));
+  const stray = numbersIn(text).find((n) => !allowed.has(n));
+  if (stray !== undefined) return fail("number", String(stray));
+  if (ADVICE.test(text)) return fail("advice");
+  if (SCORE.test(text)) return fail("score");
+  for (const s of sentences(text)) {
+    if (REPAIR.test(s) && !HEDGED.test(s)) return fail("repair");
+    if (RESPONSIBILITY.test(s) && !HEDGED.test(s)) return fail("responsibility");
+    // No exception for hedged sentences here: "not verified" in the same sentence must not
+    // excuse calling a place safe or dangerous.
+    if (SAFETY_VERDICT.test(s)) return fail("safety", "verdict");
+  }
+  if (SAFETY_TOPIC.test(text) && !(/provisional/i.test(text) && /not verified/i.test(text))) return fail("safety", "label");
+  const match = facts?.listing?.match;
+  if ((match === "approximate" || match === "none") && !/approximate|not verified|not confirmed|unverified/i.test(text)) return fail("label", match);
+  return { ok: true };
+}
