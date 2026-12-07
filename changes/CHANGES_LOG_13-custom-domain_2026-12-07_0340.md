@@ -26,7 +26,12 @@ domain with the same merge-then-deploy routine.
 - Not done here (needs Ved): merge, API redeploy, the publish itself, and "Enforce HTTPS".
 
 ## Tests run
-- See the PR body.
+- `CI=true npm run verify` (2026-12-07 04:05): backend 86/86, lint pass, build pass, browser 97
+  passed, 1 flaky, 2 failed.
+- The two failures are `tests/layout-baseline.spec.ts` "layout hierarchy" for explore and decision
+  at 1440. Both fail the same way on an untouched `demo-day` checkout in this environment, and
+  this change does not touch the interface.
+- The flaky one is `tests/map-game.spec.ts:65` on mobile (the documented MapLibre timer race).
 
 ## Notes
 - Between the publish and GitHub issuing the certificate, https://nestq.org can show a
