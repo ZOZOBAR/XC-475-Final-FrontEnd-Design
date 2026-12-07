@@ -461,7 +461,9 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           {step === 1 && (
             <>
               <h2 className="section-title">What can you pay each month?</h2>
-              <p className="supporting-text">Your share of the rent, before utilities.</p>
+              {/* Dec 7: said "Your share of the rent", but Explore filters on the whole home's rent
+                  (the price on every card). The line now says what the filter does. */}
+              <p className="supporting-text">The whole home's rent, before utilities. Sharing? Add your shares together.</p>
               <div className="choice-grid choice-pair">
                 {budgetPresets.map((v) => (
                   <button

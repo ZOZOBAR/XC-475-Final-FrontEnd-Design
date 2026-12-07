@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { DemoContext } from "../screens";
-import { demoAreas, listingQuality } from "../data/demo";
+import { demoAreas, listingQuality, money } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
-import { ServiceSummary, readAnswers } from "../HomeStory";
+import { ServiceSummary, patchAnswers, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
 import { InfoTip, StatusCard } from "../components/BrandUi";
 import { StaggerList, StaggerItem, useAfterFirstPaint } from "../motion/MotionParts";
@@ -101,6 +101,29 @@ export function ExplorePage(context: DemoContext) {
     return page.some((h) => h.id === selected.id) || !homes.some((h) => h.id === selected.id) ? page : [selected, ...page];
   }, [homes, shown, context.home]);
 
+  /**
+   * @summary "A few more cost a little more": the homes that match everything except the budget.
+   * Syntax: useMemo over all homes; `over` holds the ones in the chosen area and size that ask
+   *   more than the budget, `next` is the first budget step that would include the cheapest one.
+   * Logic (Dhruv, Dec 7): Fenway, 2+ bedrooms, up to $3,000 shows 2 homes, which reads like a
+   *   data gap. It is not: 33 more Fenway homes of that size ask more than $3,000. When five or
+   *   fewer homes match and others are only over budget, one line says how many and from what
+   *   rent, with a button that raises the budget to the next step. Nothing is shown when the
+   *   list is already long, when sample homes are on, or when nothing is over budget.
+   * Connection: preferences and homes from App.tsx; budget steps match the "Up to" select below;
+   *   patchAnswers() keeps the saved survey answers and the sentence in ServiceSummary in step.
+   */
+  const widen = useMemo(() => {
+    if (context.examples || visible.length > 5 || preferences.budget >= 20000) return null;
+    const over = context.homes.filter(
+      (h) => h.rent > preferences.budget && h.beds >= preferences.beds && (preferences.area === "All areas" || h.area === preferences.area),
+    );
+    if (!over.length) return null;
+    const lowest = Math.min(...over.map((h) => h.rent));
+    const next = [2000, 2500, 3000, 3500, 4000, 5000, 20000].find((b) => b >= lowest && b > preferences.budget) ?? 20000;
+    return { count: over.length, lowest, next };
+  }, [context.examples, context.homes, visible.length, preferences.budget, preferences.beds, preferences.area]);
+
   return (
     <main className="page explore-page-v3">
       {/* Section: page header */}
@@ -128,6 +151,27 @@ export function ExplorePage(context: DemoContext) {
               Connection: context.openPersona → src/components/PersonaPanel.tsx. */}
           <button className="text-link" onClick={context.openPersona}>See what NestQ thinks you want</button>
         </StatusCard>
+      )}
+
+      {/* Syntax: one line and one button, drawn only when `widen` (above) has something to say.
+          Logic: tells the visitor that more homes of this size exist just above their budget, so
+          a short list is not mistaken for missing data. Connection: .answer-tip (redesign.css §7). */}
+      {widen && (
+        <p className="answer-tip widen-tip">
+          <span className="supporting-text">
+            {widen.count} more {preferences.beds > 0 ? preferences.beds + "+ bedroom " : ""}{widen.count === 1 ? "home" : "homes"} in{" "}
+            {preferences.area === "All areas" ? "these areas" : preferences.area} {widen.count === 1 ? "asks" : "ask"} more than {money(preferences.budget)}, from {money(widen.lowest)}.
+          </span>{" "}
+          <button
+            className="text-link"
+            onClick={() => {
+              patchAnswers((a) => ({ ...a, budget: widen.next }));
+              updatePreferences({ budget: widen.next });
+            }}
+          >
+            {widen.next >= 20000 ? "Show homes at any rent" : "Show homes up to " + money(widen.next)}
+          </button>
+        </p>
       )}
 
       {/* Section: toolbar. Syntax: three aria-pressed pills replace the old <select>.

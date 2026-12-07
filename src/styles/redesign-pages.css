@@ -2194,3 +2194,10 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   .rent-hist-plot { height: 150px; }
   .rent-hist-col { padding: 0 2px; }
 }
+
+/* Explore: the "a few more cost a little more" line under the status card (Dec 7).
+   Syntax: one <p> with a text link; overrides the paragraph width limit so it stays on one line
+   on wide screens; the page is a flex column with a 24px gap, so the negative top margin pulls
+   the line up to the card it explains. Connection: ExplorePage.tsx `widen`. */
+#main-view .explore-page-v3 .widen-tip { margin: -28px 0 0; max-width: none; width: 100%; }
+#main-view .widen-tip .supporting-text { margin: 0; }
