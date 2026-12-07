@@ -15,6 +15,17 @@ import brand from "../src/data/brand.json" with { type: "json" };
 // Connection: a separate public repository hosts the compiled demo.
 const source = process.cwd();
 const repository = "https://github.com/VedantKejariwal/xc475-mvp1-demo.git";
+/* Syntax: a constant; an empty string turns the custom domain off.
+   Logic (2026-12-07): the site is served from its own domain. GitHub Pages reads the domain from
+   a file named CNAME at the top of the published branch, and this script replaces every file on
+   each publish, so the file is written here every time. On its own domain the site sits at the
+   root, so the build uses base "/" instead of the repository path.
+   Connection: DNS for the domain points at GitHub Pages (four A records and a www CNAME, set in
+   Cloudflare by Dhruv); the API allows this origin (backend/cf-handler.mjs SITE_ORIGINS,
+   backend/worker.mjs). */
+const siteDomain = "nestq.org";
+const siteBase = siteDomain ? "/" : "/xc475-mvp1-demo/";
+const siteUrl = siteDomain ? "https://" + siteDomain + "/" : "https://vedantkejariwal.github.io/xc475-mvp1-demo/";
 const branch = "gh-pages";
 const run = (command, args, cwd = source) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });
@@ -36,7 +47,7 @@ if (
   !process.env.VITE_API_BASE_URL?.startsWith("https://")
 )
   throw new Error("A verified HTTPS API origin is required.");
-run("npm", ["run", "build", "--", "--base=/xc475-mvp1-demo/"]);
+run("npm", ["run", "build", "--", "--base=" + siteBase]);
 
 // Syntax: mkdtemp creates an isolated clone; cp copies only dist files.
 // Logic: remove old generated assets from this disposable hosting clone.
@@ -61,6 +72,7 @@ for (const name of readdirSync(target))
     rmSync(resolve(target, name), { recursive: true, force: true });
 cpSync(resolve(source, "dist"), target, { recursive: true });
 writeFileSync(resolve(target, ".nojekyll"), "");
+if (siteDomain) writeFileSync(resolve(target, "CNAME"), siteDomain + "\n");
 // Syntax: a small JSON manifest records this exact source revision.
 // Logic: verify a published release even when a browser has old assets cached.
 // Connection: contains no credentials, source code or private records.
@@ -131,5 +143,5 @@ if (run("git", ["diff", "--cached", "--name-only"], target).trim()) {
   );
 }
 console.log(
-  "Built files pushed. Verify GitHub Pages at https://vedantkejariwal.github.io/xc475-mvp1-demo/",
+  "Built files pushed. Verify the site at " + siteUrl,
 );

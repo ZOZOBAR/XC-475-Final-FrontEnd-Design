@@ -6,7 +6,8 @@
  * Logic: answer CORS preflight, refuse non-GET (405), reject long URLs, then run route() and map
  *   null to 404, InputError to 400 and anything else to 503 (no-store). Responses cache 5 minutes.
  *   Every answer carries SECURITY_HEADERS (nosniff, no-referrer, a deny-all CSP, no framing) plus
- *   HSTS, since the Worker is only ever reached over HTTPS. CORS stays fixed to the Pages origin.
+ *   HSTS, since the Worker is only ever reached over HTTPS. CORS allows only the site's own
+ *   addresses (nestq.org, www.nestq.org and the old GitHub Pages origin).
  * Connection: built and smoke-tested by backend/worker.test.mjs; the local twin is backend/server.mjs.
  *   SECURITY_HEADERS is defined in backend/api.mjs, which the builder inlines above this file.
  */
@@ -15,9 +16,16 @@
 let snapshot;
 export default {
   async fetch(request) {
+    /* Syntax: `includes` checks the request's Origin header against a short fixed list.
+       Logic (2026-12-07): the site is served from nestq.org as well as the old GitHub Pages
+       address. A request from one of them gets its own origin back; anything else gets the old
+       Pages origin, as before, so a browser on another site still cannot read the reply.
+       Connection: backend/worker.test.mjs; the same list is SITE_ORIGINS in backend/cf-handler.mjs. */
+    const siteOrigins = ["https://vedantkejariwal.github.io", "https://nestq.org", "https://www.nestq.org"];
+    const origin = request.headers.get("Origin");
     const headers = {
       "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": "https://vedantkejariwal.github.io",
+      "Access-Control-Allow-Origin": siteOrigins.includes(origin) ? origin : siteOrigins[0],
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       Vary: "Origin",
       ...SECURITY_HEADERS,

@@ -20,6 +20,16 @@ test("production Worker serves real snapshot, rejects writes, and preserves sour
       h.headers.get("access-control-allow-origin"),
       "https://vedantkejariwal.github.io",
     );
+    // Logic: the site's own domain gets its origin back; another site gets the Pages origin.
+    for (const [sent, expected] of [
+      ["https://nestq.org", "https://nestq.org"],
+      ["https://www.nestq.org", "https://www.nestq.org"],
+      ["https://evil.example", "https://vedantkejariwal.github.io"],
+      ["http://nestq.org", "https://vedantkejariwal.github.io"],
+    ]) {
+      const r = await worker.fetch(new Request("https://api.test/api/health", { headers: { Origin: sent } }));
+      assert.equal(r.headers.get("access-control-allow-origin"), expected);
+    }
     const data = await (await request("/api/neighborhoods/allston")).json();
     assert.ok(data.evidence.count > 0);
     assert.equal(data.housing.currentRent, null);
