@@ -300,3 +300,13 @@ No route, response field, script or data file changed. The frontend is now Siyu'
 - **Not wired to a v4 screen yet:** the persona review (`backend/persona.mjs`, `src/data/persona.ts`) and the address lookup (`backend/address.mjs`, `/api/buildings`). Their code, route and backend tests are unchanged; `App.tsx` still mirrors Explore filters into the persona. A separate brief covers their v4 screens.
 - **Tests:** `tests/v4-demo-path.spec.ts` covers Explore → listing → evidence → Compare and the five Neighborhoods tabs in real-listing mode at both widths. Full contract: `docs/frontend-ui-contract.md` section 6.
 
+
+## Pre-written listing summaries — December 6
+
+One plain-language generic summary (no persona) per shown listing, written once in a Claude Code session (no API key, no API calls) and saved as a static file. No route, response field or existing data file changed. Full notes: `docs/listing-summaries.md`.
+
+- **File:** `public/ai/listing-summaries.json`, shaped `{ dataVersion, model, generatedAt, summaries: { [listingId]: { text, factsHash } } }` (the path and shape the AI review session reads). Served with the site; not in the Worker bundle, so the 3 MB limit is unaffected. Covers all 1,220 shown listings.
+- **Code:** `backend/summaries.mjs` (pure): `buildSummaryPacket(evidence, violationsRow)` copies the facts a summary may use from `public/evidence/<area>.json` and `public/buildings/violations.json`; `checkSummary(text, packet)` rejects a summary with any number not in the packet, advice, a score or rank, safety wording, a repair claim, owner responsibility, a guessed missing fact, or a dropped caveat. `scripts/prewrite-summaries.mjs` (`status`, `packets`, `check`, `merge`, `verify`, `flags`, `manifest`).
+- **Staleness:** `factsHash` is per listing; `dataVersion` names the capture times of the evidence files, `src/data/listing-quality.json` and `public/buildings/violations.json`. After any refresh of those, run `node scripts/prewrite-summaries.mjs verify`: it lists every summary whose facts changed, and `backend/summaries.test.mjs` (in `npm run test:backend`) fails until they are rewritten.
+- **Not wired to a screen.** Loading: fetch `ai/listing-summaries.json` once and read `summaries[listingId]?.text`; show nothing when an id is missing.
+- **Provenance:** `listing-summaries` row in `backend/data/manifest.json`.
