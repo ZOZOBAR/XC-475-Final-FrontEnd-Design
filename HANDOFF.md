@@ -32,7 +32,7 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 
 ## Next
 - **Live now (Dec 7):** https://nestq.org, HTTPS enforced, built from `demo-day` at `fee5145` without `VITE_AI_API`, calling our Worker (AI off). The Worker accepts nestq.org, www.nestq.org and the github.io origin.
-- **AI was switched on and off again on Dec 7.** Live test passed except: on a listing page the chat turns away a question about a different area (visitor would notice), and the pre-written summaries are never served (fingerprint mismatch in `reviewRoute`). `AI_ENABLED` is `"false"`; the live site build still has `VITE_AI_API=on`. Detail in `changes/CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md`. Waiting for Ved before fixing.
+- **AI is ON for the live site since Dec 7** (PR #45 fixed what the first live test found; second walk-through passed). `AI_ENABLED = "true"`, site built with `VITE_AI_API=on`. Kill switch: set `AI_ENABLED = "false"` in `wrangler.toml` and deploy the Worker; the site follows on the next page load. Detail in `changes/CHANGES_LOG_nestq-org-go-live_2026-12-07_0420.md`.
 - **Ved:** switch the AI on when ready: steps, rollback and the table of caps are in `docs/backend.md` → "Switching the AI features on for the live site, and back off".
 - **Open:** `npm run check:pages` fails on an out-of-date wordmark assertion. The tab title is fixed in `demo-day` but the live site shows it only after the next publish.
 - **Then PR 5** (`feat/sign-in`, first to cut): accounts that can own a visitor's rows (`account_id` is already on every visitor table). Also still open from the brief: the data notice, the "delete my data" button, the instructor check.

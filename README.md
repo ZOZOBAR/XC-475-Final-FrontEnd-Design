@@ -20,11 +20,11 @@ Checked against GitHub, the config files and the two deployed services on **Dece
 | Per-listing evidence: matched building, HUD fair rent, routed walk times, category scores, building records, open and closed code violations | **Live** | PRs #22–#26, #28 |
 | Places within a 15-minute walk; address check on 79,812 buildings | **Live** | PR #33 |
 | Five-step survey and the "What NestQ thinks you want" panel | **Live, in your browser only** | PR #32. Sending activity to a server is switched off (`VITE_AI_API` is empty). |
-| 1,220 pre-written listing summaries | **Merged, not shown yet** | PR #31. The file ships with the site. Only the AI review route on our Worker serves them (PR #34), and the site does not call that route while the AI features are off. |
+| 1,220 pre-written listing summaries | **Live** | PR #31, #45. A visitor who has not said what they want sees the pre-written summary on the listing page. |
 | Our own API on a Cloudflare Worker with a D1 database | **Live** | PR #30, `https://nestq-api.vedantkejariwal.workers.dev`. The live site has called it for its data since December 7. |
-| AI review on the listing page | **Merged, switched off** | PR #34, merged into `demo-day` on December 7. `AI_ENABLED` is `"false"` and the Worker reports `ai.enabled: false`. The live site shows the review card with the rule-written review. |
-| Ask NestQ chat | **Merged, switched off** | PR #37. The live site shows the scripted helper until the AI features are on. |
-| Data notice and "What NestQ saves" | **Live** | PR #39. With the AI features off it says the answers stay in the browser. |
+| AI review on the listing page | **Live** | PR #34, #45. Switched on December 7 (`AI_ENABLED` is `"true"`). Each review is checked against the records; a failed one falls back to the rule-written review. |
+| Ask NestQ chat | **Live** | PR #37, #45. Answers from NestQ's records only; each sentence is checked before it is shown. |
+| Data notice and "What NestQ saves" | **Live** | PR #39, #45. It says "NestQ saves…" only while the site build and the server switch are both on. |
 | Sign-in, "delete my data" button | **Planned** | Not built. |
 
 A Worker is a small program that runs on Cloudflare's servers. D1 is Cloudflare's hosted SQLite database.
@@ -231,7 +231,7 @@ Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Agen
 
 ## What's next
 
-1. Switch the AI on for Demo Day under its daily budget (`AI_DAILY_BUDGET_USD`, now 15). Steps and rollback: `docs/backend.md`.
+1. Done December 7: the AI is on for the live site under its daily budget (`AI_DAILY_BUDGET_USD`, now 15). Kill switch and rollback: `docs/backend.md`.
 2. Done December 7: the live site is at https://nestq.org and calls our own Worker.
 3. Show the pre-written summaries on the live listing page (they need step 1).
 4. Optional sign-in and a "delete my data" button.
