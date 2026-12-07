@@ -189,7 +189,7 @@ export async function loadWeather(signal: AbortSignal): Promise<Weather> {
 }
 
 /** Rain for the weather card: this hour's modelled amount and the chance of rain (Dec 7). */
-export type Rain = { mmPerHour: number | null; chancePct: number | null; hourStart: string };
+export type Rain = { mmPerHour: number | null; chancePct: number | null; hourStart: string; source: "Open-Meteo" | "NWS" };
 const OPEN_METEO_RAIN =
   "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&hourly=precipitation,precipitation_probability&forecast_hours=1";
 type OpenMeteoHourly = { hourly?: { time?: unknown[]; precipitation?: unknown[]; precipitation_probability?: unknown[] } };
@@ -203,10 +203,34 @@ type OpenMeteoHourly = { hourly?: { time?: unknown[]; precipitation?: unknown[];
  * Connection: AreaRightNow.tsx weather card (rain tile); host already allowed in index.html CSP.
  */
 export async function loadRain(signal: AbortSignal): Promise<Rain> {
+  // Dec 7: Open-Meteo's free tier has a daily cap per IP; when it refuses, fall back to NWS.
+  return rainFromOpenMeteo(signal).catch((e) => {
+    if (signal.aborted) throw e;
+    return rainFromNws(signal);
+  });
+}
+async function rainFromOpenMeteo(signal: AbortSignal): Promise<Rain> {
   const hourly = (await getJson<OpenMeteoHourly>(OPEN_METEO_RAIN, signal)).hourly;
   const time = Array.isArray(hourly?.time) ? hourly.time[0] : undefined;
   if (!isRecord(hourly) || typeof time !== "string" || !isDateText(time + "Z")) throw new Error("Open-Meteo rain missing");
   const mm = numberOrNull(Array.isArray(hourly.precipitation) ? hourly.precipitation[0] : null);
   const pct = numberOrNull(Array.isArray(hourly.precipitation_probability) ? hourly.precipitation_probability[0] : null);
-  return { mmPerHour: mm === null ? null : Math.round(mm * 10) / 10, chancePct: pct === null ? null : Math.round(pct), hourStart: time + "Z" };
+  return { mmPerHour: mm === null ? null : Math.round(mm * 10) / 10, chancePct: pct === null ? null : Math.round(pct), hourStart: time + "Z", source: "Open-Meteo" };
+}
+/**
+ * @summary Fallback: the chance of rain for this hour from the NWS hourly forecast (no amount).
+ * Syntax: follows the point's forecastHourly link only on the NWS host (security review F7).
+ * Logic: NWS publishes probabilityOfPrecipitation per hour; the amount stays null, so the tile shows
+ *   the chance and its word. Connection: loadRain above.
+ */
+async function rainFromNws(signal: AbortSignal): Promise<Rain> {
+  const point = await getJson<{ properties?: { forecastHourly?: string } }>(POINT, signal, nwsHeaders);
+  const link = point.properties?.forecastHourly;
+  if (typeof link !== "string" || !link.startsWith("https://api.weather.gov/")) throw new Error("NWS hourly link missing");
+  const periods = (await getJson<{ properties?: { periods?: unknown[] } }>(link, signal, nwsHeaders)).properties?.periods;
+  const first = Array.isArray(periods) && isRecord(periods[0]) ? (periods[0] as Record<string, unknown>) : null;
+  const start = first?.startTime;
+  if (!first || typeof start !== "string" || !isDateText(start)) throw new Error("NWS hourly period missing");
+  const pop = isRecord(first.probabilityOfPrecipitation) ? numberOrNull(first.probabilityOfPrecipitation.value) : null;
+  return { mmPerHour: null, chancePct: pop === null ? null : Math.round(pop), hourStart: start, source: "NWS" };
 }

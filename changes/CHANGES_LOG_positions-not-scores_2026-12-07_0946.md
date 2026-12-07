@@ -46,3 +46,7 @@ Siyu approved two Figma frames (page "Dec 7 · review (rain + rent dots)").
 - Rent strip: dot histogram. Every listing is one dot in a rent band; a band's dots stack, so a taller column = more listings at that rent. Few listings (≤40): solid 12px dots in 36 bands; many: smaller 75% dots in 60 bands, step shrinks so the strip stays ≤ ~84px. One line under it: "Each dot is one listing; the more listings at a rent, the taller its stack."
 - tests/security.spec.ts: mocks answer the new rain request (valid in "ok", junk in "junk").
 - Tests: security + live-city + visual-smoke desktop 21/21; v4-demo-path passes apart from the known flaky Neighborhoods tab test.
+
+## Update 11:05
+- Rain fallback: Open-Meteo's free tier refused requests from one IP (daily cap). `loadRain` now falls back to the NWS hourly forecast (probabilityOfPrecipitation; amount stays null), so the tile always has the chance of rain. Source line names the rain source only when it differs from the weather source.
+- Tests: security + live-city desktop 13/13.

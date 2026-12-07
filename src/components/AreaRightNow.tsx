@@ -331,7 +331,7 @@ export function AreaRightNow({ area }: { area: string }) {
                 : chanceWord(rain.data?.chancePct) && <small>{chanceWord(rain.data?.chancePct)}</small>}
             </div>
           </div>
-          <p className="source-line">{weather.data?.source ?? "NWS"}{rain.data && weather.data?.source !== "Open-Meteo" ? " · rain: Open-Meteo" : ""} · {weather.failed ? "unavailable" : "reported " + ago(weather.data ? Date.parse(weather.data.observedAt) : null).toLowerCase()}</p>
+          <p className="source-line">{weather.data?.source ?? "NWS"}{rain.data && rain.data.source !== weather.data?.source ? " · rain: " + rain.data.source : ""} · {weather.failed ? "unavailable" : "reported " + ago(weather.data ? Date.parse(weather.data.observedAt) : null).toLowerCase()}</p>
         </article>
       </div>
 
