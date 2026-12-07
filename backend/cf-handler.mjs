@@ -61,6 +61,10 @@ export function createHandler({ loadSnapshot }) {
         if (!url || request.url.length > 2048) throw new InputError("URL too long");
         if (isAi) {
           const out = await aiRoute(request, url, env, { originAllowed });
+          // Syntax: `out.stream` is a web ReadableStream. Logic: the chat answers line by line,
+          // so its result is passed through as it is produced instead of being turned into one
+          // JSON body. Same shared headers; only the content type differs. Connection: ai-chat.mjs.
+          if (out.stream) return new Response(out.stream, { status: out.status, headers: { ...headers, "Cache-Control": "no-store", ...(out.headers ?? {}) } });
           return json(out.body, out.status, { "Cache-Control": "no-store", ...(out.headers ?? {}) });
         }
         if (request.method !== "GET") return json({ error: "Read-only API" }, 405, { Allow: "GET, OPTIONS" });

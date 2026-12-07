@@ -3,14 +3,21 @@ import type { Screen } from "./screens";
 import { AnimatePresence, motion } from "motion/react";
 import { Emoji } from "./components/BrandUi";
 import { layoutSoft } from "./motion/presets";
+import { aiApiOn } from "./data/aiApi";
+import { HelperChat } from "./components/HelperChat";
+import { useChat, type ChatPage } from "./data/chat";
 
 /**
  * @summary The AI helper: a dot in the bottom-right corner that opens a small panel.
  * Syntax: `open` is local state; Escape closes it through a keydown listener added only while open.
- * Logic: closed by default on every page (Figma 08 · AI helper). AI generation is paused, so the
- *   answers are fixed, written text and the panel says "Scripted preview". Asking a question
- *   shows its answer; the action button moves to the page that helps with it.
- * Connection: rendered once by App.tsx after the footer; `navigate` is App's screen setter.
+ * Logic: closed by default on every page (Figma 08 · AI helper). Two modes:
+ *   1. The AI API is off for this build (the live site today): the answers are fixed, written
+ *      text and the panel says "Scripted preview". Asking a question shows its answer; the
+ *      action button moves to the page that helps with it. Nothing about this mode changed.
+ *   2. The AI API is on (brief 12, part D): the panel is a live chat (HelperChat). If the chat
+ *      is unavailable, the same written answers are shown under a note saying so.
+ * Connection: rendered once by App.tsx after the footer; `navigate` is App's screen setter;
+ *   `page` says which screen, listing and shortlist the visitor has; `openHome` opens a listing.
  *   Styles: .helper* in src/styles/redesign.css. Removing it removes only the dot.
  */
 const answers: { q: string; a: string; go?: Screen; label?: string }[] = [
@@ -34,9 +41,13 @@ const answers: { q: string; a: string; go?: Screen; label?: string }[] = [
   },
 ];
 
-export function AiHelper({ navigate }: { navigate: (s: Screen) => void }) {
+export function AiHelper({ navigate, page, openHome }: { navigate: (s: Screen) => void; page: ChatPage; openHome: (id: string) => boolean }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
+  // Syntax: read once per mount. Logic: the build setting (or the test switch) picks the mode.
+  const [live] = useState(aiApiOn);
+  // The chat's state lives here, not in the panel, so it survives closing and reopening.
+  const chat = useChat(page);
   /* Syntax: effect with cleanup. Logic: Esc closes the panel. Connection: window keydown. */
   useEffect(() => {
     if (!open) return;
@@ -52,6 +63,40 @@ export function AiHelper({ navigate }: { navigate: (s: Screen) => void }) {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const item = picked === null ? null : answers[picked];
+  const written = (
+    <>
+      {item ? (
+        <div className="helper-answer">
+          <p>{item.a}</p>
+          {item.go && (
+            <button
+              className="text-link"
+              onClick={() => {
+                setOpen(false);
+                navigate(item.go!);
+              }}
+            >
+              {item.label} →
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="supporting-text">Pick a question to see a short answer.</p>
+      )}
+      <div className="helper-questions">
+        {answers.map((x, i) => (
+          <button
+            key={x.q}
+            className="helper-question"
+            aria-pressed={picked === i}
+            onClick={() => setPicked(i)}
+          >
+            {x.q}
+          </button>
+        ))}
+      </div>
+    </>
+  );
   return (
     <div className="helper">
       {/* Syntax: AnimatePresence + motion.section. Logic: the panel grows out of the dot (scale
@@ -75,37 +120,25 @@ export function AiHelper({ navigate }: { navigate: (s: Screen) => void }) {
               ✕
             </button>
           </header>
-          <span className="info-tag">Scripted preview, not live AI</span>
-          {item ? (
-            <div className="helper-answer">
-              <p>{item.a}</p>
-              {item.go && (
-                <button
-                  className="text-link"
-                  onClick={() => {
-                    setOpen(false);
-                    navigate(item.go!);
-                  }}
-                >
-                  {item.label} →
-                </button>
-              )}
-            </div>
+          {/* Syntax: one of two bodies. Logic: `written` is the fixed questions and answers; it is
+              the whole panel when the AI API is off, and the fallback inside the chat when the
+              chat is unavailable. Connection: HelperChat in src/components/HelperChat.tsx. */}
+          {live ? (
+            <HelperChat
+              chat={chat}
+              openHome={(id) => {
+                const opened = openHome(id);
+                if (opened) setOpen(false);
+                return opened;
+              }}
+              fallback={written}
+            />
           ) : (
-            <p className="supporting-text">Pick a question to see a short answer.</p>
+            <>
+              <span className="info-tag">Scripted preview, not live AI</span>
+              {written}
+            </>
           )}
-          <div className="helper-questions">
-            {answers.map((x, i) => (
-              <button
-                key={x.q}
-                className="helper-question"
-                aria-pressed={picked === i}
-                onClick={() => setPicked(i)}
-              >
-                {x.q}
-              </button>
-            ))}
-          </div>
         </motion.section>
       )}
       </AnimatePresence>

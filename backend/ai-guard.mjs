@@ -46,6 +46,53 @@ const RESPONSIBILITY = /\b(?:is|are|will be) responsible for\b|\bresponsible for
 const SAFETY_TOPIC = /\b(safety|police|incident|crime)\b/i;
 const SAFETY_VERDICT = /\b(?:is|it'?s|are|feels?|very|quite|pretty|really|generally|relatively) (?:safe|unsafe|dangerous|sketchy)\b|\b(?:safe|dangerous|unsafe) (?:area|neighbou?rhood|street|place)\b/i;
 
+/**
+ * @summary The chat's checks: one sentence at a time while it streams, then the whole answer.
+ * Syntax: `allowed` is a Set of numbers (from numbersIn) the answer may use. Both functions
+ *   return `{ ok: true }` or `{ ok: false, reason, detail }`, like checkAnswer.
+ * Logic: checkSentence() runs before a sentence is sent to the browser: a number that is not
+ *   in the facts, advice, an overall score, a repair claim, a responsibility claim or a
+ *   safe/dangerous verdict stops the answer. checkWholeChat() runs when the answer ends: safety
+ *   or police figures need both "provisional" and "not verified" somewhere in the answer, and
+ *   an empty answer is not an answer. A failed check takes back the whole answer.
+ * Connection: backend/ai-chat.mjs; the same patterns as checkAnswer() below.
+ */
+export function checkSentence(text, allowed) {
+  const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
+  const stray = numbersIn(text).find((n) => !allowed.has(n));
+  if (stray !== undefined) return fail("number", String(stray));
+  if (ADVICE.test(text)) return fail("advice");
+  if (SCORE.test(text)) return fail("score");
+  if (REPAIR.test(text) && !HEDGED.test(text)) return fail("repair");
+  if (RESPONSIBILITY.test(text) && !HEDGED.test(text)) return fail("responsibility");
+  if (SAFETY_VERDICT.test(text)) return fail("safety", "verdict");
+  return { ok: true };
+}
+/**
+ * @summary Stops an answer from agreeing with a number only the visitor supplied.
+ * Syntax: `supported` is the Set of numbers found in NestQ's records for this conversation (the
+ *   context, earlier checked answers and lookup results); the visitor's own numbers are not in it.
+ * Logic: a visitor may type "the rent is $900". The answer may repeat that number to say it
+ *   differs from the record, but must not confirm it. A sentence fails when it uses a number
+ *   the records do not have AND agrees with it ("yes", "correct", "that's right", "confirmed",
+ *   "as you said") without a negation in the same sentence.
+ * Connection: backend/ai-chat.mjs, after checkSentence(); reason code `visitor_number`.
+ */
+const CONFIRMS = /\b(yes|yep|yeah|correct|right|indeed|exactly|confirm(?:ed|s)?|true|accurate|as you (?:said|say|mentioned|noted))\b/i;
+const DENIES = /\b(not|n't|no|never|cannot|differs?|different|instead|but|however|actually|rather|unlike)\b/i;
+export function checkVisitorNumber(text, supported) {
+  const unsupported = numbersIn(text).find((n) => !supported.has(n));
+  if (unsupported !== undefined && CONFIRMS.test(text) && !DENIES.test(text)) return { ok: false, reason: "visitor_number", detail: String(unsupported) };
+  return { ok: true };
+}
+export function checkWholeChat(text) {
+  const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
+  if (typeof text !== "string" || !text.trim()) return fail("empty");
+  if (text.length > MAX_ANSWER_CHARS) return fail("length", String(text.length));
+  if (SAFETY_TOPIC.test(text) && !(/provisional/i.test(text) && /not verified/i.test(text))) return fail("safety", "label");
+  return { ok: true };
+}
+
 export function checkAnswer(text, facts) {
   const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
   if (typeof text !== "string" || !text.trim()) return fail("empty");

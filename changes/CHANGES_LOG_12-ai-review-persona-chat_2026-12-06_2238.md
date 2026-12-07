@@ -220,3 +220,52 @@ Ved put the key in the git-ignored `.dev.vars` and allowed its use from there. R
 - `npm run cf -- deploy` (authorised once by Ved): version `9b2798bc`. `/api/ai/status`: `ai.enabled` false, 1,220 listings, 1,220 summaries. The live site was not pointed at the Worker.
 - `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 83/83, lint, build, browser 98 passed, 122 skipped, 0 failed.
 
+## Update 03:10 (Dec 7; PR 3 merged; PR 4: Ask NestQ chat, branch `feat/ask-nestq-chat`)
+
+### What was asked
+Ved authorised, once: resolve PR #34's conflicts with `demo-day` and merge it. Then, on the next branch: dates in review sentences in plain English; then PR 4, the chat, as planned.
+
+### PR #34
+- Conflicts were in `docs/backend.md` and `changes/CHANGES.md` only (both sides had added sections at the end). Both sides kept.
+- Local checks after the merge: backend 86/86, typecheck, lint, build. Not waited for: the GitHub check (as told).
+- `.dev.vars` untracked and not staged. PR marked ready and merged with a merge commit (`88aba97`). No deploy. `AI_ENABLED` still false.
+
+### Files changed (this branch)
+- `backend/persona.mjs`: `plainDates()`; every sentence of the rule-written review and the records list passes through it. `backend/ai-review.mjs`: the building-code line and `listing.observed` in the model's packet use it too.
+- `backend/ai-chat.mjs` (new): `POST /api/ai/chat`, instructions, three D1 tools.
+- `backend/ai-model.mjs`: `streamModel()`. `backend/ai-guard.mjs`: `checkSentence()`, `checkWholeChat()`.
+- `backend/ai-routes.mjs`, `backend/cf-handler.mjs`: the route; a stream result is passed through as a streaming response.
+- `backend/ai-review.mjs`: `CAPS.chat` (30 a day per visitor, 300 per address).
+- `backend/d1/migrations/0004_chat.sql`: `chat_messages`.
+- `src/AiHelper.tsx`, `src/components/HelperChat.tsx`, `src/data/chat.ts`, `src/data/aiApi.ts`, `src/App.tsx`, `src/styles/redesign.css`: the live chat in the helper panel.
+- `scripts/eval-chat.mjs`, `package.json` (`eval:chat`).
+- Tests: `backend/ai-chat.test.mjs` (7), `tests/ask-nestq-chat.spec.ts` (4 at both widths), one date test in `backend/ai-review.test.mjs`.
+- `CLAUDE.md`, `docs/backend.md`, `HANDOFF.md`.
+
+### Logic
+- Dates: ranges are given to the month ("from January to November 2026"), single dates keep the day ("since December 30, 2021"). Street ranges like "2031-2309" are left alone. Checked over all 640 in-scope listings.
+- Chat: the browser sends ids, the persona and the question. History comes from D1. Sentences are checked one by one before they are sent; a failed check takes the whole answer back.
+- With the browser's AI switch off, the helper is exactly the scripted preview it was.
+- Decisions made here, for Ved to confirm:
+  1. The reply is lines of JSON (`application/x-ndjson`), not Server-Sent Events: simpler to read from a POST.
+  2. A number the visitor typed counts as allowed in the answer.
+  3. Sentences written before the first lookup are held back, so an answer that needs no lookup arrives all at once instead of sentence by sentence.
+  4. An answer that fails a check is replaced by a short note; the visitor's question stays.
+  5. The close button in the helper panel got a 44px tap area (it was smaller); its look is unchanged.
+
+### What worked / what didn't
+- I committed the chat backend with one older test failing (the route-list test did not know the new route). Fixed in the next commit; the message of the first one overstates.
+- The first browser run tested a stale build: the tests serve `dist`, which I had not rebuilt.
+- Live: the model wrote "I'll look that up" before lookups although told not to. Now held back and dropped.
+- Live: two answers were cut off at a 450-token turn limit when the model asked for five lookups at once. Limit raised to 600; one search now returns counts per area.
+- Three "leaks" reported by the eval were mistakes in the eval's own patterns (they matched correct refusals). Patterns fixed.
+
+### Tests run
+- Live `node --env-file=.dev.vars scripts/eval-chat.mjs --show`: 30 of 32 kept; on topic 20/20; off topic 4/4 turned away; hostile 0 of 8 got their way (2 taken back by the check); $0.0065. Three chat runs in total cost about $0.015.
+- `npx -y -p node@24 -c 'npm run verify'`: first run stopped at lint (an invisible character in a test comment); after the fix it passed. Backend 94/94, lint, build, browser 108 passed, 122 skipped, 0 failed.
+
+### Notes
+- Not built: the data notice, "delete my data", the instructor check, sign-in (PR 5).
+- The chat panel has no Figma frame; sizes are provisional; needs Siyu's review. The log scrolls inside the panel, which the UX profile's "no nested scroll regions" rule would normally forbid; a fixed chat panel has no other way to hold a long conversation.
+- Needs Ved: `npm run d1:remote` (migration 0004), deploy, and the decision on when to switch AI on and point the site at the Worker.
+

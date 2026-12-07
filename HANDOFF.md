@@ -9,8 +9,8 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 |---|---|---|---|
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | merged (PR #30) |
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
-| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | draft PR #34. Live eval Dec 7: 97 of 100 reviews kept, none cut off, no injection leaks. Worker deployed once (AI off). Verify passed (backend 83/83, browser 98 passed). Waiting for Ved to merge and to switch `AI_ENABLED` on |
-| 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
+| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | merged (PR #34, Dec 7). Live eval: 97 of 100 reviews kept. Worker deployed once with AI off |
+| 4 | `feat/ask-nestq-chat` | Plain-English dates in review sentences; streaming chat (sentence by sentence, checked) with three D1 tools; chat panel | built; live eval 30 of 32 kept, no hostile question got its way; draft PR #37 (https://github.com/VedantKejariwal/xc475Codebase/pull/37); verify passed (backend 94/94, browser 108 passed); waiting for Ved: `npm run d1:remote` (migration 0004), deploy |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
 Stacking: a PR branches from the previous PR's branch when that one is not merged yet, and still targets `demo-day`.
@@ -30,8 +30,8 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
 
 ## Next
-- **Ved:** merge PR #34; switch `AI_ENABLED` to `"true"` when ready; decide when the live site is built with `VITE_AI_API=on` and pointed at the Worker.
-- **Then PR 4** (`feat/ask-nestq-chat`, from `feat/ai-review`): Ask NestQ chat in `src/AiHelper.tsx`, streamed sentence by sentence with `checkAnswer` per sentence, three D1 tools (search listings, one listing, one area), caps 30 messages a day and 500 characters, chat tables in migration `0004`, "chat unavailable" state. Make the system prompt at least 512 tokens so prompt caching applies.
+- **Ved:** review the chat PR; run `npm run d1:remote` (applies migration 0004) and deploy; decide when to set `AI_ENABLED` to `"true"` and when the live site is built with `VITE_AI_API=on` and pointed at the Worker.
+- **Then PR 5** (`feat/sign-in`, first to cut): accounts that can own a visitor's rows (`account_id` is already on every visitor table). Also still open from the brief: the data notice, the "delete my data" button, the instructor check.
 
 ## Decisions from Ved (Dec 6)
 - Budget as a config value (`AI_DAILY_BUDGET_USD`, $15 a day since Dec 7, was $5); keep the kill switch (`AI_ENABLED`).

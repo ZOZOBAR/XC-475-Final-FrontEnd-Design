@@ -1,5 +1,6 @@
 import { cleanEvent, cleanPersona } from "./persona.mjs";
 import { reviewRoute, paragraphRoute, todayCounts } from "./ai-review.mjs";
+import { chatRoute } from "./ai-chat.mjs";
 
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
@@ -75,6 +76,8 @@ export const POST_ROUTES = {
   "/api/ai/events": (body, env) => saveActivity(body, env),
   "/api/ai/review": (body, env, ctx) => reviewRoute(body, env, ctx),
   "/api/ai/paragraph": (body, env, ctx) => paragraphRoute(body, env, ctx),
+  // Returns `{ stream }` instead of `{ body }` when it answers: see backend/ai-chat.mjs.
+  "/api/ai/chat": (body, env, ctx) => chatRoute(body, env, ctx),
 };
 
 /** Syntax: string settings compared with `===`. Logic: AI is on only when the switch says "true"

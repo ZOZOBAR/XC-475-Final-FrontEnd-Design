@@ -55,6 +55,7 @@ export function parseFreeText(text: string): Partial<Persona>;
 export function applySignal(persona: Persona, signal: PersonaSignal): Persona;
 export function describePersona(persona: Persona): string[];
 export function explainListing(evidence: unknown): Review["basics"];
+export function plainDates(text: string): string;
 export function reviewListing(persona: Persona | null, evidence: unknown): Review;
 export function buildModelPacket(persona: Persona | null, evidence: unknown): { system: string; user: string; packet: unknown; fallback: Review };
 export const POINTS: Record<string, number>;
