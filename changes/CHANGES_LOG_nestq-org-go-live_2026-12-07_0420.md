@@ -91,3 +91,27 @@ Ved authorised, once: set `AI_ENABLED = "true"` (small PR), deploy the Worker, r
 ### Tests run
 - `npm run lint`, `npm run build`: passed. Live results are in the next update.
 
+## Update 05:01 (live test with AI on; kill switch flipped)
+
+### What was asked
+Test the live site like a visitor with AI on, at desktop and phone width; if a test fails in a way a visitor would notice, set `AI_ENABLED` false, redeploy, report and stop.
+
+### What happened
+- Deployed the Worker with AI on (`/api/ai/status`: enabled, `claude-haiku-5-5`) and republished nestq.org from `6987826` with `VITE_AI_API=on`.
+- Walk-through at 1280 and 375 px (a script that clicks as a visitor would). Worked at both widths: the five-step survey and "Here's what NestQ understood" (budget $2,600, 1 bedroom, close to BU, quiet street, well-kept building as a must-have, all from the paragraph); the persona panel's stated items; an area guess after saving two Allston homes; three AI reviews in Allston, Back Bay and Brighton that name the persona and agree with the records; chat on a listing, an off-topic question turned away, a wrong rent corrected with the record's number; the "NestQ saves…" notice in the survey, chat and panel; no errors, failed requests or sideways scrolling.
+- **Failed, visitor would notice:** on a listing page, "What is Fenway like for someone who wants quiet streets?" was answered "I can only help with renting in the areas NestQ covers." Five of five in the browser and three of three sent directly with a listing on the page. The same question from Explore is answered from the area records (four of four). So a question about a different area than the listing on screen is turned away.
+- **Failed, visitor would not notice:** a fresh browser with no persona got the rule-written card, not the pre-written summary. Cause: `reviewRoute` looks up the summary by the listing's `facts_hash` (a fingerprint of `facts_json`), but each summary stores the fingerprint of its own packet (`backend/summaries.mjs`). In the live database 0 of 1,220 match, so no summary can be served. The test missed it because it inserts a summary with the listing's fingerprint by hand.
+- Kill switch: `AI_ENABLED = "false"`, Worker redeployed (version `cd552ce7`), `/api/ai/status` shows `enabled: false`, chat answers `unavailable / ai_off`. The site is still the build with `VITE_AI_API=on`; it was not republished.
+
+### Today's counts before switching off
+32 model calls (22 chat, 5 reviews, 5 readings of the paragraph); 30 answers kept; 2 chat answers taken back by the check (one number, one safety); 0 other failures; about $0.007 spent.
+
+### Also noticed
+- One chat answer on Explore ("Tell me about Allston.") was taken back by the check after it had started.
+- Asked about quiet in an area, the chat leads with police-report figures, because the area records have no quiet measure.
+- A records line reads "City records show 1 report for this parcel between March 2026" (one month written as a range).
+- One listing's records say the building is matched and also list "no building is matched to this listing" among the unknowns.
+
+### Mistakes in my own test script
+- A "Close" click matched two buttons, and going back collapsed the list so a card index no longer existed. Both fixed and the walk-through rerun; neither was a site fault.
+
