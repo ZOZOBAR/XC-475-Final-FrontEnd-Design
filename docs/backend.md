@@ -285,3 +285,7 @@ August posts are kept (changed 2026-12-06 05:30 at Dhruv's request; the first ve
 - **Shape:** `byBuilding[id] = [open, closed, firstDate, latestDate]`; `openItems[id]` = up to five `[date, code, text]`.
 - **Use:** `src/data/isdViolations.ts` fetches the file on the listing page for a listing with a confirmed building. Any building id from the address lookup can use the same file.
 - The SAM file (122 MB) is a build-time input only.
+
+## Frontend contract and UI state sweep — December 6
+
+Before changing an API response or adding a dataset, read `docs/frontend-ui-contract.md`: what each v4 screen expects, the empty/error wording, and two traps (listings with a non-null `commute` are rejected by `src/App.tsx`; an area without a live anchor in `AreaRightNow.tsx` shows Fenway's feeds). `node scripts/ui-state-sweep.mjs <normal|liveoff|alloff|empty|reduced> <desk|phone>` (with `npm run build && npm run preview`; `BASE` and `AUDIT_DIR` env vars) opens every screen in that state, saves screenshots and reports sideways scroll, console errors and leaked `NaN`/`undefined` text. `apiGet()` now ends every double failure (API and snapshot) in "Neighborhood service unavailable. Please retry." instead of the browser's raw import error.

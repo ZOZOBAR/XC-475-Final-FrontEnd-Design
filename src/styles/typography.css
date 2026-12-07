@@ -1,0 +1,362 @@
+/*
+  NestQ type system: three families and one role table (size / leading / tracking) for every page.
+  Syntax: --type-* tokens are `font` shorthands (weight size/line-height family); --track-* tokens
+    are letter-spacing values. Selectors are scoped to #main-view and kept off the map
+    (:not(.city-stage *)), so the id beats App.css class rules without !important and the 3D map's
+    own labels are untouched. Loaded after neumorphic.css (src/main.tsx).
+  Logic: an audit of the running app (2026-11-16) found about 40 family/size/weight combinations
+    and 16 sizes. A second audit the same evening found that 53 % of all on-screen characters
+    were set at 12 px: the smallest size was carrying the content, which is why the screens read
+    as dense and flat. The scale now has three reading sizes with fixed jobs and three weights.
+
+      Role       Family         Weight  Size/Leading  Use
+      Display    DM Sans        600     44/48         one page title per screen (-0.015em)
+      Heading    DM Sans        600     26/32         section titles
+      Title      DM Sans        600     20/24         card and panel titles, list prices
+      Subtitle   DM Sans        600     16/24         small headings inside a card
+      Stat       DM Sans        600     32/36         the one big number in a card
+      Price      DM Sans        600     26/32         a rent on its own page
+      Lead       IBM Plex Sans  400     18/28         the one sentence under a page title
+      Body       IBM Plex Sans  400     16/24         paragraphs and values: the content
+      Secondary  IBM Plex Sans  400     14/22         supporting lines under a title or value
+      Field      IBM Plex Sans  500     14/20         form labels and definition terms
+      Meta       IBM Plex Sans  400     12/16         credits, sources, legal notes, chips only
+      Eyebrow    IBM Plex Mono  400     12/16         UPPERCASE kicker above a title (+0.08em)
+      Action     DM Sans        500     14/20         buttons, text links, tabs
+
+    Rules: content is Body or Secondary, never Meta. Weights are 400 / 500 / 600; hierarchy comes
+    from size and space, not from heavier type (the one 700 left is the selected tab, which the
+    repo's state contract test requires). Leading tightens as size grows: 1.1 to 1.25 for
+    headings, 1.5 to 1.6 for reading sizes. Negative tracking only on the 44 px display. Figma
+    481:170 sets the display at 900 and 481:177 the card title at 500; both are 600 here
+    (Siyu, 2026-11-16: the heavy title read as cramped, and levels were unclear).
+  Connection: the three families are --font-display / --font-body / --font-mono in
+    src/styles/tokens.css (files in src/index.css), so changing a typeface is one line there.
+    Copy and markup are unchanged; remove this file's import in src/main.tsx to go back.
+*/
+:root {
+  --type-display: 600 clamp(32px, 3.05vw, 44px) / 1.1 var(--font-display);
+  --type-heading: 600 26px / 32px var(--font-display);
+  --type-title: 600 20px / 24px var(--font-display);
+  --type-subtitle: 600 16px / 24px var(--font-display);
+  --type-stat: 600 32px / 36px var(--font-display);
+  --type-price: 600 26px / 32px var(--font-display);
+  --type-price-s: 600 20px / 24px var(--font-display);
+  --type-lead: 400 18px / 28px var(--font-body);
+  --type-body: 400 16px / 24px var(--font-body);
+  --type-secondary: 400 14px / 22px var(--font-body);
+  --type-caption: 400 12px / 16px var(--font-body);
+  --type-field: 500 14px / 20px var(--font-body);
+  --type-chip: 500 12px / 16px var(--font-body);
+  --type-eyebrow: 400 12px / 16px var(--font-mono);
+  --type-data: 400 12px / 16px var(--font-mono);
+  --type-action: 500 14px / 20px var(--font-display);
+  --type-action-s: 500 14px / 20px var(--font-display);
+
+  --track-display: -0.015em;
+  --track-heading: 0;
+  --track-caption: 0.01em;
+  --track-eyebrow: 0.08em;
+}
+
+/* Display: the page title. */
+#main-view h1:not(.city-stage *) {
+  font: var(--type-display);
+  letter-spacing: var(--track-display);
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* Lead: the line under the page title. */
+#main-view .civue-heading > p,
+#main-view .page-heading p:not(.mono) {
+  font: var(--type-lead);
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+  margin-top: 12px;
+}
+/* An eyebrow sits above the title on the retained pages; give the pair air. */
+#main-view .page-heading h1 {
+  margin-top: 10px;
+}
+
+/* Heading: section titles that sit on the page, not inside a card. */
+#main-view h2:not(.city-stage *),
+#main-view .dashboard-head h2,
+#main-view .area-personality h2,
+#main-view .lab-intro h2,
+#main-view .educational-review h2,
+#main-view .roommate-heading h2,
+#main-view .empty-state h2 {
+  font: var(--type-heading);
+  letter-spacing: var(--track-heading);
+  color: var(--color-text);
+}
+
+/* Title: card and panel titles. */
+#main-view .bento h2,
+#main-view .bento h3,
+#main-view h3:not(.city-stage *),
+#main-view .lab-review h2,
+#main-view .comparison-column h2,
+#main-view .priorities-column h2,
+#main-view .property-summary h2,
+#main-view .results-heading h2,
+#main-view .details-cta strong,
+#main-view .preference-tiles strong,
+#main-view .listing-card h3,
+#main-view .listing-title,
+#main-view .context-head strong,
+#main-view .home-source-strip strong,
+#main-view .belief-panel > strong,
+#main-view .lab-plot h2,
+#main-view .lab-chart-head h2,
+#main-view .evidence-chart h2 {
+  font: var(--type-title);
+  letter-spacing: var(--track-heading);
+  color: var(--color-text);
+}
+#main-view .bento.empty-state h2 {
+  font: var(--type-heading);
+}
+
+/* Stat: the single large number in a card. Price: rents, one step down. */
+#main-view .glance-number,
+#main-view .lab-metrics strong {
+  font: var(--type-stat);
+  letter-spacing: var(--track-heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+#main-view .lab-metrics .lab-date,
+#main-view .compare-price,
+#main-view .property-price,
+#main-view .selected-property strong {
+  font: var(--type-price);
+  letter-spacing: var(--track-heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+#main-view .listing-body > strong {
+  font: var(--type-price-s);
+  letter-spacing: var(--track-heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+/* "What matters most" reuses the price class for a text heading; it is a card title. */
+#main-view .priorities-column .compare-price {
+  font: var(--type-title);
+}
+#main-view .property-price small,
+#main-view .compare-price small,
+#main-view .selected-property strong small,
+#main-view .listing-body > strong small {
+  font: var(--type-secondary);
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+/* Body and inline emphasis. */
+#main-view :where(p:not(.mono, .city-stage *)) {
+  /* :where keeps this at id-only weight so lead, caption and card rules above/below win. */
+  font: var(--type-body);
+  max-width: 70ch;
+}
+#main-view dd:not(.city-stage *),
+#main-view .check-label,
+#main-view .educational-review a,
+#main-view .factor-bento > button,
+#main-view .factor-bento > button span,
+#main-view .step-control,
+#main-view .step-control span {
+  font: var(--type-body);
+  letter-spacing: 0;
+}
+/* Bold inside a sentence keeps the sentence's size; :where keeps the role rules below stronger. */
+#main-view :where(p, li, dd) :where(strong:not(.city-stage *)) {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 600;
+}
+
+/* Subtitle: small headings inside a card (steps, compact cards, notes). */
+#main-view .evidence-flow strong,
+#main-view .steps-bento strong,
+#main-view .listing-card.compact .listing-title,
+#main-view .area-routine-note strong,
+#main-view .lab-answer strong,
+#main-view .neighborhood-caption strong,
+#main-view figcaption strong {
+  font: var(--type-subtitle);
+  letter-spacing: 0;
+  color: var(--color-text);
+}
+#main-view .listing-card.compact .listing-body > strong {
+  font: var(--type-subtitle);
+}
+
+/* Field: form labels, definition terms. Sentence case, sans, Secondary size at medium weight. */
+#main-view .field-caption,
+#main-view dt:not(.city-stage *),
+#main-view label > span:not(.sr-only),
+#main-view .lab-filters label,
+#main-view .listing-dataset-banner label {
+  font: var(--type-field);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+/* Label: the small line above a value or a block. Sans, sentence case, medium weight.
+   Syntax: same selector list the mono kicker used. Logic: these were all uppercase mono kickers,
+   which made every card shout; the mono kicker is now kept for one place only (next rule).
+   Connection: every `.mono` span in the pages; the map keeps its own chrome. */
+#main-view .mono:not(.city-stage *),
+#main-view .lab-chart-head span,
+#main-view .preference-tiles article > span,
+#main-view .lab-metrics article > span,
+#main-view .lab-pitch span {
+  font: var(--type-chip);
+  letter-spacing: var(--track-caption);
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+/* Eyebrow: the one mono kicker a page may have, directly above its title. Uppercase, widest
+   tracking. Connection: PageHeading in src/components/UI.tsx (Neighborhoods, Landlords). */
+#main-view .page-heading > div > p.mono:first-child {
+  font: var(--type-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+}
+
+/* Data: dates and ids. Mono for aligned digits, no extra tracking, source case. */
+#main-view .mono.heading-meta,
+#main-view .lab-focus,
+#main-view .lab-focus span {
+  font: var(--type-caption); /* was the mono data role; dates read fine in the text face */
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+/* Chart ticks use the Caption face: category names are words and the axis gutter is narrow, so
+   the wider mono face clipped them ("Building Violations"). */
+#main-view .recharts-cartesian-axis-tick-value {
+  font: var(--type-caption);
+  letter-spacing: 0;
+  fill: var(--color-text-muted);
+}
+
+/* Secondary: the supporting line under a title or a value. */
+#main-view small:not(.city-stage *),
+#main-view .small,
+#main-view .listing-meta,
+#main-view .listing-facts,
+#main-view .evidence-boundary,
+#main-view .lab-boundary,
+#main-view .evidence-flow small {
+  font: var(--type-secondary);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+/* Meta: credits, sources and legal notes. Never the content of a card. */
+#main-view figcaption,
+#main-view .chart-note,
+#main-view .lab-chart-hint,
+#main-view .source-link,
+#main-view .city-footer-label,
+#main-view .city-footer-label small,
+#main-view .home-photo .photo-label,
+#main-view .home-photo .photo-label span,
+#main-view .edit-hypothesis,
+#main-view .listing-dataset-banner a,
+#main-view .map-disclaimer,
+#main-view .map-source-strip,
+#main-view .map-source-strip span,
+#main-view .map-source-links,
+#main-view .map-source-links a {
+  font: var(--type-caption);
+  letter-spacing: var(--track-caption);
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+#main-view p.chart-note,
+#main-view p.lab-chart-hint {
+  font: var(--type-caption);
+}
+#main-view p.evidence-boundary,
+#main-view p.lab-boundary {
+  font: var(--type-secondary);
+}
+#main-view .home-photo .photo-label,
+#main-view .home-photo .photo-label span {
+  color: var(--color-text);
+}
+.site-footer,
+.site-footer a,
+.site-footer button {
+  font: var(--type-caption);
+  letter-spacing: var(--track-caption);
+}
+
+/* Chips and badges share the Field style; the live strip's lead word is the bold variant. */
+#main-view .evidence-badge,
+#main-view .status-label,
+#main-view .home-layer-pill,
+#main-view .lab-tag,
+#main-view .example-tag,
+#main-view .edit-sticker {
+  font: var(--type-chip);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#main-view .live-label {
+  font: 600 12px / 16px var(--font-body);
+  letter-spacing: 0;
+}
+
+/* Action: buttons and standalone text links share one face; compact inside cards and for tabs. */
+#main-view .button:not(.text),
+#main-view .button.text,
+#main-view .link-button,
+#main-view .external-link,
+#main-view .action-row > a {
+  font: var(--type-action);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#main-view .listing-card .button,
+#main-view .listing-card .link-button,
+#main-view .map-home-preview .link-button,
+#main-view .map-home-preview button,
+#main-view .inline-human-review .action-row > *,
+#main-view .compare-toggle,
+#main-view .save-button,
+#main-view .show-on-map,
+#main-view .lab-reset,
+#main-view .lab-generate,
+#main-view .lab-record-review button,
+#main-view .segmented button,
+#main-view .edit-lenses button,
+#main-view .lab-tabs button,
+#main-view .area-tabs button,
+#main-view .map-layer-pills button {
+  font: var(--type-action-s);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Selected tabs are bold as well as coloured and underlined (tests/state-contract.spec.ts). */
+#main-view .segmented button[aria-pressed="true"],
+#main-view .edit-lenses button[aria-pressed="true"],
+#main-view .lab-tabs button[aria-pressed="true"],
+#main-view .area-tabs button[aria-pressed="true"],
+#main-view .map-layer-pills button[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+/* Rhythm: title → its subtitle stay close; sections breathe. */
+#main-view h2 + p,
+#main-view h3 + p {
+  margin-top: 6px;
+}

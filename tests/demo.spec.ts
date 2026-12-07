@@ -9,11 +9,11 @@ test("Brighton preferences stay editable and show honest empty-result recovery",
   await dialog
     .getByLabel("Your preferences", { exact: true })
     .fill("Brighton, under $2,500");
-  await dialog.getByRole("button", { name: "EXTRACT DEMO LABELS →" }).click();
+  await dialog.getByRole("button", { name: "Extract demo labels" }).click();
   await expect(dialog.getByLabel("Area", { exact: true })).toHaveValue(
     "Brighton",
   );
-  await dialog.getByRole("button", { name: "APPLY & EXPLORE →" }).click();
+  await dialog.getByRole("button", { name: "Apply & explore" }).click();
   await expect(page.getByLabel("Neighborhood", { exact: true })).toHaveValue(
     "Brighton",
   );
@@ -33,7 +33,7 @@ test("complete NestQ journey, save, compare, checklist and download", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
   await page
-    .getByRole("button", { name: "Explore homes →", exact: true })
+    .getByRole("button", { name: "Explore homes", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Explore Boston rentals" }),
@@ -59,7 +59,7 @@ test("complete NestQ journey, save, compare, checklist and download", async ({
     page.getByRole("heading", { name: "Compare homes, not just prices." }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Review decision →", exact: true })
+    .getByRole("button", { name: "Review decision", exact: true })
     .click();
   await page.getByLabel("Total move-in costs", { exact: true }).check();
   await expect(page.getByText(/1 of 4 review steps marked/)).toBeVisible();
@@ -75,11 +75,11 @@ test("complete NestQ journey, save, compare, checklist and download", async ({
   ).toBeVisible();
   const pending = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: "Save decision summary →", exact: true })
+    .getByRole("button", { name: "Save decision summary", exact: true })
     .click();
   expect((await pending).suggestedFilename()).toBe("NestQ-demo-024.txt");
   await page
-    .getByRole("button", { name: "Continue to verification →", exact: true })
+    .getByRole("button", { name: "Continue to verification", exact: true })
     .click();
   await expect(
     page.getByText("Bring these questions to your tour."),
@@ -99,9 +99,9 @@ test("preferences parse, refine and recover from an empty map", async ({
   await page
     .getByLabel("Your preferences", { exact: true })
     .fill("Brookline, under $2,700, within 25 minutes. Quiet evenings.");
-  await page.getByRole("button", { name: "EXTRACT DEMO LABELS →" }).click();
+  await page.getByRole("button", { name: "Extract demo labels" }).click();
   await expect(page.getByLabel("Maximum monthly rent ($)")).toHaveValue("2700");
-  await page.getByRole("button", { name: "APPLY & EXPLORE →" }).click();
+  await page.getByRole("button", { name: "Apply & explore" }).click();
   await expect(
     page.getByRole("heading", { name: "1 homes match" }),
   ).toBeVisible();
@@ -119,7 +119,7 @@ test("preferences parse, refine and recover from an empty map", async ({
     .click();
   await page.getByRole("button", { name: "More filters", exact: true }).click();
   await page.getByLabel("Maximum monthly rent ($)").fill("1000");
-  await page.getByRole("button", { name: "APPLY & EXPLORE →" }).click();
+  await page.getByRole("button", { name: "Apply & explore" }).click();
   await expect(
     page.getByRole("heading", { name: "Let's widen the map." }),
   ).toBeVisible();
@@ -139,7 +139,7 @@ test("bedroom, area and date controls preserve honest availability", async ({
   await page.getByLabel("Monthly budget", { exact: true }).fill("3000");
   await page.getByLabel("Move-in date", { exact: true }).fill("2027-01-01");
   await page
-    .getByRole("button", { name: "Explore homes →", exact: true })
+    .getByRole("button", { name: "Explore homes", exact: true })
     .click();
   await page.getByLabel("Bedrooms", { exact: true }).selectOption("2");
   await expect(
@@ -164,11 +164,11 @@ test("roommates require opt-in and introduction never sends", async ({
 }) => {
   await page.goto("./#shortlist");
   await expect(
-    page.getByRole("button", { name: "Preview introduction →" }),
+    page.getByRole("button", { name: "Preview introduction" }),
   ).toHaveCount(0);
   await page.getByLabel("Show demo roommate matches").check();
   await page
-    .getByRole("button", { name: "Preview introduction →" })
+    .getByRole("button", { name: "Preview introduction" })
     .first()
     .click();
   await expect(page.getByText(/No message was sent/)).toBeVisible();
@@ -201,7 +201,7 @@ test("browser Back, modal Escape and skip navigation work", async ({
 }) => {
   await page.goto("./");
   await page
-    .getByRole("button", { name: "Explore homes →", exact: true })
+    .getByRole("button", { name: "Explore homes", exact: true })
     .click();
   await page.getByRole("button", { name: "More filters", exact: true }).click();
   await page.keyboard.press("Escape");
@@ -301,7 +301,7 @@ test("map selects, resizes, zooms and recenters without losing result data", asy
   });
   await expect(map.locator("canvas").first()).toBeVisible();
   await map
-    .getByRole("button", { name: "◌ Public records", exact: true })
+    .getByRole("button", { name: "Records", exact: true })
     .click();
   const addresses = map.getByLabel(/Recorded addresses in this map view/);
   await expect(addresses.locator("option")).not.toHaveCount(1);
@@ -389,7 +389,7 @@ test("landlord filters, graph selection, visible reviews and all evidence lenses
     page.getByRole("combobox", { name: "Report type" }),
   ).not.toHaveValue("All types");
   await page
-    .getByRole("button", { name: "RESET FOCUS ↺", exact: true })
+    .getByRole("button", { name: "Reset focus ↺", exact: true })
     .click();
   await page
     .locator(".lab-plot")
@@ -402,7 +402,7 @@ test("landlord filters, graph selection, visible reviews and all evidence lenses
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear month ×" }).click();
   await page
-    .getByRole("button", { name: "Show another example →", exact: true })
+    .getByRole("button", { name: "Show another example", exact: true })
     .first()
     .click();
   await expect(page.locator(".lab-answer").first()).toContainText(
@@ -452,7 +452,7 @@ test("public records use a single inspector and expose source/parcel limits", as
   ).toHaveAttribute("href", /datastore_search/);
   await page.getByRole("button", { name: "The record", exact: true }).click();
   const before = await page.locator(".lab-record-review p").textContent();
-  await page.getByRole("button", { name: "Another record scenario →" }).click();
+  await page.getByRole("button", { name: "Another record scenario" }).click();
   expect(await page.locator(".lab-record-review p").textContent()).not.toBe(
     before,
   );
@@ -500,7 +500,7 @@ test("neighborhood palettes, dated Boston photos and review cards follow the jou
   expect(colors.size).toBe(1);
   await page.getByRole("button", { name: "Brookline", exact: true }).click();
   await page
-    .getByRole("button", { name: "EXPLORE SAMPLE HOMES HERE →" })
+    .getByRole("button", { name: "Explore sample homes here" })
     .click();
   await expect(shell).toHaveAttribute("data-area-theme", "brookline");
   await page
@@ -546,7 +546,7 @@ test("neighborhood coverage and profile filter remain accessible", async ({
     page.getByText("BOSTON RECORDS STOP AT THE CITY BOUNDARY."),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "EXPLORE SAMPLE HOMES HERE →" })
+    .getByRole("button", { name: "Explore sample homes here" })
     .click();
   await expect(page.getByLabel("Neighborhood", { exact: true })).toHaveValue(
     "Brookline",

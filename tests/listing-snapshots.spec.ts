@@ -22,8 +22,8 @@ test("real dated MAPC records power cards, pins and home details without invente
   await card.getByRole("button", { name: "◎ Show on map" }).click();
   await expect(
     page.getByRole("article", { name: "Selected map home" }),
-  ).toContainText("MAPC SEPT 2026");
-  await page.getByRole("button", { name: "View home →", exact: true }).click();
+  ).toContainText("MAPC Sept 2026");
+  await page.getByRole("button", { name: "View home", exact: true }).click();
   await expect(page.getByRole("main")).toContainText(
     "September 2026 listing snapshot",
   );

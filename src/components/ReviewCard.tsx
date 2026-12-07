@@ -48,7 +48,7 @@ export function ReviewCard({
         className="lab-generate"
         onClick={() => setVersion((v) => (v + 1) % 4)}
       >
-        Show another example →
+        Show another example
       </button>
       <small>Example {version + 1} of 4</small>
     </section>

@@ -46,6 +46,8 @@ export function Neighborhoods({
       <PageHeading
         eyebrow="NEIGHBORHOODS / YOUR DAILY RHYTHM"
         title={area + ", through your lens."}
+        subtitle={profile.vibe}
+        meta=""
       />
       <div className="area-tabs" aria-label="Neighborhood selection">
         {areaProfiles.map((item) => (
@@ -92,18 +94,28 @@ export function Neighborhoods({
             navigate("explore");
           }}
         >
-          EXPLORE SAMPLE HOMES HERE →
+          Explore sample homes here
         </Button>
         <Button kind="outline" onClick={() => navigate("landlords")}>
-          VIEW LANDLORD EVIDENCE
+          View landlord evidence
         </Button>
       </div>
-      {area === "Brookline" && (
-        <p className="coverage-note">
-          BOSTON RECORDS STOP AT THE CITY BOUNDARY.
-        </p>
-      )}
-      <NeighborhoodEvidence key={area} area={area} />
+      {/*
+        Syntax: a native <details> disclosure; its content is in the page but folded until opened.
+        Logic (clean demo, 2026-11-16): the page now ends after the dashboard, the neighbourhood
+          story and the two actions, as in Dashboard V2.1 (Figma 481:159). The older public-context
+          card and the historical and rent-reference charts are still here, one click away, and
+          nothing was deleted.
+        Connection: styled as .more-evidence in src/styles/layout.css.
+      */}
+      <details className="more-evidence">
+        <summary>More public evidence for {area}</summary>
+        {area === "Brookline" && (
+          <p className="coverage-note">
+            Boston records stop at the city boundary.
+          </p>
+        )}
+        <NeighborhoodEvidence key={area} area={area} />
       <Segmented
         label="Neighborhood data views"
         options={["Everyday context", "Historical records"]}
@@ -113,7 +125,7 @@ export function Neighborhoods({
       {evidenceView === "Historical records" &&
         (area === "Brookline" ? (
           <section className="coverage-note">
-            <h2>BOSTON RECORDS STOP AT THE CITY BOUNDARY.</h2>
+            <h2>Boston records stop at the city boundary.</h2>
             <p>
               Brookline needs its own municipal sources. No matched Boston data
               here means unknown, not problem-free.
@@ -149,6 +161,7 @@ export function Neighborhoods({
           note="HUD Small Area Fair Market Rent reference, effective Oct 1, 2022, from Spark's CSV. Voucher benchmark by ZIP; not a current asking rent, live listing price or affordability guarantee."
         />
       )}
+      </details>
     </main>
   );
 }

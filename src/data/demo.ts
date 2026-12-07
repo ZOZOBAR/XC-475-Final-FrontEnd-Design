@@ -269,7 +269,7 @@ export const listingSnapshot = listings;
  */
 export const commuteLabel = (home: Home) =>
   home.commute === null
-    ? "Commute unknown · routing not connected"
+    ? "Travel time not available yet"
     : home.commute + " min → BU · illustrative estimate";
 /**
  * @summary Formats a number as whole US dollars ("$2,450").
@@ -277,6 +277,28 @@ export const commuteLabel = (home: Home) =>
  * Logic: one formatter so every rent and budget reads the same.
  * Connection: screens.tsx, GeographyMap, CityMap, NeighborhoodBackend and NeighborhoodForYou.
  */
+/**
+ * @summary Bedroom count in words: 0 is "Studio", never "0 beds".
+ * Syntax: nested ternary on a number; template literal for the plural.
+ * Logic: a studio has no separate bedroom, so the record's 0 is shown as the word people use.
+ * Connection: listing card, Property, Decision (src/screens.tsx) and both map previews.
+ */
+export const bedsLabel = (beds: number) =>
+  beds === 0 ? "Studio" : beds === 1 ? "1 bed" : `${beds} beds`;
+/**
+ * @summary Picks `count` homes from different areas so a default row does not look like duplicates.
+ * Syntax: generic over anything with an `area`; a Set remembers the areas already taken.
+ * Logic: first pass takes the first home of each new area, in list order; if there are fewer areas
+ *   than `count`, the remaining slots are filled in list order. Nothing is invented or re-ranked:
+ *   it only chooses which existing records are shown first.
+ * Connection: Landing "Homes worth exploring" (src/screens.tsx) and the default Compare pair
+ *   (src/App.tsx) for listing records. Sample homes keep their original order.
+ */
+export const variedHomes = <T extends { area: string }>(homes: T[], count: number): T[] => {
+  const seen = new Set<string>();
+  const picked = homes.filter((h) => !seen.has(h.area) && seen.add(h.area)).slice(0, count);
+  return picked.concat(homes.filter((h) => !picked.includes(h)).slice(0, count - picked.length));
+};
 export const money = (amount: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",

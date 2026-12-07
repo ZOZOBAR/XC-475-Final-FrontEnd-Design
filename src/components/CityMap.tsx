@@ -13,13 +13,15 @@ import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
  */
 maplibregl.setWorkerUrl(mapWorkerUrl);
 import { apiGet, areaId, isBlock, isEvaluation, isReportsPage, type Block, type Evaluation, type MapData, type ReportsPage } from "../data/api";
-import { money, type Home } from "../data/demo";
+import { money, bedsLabel, type Home } from "../data/demo";
 import { areaProfile, areaProfiles } from "../data/evidence";
 import { subAreas, type SubArea } from "../data/subAreas";
 import { publicAsset } from "../data/assets";
 import { destinations, resetSharedMapData, sharedMapData, useBuildingStatus, useDestination, type Destination } from "../data/shared";
 import { StatusLabel } from "./StatusLabel";
 import { MiniMap } from "./MiniMap";
+import { Emoji, InfoTip } from "./BrandUi";
+import { areaPhoto } from "../pages/HomeCard";
 import { WeatherLayer } from "./WeatherLayer";
 import { LiveStrip } from "./LiveStrip";
 import { applyAtmosphere, baseStyle, ensureWindowImages, phaseColor } from "./cityStyle";
@@ -279,15 +281,12 @@ function HomeFacts({ home, stations, destination }: { home: Home; stations: MapD
   const stop = nearestPlace(point, stations);
   const days = daysSince(home.listing.observedAt);
   return (
-    <p className="map-home-facts" ref={ref as React.RefObject<HTMLParagraphElement>}>
-      <span>Nearest T: {stop ? stop.place.name + " · " + kmLabel(point, [stop.place.longitude, stop.place.latitude]) : "not available"}</span>
-      <span>
-        {destination.name}: {kmLabel(point, [destination.longitude, destination.latitude])} straight line
-      </span>
-      <span>{days === null ? "Observation date unknown" : "Observed " + days + " days ago"}</span>
-      <span>
-        Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}
-      </span>
+    /* v4.1: two plain facts and the record status; the "observed N days ago" line moved out
+       (the listing date is on the home's page). */
+    <p className="map-home-facts" ref={ref as React.RefObject<HTMLParagraphElement>} title={days === null ? undefined : "Listing observed " + days + " days ago"}>
+      <span>{stop ? stop.place.name + " T · " + kmLabel(point, [stop.place.longitude, stop.place.latitude]) : "Nearest T not available"}</span>
+      <span>{destination.name.replace(/ Charles River Campus$/, "")} · {kmLabel(point, [destination.longitude, destination.latitude])} straight line</span>
+      <span>Building record: {building ? <StatusLabel status={building.status} /> : "checking…"}</span>
     </p>
   );
 }
@@ -342,6 +341,8 @@ export function CityMap({
     [inView, setInView] = useState<string[] | null>(null),
     [records, setRecords] = useState(!onHomeSelect),
     [stations, setStations] = useState(true),
+    [homesOn, setHomesOn] = useState(true),
+    [placesOn, setPlacesOn] = useState(true),
     [loaded, setLoaded] = useState<Record<string, GeoJSON.FeatureCollection>>({}),
     [walk, setWalk] = useState<WalkState | null>(null),
     [walkNotice, setWalkNotice] = useState(""),
@@ -352,7 +353,8 @@ export function CityMap({
     [groupKey, setGroupKey] = useState(""),
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
-      return stored && timeModes.includes(stored) ? stored : "auto";
+      // v4.1: the map is always in the light day palette unless someone picked a time before.
+      return stored && timeModes.includes(stored) ? stored : "day";
     }),
     [clock, setClock] = useState(() => new Date()),
     [building, setBuilding] = useState<BuildingFocus | null>(null),
@@ -1182,6 +1184,19 @@ export function CityMap({
       map.off("moveend", recluster);
     };
   }, [homes, selectedHomeId, ready, level]);
+  /**
+   * @summary "Places" layer toggle (v4.1 map).
+   * Syntax: setLayoutProperty switches the MapLibre layer; the HTML landmark markers are hidden by
+   *   CSS through the stage's data-places attribute.
+   * Logic: off = no grocery/café clusters and no landmark icons, so homes and transit read clearly.
+   * Connection: the Places pill in .map-layer-pills; "amenities" layer added above.
+   */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !map.getLayer("amenities")) return;
+    map.setLayoutProperty("amenities", "visibility", placesOn && !simplified ? "visible" : "none");
+  }, [placesOn, ready, simplified]);
+
   /** Price pins and cluster badges as HTML markers so button CSS, focus and aria state carry over. */
   useEffect(() => {
     const map = mapRef.current;
@@ -1201,7 +1216,9 @@ export function CityMap({
         button.className = "home-price-pin is-cluster nestq-interactive is-marker";
         button.type = "button";
         button.dataset.count = String(group.length);
-        button.append(textNode(group.length + " homes · from " + money(from)));
+        // v4.1: a brown circle with the count; the price range stays in the label and tooltip.
+        button.append(textNode(String(group.length)));
+        button.title = group.length + " homes · from " + money(from);
         button.setAttribute("aria-label", "Zoom to " + group.length + " homes from " + money(from));
         const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
         button.addEventListener("click", (event) => {
@@ -1332,7 +1349,7 @@ export function CityMap({
               {
                 type: "Feature",
                 geometry: { type: "Point", coordinates: [(homePoint[0] + target[0]) / 2, (homePoint[1] + target[1]) / 2] },
-                properties: { label: kmLabel(homePoint, target) + " · routed time coming later" },
+                properties: { label: kmLabel(homePoint, target) },
               },
             ]
           : [],
@@ -1986,7 +2003,9 @@ export function CityMap({
   // level falls back to the default again (brief 04 §A6).
   const autoOpen = level === 1 && !walk;
   const cardExpanded = cardOpen && cardOpen.auto === autoOpen ? cardOpen.open : autoOpen,
-    legendExpanded = legendOpen && legendOpen.auto === autoOpen ? legendOpen.open : autoOpen;
+    // Clean demo 2026-11-16: the legend starts closed at every level (it covered the pins); the
+    // "?" button opens it. The card keeps its own default.
+    legendExpanded = legendOpen && legendOpen.auto === autoOpen ? legendOpen.open : false;
   const pillText =
     areaLabel +
     (onHomeSelect ? " · " + homes.length + " homes" : stationCount !== null ? " · " + stationCount + " T stops" : "") +
@@ -2050,18 +2069,36 @@ export function CityMap({
   const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
   return (
     <section ref={panel} className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
-      <div className="map-layer-pills" aria-label="Map layers">
-        {onHomeSelect && (
-          <span className="home-layer-pill">
-            ⌂ {homes.length} {home?.listing ? "snapshot" : "sample"} matches
+      {/*
+        Syntax: a header row outside the canvas. Logic (v4.1, Dec 6): the area summary and the four
+          layer switches sit above the map, so nothing covers it; the old floating area card is
+          hidden by CSS. Connection: stationCount / minRent below; CSS §32.
+      */}
+      <div className="city-toolbar">
+        <p className="city-toolbar-area">
+          <strong>{areaLabel}</strong>
+          <span>
+            {stationCount === null ? "T stops unknown" : stationCount + " T stops"}
+            {onHomeSelect ? " · " + homes.length + (homes.length === 1 ? " home" : " homes") : ""}
+            {minRent !== null && onHomeSelect ? " · from " + money(minRent) : ""}
           </span>
-        )}
-        <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
-          ◎ Transit
-        </button>
-        <button aria-pressed={records} onClick={() => setRecords((v) => !v)}>
-          ◌ Public records
-        </button>
+        </p>
+        <div className="map-layer-pills" role="group" aria-label="Map layers">
+          <button aria-pressed={placesOn} onClick={() => setPlacesOn((v) => !v)}>
+            <Emoji name="deciduous_tree" size={18} /> Places
+          </button>
+          <button aria-pressed={stations} onClick={() => setStations((v) => !v)}>
+            <Emoji name="station" size={18} /> Transit
+          </button>
+          {onHomeSelect && (
+            <button aria-pressed={homesOn} onClick={() => setHomesOn((v) => !v)}>
+              <Emoji name="house" size={18} /> Homes
+            </button>
+          )}
+          <button aria-pressed={records} onClick={() => setRecords((v) => !v)}>
+            <Emoji name="clipboard" size={18} /> Records
+          </button>
+        </div>
       </div>
       {error ? (
         <p role="alert">
@@ -2070,7 +2107,6 @@ export function CityMap({
       ) : !data ? (
         <p role="status">Loading neighborhood geography…</p>
       ) : null}
-      <LiveStrip live={live} sun={sun} now={clock.getTime()} stopName={centreStop?.place.name ?? null} dock={nearDock?.place ?? null} />
       {/*
         Syntax: data-* attributes expose map state to tests without parsing text; the capture-phase
           focus/blur handlers and onPointerDown track whether the map is "active".
@@ -2093,6 +2129,8 @@ export function CityMap({
         data-windy={live.weather.data?.windy ?? false}
         data-vehicles={vehicleList?.length ?? 0}
         data-simplified={simplified}
+        data-homes={homesOn}
+        data-places={placesOn}
         data-heights={heightSample}
         onFocusCapture={() => setMapActive(true)}
         onBlurCapture={(event) => {
@@ -2142,21 +2180,16 @@ export function CityMap({
             </button>
           )}
           <div id={cardBodyId} className="city-card-body" hidden={!cardExpanded}>
-            <span className="mono">NESTQ · YOU PICKED</span>
-            <h3>{areaLabel}</h3>
-            {/* Only researched profiles have a one-liner; the generic fallback text is not shown. */}
-            {areaProfiles.some((item) => item.name === area) && <p>{profile.vibe}</p>}
-            <div className="city-chips">
-              {onHomeSelect && <span className="city-chip">{homes.length} homes</span>}
-              <span className="city-chip">
-                {stationCount === null
-                  ? "T stops unknown"
-                  : stationCount + (area === "All areas" ? " T stops in Boston" : " T stops")}
+            {/* v4.1 (Figma Map v4): one compact chip — area, T stops, homes, lowest rent. The
+                profile line and the separate chips were removed; numbers come from the same data. */}
+            <h3 className="city-area-chip" title={areaProfiles.some((item) => item.name === area) ? profile.vibe : undefined}>
+              <strong>{areaLabel}</strong>
+              <span>
+                {stationCount === null ? "T stops unknown" : stationCount + " T stops"}
+                {onHomeSelect ? " · " + homes.length + (homes.length === 1 ? " home" : " homes") : ""}
+                {minRent !== null && onHomeSelect ? " · from " + money(minRent) : ""}
               </span>
-              {minRent !== null && (
-                <span className="city-chip is-brand">From {money(minRent)}</span>
-              )}
-            </div>
+            </h3>
             {/*
               Syntax: a disclosure button with aria-expanded + aria-controls; the panel stays in the
                 DOM and is hidden with the `hidden` attribute.
@@ -2325,8 +2358,7 @@ export function CityMap({
               ↑
             </span>
             <span className="city-compass-label">
-              <strong>{destination.name}</strong> · {compass.km}
-              <small>routed time: not connected</small>
+              <strong>{destination.name.replace(/ Charles River Campus$/, "")}</strong> · {compass.km}
             </span>
           </div>
         )}
@@ -2360,7 +2392,7 @@ export function CityMap({
               aria-controls={legendId}
               onClick={() => setLegendOpen({ auto: autoOpen, open: !legendExpanded })}
             >
-              ?
+              Legend
             </button>
             <ul id={legendId} className="city-legend" aria-label="Map legend" hidden={!legendExpanded}>
               <li>
@@ -2371,10 +2403,10 @@ export function CityMap({
                 <i style={{ background: "#6E5546" }} /> Selected
               </li>
               <li>
-                <i style={{ background: "#A7C98A" }} /> Parks
+                <i style={{ background: "#D7E7D4" }} /> Parks
               </li>
               <li>
-                <i style={{ background: "#6FA8DC" }} /> Water
+                <i style={{ background: "#CFE0E6" }} /> Water
               </li>
               <li>
                 <i style={{ background: "#2F6B3A" }} /> Ballpark
@@ -2554,27 +2586,33 @@ export function CityMap({
         />
         {!walk && (
           <button className="map-recenter city-recenter nestq-interactive" aria-label="Recenter map" onClick={recenter}>
-            ↗ <span>Recenter</span>
+            {/* v4.1: icon-only crosshair under the zoom buttons; the word stays for screen readers. */}
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <span className="sr-only">Recenter</span>
           </button>
         )}
+        {/* Syntax: InfoTip (BrandUi.tsx), a native <details>. Logic (v4.1): the caption and the map
+            data credit move from a line under the canvas into a compact ⓘ in the map's bottom-right
+            corner, like MapLibre's compact attribution; the OpenStreetMap credit stays one tap away.
+            Connection: .city-credit in CSS §27; full sources stay in "Map sources and limits". */}
+        <div className="city-credit">
+          <InfoTip label="Map credits" align="end">
+            Stylized · real geometry · {homes.some((h) => h.listing) ? "dated listing records" : "sample listings"}.{" "}
+            © <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © OpenMapTiles ·
+            Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors ·
+            Footprints: MassGIS.
+          </InfoTip>
+        </div>
       </div>
-      {/* Flat caption directly under the canvas: what the picture is, and the map data credit. */}
-      <span className="city-footer-label">
-        Stylized · real geometry · {homes.some((h) => h.listing) ? "dated listing records" : "sample listings"}
-        <small>© OpenFreeMap © OpenMapTiles Data from OpenStreetMap · Footprints: MassGIS</small>
-      </span>
-      {home && onHomeSelect && (
+      {/* Syntax: one row card. Logic (v4.1): photo, price and size, two facts, one button; the
+          old mono source line and "observed" text are gone. Connection: HomeFacts above, areaPhoto. */}
+      {home && onHomeSelect && onHomeOpen && (
         <article className="map-home-preview" aria-label="Selected map home">
+          <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area} />
           <div>
-            <span className="mono">
-              {home.listing ? "MAPC SEPT 2026 · SOURCE POINT APPROXIMATE" : "SAMPLE HOME · APPROXIMATE AREA PIN"}
-            </span>
             <h3>
-              {home.title} <span>↗</span>
+              {money(home.rent)} / mo · {bedsLabel(home.beds)}
             </h3>
-            <p>
-              {home.area} · {home.beds} bed · {money(home.rent)} / month
-            </p>
             {data && <HomeFacts key={home.id} home={home} stations={data.amenities} destination={destination} />}
             {home.listing && (
               <a
@@ -2583,30 +2621,25 @@ export function CityMap({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                See the street ↗ <small>Opens Google Maps</small>
+                See the street ↗
               </a>
             )}
           </div>
-          {onHomeOpen && <button onClick={() => onHomeOpen(home.id)}>View home →</button>}
+          <button className="btn btn-primary" onClick={() => onHomeOpen(home.id)}>View home</button>
         </article>
       )}
-      {onHomeSelect && (
-        <p className="map-disclaimer">
-          {home?.listing
-            ? "Price pins match dated MAPC listing records. Coordinates may be approximate; no unit address or current availability is verified. Public-record evidence stays separate."
-            : "Price pins match the illustrative home cards. Locations show approximate areas, not verified rental addresses. Public records stay separate."}
-        </p>
-      )}
+      {/*
+        Syntax: the recorded-address picker keeps its own `data && records` condition; everything
+          that is a credit, a caveat or a source link sits in one native <details>.
+        Logic (clean demo, 2026-11-16): the map used to be followed by a disclaimer paragraph, a
+          three-part source strip and seven source links on every screen that shows it. They are
+          all still here, folded under "Map sources and limits"; the data credit directly under
+          the canvas (.city-footer-label) stays visible.
+        Connection: .map-sources in src/styles/layout.css; the picker appears when the
+          "Public records" layer is on.
+      */}
       {data && (
         <>
-          <div className="map-source-strip">
-            <span>Planning boundaries · captured {data.capturedAt.slice(0, 10)}</span>
-            <span data-default-percent={heights.defaultPercent ?? ""}>
-              Heights: City of Boston roofprints / OSM levels / default
-              {heights.defaultPercent === null ? "" : " (" + heights.defaultPercent + "% default)"}. Footprints: MassGIS.
-            </span>
-            <span>Rental availability and routed travel times unknown.</span>
-          </div>
           {records && (
             <>
               <label className="record-select-label">
@@ -2637,6 +2670,39 @@ export function CityMap({
               )}
             </>
           )}
+        </>
+      )}
+      {/*
+        Syntax: the live strip in a native <details>, placed after the map instead of before it.
+        Logic (clean demo, 2026-11-16): weather, sunrise, T arrivals, bike docks, any MBTA alert
+          and their credits took four lines above the map on every screen. The map's own card
+          already shows the temperature; the rest is one click away here. The match count pill
+          that sat beside the layer toggles repeated the "N homes match" heading and is gone.
+        Connection: LiveStrip.tsx; .map-live in src/styles/layout.css.
+      */}
+      <details className="map-live">
+        <summary>Boston right now</summary>
+        <LiveStrip live={live} sun={sun} now={clock.getTime()} stopName={centreStop?.place.name ?? null} dock={nearDock?.place ?? null} />
+      </details>
+      <details className="map-sources">
+        <summary>Map sources and limits</summary>
+      {onHomeSelect && (
+        <p className="map-disclaimer">
+          {home?.listing
+            ? "Price pins match dated MAPC listing records. Coordinates may be approximate; no unit address or current availability is verified. Public-record evidence stays separate."
+            : "Price pins match the illustrative home cards. Locations show approximate areas, not verified rental addresses. Public records stay separate."}
+        </p>
+      )}
+      {data && (
+        <>
+          <div className="map-source-strip">
+            <span>Planning boundaries · captured {data.capturedAt.slice(0, 10)}</span>
+            <span data-default-percent={heights.defaultPercent ?? ""}>
+              Heights: City of Boston roofprints / OSM levels / default
+              {heights.defaultPercent === null ? "" : " (" + heights.defaultPercent + "% default)"}. Footprints: MassGIS.
+            </span>
+            <span>Rental availability and routed travel times unknown.</span>
+          </div>
           <p className="map-source-links">
             {data.sources.map((s) => (
               <a key={s.id} href={safeHttpUrl(s.url)} target="_blank" rel="noopener noreferrer">
@@ -2661,6 +2727,7 @@ export function CityMap({
           )}
         </>
       )}
+      </details>
     </section>
   );
 }

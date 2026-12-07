@@ -1,0 +1,1174 @@
+/*
+  redesign.css — NestQ interface update, 29 Nov 2026 (Siyu). Source of truth: Figma page
+  "MVP3-final-design (v3 · Nov 29)" (file 8or8MacZe9zexbX5asF8x1, node 673:183).
+  Syntax: plain CSS imported last in main.tsx, so it wins over earlier layers.
+  Contents: 1 Design tokens · 2 Typography · 3 Navigation · 4 Buttons and small parts ·
+    5 Home page · 6 Service flow · 7 Explore answers · 8 Helper · 9 Phones · 10 Reduced motion
+  Logic: three type sizes (Title 44, Heading 24, Body 16); one font family (Apple system font,
+    Inter fallback); one easing curve; floating-island nav with three states; buttons with
+    default / hover / pressed / focus; Home, service flow, Explore summary and AI helper.
+  Connection: the page sections in src/HomeStory.tsx and src/AiHelper.tsx; the nav
+    rules style .top-nav in src/App.tsx; the type rules apply inside #main-view (map excluded).
+*/
+/* ==========================================================================
+   1. Design tokens
+   ========================================================================== */
+:root {
+  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #2e2e2e;
+  --color-muted: #686868;
+  --color-line: #e8e1da;
+  --color-brown: #6e5546;
+  --color-tan: #f0e6df;
+  --color-sand: #e5d1c4;
+  --color-orange: #daa275;
+  --color-green: #1f6b45;
+  --color-green-hover: #185a39;
+  --color-green-pressed: #134a2e;
+  --color-page: #f8f4f0;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-micro: 150ms;
+  --duration-ui: 240ms;
+  --duration-enter: 320ms;
+  --text-title: 600 44px / 52px var(--font-system);
+  --text-heading: 600 24px / 32px var(--font-system);
+  --text-body: 400 16px / 26px var(--font-system);
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.05);
+  --font-display: var(--font-system);
+  --font-body: var(--font-system);
+  --font-mono: var(--font-system);
+}
+body {
+  font-family: var(--font-system);
+  -webkit-font-smoothing: antialiased;
+  background: var(--color-page);
+}
+
+/*
+   Retiring the neumorphic shadows outside the map.
+   Syntax: custom properties. :root keeps a copy of each old shadow (--map-shadow-*); .app-shell
+     redefines the old names to the flat v3 values; .geography-panel puts the copies back.
+   Logic: older rules in neumorphic.css and layout.css still read --nq-shadow-*, so changing the
+     values here makes every old button, chip, field and card flat in one place, with no second
+     look left over. The map keeps its current interface until its own redesign.
+   Connection: neumorphic.css / layout.css (readers), CityMap and GeographyMap (.geography-panel).
+*/
+:root {
+  --map-shadow-btn: var(--nq-shadow-btn);
+  --map-shadow-btn-hover: var(--nq-shadow-btn-hover);
+  --map-shadow-btn-pressed: var(--nq-shadow-btn-pressed);
+  --map-shadow-btn-dark: var(--nq-shadow-btn-dark);
+  --map-shadow-btn-dark-hover: var(--nq-shadow-btn-dark-hover);
+  --map-shadow-btn-dark-pressed: var(--nq-shadow-btn-dark-pressed);
+  --map-shadow-selected: var(--nq-shadow-selected);
+  --map-shadow-selected-dark: var(--nq-shadow-selected-dark);
+  --map-shadow-chip: var(--nq-shadow-chip);
+  --map-shadow-field: var(--nq-shadow-field);
+  --map-shadow-well: var(--nq-shadow-well);
+  --map-shadow-card: var(--nq-shadow-card);
+  --map-shadow-card-hover: var(--nq-shadow-card-hover);
+}
+.app-shell {
+  --nq-shadow-btn: inset 0 0 0 1px #e8e1da;
+  --nq-shadow-btn-hover: inset 0 0 0 1px #e8e1da;
+  --nq-shadow-btn-pressed: inset 0 0 0 1px #e8e1da;
+  --nq-shadow-btn-dark: none;
+  --nq-shadow-btn-dark-hover: 0 6px 16px rgba(31, 107, 69, 0.28);
+  --nq-shadow-btn-dark-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.18);
+  --nq-shadow-selected: none;
+  --nq-shadow-selected-dark: none;
+  --nq-shadow-chip: none;
+  --nq-shadow-field: inset 0 0 0 1px #e8e1da;
+  --nq-shadow-well: none;
+  --nq-shadow-card: 0 1px 0 rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.05);
+  --nq-shadow-card-hover: 0 14px 32px rgba(0, 0, 0, 0.1);
+}
+.app-shell .geography-panel {
+  --nq-shadow-btn: var(--map-shadow-btn);
+  --nq-shadow-btn-hover: var(--map-shadow-btn-hover);
+  --nq-shadow-btn-pressed: var(--map-shadow-btn-pressed);
+  --nq-shadow-btn-dark: var(--map-shadow-btn-dark);
+  --nq-shadow-btn-dark-hover: var(--map-shadow-btn-dark-hover);
+  --nq-shadow-btn-dark-pressed: var(--map-shadow-btn-dark-pressed);
+  --nq-shadow-selected: var(--map-shadow-selected);
+  --nq-shadow-selected-dark: var(--map-shadow-selected-dark);
+  --nq-shadow-chip: var(--map-shadow-chip);
+  --nq-shadow-field: var(--map-shadow-field);
+  --nq-shadow-well: var(--map-shadow-well);
+  --nq-shadow-card: var(--map-shadow-card);
+  --nq-shadow-card-hover: var(--map-shadow-card-hover);
+}
+
+/* ==========================================================================
+   2. Typography: three sizes
+   ========================================================================== */
+/*
+   Syntax: #main-view + :not() gives id-level specificity. Logic: every text element outside the
+   map is Body 16; h1 is Title 44; h2 Heading 24; h3 Body Strong. Prices step up to Heading.
+   Connection: overrides typography.css and layout.css on all eight screens. */
+#main-view *:not(.city-stage, .city-stage *, svg, svg *) {
+  font-family: var(--font-system);
+  font-size: 16px;
+  letter-spacing: normal;
+}
+#main-view h1:not(.city-stage *),
+#main-view .section-title {
+  font: var(--text-title);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: var(--color-ink);
+}
+#main-view h2:not(.city-stage *) {
+  font: var(--text-heading);
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+#main-view h3:not(.city-stage *) {
+  font: 500 16px / 24px var(--font-system);
+  color: var(--color-ink);
+}
+#main-view p:not(.city-stage *) {
+  line-height: 26px;
+  text-wrap: pretty;
+}
+/* Syntax: descendants of headings. Logic: inline parts of a heading (a counting number, a
+   highlighted word) keep the heading's size instead of dropping to Body. Connection: CountUp. */
+#main-view :is(h1, h2, h3) *:not(.city-stage *) {
+  font-size: inherit;
+}
+/* Syntax: :is() + class gives (1,1,1), placed after the h2 rule so it wins.
+   Logic: section titles are Title size even when they are h2 elements. Connection: .section-title. */
+#main-view :is(h1, h2, h3, p).section-title {
+  font: var(--text-title);
+  letter-spacing: -0.02em;
+}
+#main-view .price:not(.city-stage *),
+#main-view .listing-card strong:not(.city-stage *) {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+#main-view .mono:not(.city-stage *) {
+  text-transform: none;
+  color: var(--color-muted);
+}
+
+/* ==========================================================================
+   3. Navigation: floating island
+   ========================================================================== */
+/*
+   Syntax: App.tsx adds nav-top / nav-glass / nav-solid and nav-open to .top-nav.
+   Logic: Home starts transparent and full width over the hero, becomes dark glass after
+   80px, and solid brown past the hero; other pages are solid. The current page gets a 2px
+   orange underline. Phones get a menu button that opens a panel. Figma 10 · Navigation states.
+   Connection: .top-nav, .nav-links, .nav-menu in src/App.tsx. */
+/* Syntax: the bar is position: fixed on every page and centred with auto margins (no transform,
+   because Motion's layout animation owns `transform`). Logic: colour changes are CSS; size and
+   position changes (folding into the dot) are animated by Motion in App.tsx.
+   Connection: .top-nav in src/TopNav.tsx. */
+.app-shell .top-nav {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  z-index: 500;
+  width: fit-content;
+  margin: 0 auto;
+  transform: none;
+  /* 500ms to match the size morph in TopNav.tsx, so colour and shape change together. */
+  transition:
+    background-color 500ms var(--ease-out),
+    border-color 500ms var(--ease-out),
+    box-shadow 500ms var(--ease-out),
+    padding 500ms var(--ease-out),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 500ms var(--ease-out),
+    -webkit-backdrop-filter 500ms var(--ease-out);
+}
+.app-shell:not(.screen-landing) #main-view {
+  padding-top: 72px;
+}
+.app-shell .top-nav.nav-top {
+  width: min(1200px, calc(100% - 48px));
+  max-width: none;
+  justify-content: space-between;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.app-shell .top-nav.nav-top .wordmark {
+  font-size: 24px;
+}
+/* Hide on scroll (Dec 5, replaces the fold-to-dot). Syntax: .nav-hidden is added by TopNav.tsx.
+   Logic: one movement only. The bar slides up out of view while the reader scrolls down and
+   slides back on any scroll up; its colour, size and place never change while reading.
+   Connection: hidden state in src/TopNav.tsx; Figma "10b · Navigation v4 — hide on scroll". */
+.app-shell .top-nav.nav-hidden {
+  transform: translateY(calc(-100% - 24px));
+  box-shadow: none;
+}
+
+/* Performance: a live blur behind the bar is redrawn on every scroll frame. The solid bar is
+   94% opaque, so the blur showed nothing there; only the glass state over the hero keeps it. */
+.app-shell .top-nav.nav-solid {
+  background: #6e5546;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-shell .top-nav.nav-glass {
+  background: rgba(8, 13, 18, 0.38);
+  border-color: rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
+}
+.app-shell .top-nav .nav-links > button,
+.app-shell .top-nav .nav-links > button[aria-current="page"] {
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  font: 500 16px / 24px var(--font-system);
+  color: rgba(255, 255, 255, 0.9);
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .top-nav .nav-links > button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+  }
+}
+.app-shell .top-nav .nav-links > button:active {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+  transform: none;
+}
+.app-shell .top-nav .nav-links > button[aria-current="page"] {
+  color: #fff;
+}
+.app-shell .top-nav .nav-location {
+  font: 400 16px / 24px var(--font-system);
+}
+.top-nav .nav-menu {
+  display: none;
+}
+
+/* Active-page underline. Syntax: one span inside .nav-links, moved by TopNav.tsx with an inline
+   translateX (centre of the current link). Logic: it is pinned to the bar, so it only slides
+   left/right inside the nav; it never follows page scroll. Connection: barRef in src/TopNav.tsx. */
+.app-shell .top-nav .nav-links {
+  position: relative;
+}
+.app-shell .top-nav .nav-underline {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  width: 20px;
+  height: 2px;
+  margin-left: -10px;
+  border-radius: 1px;
+  background: var(--color-orange);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms var(--ease-out);
+}
+/* Shortlist count: amber corner badge (Dec 6, option C). Syntax: absolute inside the Shortlist
+   button (position: relative above); a 2px brown ring cuts it out of the bar. Logic: amber is the
+   app's "look here" colour, so the count is the one focal point in the nav; it no longer sits in
+   the text line, so it cannot drop below the baseline, and the underline centres on the word.
+   It pops once when the number changes (key remount in TopNav.tsx); no pop for reduced motion.
+   Connection: <span className="saved-count"> in src/TopNav.tsx. */
+.app-shell .top-nav .nav-links > button {
+  display: inline-flex;
+  align-items: center;
+}
+.app-shell .top-nav .saved-count {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #e8a33d;
+  color: #2e2e2e;
+  font: 700 11px / 1 var(--font-system);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #6e5546;
+  animation: saved-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-shell .top-nav.nav-glass .saved-count,
+.app-shell .top-nav.nav-top .saved-count {
+  box-shadow: none;
+}
+/* Phone menu panel: rows are full width, so the badge follows the word instead of the far corner. */
+.app-shell .top-nav.nav-open .saved-count {
+  position: static;
+  margin-left: 8px;
+  box-shadow: none;
+}
+@keyframes saved-pop {
+  0% { transform: scale(0.4); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .top-nav .saved-count { animation: none; }
+}
+@media (max-width: 740px) {
+  .app-shell .top-nav .nav-underline {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   4. Buttons and small parts
+   ========================================================================== */
+/*
+   Syntax: .btn plus a type; the existing Button component (.button.primary/.outline) is mapped
+   to the same look. Logic: hover lifts 1px and darkens, press shrinks to 0.98 and darkens more,
+   focus is a 3px green ring, disabled is 40%. Figma 09 · Button. */
+/*
+   One interaction system for every button outside the map (Figma 09 · Interaction states).
+   Syntax: :is(#main-view, .preferences-dialog) gives id-level weight so the older neumorphic
+     rules (neumorphic.css, layout.css, interactive.css) lose everywhere; :not(.geography-panel *)
+     leaves the map's own controls alone (the map gets its own interface pass later).
+   Logic: three types, each with Default → Hover → Pressed, plus Selected, Focus and Disabled.
+     Primary  = green fill; hover darker + soft green shadow + 1px lift; pressed darkest + inset, 0.98.
+     Secondary = white with a hairline; hover tan + 1px lift; pressed sand, 0.98; selected green.
+     Text     = green words; hover underline; pressed 70%.
+   Connection: .btn-* (new pages), .button.primary/.outline/.text (components/UI.tsx Button),
+     .compare-toggle, .save-button, .link-button, .text-link, .icon-button (older screens).
+*/
+/* Base: shape, type and motion shared by all three types. */
+:is(#main-view, .preferences-dialog) :is(.btn, .button, .compare-toggle, .save-button, .icon-button):not(.geography-panel *) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* v4.1 (Dec 6, measured from Figma 749:375): 42px tall, 22px sides, 15px semibold. One size
+     for every primary and secondary button on every page. */
+  min-height: 42px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  font: 590 15px / 18px var(--font-system);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transform: none;
+  /* Hover "floats": a 300ms curve with a small overshoot; press answers fast (100ms). */
+  transition:
+    transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color var(--duration-micro) var(--ease-out),
+    box-shadow var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out);
+}
+:is(#main-view, .preferences-dialog) :is(.btn, .button, .compare-toggle, .save-button, .icon-button):not(.geography-panel *):active:not(:disabled) {
+  transition-duration: 100ms;
+}
+
+/* Primary — default / hover / pressed. */
+:is(#main-view, .preferences-dialog) :is(.btn-primary, .button.primary):not(.geography-panel *) {
+  background: var(--color-green);
+  color: #fff;
+  box-shadow: none;
+}
+:is(#main-view, .preferences-dialog) :is(.btn-primary, .button.primary):not(.geography-panel *):hover:not(:disabled) {
+  background: var(--color-green-hover);
+  box-shadow: none;
+  transform: scale(1.03);
+}
+:is(#main-view, .preferences-dialog) :is(.btn-primary, .button.primary):not(.geography-panel *):active:not(:disabled) {
+  background: var(--color-green-pressed);
+  box-shadow: none;
+  transform: scale(0.96);
+}
+
+/* Secondary — default / hover / pressed / selected. */
+:is(#main-view, .preferences-dialog) :is(.btn-secondary, .button:not(.primary):not(.text), .compare-toggle, .save-button, .icon-button):not(.geography-panel *) {
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px #e8e1da;
+}
+:is(#main-view, .preferences-dialog) :is(.btn-secondary, .button:not(.primary):not(.text), .compare-toggle, .save-button, .icon-button):not(.geography-panel *):hover:not(:disabled) {
+  background: var(--color-tan);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  transform: scale(1.03);
+}
+:is(#main-view, .preferences-dialog) :is(.btn-secondary, .button:not(.primary):not(.text), .compare-toggle, .save-button, .icon-button):not(.geography-panel *):active:not(:disabled) {
+  background: var(--color-sand);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  transform: scale(0.96);
+}
+:is(#main-view, .preferences-dialog) :is(.btn-secondary, .button, .compare-toggle, .save-button):not(.geography-panel *)[aria-pressed="true"] {
+  background: var(--color-green);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Text — default / hover / pressed. */
+:is(#main-view, .preferences-dialog) :is(.button.text, .link-button, .text-link):not(.geography-panel *) {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-green);
+  font-weight: 500;
+  box-shadow: none;
+  transform: none;
+}
+:is(#main-view, .preferences-dialog) :is(.button.text, .link-button, .text-link):not(.geography-panel *):hover {
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transform: none;
+}
+:is(#main-view, .preferences-dialog) :is(.button.text, .link-button, .text-link):not(.geography-panel *):active {
+  opacity: 0.7;
+  transform: none;
+}
+
+/* On photo — used only over the Home hero. */
+#main-view .btn-on-photo {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+}
+#main-view .btn-on-photo:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: scale(1.03);
+}
+#main-view .btn-on-photo:active {
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(0.96);
+}
+
+/* The older shared lift (interactive.css, 2px up) becomes the same 1px lift outside the map. */
+#main-view .nestq-interactive:not(.geography-panel *):hover:not(:disabled):not(.is-marker) {
+  transform: scale(1.03);
+}
+#main-view .nestq-interactive:not(.geography-panel *):active:not(:disabled):not(.is-marker) {
+  transform: scale(0.96);
+}
+
+/* Focus and disabled, all types. */
+:is(.btn, .button, .compare-toggle, .save-button, .link-button, .text-link, .icon-button, .choice-card, .info-tag-removable, .helper-dot, .area-tab, .save-heart):not(.geography-panel *):focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 2px;
+}
+:is(.btn, .button, .compare-toggle, .save-button):not(.geography-panel *):disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.text-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--color-green);
+  font-weight: 500;
+  cursor: pointer;
+}
+.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--color-green);
+  font-weight: 500;
+}
+.supporting-text {
+  color: var(--color-muted);
+}
+.info-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-tan);
+  color: var(--color-brown);
+  border: 0;
+  list-style: none;
+}
+.info-tag-removable {
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+.info-tag-removable:hover {
+  background: var(--color-sand);
+}
+
+/* Breathing. Syntax: .btn-breathe on the one main call to action of a page. Logic: a soft ring
+   grows and fades every 3.2s so the eye finds the button; it stops on hover and with reduced
+   motion. Connection: Home hero and closing buttons (HomeStory.tsx). */
+@keyframes breathe {
+  0% { box-shadow: 0 0 0 0 rgba(31, 107, 69, 0.35); }
+  70% { box-shadow: 0 0 0 14px rgba(31, 107, 69, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(31, 107, 69, 0); }
+}
+#main-view .btn-breathe:not(:hover) {
+  animation: breathe 3.2s var(--ease-out) infinite;
+}
+/* Click spark. Syntax: SVG lines added by ClickSpark.tsx at the pointer. Logic: the lines move
+   outward and fade in 420ms. Connection: src/motion/ClickSpark.tsx. */
+.click-spark {
+  position: fixed;
+  z-index: 2000;
+  pointer-events: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: spark 420ms var(--ease-out) forwards;
+}
+@keyframes spark {
+  from { opacity: 1; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-view .btn-breathe { animation: none; }
+  .click-spark { display: none; }
+}
+
+/* ==========================================================================
+   5. Home page
+   ========================================================================== */
+#main-view .landing-page {
+  color: var(--color-ink);
+  padding-bottom: 96px;
+}
+.home-hero {
+  position: relative;
+  min-height: min(82vh, 760px);
+  margin: 0 calc(50% - 50vw);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  color: #fff;
+  background: #2b2b2b;
+}
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 600ms var(--ease-out), transform 6600ms linear;
+}
+.hero-photo.is-on {
+  opacity: 1;
+  transform: scale(1.06);
+}
+.home-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(8, 13, 18, 0.72) 0%, rgba(8, 13, 18, 0.32) 55%, rgba(8, 13, 18, 0.08) 100%),
+    linear-gradient(0deg, rgba(8, 13, 18, 0.5) 0%, rgba(8, 13, 18, 0) 45%);
+  pointer-events: none;
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 0 0 112px;
+}
+.hero-content > * {
+  max-width: 620px;
+}
+#main-view .home-hero h1,
+#main-view .home-hero .hero-lead {
+  color: #fff;
+}
+#main-view .home-hero .eyebrow {
+  color: var(--color-orange);
+}
+#main-view .home-hero .hero-lead {
+  opacity: 0.88;
+  margin: 16px 0 32px;
+}
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hero-footer {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 32px;
+  width: min(1200px, calc(100% - 48px));
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hero-dots {
+  display: flex;
+  gap: 8px;
+}
+.hero-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: width var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out);
+}
+.hero-dots button[aria-selected="true"] {
+  width: 24px;
+  background: #fff;
+}
+#main-view .hero-caption {
+  color: rgba(255, 255, 255, 0.8);
+}
+.home-section {
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding-top: 120px;
+}
+#main-view .home-section > .section-title {
+  max-width: 760px;
+  margin: 0 0 40px;
+}
+.problem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.problem-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: var(--shadow-card);
+}
+#main-view .problem-card h3 {
+  font: var(--text-heading);
+  margin: 0 0 8px;
+}
+.problem-card p,
+.step-list p {
+  margin: 0;
+  color: var(--color-muted);
+}
+.section-source {
+  margin-top: 16px;
+}
+.step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.step-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.step-list img {
+  width: 100%;
+  aspect-ratio: 376 / 240;
+  object-fit: cover;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+#main-view .step-list h3 {
+  font: var(--text-heading);
+  margin: 0;
+}
+.data-note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 64px;
+  padding: 48px;
+  border-radius: 24px;
+  background: var(--color-tan);
+}
+.data-note h2 {
+  margin: 0 0 12px;
+}
+.data-note p {
+  margin: 0;
+  max-width: 560px;
+}
+.data-note ul {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.data-note .info-tag {
+  background: #fff;
+}
+.closing-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 80px 48px;
+  border-radius: 32px;
+  background: var(--color-brown);
+  text-align: center;
+}
+#main-view .closing-panel .section-title {
+  color: #fff;
+  margin: 0;
+}
+#main-view .closing-panel p {
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0 0 8px;
+}
+
+/* ==========================================================================
+   6. Service flow (full-screen questions)
+   ========================================================================== */
+.service-flow {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--color-page);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  animation: flow-fade var(--duration-ui) var(--ease-out);
+  font-family: var(--font-system);
+  color: var(--color-ink);
+}
+@keyframes flow-fade {
+  from { opacity: 0; }
+}
+.flow-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 32px max(24px, calc(50% - 600px)) 0;
+}
+/* The Close link carries .supporting-text, whose bottom margin pushed it above the logo. */
+.flow-header .text-link {
+  margin: 0;
+}
+.flow-logo {
+  color: var(--color-brown);
+  font: 600 20px / 24px var(--font-system);
+}
+.flow-progress {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--color-line);
+  overflow: hidden;
+}
+.flow-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-green);
+  transition: width var(--duration-ui) var(--ease-out);
+}
+.flow-body {
+  width: min(720px, calc(100% - 48px));
+  margin: 0 auto;
+  padding-top: 10vh;
+  overflow-y: auto;
+}
+
+@keyframes flow-question {
+  from { opacity: 0; transform: translateX(calc(24px * var(--dir, 1))); }
+}
+.service-flow .section-title {
+  font: var(--text-title);
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+.service-flow .supporting-text {
+  margin: 0 0 32px;
+}
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.choice-card {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-height: 84px;
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-ink);
+  text-align: left;
+  font: var(--text-body);
+  cursor: pointer;
+  transition: box-shadow var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out), transform var(--duration-micro) var(--ease-out);
+}
+.choice-card strong {
+  font-weight: 500;
+}
+.choice-card span {
+  color: var(--color-muted);
+}
+.choice-card:hover {
+  box-shadow: inset 0 0 0 1px var(--color-brown);
+}
+.choice-card:active {
+  transform: scale(0.98);
+}
+.choice-card[aria-pressed="true"] {
+  background: #eef5f0;
+  box-shadow: inset 0 0 0 2px var(--color-green);
+}
+.form-field {
+  display: grid;
+  gap: 8px;
+  max-width: 280px;
+}
+.form-field span {
+  color: var(--color-muted);
+}
+.form-field input {
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font: var(--text-body);
+}
+.form-field input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-green);
+}
+/* Service v4 parts (Dec 5). Syntax: classes used by ServiceFlow in src/HomeStory.tsx.
+   Logic: Back and the question number share one row above the title; compact cards for one-line
+   answers; a typed-amount field with an arrow; the finish row on question 4. No footer bar.
+   Connection: Figma 02v4 · Service 1–4 and Phone frames. */
+.flow-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+.flow-meta .eyebrow {
+  margin: 0;
+}
+.flow-back.btn {
+  min-height: 40px;
+  padding: 0 16px;
+}
+.choice-card.choice-compact {
+  min-height: 0;
+  padding: 18px 24px;
+}
+.flow-amount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.flow-amount:focus-within {
+  box-shadow: inset 0 0 0 2px var(--color-green);
+}
+.flow-amount span {
+  font-weight: 500;
+}
+/* The :not() chain matches the global input rule's weight (layout.css) so this one wins. */
+.service-flow .flow-amount input:not([type="checkbox"]):not([type="range"]):not([type="radio"]) {
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  font: var(--text-body);
+  color: var(--color-ink);
+  outline: none;
+}
+.flow-amount-go {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-green);
+  color: #fff;
+  font: 500 18px / 1 var(--font-system);
+  cursor: pointer;
+}
+.form-error {
+  margin: 8px 0 0;
+  color: #b24d4d;
+}
+.flow-finish {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  margin-top: 24px;
+}
+.flow-finish .supporting-text {
+  margin: 0;
+}
+
+/* ==========================================================================
+   7. Explore: your answers
+   ========================================================================== */
+.answer-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin: 0 0 16px;
+  padding: 28px 32px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--color-green);
+}
+#main-view .answer-summary h2 {
+  margin: 0 0 12px;
+}
+.answer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.answer-tip {
+  margin: 0 0 24px;
+}
+
+/* ==========================================================================
+   8. Helper (bottom-right dot)
+   ========================================================================== */
+.helper {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 16px;
+  font-family: var(--font-system);
+}
+.helper-dot {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-brown);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition: transform var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out);
+}
+.helper-dot:hover {
+  transform: scale(1.06);
+  background: #5a4538;
+}
+.helper-dot.is-open {
+  background: var(--color-ink);
+}
+.helper-panel {
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.18);
+}
+@keyframes panel-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+.helper-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.helper-panel h2 {
+  margin: 0;
+  font: var(--text-heading);
+}
+.icon-button {
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+.helper-panel .info-tag {
+  align-self: flex-start;
+}
+.helper-answer {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-tan);
+}
+.helper-answer p,
+.helper-panel > p {
+  margin: 0 0 8px;
+  font: var(--text-body);
+}
+.helper-questions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.helper-question {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font: var(--text-body);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+.helper-question:hover {
+  background: var(--color-tan);
+}
+.helper-question[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-green);
+}
+
+/* ==========================================================================
+   9. Phones (740px and below)
+   ========================================================================== */
+@media (max-width: 740px) {
+  #main-view h1:not(.city-stage *),
+  #main-view .section-title,
+  .service-flow .section-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .app-shell .top-nav,
+  .app-shell .top-nav.nav-top {
+    width: calc(100% - 32px);
+    justify-content: space-between;
+    padding: 8px 8px 8px 20px;
+    flex-wrap: wrap;
+  }
+  .app-shell .top-nav.nav-top {
+    background: rgba(8, 13, 18, 0.38);
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);
+    border-radius: 28px;
+  }
+  .top-nav .nav-menu {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 18px;
+  }
+  .app-shell .top-nav .nav-links {
+    display: none;
+  }
+  .app-shell .top-nav.nav-open {
+    border-radius: 28px;
+  }
+  .app-shell .top-nav.nav-open .nav-links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-basis: 100%;
+    overflow: visible;
+    padding: 8px 0 4px;
+  }
+  .app-shell .top-nav.nav-open .nav-links > button {
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: 16px;
+  }
+    .app-shell .top-nav .nav-links > button[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .problem-grid,
+  .step-list,
+  .choice-grid,
+  .data-note {
+    grid-template-columns: 1fr;
+  }
+  .data-note {
+    gap: 24px;
+    padding: 32px 24px;
+  }
+  /* Budget and bedroom answers are one line, so they stay in two columns on phones. */
+  .choice-pair {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .answer-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .home-section {
+    padding-top: 80px;
+  }
+  .helper {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+/* ==========================================================================
+   10. Reduced motion
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .hero-photo,
+  .hero-photo.is-on {
+    transform: none;
+    transition: opacity 0ms;
+  }
+  .service-flow,
+  .flow-question,
+  .helper-panel {
+    animation: none;
+  }
+  .app-shell .top-nav,
+  .btn,
+  .choice-card,
+  #main-view .button {
+    transition: none;
+  }
+}

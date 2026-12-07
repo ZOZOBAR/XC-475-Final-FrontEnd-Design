@@ -38,7 +38,7 @@ test("price pins and listing cards share selection while wheel zoom retains the 
     .toBe(zoom);
   await expect(map.getByText(/Locations show approximate areas/)).toBeVisible();
   await map.getByRole("button", { name: "Recenter map" }).click();
-  await map.getByRole("button", { name: "View home →" }).click();
+  await map.getByRole("button", { name: "View home" }).click();
   await expect(
     page.getByText("Brighton Ave · Allston", { exact: true }),
   ).toBeVisible();
@@ -54,7 +54,7 @@ test("neighborhood edit follows preferences and gives area-specific questions", 
   await page.getByLabel("Monthly budget", { exact: true }).fill("2500");
   await page
     .getByRole("button", {
-      name: "Understand neighborhoods first →",
+      name: "Understand neighborhoods first",
       exact: true,
     })
     .click();

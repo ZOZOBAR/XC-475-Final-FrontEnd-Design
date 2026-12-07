@@ -1,3 +1,11 @@
+/*
+  Skill audit 2026-11-16 (typography + motion).
+  Syntax: plain value changes; no selectors added.
+  Logic: every font-size under 12px is now 12px (the floor), weights 700/800 are 600 so the
+    app uses 400/500/600 only, and the active-pin pulse runs three times instead of forever.
+  Connection: map chrome only (CityMap.tsx / GeographyMap.tsx); page type lives in
+    src/styles/typography.css.
+*/
 .geography-panel {
   background: var(--color-recessed);
   border: 1px solid var(--color-divider);
@@ -76,7 +84,7 @@
   margin-bottom: 16px;
 }
 .map-editorial-heading .mono {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.13em;
   color: var(--color-text-muted);
 }
@@ -91,7 +99,7 @@
   border-radius: 50%;
   padding: 19px 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   transform: rotate(8deg);
 }
 .map-layer-pills {
@@ -143,7 +151,7 @@
   background: #fffffff0;
   border-radius: 30px;
   padding: 8px 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-muted);
   pointer-events: none;
   box-shadow: 0 3px 12px #20312110;
@@ -173,7 +181,7 @@
   color: var(--color-text);
   box-shadow: 0 3px 10px #20312130;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   transition:
     background 0.2s,
     box-shadow 0.2s,
@@ -205,7 +213,7 @@
   border: 1px solid var(--color-divider);
 }
 .map-home-preview .mono {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--color-text-muted);
 }
@@ -233,7 +241,7 @@
 }
 .map-disclaimer,
 .map-source-strip {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 .map-disclaimer {
@@ -249,7 +257,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  font-size: 10px;
+  font-size: 12px;
   margin: 8px 2px 0;
 }
 .map-source-links a {
@@ -264,7 +272,7 @@
   background: var(--color-recessed);
   padding: 7px 9px;
   color: var(--color-brand-primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .listing-card.is-selected {
@@ -282,28 +290,28 @@
   }
   .map-live-badge {
     padding: 15px 7px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .map-home-preview {
     padding: 13px;
     align-items: flex-start;
   }
   .map-home-preview button {
-    font-size: 11px;
+    font-size: 12px;
     padding: 9px;
   }
   .map-home-preview h3 {
     font-size: 16px;
   }
   .map-gesture-hint {
-    font-size: 10px;
+    font-size: 12px;
     top: 10px;
     left: 10px;
   }
   .map-layer-pills button,
   .home-layer-pill {
     padding: 8px 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -324,7 +332,7 @@
   background: #fff;
 }
 .neighborhood-facts article > span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 .neighborhood-facts strong {
@@ -367,7 +375,7 @@
   min-width: 220px;
 }
 .listing-dataset-banner .mono {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 .listing-dataset-banner p {
@@ -378,7 +386,7 @@
 }
 .listing-dataset-banner label,
 .listing-dataset-banner > a {
-  font-size: 11px;
+  font-size: 12px;
 }
 .listing-dataset-banner select {
   display: block;
@@ -388,6 +396,6 @@
   margin-top: 5px;
 }
 .listing-source-date {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }

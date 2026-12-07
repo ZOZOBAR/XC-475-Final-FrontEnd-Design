@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { apiGet, areaId, isMapData, type MapData } from "../data/api";
-import { money, type Home } from "../data/demo";
+import { money, bedsLabel, type Home } from "../data/demo";
 import { isPilotId } from "../data/pilotAreas";
 import "./GeographyMap.css";
 
@@ -356,18 +356,18 @@ export function GeographyMap({
           <div>
             <span className="mono">
               {home.listing
-                ? "MAPC SEPT 2026 · SOURCE POINT APPROXIMATE"
-                : "SAMPLE HOME · APPROXIMATE AREA PIN"}
+                ? "MAPC Sept 2026 · source point approximate"
+                : "Sample home · approximate area pin"}
             </span>
             <h3>
               {home.title} <span>↗</span>
             </h3>
             <p>
-              {home.area} · {home.beds} bed · {money(home.rent)} / month
+              {home.area} · {bedsLabel(home.beds)} · {money(home.rent)} / month
             </p>
           </div>
           {onHomeOpen && (
-            <button onClick={() => onHomeOpen(home.id)}>View home →</button>
+            <button onClick={() => onHomeOpen(home.id)}>View home</button>
           )}
         </article>
       )}

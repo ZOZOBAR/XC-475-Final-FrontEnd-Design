@@ -1,3 +1,11 @@
+/*
+  Skill audit 2026-11-16 (typography + motion).
+  Syntax: plain value changes; no selectors added.
+  Logic: every font-size under 12px is now 12px (the floor), weights 700/800 are 600 so the
+    app uses 400/500/600 only, and the active-pin pulse runs three times instead of forever.
+  Connection: map chrome only (CityMap.tsx / GeographyMap.tsx); page type lives in
+    src/styles/typography.css.
+*/
 /* Syntax: plain CSS on top of GeographyMap.css (shared pins, pills, preview card); custom
      properties scoped to .city-panel name the three materials used by the map chrome.
    Logic (Design System V2 §03, brief 04 §G29): the map canvas is a RECESSED region (inner
@@ -44,7 +52,7 @@
   background: rgba(46, 46, 46, 0.45);
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 16px;
   text-align: center;
 }
@@ -112,7 +120,7 @@
   background: var(--color-brand-primary);
   color: #fff;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   padding: 8px 14px;
   cursor: pointer;
@@ -127,7 +135,7 @@
   display: none;
 }
 .city-card .mono {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   color: var(--color-brand-ink);
 }
@@ -164,8 +172,8 @@
   border: var(--chrome-border);
   border-radius: var(--radius-pill);
   padding: 4px 9px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   background: var(--color-recessed); /* flat tag on the raised card */
   color: var(--color-text);
   font-family: var(--font-body);
@@ -194,7 +202,7 @@ button.city-chip.is-brand {
 }
 .city-caveat {
   flex-basis: 100%;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text);
 }
 /* HUD number + "as of" tooltip: visible on hover, keyboard focus and after a tap (is-open). */
@@ -212,7 +220,7 @@ button.city-chip.is-brand {
   max-width: 260px;
   background: var(--color-text);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   padding: 6px 8px;
   border-radius: 8px;
@@ -226,8 +234,8 @@ button.city-chip.is-brand {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--color-text);
 }
 /* Recessed input, like the page search/select fields. */
@@ -237,14 +245,14 @@ button.city-chip.is-brand {
   max-width: 190px;
   margin: 0;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 12px;
   border: var(--chrome-border);
   border-radius: 10px;
   background: var(--color-recessed);
   box-shadow: var(--chrome-pressed);
 }
 .city-weather {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text);
   padding: 0 6px 2px;
 }
@@ -266,7 +274,7 @@ button.city-chip.is-brand {
   border: var(--chrome-border);
   border-radius: var(--radius-control);
   padding: 8px 10px;
-  font-size: 11px;
+  font-size: 12px;
   max-width: 180px;
   color: var(--color-text);
 }
@@ -285,7 +293,7 @@ button.city-chip.is-brand {
   background: var(--color-brand-primary);
   color: #fff;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   box-shadow: var(--chrome-contact);
   cursor: pointer;
@@ -330,7 +338,7 @@ button.city-chip.is-brand {
   border: var(--chrome-border);
   border-radius: var(--radius-control);
   padding: 5px 8px 5px 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text);
   box-shadow: var(--chrome-raised);
 }
@@ -345,8 +353,8 @@ button.city-chip.is-brand {
   box-shadow: var(--chrome-pressed);
   color: var(--color-interactive-ink);
   font-size: 17px;
-  font-weight: 800;
-  transition: transform 180ms ease-out; /* provisional, same as .nestq-interactive */
+  font-weight: 600;
+  transition: transform 150ms ease-out; /* provisional, same as .nestq-interactive */
 }
 .city-compass-label small {
   display: block;
@@ -365,8 +373,8 @@ button.city-chip.is-brand {
   border: var(--chrome-border);
   border-radius: var(--radius-pill);
   padding: 4px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--color-text);
   box-shadow: var(--chrome-raised);
 }
@@ -401,7 +409,7 @@ button.city-chip.is-brand {
   border: var(--chrome-border);
   border-radius: var(--radius-control);
   padding: 7px 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-text);
   list-style: none;
@@ -433,8 +441,8 @@ button.city-chip.is-brand {
   border-radius: var(--radius-pill);
   background: var(--color-recessed);
   color: var(--color-text);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   padding: 4px 10px;
   cursor: pointer;
 }
@@ -445,7 +453,7 @@ button.city-chip.is-brand {
 }
 .city-footer-label small {
   display: block;
-  font-size: 11px; /* OpenStreetMap/ODbL attribution; keep it legible */
+  font-size: 12px; /* OpenStreetMap/ODbL attribution; keep it legible */
   letter-spacing: 0.04em;
   text-transform: none;
   color: var(--color-text-muted);
@@ -455,7 +463,7 @@ button.city-chip.is-brand {
   display: block;
   margin: 8px 2px 0;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-text);
@@ -501,7 +509,7 @@ button.city-chip.is-brand {
   background: rgba(251, 247, 242, 0.92);
   padding: 3px 10px;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 13px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -521,7 +529,7 @@ button.city-chip.is-brand {
   display: none;
   font-family: var(--font-body);
   font-weight: 400;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: none;
   letter-spacing: 0;
   white-space: normal;
@@ -551,14 +559,14 @@ button.city-chip.is-brand {
   color: #fff;
   border-color: var(--color-brand-primary);
   box-shadow: var(--chrome-contact);
-  animation: pin-pulse 1.6s ease-out infinite; /* provisional timing */
+  animation: pin-pulse 1.6s ease-out 3; /* provisional timing */
 }
 /* Cluster badge: brand-soft fill, a count in words, never colour alone. */
 .city-stage .home-price-pin.is-cluster {
   background: var(--color-brand-soft);
   border-color: var(--color-brand-primary);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 @keyframes pin-pulse {
   0% {
@@ -570,7 +578,7 @@ button.city-chip.is-brand {
 }
 .city-stage .home-price-pin small {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   font-weight: 600;
   opacity: 0.85;
@@ -581,7 +589,7 @@ button.city-chip.is-brand {
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text);
   box-shadow: none;
 }
@@ -634,7 +642,7 @@ button.city-chip.is-brand {
   gap: 2px;
 }
 .building-panel dt {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -670,12 +678,12 @@ button.city-chip.is-brand {
   padding: 5px 11px;
 }
 .live-label {
-  font-weight: 700;
+  font-weight: 600;
 }
 .live-item small,
 .live-credits {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .live-missing {
   color: var(--color-text-muted);
@@ -728,11 +736,11 @@ button.city-chip.is-brand {
     max-width: calc(100% - 150px);
   }
   .city-legend {
-    font-size: 10px;
+    font-size: 12px;
     gap: 4px 8px;
   }
   .sub-area-label {
-    font-size: 11px;
+    font-size: 12px;
   }
   .city-minimap {
     width: 112px;
@@ -800,7 +808,7 @@ button.city-chip.is-brand {
   align-items: center;
 }
 .walk-hud .mono {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--color-brand-ink);
 }
@@ -813,8 +821,8 @@ button.city-chip.is-brand {
   color: var(--color-text-muted);
 }
 .walk-banner {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   border: var(--chrome-border);
   border-radius: 20px;
   padding: 2px 8px;
@@ -832,7 +840,7 @@ button.city-chip.is-brand {
   border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-text);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   padding: 8px 12px;
   cursor: pointer;

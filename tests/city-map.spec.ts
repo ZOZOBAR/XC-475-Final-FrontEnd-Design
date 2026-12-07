@@ -36,7 +36,10 @@ test("city map renders pins, header, legend and drops to street level", async ({
   const map = mapRegion(page);
   await expect(map.locator(".city-map canvas")).toBeVisible();
   await expect(map.getByRole("article", { name: "Selected area summary" })).toContainText("NESTQ · YOU PICKED");
+  // The legend starts closed (clean demo, 2026-11-16); open it before reading it.
+  await map.getByRole("button", { name: "Map legend" }).click();
   await expect(map.getByRole("list", { name: "Map legend" })).toContainText(/Listing snapshot|Sample home/);
+  await map.getByLabel("Map credits").click(); // v4.1: credits sit behind the ⓘ
   await expect(map.getByText(/Stylized · real geometry · (sample listings|dated listing records)/)).toBeVisible();
   const pin = map.getByRole("button", { name: "Select Beacon St sample home on map" });
   await expect(pin).toBeVisible();
@@ -49,7 +52,7 @@ test("city map renders pins, header, legend and drops to street level", async ({
   await page.screenshot({ path: info.outputPath("explore-level1.png"), fullPage: false });
   // Public-record points are listed for the current view; check at the overview, where the
   // framing includes the whole pilot area, before dropping to one street on a small canvas.
-  await map.getByRole("button", { name: "◌ Public records", exact: true }).click();
+  await map.getByRole("button", { name: "Records", exact: true }).click();
   const addresses = map.getByLabel(/Recorded addresses in this map view/);
   await expect(addresses.locator("option")).not.toHaveCount(1);
   await map.getByRole("button", { name: "Zoom in" }).click();

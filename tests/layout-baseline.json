@@ -1,0 +1,387 @@
+{
+ "home@1440": {
+  "outline": [
+   "h1 Know the neighborhood before you sign the lease.",
+   "h2 Renting in Boston from far away is guesswork.",
+   "h2 Three steps, in the order you decide.",
+   "h3 Pick an area",
+   "h3 See homes on the map",
+   "h3 Check the building",
+   "h2 What's real here",
+   "h2 Ready to find your nest?"
+  ],
+  "firstScreen": [
+   "h1 Know the neighborhood before you sign the lease.",
+   "button Find my neighborhood",
+   "button Have an address? Check it"
+  ],
+  "loud": [
+   "52px #",
+   "52px #",
+   "52px Oct #"
+  ]
+ },
+ "home@390": {
+  "outline": [
+   "h1 Know the neighborhood before you sign the lease.",
+   "h2 Renting in Boston from far away is guesswork.",
+   "h2 Three steps, in the order you decide.",
+   "h3 Pick an area",
+   "h3 See homes on the map",
+   "h3 Check the building",
+   "h2 What's real here",
+   "h2 Ready to find your nest?"
+  ],
+  "firstScreen": [
+   "h1 Know the neighborhood before you sign the lease.",
+   "button Find my neighborhood",
+   "button Have an address? Check it",
+   "h2 Renting in Boston from far away is guesswork."
+  ],
+  "loud": [
+   "52px #",
+   "52px #",
+   "52px Oct #"
+  ]
+ },
+ "explore@1440": {
+  "outline": [
+   "h1 Explore Boston rentals",
+   "h2 #homes in four areas",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo · #beds"
+  ],
+  "firstScreen": [
+   "h1 Explore Boston rentals",
+   "h2 #homes in four areas",
+   "button More filters",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo"
+  ],
+  "loud": []
+ },
+ "explore@390": {
+  "outline": [
+   "h1 Explore Boston rentals",
+   "h2 #homes in four areas",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo",
+   "h3 #/ mo · #beds"
+  ],
+  "firstScreen": [
+   "h1 Explore Boston rentals",
+   "h2 #homes in four areas",
+   "button More filters",
+   "h3 #/ mo"
+  ],
+  "loud": []
+ },
+ "property@1440": {
+  "outline": [
+   "h1 #beds in Allston",
+   "h3 At a glance",
+   "h3 Costs",
+   "h3 To verify",
+   "h2 Within a #-minute walk",
+   "h3 Before you tour",
+   "h3 Building records"
+  ],
+  "firstScreen": [
+   "h1 #beds in Allston",
+   "button Save home",
+   "button Compare",
+   "h3 At a glance",
+   "h3 Costs",
+   "h3 To verify"
+  ],
+  "loud": [
+   "52px #",
+   "52px #"
+  ]
+ },
+ "property@390": {
+  "outline": [
+   "h1 #beds in Allston",
+   "h3 At a glance",
+   "h3 Costs",
+   "h3 To verify",
+   "h2 Within a #-minute walk",
+   "h3 Before you tour",
+   "h3 Building records"
+  ],
+  "firstScreen": [
+   "h1 #beds in Allston",
+   "button Save home",
+   "button Compare"
+  ],
+  "loud": [
+   "52px #",
+   "52px #"
+  ]
+ },
+ "compare@1440": {
+  "outline": [
+   "h1 Compare homes",
+   "h2 Brookline is #cheaper per month."
+  ],
+  "firstScreen": [
+   "h1 Compare homes",
+   "h2 Brookline is #cheaper per month."
+  ],
+  "loud": []
+ },
+ "compare@390": {
+  "outline": [
+   "h1 Compare homes",
+   "h2 Brookline is #cheaper per month."
+  ],
+  "firstScreen": [
+   "h1 Compare homes",
+   "h2 Brookline is #cheaper per month."
+  ],
+  "loud": []
+ },
+ "decision@1440": {
+  "outline": [
+   "h1 Before you decide",
+   "h3 What to verify",
+   "h3 Next steps"
+  ],
+  "firstScreen": [
+   "h1 Before you decide",
+   "h3 What to verify",
+   "h3 Next steps",
+   "button Continue to verification"
+  ],
+  "loud": [
+   "52px #of #"
+  ]
+ },
+ "decision@390": {
+  "outline": [
+   "h1 Before you decide",
+   "h3 What to verify",
+   "h3 Next steps"
+  ],
+  "firstScreen": [
+   "h1 Before you decide",
+   "h3 What to verify"
+  ],
+  "loud": [
+   "52px #of #"
+  ]
+ },
+ "shortlist@1440": {
+  "outline": [
+   "h1 Nothing saved yet"
+  ],
+  "firstScreen": [
+   "h1 Nothing saved yet",
+   "button Find homes for you"
+  ],
+  "loud": []
+ },
+ "shortlist@390": {
+  "outline": [
+   "h1 Nothing saved yet"
+  ],
+  "firstScreen": [
+   "h1 Nothing saved yet",
+   "button Find homes for you"
+  ],
+  "loud": []
+ },
+ "neighborhoods-Fenway@1440": {
+  "outline": [
+   "h1 Fenway",
+   "h2 Fenway right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Kenmore",
+   "h3 Current weather",
+   "h3 Rent in Fenway",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Fenway",
+   "h2 A weekday in Fenway",
+   "h2 Is Fenway for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h2 All Boston neighborhoods"
+  ],
+  "firstScreen": [
+   "h1 Fenway"
+  ],
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #"
+  ]
+ },
+ "neighborhoods-Fenway@390": {
+  "outline": [
+   "h1 Fenway",
+   "h2 Fenway right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Kenmore",
+   "h3 Current weather",
+   "h3 Rent in Fenway",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Fenway",
+   "h2 A weekday in Fenway",
+   "h2 Is Fenway for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h2 All Boston neighborhoods"
+  ],
+  "firstScreen": [
+   "h1 Fenway"
+  ],
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #"
+  ]
+ },
+ "neighborhoods-Allston@1440": {
+  "outline": [
+   "h1 Allston",
+   "h2 Allston right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Harvard Ave",
+   "h3 Current weather",
+   "h3 Rent in Allston",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Allston",
+   "h2 A weekday in Allston",
+   "h2 Is Allston for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h2 All Boston neighborhoods"
+  ],
+  "firstScreen": [
+   "h1 Allston"
+  ],
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #"
+  ]
+ },
+ "neighborhoods-Allston@390": {
+  "outline": [
+   "h1 Allston",
+   "h2 Allston right now",
+   "h3 Quiet <time>",
+   "h3 Next trains · Harvard Ave",
+   "h3 Current weather",
+   "h3 Rent in Allston",
+   "h3 Bluebikes nearby Bikes · Docks free",
+   "h2 What's in Allston",
+   "h2 A weekday in Allston",
+   "h2 Is Allston for you?",
+   "h3 How it feels",
+   "h3 Good fit if",
+   "h3 Think twice if",
+   "h2 All Boston neighborhoods"
+  ],
+  "firstScreen": [
+   "h1 Allston"
+  ],
+  "loud": [
+   "56px — min",
+   "56px — min",
+   "64px — °C",
+   "56px #"
+  ]
+ },
+ "neighborhoods-MissionHill@1440": {
+  "outline": [
+   "h1 Mission Hill",
+   "h2 At a glance",
+   "h3 Rental market",
+   "h3 Commute to campus",
+   "h3 Transit access",
+   "h2 Explore the area",
+   "h2 Get to know Mission Hill.",
+   "h3 Your home → your everyday stops → your destination.",
+   "h2 All Boston neighborhoods"
+  ],
+  "firstScreen": [
+   "h1 Mission Hill",
+   "h2 At a glance",
+   "h3 Rental market",
+   "h3 Commute to campus",
+   "h3 Transit access"
+  ],
+  "loud": []
+ },
+ "neighborhoods-MissionHill@390": {
+  "outline": [
+   "h1 Mission Hill",
+   "h2 At a glance",
+   "h3 Rental market",
+   "h3 Commute to campus",
+   "h3 Transit access",
+   "h2 Explore the area",
+   "h2 Get to know Mission Hill.",
+   "h3 Your home → your everyday stops → your destination.",
+   "h2 All Boston neighborhoods"
+  ],
+  "firstScreen": [
+   "h1 Mission Hill",
+   "h2 At a glance",
+   "h3 Rental market"
+  ],
+  "loud": []
+ },
+ "landlords@1440": {
+  "outline": [
+   "h1 Check a building before you sign.",
+   "h2 Allston in #",
+   "h3 How to read this",
+   "h2 Explore the records",
+   "h3 How reports change over time",
+   "h3 What is being recorded?"
+  ],
+  "firstScreen": [
+   "h1 Check a building before you sign.",
+   "button Check this address",
+   "h2 Allston in #",
+   "h3 How to read this"
+  ],
+  "loud": [
+   "52px #"
+  ]
+ },
+ "landlords@390": {
+  "outline": [
+   "h1 Check a building before you sign.",
+   "h2 Allston in #",
+   "h3 How to read this",
+   "h2 Explore the records",
+   "h3 How reports change over time",
+   "h3 What is being recorded?"
+  ],
+  "firstScreen": [
+   "h1 Check a building before you sign.",
+   "button Check this address",
+   "h2 Allston in #"
+  ],
+  "loud": [
+   "52px #"
+  ]
+ }
+}

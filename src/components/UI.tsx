@@ -42,9 +42,15 @@ export function PageHeading({
         <h1 tabIndex={-1}>{title}</h1>
         {subtitle && <p className="mono muted heading-subtitle">{subtitle}</p>}
       </div>
-      <p className="mono muted heading-meta">
-        {meta ?? "Illustrative design + dated public sources"}
-      </p>
+      {/* Syntax: `meta=""` hides the line; leaving it out keeps the default text.
+          Logic: Neighborhoods passes "" (clean demo, 2026-11-16): the page footer already says the
+            design is illustrative and the sources dated, so the header keeps to eyebrow, title, lead.
+          Connection: src/evidenceScreens.tsx; Landlords still shows its snapshot date here. */}
+      {meta !== "" && (
+        <p className="mono muted heading-meta">
+          {meta ?? "Illustrative design + dated public sources"}
+        </p>
+      )}
     </header>
   );
 }
