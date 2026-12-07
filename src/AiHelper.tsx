@@ -3,7 +3,7 @@ import type { Screen } from "./screens";
 import { AnimatePresence, motion } from "motion/react";
 import { Emoji } from "./components/BrandUi";
 import { layoutSoft } from "./motion/presets";
-import { aiApiOn } from "./data/aiApi";
+import { useAiApiOn } from "./data/aiApi";
 import { HelperChat } from "./components/HelperChat";
 import { useChat, type ChatPage } from "./data/chat";
 
@@ -45,7 +45,9 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   // Syntax: read once per mount. Logic: the build setting (or the test switch) picks the mode.
-  const [live] = useState(aiApiOn);
+  // Live chat only when both switches are on (this build and the server); otherwise the
+  // scripted preview. Connection: useAiApiOn() in src/data/aiApi.ts.
+  const live = useAiApiOn();
   // The chat's state lives here, not in the panel, so it survives closing and reopening.
   const chat = useChat(page);
   /* Syntax: effect with cleanup. Logic: Esc closes the panel. Connection: window keydown. */
