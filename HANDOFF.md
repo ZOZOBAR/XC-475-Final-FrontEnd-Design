@@ -8,7 +8,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 | PR | Branch | Contains | Status |
 |---|---|---|---|
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | draft PR #30 (https://github.com/VedantKejariwal/xc475Codebase/pull/30), verify passed, waiting for Ved's Cloudflare steps |
-| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, `POST /api/ai/events`, "What NestQ thinks you want" panel with the paragraph box | verify passed (backend 65/65, browser 84 passed); draft PR: see "Done (PR 2)" |
+| 2 | `feat/persona-learning` | Persona points and fading, events, visitor ID, `POST /api/ai/events`, "What NestQ thinks you want" panel with the paragraph box | verify passed (backend 65/65, browser 84 passed); draft PR #32 (https://github.com/VedantKejariwal/xc475Codebase/pull/32) |
 | 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review route and card, model paragraph parse, `CLAUDE.md` line | not started; needs the API key secret |
 | 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
