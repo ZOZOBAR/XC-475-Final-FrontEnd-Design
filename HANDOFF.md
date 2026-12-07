@@ -5,9 +5,9 @@ Plan approved by Ved on 2026-12-06. Do not merge, deploy, or push to `mvp2`, `ma
 
 ## Done
 1. Merge of `design/ultimate` into a branch off `mvp2` (typecheck, lint, 41 backend tests, build pass).
+2. Five-area scope. `interfaceAreas` in `src/data/pilotAreas.ts` is the one list (Allston, Brighton, Fenway, Back Bay, Mission Hill); `pilotAreas` (the four with area-level backend records) is kept as is. Drives `demoAreas`, the service question, Explore (640 shown listings via `getInterfaceHomes()`), Neighborhoods tabs and colours, Landlords picker (Dorchester hidden). `offeredArea()` in `App.tsx` turns an old Brookline/other-area preference into "All areas". "All Boston neighborhoods" hidden behind `SHOW_ALL_BOSTON`. Back Bay live anchor (Copley) added. Typecheck, lint, build pass; browser specs not yet updated.
 
 ## Next (in order, one commit each, push after each)
-2. Five-area scope: one list in `src/data/pilotAreas.ts` (add Back Bay) drives tabs, pickers, service flow, Explore, copy. Old Brookline/other-area preference falls back to "All areas". Hide (not delete) "All Boston neighborhoods" and Dorchester in Landlords. API and data files unchanged.
 3. Dhruv's listing features in v4: Explore over shown listings (map pins capped), building name + fair rent on `HomeCard`, Property (address/links, Building records card, "How it compares" card, walk section from routed times), Compare rows.
 4. Mission Hill + Back Bay guides (brief appendix), Back Bay live anchor `place-coecl`, colours, safety card on Neighborhoods + one row on Property, wording fix, rent card on shown listings.
 5. Contrast fix (`#8A8580`/`#A39D97` → `#6E6A65`, `#B37A2A` → `#94621C`) through named variables.

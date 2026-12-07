@@ -11,6 +11,7 @@ import {
   filterHomes,
   getDemoHomes,
   getAllListingHomes,
+  getInterfaceHomes,
   attachEvidence,
   variedHomes,
 } from "./data/demo";
@@ -28,6 +29,7 @@ import { apiGet } from "./data/api";
 import type { Home } from "./data/demo";
 import { loadCardEvidence } from "./data/listingEvidence";
 import { syncPreferences } from "./data/persona";
+import { offeredArea } from "./data/pilotAreas";
 import { PreferencesDialog } from "./components/PreferencesDialog";
 import { AiHelper } from "./AiHelper";
 import { MotionConfig } from "motion/react";
@@ -129,7 +131,11 @@ export default function App() {
       return false;
     }
   });
-  const [listingHomes, setListingHomes] = useState(getAllListingHomes);
+  /* Syntax: lazy initial state from a function. Logic: the interface holds the shown listings of
+     the five offered areas (640 of the 1,220 that pass the quality rule); the API merge below
+     only refreshes rows already in this list, so it cannot bring another area back in.
+     Connection: getInterfaceHomes() in src/data/demo.ts; interfaceAreas in src/data/pilotAreas.ts. */
+  const [listingHomes, setListingHomes] = useState(getInterfaceHomes);
   const [listingServiceMessage, setListingServiceMessage] = useState("");
   /* Syntax: an effect that runs once; a Map from id to the API's copy of a home; `.catch` keeps
      the packaged data and sets a note. Logic: Explore holds and filters the whole packaged MAPC
@@ -255,7 +261,7 @@ export default function App() {
       }
       setSelectedId("");
       setCompare(
-        (value ? getDemoHomes().slice(0, 2) : variedHomes(getAllListingHomes(), 2)).map(
+        (value ? getDemoHomes().slice(0, 2) : variedHomes(getInterfaceHomes(), 2)).map(
           (h) => h.id,
         ),
       );
@@ -331,9 +337,16 @@ export default function App() {
     setCompare,
     editPreferences: () => setEditing(true),
     resetPreferences: () => setPreferences(defaultPreferences),
+    /* Syntax: offeredArea() maps any area name to one of the five or "All areas".
+       Logic: preferences can arrive from saved answers written by an older version of the site;
+       an area the interface no longer offers (Brookline, Dorchester…) becomes "All areas".
+       Connection: src/data/pilotAreas.ts; ServiceSummary restores saved answers through here. */
     updatePreferences: (patch) =>
-      setPreferences((old) => ({ ...old, ...patch })),
-    setAreaFilter: (area) => setPreferences((old) => ({ ...old, area })),
+      setPreferences((old) => {
+        const next = { ...old, ...patch };
+        return { ...next, area: offeredArea(next.area) };
+      }),
+    setAreaFilter: (area) => setPreferences((old) => ({ ...old, area: offeredArea(area) })),
     setOptedIn: (value) => {
       setOptedInState(value);
       if (!value) setIntroduction("");

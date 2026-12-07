@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type CSSProperties } from "react";
 import type { DemoContext } from "../screens";
 import { guideFor, allBostonAreas, type Guide } from "../data/neighborhoodGuides";
+import { interfaceAreas, interfaceAreaNames } from "../data/pilotAreas";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { Reveal, useAfterFirstPaint } from "../motion/MotionParts";
 import { AreaRightNow } from "../components/AreaRightNow";
@@ -11,14 +12,17 @@ const EvidenceNeighborhoods = lazy(() =>
   import("../evidenceScreens").then((m) => ({ default: m.Neighborhoods })),
 );
 
-const tabs = ["Allston", "Brighton", "Fenway", "Mission Hill", "Brookline"];
-const tabColor: Record<string, string> = {
-  Allston: "#3F5FA0",
-  Brighton: "#2F6D7D",
-  Fenway: "#1F6B45",
-  "Mission Hill": "#8A4B6E",
-  Brookline: "#6B4D3E",
-};
+/* Syntax: tabs and colours are derived from interfaceAreas; Object.fromEntries builds the lookup.
+   Logic: exactly the five offered areas get a tab (brief 11): Back Bay is new, Brookline is no
+   longer offered. One colour per area, set in src/data/pilotAreas.ts.
+   Connection: interfaceAreas; --area-color and --tab-color in redesign-pages.css. */
+const tabs = interfaceAreaNames;
+const tabColor: Record<string, string> = Object.fromEntries(interfaceAreas.map((a) => [a.name, a.color]));
+/* Syntax: a constant switch. Logic: the "All Boston neighborhoods" list would now be five rows that
+   repeat the tabs plus twenty-two "Not covered yet" rows, which points people at areas the
+   interface cannot support. Ved's decision (Dec 6): hide it, keep the code. Set to true to show
+   it again. Connection: the last <section> of NeighborhoodsPage. */
+const SHOW_ALL_BOSTON = false;
 
 /**
  * @summary Neighborhoods page (Figma 04 · Neighborhoods, node 676:281; Fenway is the template).
@@ -65,8 +69,8 @@ export function NeighborhoodsPage(context: DemoContext) {
         </Suspense>
       )}
 
-      {/* Section: every Boston neighborhood */}
-      <section className="content-section">
+      {/* Section: every Boston neighborhood (hidden since Dec 6, see SHOW_ALL_BOSTON above) */}
+      {SHOW_ALL_BOSTON && <section className="content-section">
         <h2 className="section-title">All Boston neighborhoods</h2>
         <p className="supporting-text">
           Full guides for four areas so far. Others show homes and records only when we have them.
@@ -92,7 +96,7 @@ export function NeighborhoodsPage(context: DemoContext) {
             );
           })}
         </ul>
-      </section>
+      </section>}
     </main>
   );
 }

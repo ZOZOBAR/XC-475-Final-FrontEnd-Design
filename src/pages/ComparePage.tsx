@@ -2,7 +2,7 @@ import type { Home } from "../data/demo";
 import { money, bedsLabel } from "../data/demo";
 import { areaProfile } from "../data/evidence";
 import type { DemoContext } from "../screens";
-import { areaPhoto, postedLabel } from "./HomeCard";
+import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 import { Emoji, StatusCard } from "../components/BrandUi";
 
 /**
@@ -90,7 +90,7 @@ export function ComparePage(context: DemoContext) {
               </th>
               {chosen.map((h) => (
                 <th key={h.id} scope="col">
-                  <img src={areaPhoto(h.area)} alt={"Area photo, " + h.area} />
+                  <img src={areaPhoto(h.area)} alt={areaPhotoAlt(h.area)} />
                   <span className="compare-name">{h.title}</span>
                   <button className="text-link" onClick={() => context.toggleCompare(h.id)}>
                     Remove

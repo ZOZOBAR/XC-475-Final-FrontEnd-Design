@@ -104,7 +104,7 @@ export function ExplorePage(context: DemoContext) {
         <StatusCard
           icon="house"
           label="Results"
-          title={visible.length + " homes in " + (preferences.area === "All areas" ? "four areas" : preferences.area)}
+          title={visible.length + " homes in " + (preferences.area === "All areas" ? "five areas" : preferences.area)}
         >
           <p className="supporting-text">Use the filters to narrow it down.</p>
         </StatusCard>

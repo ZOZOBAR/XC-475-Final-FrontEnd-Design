@@ -4,7 +4,7 @@ import type { DemoContext } from "../screens";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { WalkCircle } from "../components/WalkCircle";
 import { Emoji } from "../components/BrandUi";
-import { areaPhoto, postedLabel } from "./HomeCard";
+import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 
 /**
  * @summary A home's page (Figma v4.1 · Property 749:340). Replaces Property() in screens.tsx.
@@ -37,7 +37,7 @@ export function PropertyPage(context: DemoContext) {
           Logic: the price and three plain facts first; buttons below them. */}
       <div className="property-top-v41">
         <figure className="property-photo-v41">
-          <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area + ", not this unit"} />
+          <img src={areaPhoto(home.area)} alt={areaPhotoAlt(home.area)} />
         </figure>
         <section className="nq-status nq-status-tall" aria-label="Summary">
           <div className="nq-status-body">

@@ -41,6 +41,8 @@ const anchors: Record<string, { stop: string; stopName: string; lat: number; lng
   Allston: { stop: "place-harvd", stopName: "Harvard Ave", lat: 42.3503, lng: -71.131 },
   Brighton: { stop: "place-wrnst", stopName: "Warren St", lat: 42.3488, lng: -71.1404 },
   "Mission Hill": { stop: "place-brmnl", stopName: "Brigham Circle", lat: 42.3342, lng: -71.1047 },
+  // Back Bay: Copley, id checked against api-v3.mbta.com/stops/place-coecl on 2026-12-06.
+  "Back Bay": { stop: "place-coecl", stopName: "Copley", lat: 42.35, lng: -71.0775 },
   Brookline: { stop: "place-cool", stopName: "Coolidge Corner", lat: 42.342, lng: -71.1211 },
 };
 

@@ -4,6 +4,7 @@ import { lab, typeRows, monthlyRows, number } from "../data/landlordLab";
 import { landlordQuestions } from "../data/demo";
 import snapshot from "../data/landlord-snapshot.json" with { type: "json" };
 import { RecordsExplorer } from "../components/RecordsExplorer";
+import { isInterfaceArea } from "../data/pilotAreas";
 
 
 type Report = (typeof lab.rentSmart.reports)[number];
@@ -23,7 +24,13 @@ export function LandlordsPage() {
   const [address, setAddress] = useState<string | null>(null);
   // Syntax: area starts on the first covered area. Logic: the page opens with the v4 area view
   // instead of an empty search box; typing an address replaces it. Connection: AreaResult below.
-  const [area, setArea] = useState<string | null>(lab.areas[0] ?? null);
+  /* Syntax: `.filter(isInterfaceArea)` keeps only the areas the interface offers.
+     Logic: the October landlord snapshot covers Allston, Brighton, Mission Hill and Dorchester.
+     Dorchester is outside the five areas (brief 11), so it is hidden from the picker; its rows
+     stay in the snapshot and address search still finds them. Fenway and Back Bay are not in this
+     snapshot, so they are not offered here. Connection: interfaceAreas in src/data/pilotAreas.ts. */
+  const browseAreas = lab.areas.filter(isInterfaceArea);
+  const [area, setArea] = useState<string | null>(browseAreas[0] ?? null);
 
   /* Syntax: group reports by address. Logic: case-insensitive match on address or owner, 3+
      characters. Connection: suggestion list under the field. */
@@ -92,7 +99,7 @@ export function LandlordsPage() {
       )}
       <div className="area-browse">
         <span className="supporting-text">Or browse an area:</span>
-        {lab.areas.map((a) => (
+        {browseAreas.map((a) => (
           <button key={a} className="info-tag info-tag-removable" aria-pressed={area === a} onClick={() => { setArea(a); setAddress(null); }}>
             {a}
           </button>

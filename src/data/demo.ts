@@ -3,7 +3,7 @@ import quality from "./listing-quality.json" with { type: "json" };
 import { neighborhoodEvidence } from "./neighborhoodEvidence";
 import brand from "./brand.json" with { type: "json" };
 import { evidenceFor, type ListingEvidence } from "./listingEvidence";
-import { pilotAreas } from "./pilotAreas";
+import { pilotAreas, interfaceAreaNames, isInterfaceArea } from "./pilotAreas";
 
 /** Syntax: `type` describes object shapes; `export` shares them with other files.
  * Logic: one contract keeps screens independent of where records come from.
@@ -59,39 +59,13 @@ export type Roommate = {
   tags: string[];
 };
 
-/** Syntax: a shared array is imported by each control and the text parser.
- * Logic: keep the available areas consistent, including empty-result areas.
- * Connection: Home, Explore and the preference dialog use the same choices. */
-export const demoAreas = [
-  "All areas",
-  "Allston",
-  "Brookline",
-  "Fenway",
-  "Brighton",
-  "Back Bay",
-  "Bay Village",
-  "Beacon Hill",
-  "Charlestown",
-  "Chinatown",
-  "Dorchester",
-  "Downtown",
-  "East Boston",
-  "Harbor Islands",
-  "Hyde Park",
-  "Jamaica Plain",
-  "Leather District",
-  "Longwood",
-  "Mattapan",
-  "Mission Hill",
-  "North End",
-  "Roslindale",
-  "Roxbury",
-  "South Boston",
-  "South Boston Waterfront",
-  "South End",
-  "West End",
-  "West Roxbury",
-];
+/** Syntax: a shared array is imported by each control and the text parser; the spread copies the
+ *   five names from pilotAreas.ts.
+ * Logic: every area picker offers "All areas" plus the five interface areas, never Brookline or
+ *   another Boston area (brief 11). The listing data itself stays citywide.
+ * Connection: Explore filters, the preference dialog and parsePreferences(); the list lives in
+ *   src/data/pilotAreas.ts (interfaceAreas). */
+export const demoAreas = ["All areas", ...interfaceAreaNames];
 
 export const defaultPreferences: Preferences = {
   budget: 3000,
@@ -243,6 +217,15 @@ export function buildingZillowUrl(evidence: ListingEvidence | undefined): string
 }
 export const getAllListingHomes = (): Home[] =>
   (listings.homes as Home[]).filter((h) => !listingQuality.hidden[h.id]).map(attachEvidence);
+/**
+ * @summary The listings the interface shows: quality-rule listings in the five offered areas.
+ * Syntax: one more `.filter` over getAllListingHomes().
+ * Logic: Dhruv's quality rule decides which ads are shown (1,220 citywide); the five-area decision
+ *   narrows what the interface offers (640). Nothing is removed from the snapshot, the evidence
+ *   files or /api/listings.
+ * Connection: App.tsx initial home list and the default Compare pair; AreaRightNow rent card.
+ */
+export const getInterfaceHomes = (): Home[] => getAllListingHomes().filter((h) => isInterfaceArea(h.area));
 export function starterHomes(all: Home[], perBucket = 4): Home[] {
   const seen = new Map<string, number>();
   const out: Home[] = [];

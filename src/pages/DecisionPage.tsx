@@ -2,7 +2,7 @@ import { useState } from "react";
 import { bedsLabel, commuteLabel, downloadSummary, landlordQuestions, money } from "../data/demo";
 import type { DemoContext } from "../screens";
 import { Emoji } from "../components/BrandUi";
-import { areaPhoto } from "./HomeCard";
+import { areaPhoto, areaPhotoAlt } from "./HomeCard";
 
 /**
  * @summary "Before you decide" (Figma v4.1 · Decision 750:288). Replaces Decision() in screens.tsx.
@@ -41,7 +41,7 @@ function DecisionForHome({ context }: { context: DemoContext }) {
       {/* Section: selected home + progress count */}
       <div className="decision-top-v41">
         <article className="bento-card decision-home">
-          <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area} />
+          <img src={areaPhoto(home.area)} alt={areaPhotoAlt(home.area)} />
           <div>
             <strong className="decision-price">{money(home.rent)} / mo</strong>
             <span className="supporting-text">{bedsLabel(home.beds)} · {home.area}</span>

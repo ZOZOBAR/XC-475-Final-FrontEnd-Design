@@ -17,6 +17,18 @@ const areaPhotos: Record<string, string> = {
 // eslint-disable-next-line react-refresh/only-export-components -- shared with ComparePage
 export const areaPhoto = (area: string) =>
   import.meta.env.BASE_URL + "civue/photos/" + (areaPhotos[area] ?? "allston-street.webp");
+/**
+ * @summary Alt text for the card photo that never names the wrong area.
+ * Syntax: a lookup in `areaPhotos` picks one of two sentences.
+ * Logic: Back Bay and Mission Hill have no photo yet (Siyu to supply), so they show the general
+ *   Boston street fallback; the alt text then says so instead of calling it a photo of that area.
+ * Connection: HomeCard, PropertyPage, ComparePage, DecisionPage image alt text.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- shared with the other pages
+export const areaPhotoAlt = (area: string) =>
+  areaPhotos[area]
+    ? "Area photo of " + area + ", not this unit"
+    : "Boston street photo. No photo of " + area + " yet; not this unit";
 
 /** Syntax: formats "posted Sept 2026" from an ISO date. Logic: month and year are enough for a
  * dated sample. Connection: HomeCard detail line, ComparePage "Posted" row. */
@@ -53,7 +65,7 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
       {/* Syntax: alt text names the photo. Logic: "area photo, not the unit" moved into the page's ⓘ
           note (v4.1: no small print by default); screen readers still hear it here. */}
       <figure className="home-card-photo">
-        <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area + ", not this unit"} loading="lazy" />
+        <img src={areaPhoto(home.area)} alt={areaPhotoAlt(home.area)} loading="lazy" />
       </figure>
       <div className="home-card-body">
         <h3 className="home-card-price">
