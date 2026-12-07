@@ -9,7 +9,7 @@ Rules: no merge, no deploy, no secrets in the repo, no messages to anyone. Never
 |---|---|---|---|
 | 1 | `feat/cf-worker-d1` | Cloudflare Worker entry, D1 schema and loader, `/api/ai/status`, POST gate | merged (PR #30) |
 | 2 | `feat/persona-learning` | Persona points, events, `POST /api/ai/events`, the panel, the survey's fifth step | PR #32; Ved said he is merging it (Dec 7) |
-| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | draft PR #34. First live eval (Dec 7): 13 of 14 reviews cut off at 400 tokens. Fixed: 80-120 word reviews, 600-token limit, no owner names, budget $15. Verify passed (backend 83/83, browser 98 passed). Waiting for Ved: redeploy and re-run `npm run eval:ai` |
+| 3 | `feat/ai-review` | Model client, guardrails, caps and budget, review and paragraph routes, review card, eval script | draft PR #34. Live eval Dec 7: 97 of 100 reviews kept, none cut off, no injection leaks. Worker deployed once (AI off). Verify passed (backend 83/83, browser 98 passed). Waiting for Ved to merge and to switch `AI_ENABLED` on |
 | 4 | `feat/ask-nestq-chat` | Streaming chat (sentence by sentence, number check) with D1 tools | not started |
 | 5 | `feat/sign-in` | Optional sign-in | last; first to be cut |
 
@@ -30,7 +30,7 @@ Stacking: a PR branches from the previous PR's branch when that one is not merge
 5. Ved confirmed PR #32 decisions 2 to 5 (Dec 7) and changed 1: the paragraph is a fifth survey step (`src/HomeStory.tsx`, tests in `tests/survey-five-steps.spec.ts`), shared with the panel. Verify passed after it (backend 68/68, browser 90 passed). The step and the panel need Siyu's review. After PR 2 is on the Worker run `npm run d1:remote` again (it applies migration 0002).
 
 ## Next
-- **Ved:** redeploy (`npm run cf -- deploy`), then `npm run eval:ai` (full set, about 5 cents) and tell the session the report. Commands in `docs/backend.md` → "AI review and paragraph reading".
+- **Ved:** merge PR #34; switch `AI_ENABLED` to `"true"` when ready; decide when the live site is built with `VITE_AI_API=on` and pointed at the Worker.
 - **Then PR 4** (`feat/ask-nestq-chat`, from `feat/ai-review`): Ask NestQ chat in `src/AiHelper.tsx`, streamed sentence by sentence with `checkAnswer` per sentence, three D1 tools (search listings, one listing, one area), caps 30 messages a day and 500 characters, chat tables in migration `0004`, "chat unavailable" state. Make the system prompt at least 512 tokens so prompt caching applies.
 
 ## Decisions from Ved (Dec 6)

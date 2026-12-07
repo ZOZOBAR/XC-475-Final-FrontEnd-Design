@@ -194,3 +194,29 @@ Ved ran the eval live (claude-haiku-5-5, 18 calls, $0.0048): 13 of 14 reviews we
 - `node scripts/eval-ai.mjs --dry`: 120 calls simulated, report prints, all six personas and five areas appear.
 - Not run: the live eval with the new instructions (needs Ved's key).
 
+## Update 02:33 (Dec 7; PR 3: live eval with the key, one deploy)
+
+### What was asked
+Ved put the key in the git-ignored `.dev.vars` and allowed its use from there. Reword the rule-written review, run the quick then the full eval (under $5), report the figures, deploy the Worker once if the kept rate is good (AI stays off), verify, push.
+
+### Files changed
+- `backend/persona.mjs`: the rule-written quiet sentence says "ranks N/10 for quiet, estimated from road distance and nearby noise reports ... That is an estimate, not a sound measurement" instead of "our quiet proxy". The owner record reads "The tax record lists <name> as the owner of record". No review sentence named the owner before; the name is only in the records list.
+- `backend/ai-review.mjs`: the packet no longer needs to rewrite "proxy" (the source text is plain now); it still removes the owner's name.
+- `docs/backend.md`: the second live result.
+
+### Logic
+- The key was read with `node --env-file=.dev.vars`; it was never printed, copied or staged. `.dev.vars` is ignored by `.gitignore` line 56 and was checked before each commit.
+- Thinking is confirmed off by measurement now: 0 of 120 answers came back with thinking.
+
+### What worked / what didn't
+- Quick set: 12 of 12 kept, average 130 words, $0.0037.
+- Full set: 97 of 100 kept. The 3 discards are all the safety wording check, all for the persona that marks safety essential (13 of 16 kept for that persona). They fall back to the rule-written review, as designed.
+- Reviews run a little over the 80 to 120 words asked for (average 130, longest 168). Nothing is cut off; left as is.
+- Words like "proxy" remain in data-file notes (`src/data/evidence-meta.json`, build scripts). Not changed: those are Dhruv's data notes, not review sentences.
+
+### Tests run
+- `node --env-file=.dev.vars scripts/eval-ai.mjs --quick --show`: exit 0 (figures above).
+- `node --env-file=.dev.vars scripts/eval-ai.mjs --show`: exit 0. Total spent on both runs: $0.0311.
+- `npm run cf -- deploy` (authorised once by Ved): version `9b2798bc`. `/api/ai/status`: `ai.enabled` false, 1,220 listings, 1,220 summaries. The live site was not pointed at the Worker.
+- `npx -y -p node@24 -c 'npm run verify'`: passed. Backend 83/83, lint, build, browser 98 passed, 122 skipped, 0 failed.
+

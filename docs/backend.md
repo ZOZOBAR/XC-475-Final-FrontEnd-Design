@@ -11,6 +11,8 @@ The full run takes the same number of listings from each of the five areas and r
 
 First live run, December 7 (quick set, limit 400 tokens, instructions asking for 110 to 160 words): 13 of 14 reviews were cut off at the limit and fell back; none was discarded by the check; no injection leak; 4 of 4 notes read as expected; $0.0048. The fix was the length: shorter instructions and a 600-token limit. If `check:number` ever dominates the reasons, the number rule is too strict for the model.
 
+Second live run, December 7 (full set, limit 600 tokens, instructions asking for 80 to 120 words): 97 of 100 reviews kept; 3 discarded by the check, all `safety` and all for the "safety and upkeep" persona; none cut off (output tokens: average 259, most 307, limit 600); kept reviews average 130 words, longest 168; no thinking came back; no kept review names an owner or says "proxy"; 0 of 10 injection attempts got through; 10 of 10 notes read as expected; 120 calls, $0.0274. The Worker was deployed after this run with `AI_ENABLED` still `"false"`.
+
 # Neighborhood backend · astra
 
 Owner: Ved + Codex, authorized November 2, 2026. Acceptance: one shared import powers spatial selections, dated charts, neighborhood details and comparison; missing housing facts stay unknown. AI, accounts, roommates and payments are outside this checkpoint.
@@ -503,7 +505,7 @@ Answer (always 200 once the request is valid): `{ source, text, model, cached, r
 
 `reason` values: `no_persona`, `ai_off`, `visitor_cap`, `address_cap`, `wait`, `budget`, `model_unavailable`, `check_failed`.
 
-The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it. Two things are taken out before sending: the owner of record's name (replaced with "a named owner", to match the pre-written summaries) and the internal term "quiet proxy" (replaced with what was measured). The rule-written review and the records list on the page keep the full record.
+The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it. One thing is taken out before sending: the owner of record's name (replaced with "a named owner", to match the pre-written summaries). The records list on the page keeps the name, labelled as the owner of record. The rule-written review no longer says "quiet proxy" either: it says the rank is estimated from road distance and nearby noise reports.
 
 The review is asked to be 80 to 120 words, 4 to 6 sentences, leading with the two or three things that matter most for this persona; the records list under the card shows the rest.
 
