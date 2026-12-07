@@ -23,39 +23,42 @@ import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
  *   HomeCard.areaPhoto (the old HomePhoto path was broken on the live site). Styles §26.
  */
 /**
- * @summary One row of the "How it compares" card: a category, its 1–10 score and what it is based on.
- * Syntax: a list item in Siyu's `.status-rows` pattern (icon, bold label, grey line). `statusOf()`
- *   maps the evidence state to one of the five shared status phrases.
- * Logic: a score is printed only when the data has one, with its basis sentence from the data
- *   build. No score means no number: the row shows the status phrase instead ("Data unavailable",
- *   "Not verified"…). A score that is itself an estimate (quiet) keeps its "Not verified" label
- *   next to the number. Each category stands alone; there is no overall score.
- * Connection: PropertyPage below; ratings from scripts/refresh-listing-evidence.mjs.
+ * @summary One row of the "How it compares" card: icon, category, a short basis line, and the
+ *   1–10 score drawn as a ten-step meter with the number beside it.
+ * Syntax: a list item in a 4-column CSS grid (.score-rows). `scoreText()` gives "9/10" or null;
+ *   `statusOf()` maps the evidence state to one of the five shared status phrases.
+ * Logic (Dec 7, less text): the score reads first as a bar, then the number. Only the short basis
+ *   sentence from the data stays in the row; long caveats moved to the card's footnote. No score →
+ *   no meter, the status phrase stands in its place. There is still no overall score.
+ * Connection: PropertyPage below; ratings from scripts/refresh-listing-evidence.mjs; styles
+ *   .score-rows in src/styles/redesign-pages.css.
  */
-function ScoreRow({ icon, label, rating, note, estimateLabel = "Estimate" }: { icon: string; label: string; rating: Rating | undefined; note?: string; estimateLabel?: string }) {
+function ScoreRow({ icon, label, rating, line, estimateLabel = "Estimate" }: { icon: string; label: string; rating: Rating | undefined; line?: string; estimateLabel?: string }) {
   if (!rating) return null;
   const score = scoreText(rating);
+  const n = typeof rating.score === "number" ? Math.max(0, Math.min(10, Math.round(rating.score))) : null;
   const status = statusOf(rating.state, { have: rating.have, need: rating.need });
   return (
     <li>
       <Emoji name={icon} />
-      <div>
-        <strong>{label}{score ? " · " + score : ""}</strong>
-        <span>
-          {score ? [plainBasis(rating.basis), note].filter(Boolean).join(" · ") + " " : ""}
-          {/* The reason sits beside the pill as plain text: a pill never wraps, so a long note
-              inside it made the phone page scroll sideways. */}
-          {/* Syntax: a ternary between a plain-word pill and the shared StatusLabel.
-              Logic (Dhruv, 2026-12-06): a score that exists but is an estimate says what kind of
-              estimate it is ("Estimate", "Area-level") in the same pill style, instead of "Not
-              verified", which read as "this home's data is unchecked". Rows with no score keep the
-              shared status phrase. Connection: estimateLabel from the rows below; .status-label
-              styles; flagged for Siyu and Ved in the PR. */}
-          {score && status.status === "not_verified"
-            ? <span className="status-label" data-status="not_verified">{estimateLabel}</span>
-            : <StatusLabel status={status.status} />}{status.note ? " " + status.note : ""}
-        </span>
+      <div className="score-text">
+        {/* Syntax: a ternary between a plain-word pill and the shared StatusLabel.
+            Logic (Dhruv, Dec 6): a score that exists but is an estimate says what kind ("Estimate",
+              "Area-level") instead of "Not verified"; rows with no score keep the shared phrase.
+            Connection: estimateLabel from the rows below; .status-label styles. */}
+        <strong><em>{label}</em>{score && status.status === "not_verified"
+          ? <span className="status-label" data-status="not_verified">{estimateLabel}</span>
+          : <StatusLabel status={status.status} />}</strong>
+        <span>{score ? line ?? plainBasis(rating.basis) : status.note}</span>
       </div>
+      {/* Syntax: ten <i> steps; "on" ones are filled. aria-hidden because the number beside says it.
+          Logic: a glanceable bar instead of a sentence. Connection: .score-meter in redesign-pages.css. */}
+      {n !== null ? (
+        <span className="score-meter" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, k) => <i key={k} className={k < n ? "on" : ""} />)}
+        </span>
+      ) : <span className="score-meter" />}
+      <span className="score-num">{score ?? ""}</span>
     </li>
   );
 }
@@ -188,22 +191,28 @@ export function PropertyPage(context: DemoContext) {
         {ev && (
           <article className="bento-card" style={{ gridColumn: "1 / -1" }}>
             <h3><Emoji name="clipboard" size={28} />How it compares</h3>
-            <ul className="status-rows">
+            <ul className="score-rows">
               <ScoreRow icon="house" label={"Price vs " + home.area} rating={ev.ratings.priceAreaBenchmark} />
               <ScoreRow icon="house" label="Price vs homes within 0.25 mi" rating={ev.ratings.price} />
               <ScoreRow icon="wrench" label="Building upkeep" rating={ev.ratings.maintenance} />
               <ScoreRow icon="shopping_cart" label="Daily life" rating={ev.ratings.dailyLife} />
               <ScoreRow icon="metro" label="Walk to BU" rating={ev.ratings.commute} />
-              <ScoreRow icon="crescent_moon" label="Quiet" rating={ev.ratings.quiet} note="from road type and noise reports, not a sound measurement" />
+              <ScoreRow icon="crescent_moon" label="Quiet" rating={ev.ratings.quiet} />
               {/* Syntax: one more ScoreRow, present only when the evidence carries a safety rating.
                   Logic (Ved's decision 2): the provisional neighborhood rank from police reports is
                   shown as built, with its "Not verified" label, and worded so it cannot read as a
                   verdict on this home: the label names the area "as a whole" and the note says it
                   is the same for every home there. The full panel and caveats are on Neighborhoods.
                   Connection: ev.ratings.safety; SafetyCard in src/pages/NeighborhoodsPage.tsx. */}
-              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} estimateLabel="Area-level" note={"provisional rank from police reports per resident; the same for every home in " + home.area + ", not about this building. Details on Neighborhoods"} />
+              <ScoreRow icon="information" label={"Safety · " + home.area + " as a whole"} rating={ev.ratings.safety} estimateLabel="Area-level" line={"Provisional, the same for every home in " + home.area + ", not about this building"} />
             </ul>
-            <p className="supporting-text">Each score is 1 to 10 against similar listings or buildings. Higher is better. There is no overall score.</p>
+            {/* Syntax: one plain footnote paragraph. Logic (Dec 7): the two long caveats that sat
+                inside the Quiet and Safety rows live here, said once. Connection: ScoreRow above. */}
+            <p className="supporting-text">
+              Each score is 1 to 10 against similar listings or buildings. Higher is better. There is no
+              overall score. Quiet comes from road type and noise reports, not a sound measurement.
+              Safety is a provisional rank from police reports per resident; details on Neighborhoods.
+            </p>
             <p className="source-line">MAPC {evidenceMeta.sources.listings.period} · City of Boston · OpenStreetMap · built {evidenceMeta.capturedAt.slice(0, 10)}</p>
           </article>
         )}

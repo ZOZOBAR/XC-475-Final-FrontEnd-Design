@@ -90,7 +90,8 @@ test("a listing page shows its evidence with statuses, building records and no o
 
   // How it compares: category scores, each alone; missing ones show a status phrase.
   const compares = main.locator(".bento-card", { has: page.getByRole("heading", { name: "How it compares" }) });
-  await expect(compares).toContainText(/Price vs Back Bay · \d+\/10/);
+  // Dec 7: the score sits in its own column (meter + "n/10"), no longer after a " · ".
+  await expect(compares.locator("li", { hasText: "Price vs Back Bay" })).toContainText(/\d+\/10/);
   await expect(compares).toContainText("There is no overall score.");
   await expect(compares).not.toContainText(/overall score:|total score|\bOverall\b \d/i);
   // The safety row is about the neighborhood and is labelled as an area-level figure.
