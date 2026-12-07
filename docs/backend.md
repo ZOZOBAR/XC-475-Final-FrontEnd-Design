@@ -363,13 +363,13 @@ curl http://127.0.0.1:8787/api/ai/status
 
 ### Steps only Ved can do
 
-Run from the repo root, Node 24. None of these needs the Anthropic key yet.
+Run from the repo root. None of these needs the Anthropic key yet. `npm run cf -- <args>` is wrangler; the `npx -y -p node@24 -c '…'` wrapper is only needed while this machine defaults to Node 20.
 
 ```sh
-npx wrangler login                 # opens the browser; create the free account there first
-npx wrangler d1 create nestq       # prints database_id: paste it into wrangler.toml, commit
-npm run d1:remote                  # creates the tables and loads the facts
-npx wrangler deploy                # prints https://nestq-api.<your-subdomain>.workers.dev
+npx -y -p node@24 -c 'npm run cf -- login'            # opens the browser; create the free account there first
+npx -y -p node@24 -c 'npm run cf -- d1 create nestq'  # prints database_id: paste it into wrangler.toml, commit
+npx -y -p node@24 -c 'npm run d1:remote'              # creates the tables and loads the facts
+npx -y -p node@24 -c 'npm run cf -- deploy'           # prints https://nestq-api.<your-subdomain>.workers.dev
 ```
 
 Then check:
@@ -377,7 +377,7 @@ Then check:
 ```sh
 curl https://nestq-api.<your-subdomain>.workers.dev/api/ai/status   # d1 filled, ai.enabled false
 curl -i https://nestq-api.<your-subdomain>.workers.dev/api/health   # 200, or error 1102 if over the CPU limit
-npx wrangler tail                  # live requests, with CPU time and any "exceededCpu" outcome
+npx -y -p node@24 -c 'npm run cf -- tail'             # live requests, with CPU time and any "exceededCpu" outcome
 ```
 
-Rollback: the live site is not pointed at this Worker until Pages is rebuilt with the new address, so there is nothing to roll back yet. Later: `npx wrangler rollback` returns to the previous Worker version, and rebuilding Pages with the old `VITE_API_BASE_URL` returns the site to the first Worker.
+Rollback: the live site is not pointed at this Worker until Pages is rebuilt with the new address, so there is nothing to roll back yet. Later: `npm run cf -- rollback` returns to the previous Worker version, and rebuilding Pages with the old `VITE_API_BASE_URL` returns the site to the first Worker.

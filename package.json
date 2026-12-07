@@ -33,6 +33,7 @@
     "refresh:area-amenities": "node scripts/import-area-amenities.mjs",
     "refresh:listing-quality": "node scripts/mark-listing-quality.mjs",
     "refresh:isd-violations": "node scripts/import-isd-violations.mjs",
+    "cf": "wrangler",
     "cf:dev": "wrangler dev --port 8787",
     "cf:check": "wrangler deploy --dry-run --outdir .cf-build/worker",
     "d1:build": "node scripts/load-d1.mjs",
