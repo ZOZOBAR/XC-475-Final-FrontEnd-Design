@@ -1,12 +1,12 @@
 # NestQ · Where is your nest?
 
 [![CI (main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml?query=branch%3Amain)
-[![Live demo](https://img.shields.io/badge/live%20demo-GitHub%20Pages-6E5546)](https://vedantkejariwal.github.io/xc475-mvp1-demo/)
+[![Live demo](https://img.shields.io/badge/live%20demo-nestq.org-6E5546)](https://nestq.org)
 [![Node 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 
 NestQ helps students who are new to Boston choose a **neighborhood first and a home second**. Before anyone signs a lease, it shows dated public evidence for each rental ad and each area: the rent against a federal benchmark, the building the ad was matched to, City records for that building, and walking times. It says plainly when something is unknown. NestQ never invents a missing number.
 
-**[Open the live site](https://vedantkejariwal.github.io/xc475-mvp1-demo/)** · working branch [`demo-day`](https://github.com/VedantKejariwal/xc475Codebase/tree/demo-day) · BU Spark! XC475, Fall 2026
+**[Open the live site](https://nestq.org)** · working branch [`demo-day`](https://github.com/VedantKejariwal/xc475Codebase/tree/demo-day) · BU Spark! XC475, Fall 2026
 
 ![A NestQ listing page: rent against HUD fair rent, category scores, the matched building's City records and places within a 15-minute walk](docs/images/readme/v4-listing-1440.png)
 
@@ -16,14 +16,16 @@ Checked against GitHub, the config files and the two deployed services on **Dece
 
 | Feature | State | Detail |
 | --- | --- | --- |
-| Five-area interface (Allston, Brighton, Fenway, Back Bay, Mission Hill) on citywide data | **Live** | PR #28. The live site is built from `demo-day` at `558e471`, the commit before the AI review was merged. |
+| Five-area interface (Allston, Brighton, Fenway, Back Bay, Mission Hill) on citywide data | **Live** | PR #28. The live site, https://nestq.org, was rebuilt from `demo-day` at `fee5145` on December 7. |
 | Per-listing evidence: matched building, HUD fair rent, routed walk times, category scores, building records, open and closed code violations | **Live** | PRs #22–#26, #28 |
 | Places within a 15-minute walk; address check on 79,812 buildings | **Live** | PR #33 |
 | Five-step survey and the "What NestQ thinks you want" panel | **Live, in your browser only** | PR #32. Sending activity to a server is switched off (`VITE_AI_API` is empty). |
-| 1,220 pre-written listing summaries | **Merged, not on the live site** | PR #31. The file ships with the site. Only the AI review route on our Worker serves them (PR #34), and the live site does not call that Worker. |
-| Our own API on a Cloudflare Worker with a D1 database | **Deployed, not used by the live site** | PR #30, `https://nestq-api.vedantkejariwal.workers.dev`. The live site still calls the older hosted API. |
-| AI review on the listing page | **Merged, switched off** | PR #34, merged into `demo-day` on December 7. `AI_ENABLED` is `"false"` and the Worker reports `ai.enabled: false`. The live site has not been rebuilt since the merge, so the review card is not on it yet. |
-| Ask NestQ chat, sign-in | **Planned** | Not built. |
+| 1,220 pre-written listing summaries | **Merged, not shown yet** | PR #31. The file ships with the site. Only the AI review route on our Worker serves them (PR #34), and the site does not call that route while the AI features are off. |
+| Our own API on a Cloudflare Worker with a D1 database | **Live** | PR #30, `https://nestq-api.vedantkejariwal.workers.dev`. The live site has called it for its data since December 7. |
+| AI review on the listing page | **Merged, switched off** | PR #34, merged into `demo-day` on December 7. `AI_ENABLED` is `"false"` and the Worker reports `ai.enabled: false`. The live site shows the review card with the rule-written review. |
+| Ask NestQ chat | **Merged, switched off** | PR #37. The live site shows the scripted helper until the AI features are on. |
+| Data notice and "What NestQ saves" | **Live** | PR #39. With the AI features off it says the answers stay in the browser. |
+| Sign-in, "delete my data" button | **Planned** | Not built. |
 
 A Worker is a small program that runs on Cloudflare's servers. D1 is Cloudflare's hosted SQLite database.
 
@@ -46,7 +48,7 @@ On a phone the same pages stack into one column:
 | --- | --- |
 | ![Explore on a phone](docs/images/readme/v4-explore-390.png) | ![Listing page on a phone](docs/images/readme/v4-listing-390.png) |
 
-The screenshots were taken from `demo-day` at `558e471`, the build the live site runs. The review card merged after that (PR #34) is not pictured.
+The screenshots were taken from `demo-day` at `558e471`, an earlier build than the live site runs. The review card merged after that (PR #34) is not pictured.
 
 Also in the app, not pictured: **Shortlist** (saved homes, kept in this browser only), **Decision check**, and **Landlords** (dated public records and "Check this address").
 
@@ -69,9 +71,9 @@ flowchart LR
   S["Public sources<br/>City of Boston, HUD, Census,<br/>MAPC, MBTA, OpenStreetMap"] --> I["Import scripts<br/>scripts/*.mjs"]
   I --> F["Reviewed files + manifest<br/>backend/data, src/data, public/"]
   F --> SITE["Website<br/>GitHub Pages"]
-  F --> API1["Older hosted API<br/>used by the live site"]
-  F --> D1["Worker + D1 copy<br/>nestq-api, not used by the site yet"]
-  API1 --> SITE
+  F --> API1["Older hosted API<br/>no longer used by the live site"]
+  F --> D1["Worker + D1 copy<br/>nestq-api, used by the live site"]
+  D1 --> SITE
   F --> FB["Bundled snapshot<br/>fallback in the browser"]
   FB --> SITE
 ```
@@ -92,7 +94,7 @@ flowchart LR
   K -- no --> R
 ```
 
-The browser cannot send facts; they are read from D1. A cut-off, refused or failed answer is never shown. With AI off, every request takes the "no" branch and the visitor reads the rule-written review. The code is on `demo-day`; the live site does not use it yet.
+The browser cannot send facts; they are read from D1. A cut-off, refused or failed answer is never shown. With AI off, every request takes the "no" branch and the visitor reads the rule-written review. The code is on `demo-day` and the Worker is deployed with AI off, so the live site shows the rule-written review.
 
 ## The data
 
@@ -229,10 +231,10 @@ Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Agen
 
 ## What's next
 
-1. Rebuild the live site from `demo-day` with the review card, then switch the AI on for Demo Day under its daily budget (`AI_DAILY_BUDGET_USD`, now 15).
-2. Point the live site at our own Worker.
-3. Show the pre-written summaries on the live listing page (they need step 2).
-4. Ask NestQ chat, then optional sign-in.
+1. Switch the AI on for Demo Day under its daily budget (`AI_DAILY_BUDGET_USD`, now 15). Steps and rollback: `docs/backend.md`.
+2. Done December 7: the live site is at https://nestq.org and calls our own Worker.
+3. Show the pre-written summaries on the live listing page (they need step 1).
+4. Optional sign-in and a "delete my data" button.
 5. Import Back Bay area records and footprints; resolve the two building-match review lists.
 6. A data notice and a "delete my data" button before any activity is stored on a server.
 

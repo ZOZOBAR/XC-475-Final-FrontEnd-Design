@@ -673,9 +673,13 @@ Not built: a "delete my data" button (server rows stay until one exists), the in
 
 ## Switching the AI features on for the live site, and back off (Ved only)
 
-Nothing here has been done. Today: the Worker is deployed with `AI_ENABLED = "false"`, and the live site is built without `VITE_AI_API` and points at the older hosted API.
+Updated December 7 for nestq.org. Where things stand:
 
-Two switches, both needed: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` with `VITE_API_BASE_URL` set to the Worker (browser). `VITE_API_BASE_URL` is one setting for every route, so pointing the site at the Worker also moves the data routes to it. Measured on December 6: those routes work there; `/api/map` is slow (2.3 to 5.3 s). The site falls back to its bundled snapshot if a route fails.
+- The live site is **https://nestq.org** (HTTPS enforced; `http://` and `www.` redirect to it). It is built from `demo-day` without `VITE_AI_API` and calls **our Cloudflare Worker**, `https://nestq-api.vedantkejariwal.workers.dev`, for every data route. `https://nestq.org/build-info.json` shows the commit and the API address of the build being served.
+- The Worker is deployed with `AI_ENABLED = "false"`. It accepts `https://nestq.org`, `https://www.nestq.org` and the old `https://vedantkejariwal.github.io` (`ALLOWED_ORIGINS` in `wrangler.toml`), and answers each with that same origin.
+- The older hosted API (`…chatgpt.site`) has not been redeployed, so it still answers only the github.io origin. A site on nestq.org pointed at it is blocked by the browser and runs on its bundled snapshot.
+
+Two switches are both needed for AI: the Worker's `AI_ENABLED` (server) and the site build's `VITE_AI_API=on` (browser). The site already points at the Worker, so switching on changes nothing else.
 
 ### Switch on
 
@@ -687,26 +691,52 @@ npx -y -p node@24 -c 'npm run verify'
 npx -y -p node@24 -c 'npm run cf -- deploy'
 curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status     # "enabled":true,"model":"claude-haiku-5-5"
 
-# 2. Browser: build and publish the site pointed at the Worker with the AI features on.
+# 2. Browser: build and publish the site with the AI features on (same Worker address as today).
 VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev VITE_AI_API=on npx -y -p node@24 -c 'npm run deploy:pages'
-npx -y -p node@24 -c 'npm run check:pages -- https://vedantkejariwal.github.io/xc475-mvp1-demo/'
+curl https://nestq.org/build-info.json                               # sourceCommit and apiBaseUrl of the new build (about a minute)
 ```
 
-Then, on the live site: open a listing (the review card should say "Written by AI"), open Ask NestQ and ask a question, and read `ai.today` in `/api/ai/status` (calls, kept, thrown away, `budgetLeft`).
+`deploy:pages` builds with base `/` and writes the `CNAME` file (`nestq.org`) on every run, so the domain and "Enforce HTTPS" stay as they are.
 
-The Worker only accepts AI requests from `https://vedantkejariwal.github.io` (`ALLOWED_ORIGINS`). A different site address must be added there first.
+Then, on https://nestq.org: open a listing (the review card should say "Written by AI"), open Ask NestQ and ask a question, check that the data notice now reads "NestQ saves your answers…", and read `ai.today` in `/api/ai/status` (calls, kept, thrown away, `budgetLeft`).
+
+`npm run check:pages -- https://nestq.org/` currently stops at its first assertion: it expects the nav wordmark to contain the text "NestQ", and since December 6 the wordmark is a logo image. Until that line is updated, check the three pages by eye instead.
 
 ### Switch off (fastest first)
 
 1. **Kill switch, about a minute, no rebuild:** Cloudflare dashboard → Workers → `nestq-api` → Settings → Variables → set `AI_ENABLED` to `false` → Deploy. Or from the repo: set `AI_ENABLED = "false"` in `wrangler.toml` and `npx -y -p node@24 -c 'npm run cf -- deploy'`. The site keeps working: reviews become the rule-written ones and the chat says it is unavailable and shows its written answers. (A value set in the dashboard is overwritten by the next `deploy` from `wrangler.toml`, so make the same change in the file.)
-2. **Return the Worker to its previous version:** `npx -y -p node@24 -c 'npm run cf -- rollback'`.
-3. **Return the site to how it is today:** rebuild and publish without the AI switch and with the old address:
+2. **Return the Worker to its previous version:** `npx -y -p node@24 -c 'npm run cf -- rollback'`. Check CORS afterwards: versions before December 7 do not accept nestq.org.
+3. **Return the site to how it is today (AI features off, still on the Worker):**
    ```sh
-   VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site npx -y -p node@24 -c 'npm run deploy:pages'
+   VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev npx -y -p node@24 -c 'npm run deploy:pages'
    ```
-   The browser then sends nothing to the Worker.
+   The browser then sends nothing about the visitor.
+4. **If the Worker itself is the problem:** republish with the old address, `VITE_API_BASE_URL=https://nestq-neighborhood-api.snowyoasis13.chatgpt.site`. On nestq.org the browser blocks that host (see above), so the site shows its bundled snapshot until that API is redeployed with the new origins.
 
-Spending stops by itself at `AI_DAILY_BUDGET_USD` (15) each day; over the budget is the same as switched off.
+### Every AI cap
+
+All are counted per UTC day in the D1 `usage` table. "Per address" is the visitor's network address, stored only as a hash that changes daily. Over any cap, the visitor gets the rule-written review or the chat's written answers, never an error page.
+
+| Scope | What is capped | Current value | Config name | Where |
+|---|---|---|---|---|
+| Per visitor | AI reviews a day | 40 | `CAPS.review.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Time between two new reviews | 60 seconds | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
+| Per visitor | Readings of "in your own words" a day | 5 | `CAPS.parse.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Chat questions a day | 30 | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Activity events saved a day | 2,000 (40 per request) | `MAX_EVENTS_PER_VISITOR_PER_DAY`, `MAX_EVENTS_PER_REQUEST` | `backend/ai-routes.mjs` |
+| Per address | AI reviews a day | 200 | `CAPS.review.ip` | `backend/ai-review.mjs` |
+| Per address | Readings of "in your own words" a day | 40 | `CAPS.parse.ip` | `backend/ai-review.mjs` |
+| Per address | Chat questions a day | 300 | `CAPS.chat.ip` | `backend/ai-review.mjs` |
+| Site-wide | Model spend a day, all features together | $15 (default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
+| Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
+| Per request | Longest answer the model may write | 600 tokens | `AI_MAX_OUTPUT_TOKENS` (chat also `CHAT.maxTokens`) | `wrangler.toml`; `backend/ai-chat.mjs` |
+| Per request | Chat question length | 500 characters | `CHAT.maxChars` | `backend/ai-chat.mjs` |
+| Per request | Record lookups in one chat answer | 3 rounds | `CHAT.toolRounds` | `backend/ai-chat.mjs` |
+| Per request | Earlier chat messages sent along | 6 | `CHAT.historyMessages` | `backend/ai-chat.mjs` |
+| Per request | "In your own words" length | 1,000 characters | fixed in `parseRoute` | `backend/ai-review.mjs` |
+| Per request | Request body size | 16,384 bytes | `MAX_BODY_BYTES` | `backend/ai-routes.mjs` |
+
+The values in `wrangler.toml` change with a deploy or in the dashboard; the others are code and need a pull request. A review already written for the same listing, answers and records is reused and counts against no cap.
 
 ## Own domain: nestq.org — December 7 (Dhruv)
 
@@ -716,4 +746,5 @@ The site is published to **https://nestq.org/**. Hosting is still GitHub Pages (
 - **Publish script:** `scripts/deploy-pages.mjs` builds with base `/` and writes a `CNAME` file (`nestq.org`) into the published branch on every run, because the script replaces every file there. Set `siteDomain` to `""` in that script to go back to the repository path.
 - **API:** the site's addresses are allowed by CORS: `https://nestq.org`, `https://www.nestq.org` and the old `https://vedantkejariwal.github.io` (`SITE_ORIGINS` in `backend/cf-handler.mjs`, the list in `backend/worker.mjs`, `ALLOWED_ORIGINS` in `wrangler.toml`, the default in `backend/server.mjs`). An unknown origin still gets the old Pages origin back. **The hosted API must be redeployed** for this to take effect; until then the site on nestq.org uses its packaged snapshot.
 - **Switch-over, once:** 1) merge this change; 2) redeploy the API; 3) run `npm run deploy:pages` from `demo-day`; 4) in the `xc475-mvp1-demo` repo, Settings → Pages, confirm "Custom domain" shows `nestq.org` (type it if blank) and tick "Enforce HTTPS" when offered (can take up to a day). The old `vedantkejariwal.github.io/xc475-mvp1-demo/` address then redirects to nestq.org.
+- **Switch-over status (December 7, Ved):** all five steps done. "Enforce HTTPS" is on (`http://nestq.org` answers 301 to `https://nestq.org/`); the Worker was redeployed and answers `https://nestq.org`, `https://www.nestq.org` and the github.io origin each with that same origin; the site was republished from `demo-day` (`fee5145`) pointed at the Worker, because the older hosted API has not been redeployed and still refuses nestq.org. Explore, a listing page and Neighborhoods were opened at 1280 and 375 px: data loads from the Worker, no errors.
 - **Day to day:** unchanged. Merge into `demo-day`, then `VITE_API_BASE_URL=<api> npm run deploy:pages`.
