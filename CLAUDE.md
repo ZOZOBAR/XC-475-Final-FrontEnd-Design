@@ -3,13 +3,14 @@
 Read this first, then `CONTRIBUTING.md`, then `docs/backend.md`. These rules apply to every coding agent session in this repo.
 
 ## Project in one paragraph
-NestQ helps someone new to Boston choose a neighborhood before an apartment. React + TypeScript + Vite frontend; Node 24 backend in `backend/` with one pure `route()` in `backend/api.mjs` shared by `backend/server.mjs` (local) and `backend/worker.mjs` (Cloudflare Worker, production). Data is a reviewed, dated snapshot (`backend/data/`, `src/data/`), refreshed by scripts in `scripts/`. Live site is compiled frontend on GitHub Pages from branch `mvp2`. AI generation is paused; reviews are scripted and labeled.
+NestQ helps someone new to Boston choose a neighborhood before an apartment. React + TypeScript + Vite frontend; Node 24 backend in `backend/` with one pure `route()` in `backend/api.mjs` shared by `backend/server.mjs` (local) and `backend/worker.mjs` (Cloudflare Worker, production). Data is a reviewed, dated snapshot (`backend/data/`, `src/data/`), refreshed by scripts in `scripts/`. Live site is compiled frontend on GitHub Pages, deployed from `mvp2` or `demo-day`. AI generation is paused; reviews are scripted and labeled.
 
 ## Branch and PR rules
-- Current app work branches from `mvp2` (the main working branch since 2026-11-09; it is `astra` plus the brief 04 map work). `astra` is older and no longer the base. Never commit to `main` or `MVP1-Final`.
-- One task = one branch = one draft PR against `mvp2`. Do not merge, deploy, publish Pages, or send email. Ved does those.
+- Current app work branches from `demo-day` (the working branch since 2026-12-06; it was cut from `mvp2` after the v4 interface was merged onto the citywide data, PR #28). `mvp2` and `astra` are older and no longer the base. Never commit to `main` or `MVP1-Final`.
+- One task = one branch = one draft PR against `demo-day`. Do not merge, deploy, publish Pages, or send email. Ved does those.
 - `npm run verify` (backend tests, lint, build, Playwright) must pass before the PR is opened. Say in the PR which checks ran.
 - Keep every existing route, URL, screen and response field. Add, don't rename or remove.
+- Always make several commits whenever relevant, if you have done a task (or part of a task) and if you are deciding wheather to make a commit with a messeage or not, then always incline towards making the commit with a breif yet descriptive message which explains the commit as well as the status
 
 ## Data rules
 - No invented data. Missing = `null` plus a status, never a guess. Baths, heating, walk minutes, building match, current availability are unknown unless a source says otherwise.

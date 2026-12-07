@@ -19,16 +19,18 @@ const branch = "gh-pages";
 const run = (command, args, cwd = source) =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" });
 const sourceBranch = run("git", ["rev-parse", "--abbrev-ref", "HEAD"]).trim();
-if (!["astra", "mvp2", "MVP1-Final"].includes(sourceBranch))
+if (!["astra", "mvp2", "demo-day", "MVP1-Final"].includes(sourceBranch))
   throw new Error("Publish only an authorized app branch.");
 /**
  * Syntax: `apiBranch` is true for the branches that ship the API-backed app.
  * Logic: Ved named `mvp2` the release branch on 2026-11-09 (it is astra plus the brief 04 map
  *   work), so it is authorized here and gets the same checks and manifest fields as astra: an
  *   HTTPS API origin is required and build-info.json records the listing and data snapshots.
+ *   `demo-day` (cut from mvp2 on 2026-12-06, Ved's working branch for Demo Day) is authorized the
+ *   same way and gets the same checks.
  * Connection: every `apiBranch` use below was `sourceBranch === "astra"` before.
  */
-const apiBranch = sourceBranch === "astra" || sourceBranch === "mvp2";
+const apiBranch = ["astra", "mvp2", "demo-day"].includes(sourceBranch);
 if (
   apiBranch &&
   !process.env.VITE_API_BASE_URL?.startsWith("https://")

@@ -6,13 +6,13 @@ Keep changes small, readable and easy for the next teammate to test. Agents also
 
 | Branch | Role |
 | --- | --- |
-| `main` | Reviewed release. Changes arrive only through a reviewed integration PR from `mvp2`. |
-| `mvp2` | Integration branch for current app work. Branch from here. |
-| `<type>/<short-kebab-name>` | One task. Opened as a PR into `mvp2`. |
+| `main` | Reviewed release. Changes arrive only through a reviewed integration PR from `demo-day`. |
+| `demo-day` | Integration branch for current app work (since 2026-12-06, cut from `mvp2`). Branch from here. |
+| `<type>/<short-kebab-name>` | One task. Opened as a PR into `demo-day`. |
 
 ```bash
 git fetch origin
-git checkout mvp2 && git pull --ff-only
+git checkout demo-day && git pull --ff-only
 git checkout -b feat/compare-three-homes
 ```
 
@@ -34,7 +34,7 @@ Types: `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, `ci`, `release`. Neve
 
 ## Pull requests
 
-1. Open a **draft** PR into `mvp2` early. Fill in every section of the [PR template](.github/pull_request_template.md): type, summary, linked user story (US##) and acceptance criteria, Figma node, screenshots at 1440 and 390, data/provenance impact, tests run.
+1. Open a **draft** PR into `demo-day` early. Fill in every section of the [PR template](.github/pull_request_template.md): type, summary, linked user story (US##) and acceptance criteria, Figma node, screenshots at 1440 and 390, data/provenance impact, tests run.
 2. Run `npm run verify` locally (after `npx playwright install chromium` once). CI runs the same checks on every PR; link the run.
 3. Mark the PR ready and request a review. [CODEOWNERS](.github/CODEOWNERS) requests the right person automatically: Siyu for `src/styles/` and `docs/design/`, Dhruv for `scripts/`, `docs/data-review.md` and `docs/inventory.md`, Ved for everything else.
 
@@ -46,8 +46,8 @@ Types: `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, `ci`, `release`. Neve
 
 | PR | Method | Why |
 | --- | --- | --- |
-| Small feature, fix, docs or chore PR into `mvp2` | **Squash** | One clean commit per task on the integration branch. |
-| Integration PR (`mvp2` → `main`) or a PR that merges another branch | **Merge commit** | Keeps the original commits and their PR links. |
+| Small feature, fix, docs or chore PR into `demo-day` | **Squash** | One clean commit per task on the integration branch. |
+| Integration PR (`demo-day` → `main`) or a PR that merges another branch | **Merge commit** | Keeps the original commits and their PR links. |
 
 ## Code
 
