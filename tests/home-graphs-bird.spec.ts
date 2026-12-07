@@ -198,11 +198,12 @@ test("Explore says when more homes sit just above the budget", async ({ page }) 
   await areaPicker(page).selectOption("Fenway");
   await bedsPicker(page).selectOption("2");
   // Default budget is $3,000: two Fenway homes with 2+ bedrooms, and 33 more above it.
-  await expect(page.locator(".nq-status h2")).toHaveText("2 homes in Fenway");
+  // The count card names the filters that hide homes (Ved, Dec 7): "2 of 640 homes · Fenway · …".
+  await expect(page.locator(".nq-status h2")).toHaveText(/^2 of 640 homes · Fenway · up to \$3,000 · 2\+ bedrooms$/);
   const tip = page.locator(".widen-tip");
   await expect(tip).toContainText("33 more 2+ bedroom homes in Fenway ask more than $3,000, from $3,200.");
   await tip.getByRole("button", { name: "Show homes up to $3,500" }).click();
-  await expect(page.locator(".nq-status h2")).toHaveText("9 homes in Fenway");
+  await expect(page.locator(".nq-status h2")).toHaveText(/^9 of 640 homes · Fenway · up to \$3,500 · 2\+ bedrooms$/);
   await expect(page.locator(".widen-tip")).toHaveCount(0);
   // A long list never shows the line.
   await areaPicker(page).selectOption("Allston");
