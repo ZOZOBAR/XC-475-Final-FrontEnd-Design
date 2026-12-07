@@ -1373,3 +1373,23 @@ body {
 @media (max-width: 640px) {
   .top-nav .wordmark-mark { height: 32px; }
 }
+
+/* The save flight (Dec 7). Syntax: a fixed <img> added to <body> by src/motion/BirdFlight.ts and
+   moved with transform; pointer-events: none so it never blocks a click; z-index above the nav.
+   Logic: the NestQ bird flies from the pressed heart to Shortlist, then is removed. The opacity
+   starts at 0 so nothing flashes before the first frame.
+   Connection: flyBirdToShortlist(); file public/brand/nestq-bird.svg. */
+.bird-flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 900;
+  width: 52px;
+  height: auto;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird-flight { display: none; }
+}

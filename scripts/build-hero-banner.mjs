@@ -9,8 +9,9 @@
  *   there. A small <style> inside the SVG makes the bird hop and a few windows fade, and turns
  *   both off for people who ask for reduced motion. It is an original drawing: no photo and no
  *   real building, so it needs no photo credit.
- * Connection: run with `node scripts/build-hero-banner.mjs`; the file is shown by the hero in
- *   src/HomeStory.tsx (.hero-banner in src/styles/redesign.css). Replaces the four area photos.
+ * Connection: run with `npm run build:banner`; the banner is shown by the hero in
+ *   src/HomeStory.tsx (.hero-banner in src/styles/redesign.css) and replaces the four area
+ *   photos. The same run writes public/brand/nestq-bird.svg (the bird alone) for the save flight.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -152,4 +153,12 @@ ${parts.join("\n")}
 </svg>
 `;
 writeFileSync(new URL("../public/brand/nestq-banner.svg", import.meta.url), svg);
+
+/* ---- The bird by itself, for the "saved" flight (src/motion/BirdFlight.ts) ----------------
+   Syntax: the same copied paths in a tight viewBox. Logic: one source for the bird (the logo
+   file), so the flying bird can never drift from the brand's bird. */
+writeFileSync(
+  new URL("../public/brand/nestq-bird.svg", import.meta.url),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="136 13 64 46" width="64" height="46" fill="none" role="img" aria-label="NestQ bird">\n${bird.trim()}\n</svg>\n`,
+);
 console.log("Wrote public/brand/nestq-banner.svg", (svg.length / 1024).toFixed(1) + " kB; bird at", roofForBird, "; fading windows:", twinkle.length);

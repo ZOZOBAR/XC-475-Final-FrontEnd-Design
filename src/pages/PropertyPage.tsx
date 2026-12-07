@@ -11,6 +11,7 @@ import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
 import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel, scoreText } from "../data/evidenceText";
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
+import { flyBirdToShortlist } from "../motion/BirdFlight";
 
 /**
  * @summary A home's page (Figma v4.1 · Property 749:340). Replaces Property() in screens.tsx.
@@ -126,7 +127,19 @@ export function PropertyPage(context: DemoContext) {
               )}
             </ul>
             <div className="page-actions">
-              <button className="btn btn-primary" aria-pressed={saved} onClick={() => context.toggleSave(home.id)}>
+              {/* Syntax: data-bird makes ClickSpark skip this button; e.currentTarget is the button.
+                  Logic (Dec 7): the same save flight as the heart on a card: the NestQ bird flies
+                  to Shortlist when the home is added, and nothing flies when it is removed.
+                  Connection: src/motion/BirdFlight.ts. */}
+              <button
+                className="btn btn-primary"
+                aria-pressed={saved}
+                data-bird=""
+                onClick={(e) => {
+                  if (!saved) flyBirdToShortlist(e.currentTarget.querySelector("img") ?? e.currentTarget);
+                  context.toggleSave(home.id);
+                }}
+              >
                 <Emoji name={saved ? "red_heart" : "white_heart"} size={20} />
                 {saved ? "Saved" : "Save home"}
               </button>

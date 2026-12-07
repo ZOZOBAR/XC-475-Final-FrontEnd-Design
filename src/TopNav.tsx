@@ -162,6 +162,15 @@ export function TopNav({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [screen]);
+  /* Syntax: an effect that listens for a custom window event and removes the listener on unmount.
+     Logic (Dec 7): saving a home sends the NestQ bird to the Shortlist link. If the bar has slid
+     away while the reader scrolled, it comes back first so the bird has somewhere to land.
+     Connection: flyBirdToShortlist() in src/motion/BirdFlight.ts dispatches "nestq-show-nav". */
+  useEffect(() => {
+    const show = () => setHidden(false);
+    window.addEventListener("nestq-show-nav", show);
+    return () => window.removeEventListener("nestq-show-nav", show);
+  }, []);
   return (
     <>
     {/* Syntax: motion.nav with `layoutRoot`; onFocus bubbles up from any link inside.
@@ -205,6 +214,8 @@ export function TopNav({
         {(["explore", "shortlist", "compare"] as const).map((item) => (
           <button
             key={item}
+            /* data-nav marks the Shortlist link as the landing spot of the save flight (BirdFlight.ts). */
+            data-nav={item}
             aria-current={
               screen === item ||
               (item === "explore" && screen === "property") ||
