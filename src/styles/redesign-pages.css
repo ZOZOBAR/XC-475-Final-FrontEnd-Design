@@ -2201,3 +2201,19 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    the line up to the card it explains. Connection: ExplorePage.tsx `widen`. */
 #main-view .explore-page-v3 .widen-tip { margin: -28px 0 0; max-width: none; width: 100%; }
 #main-view .widen-tip .supporting-text { margin: 0; }
+/* Phones: the ⓘ beside "What's real here" sits at the right edge, so its note opened off-screen
+   (it could not be read and made the page scroll sideways). The row becomes the anchor and the
+   note opens under the heading at the row's full width. Connection: HomeStory.tsx .section-title-row. */
+@media (max-width: 720px) {
+  .section-title-row { position: relative; }
+  .section-title-row .info-tip { position: static; }
+  .section-title-row .info-tip-card { left: 0; right: 0; top: 100%; width: auto; max-width: none; margin-top: 8px; }
+}
+/* Touch sizes for the new graph controls (profile: 44 x 44 px targets on touch widths).
+   Connection: MiniSwitch in src/components/HomeCharts.tsx; the Explore budget line. */
+@media (max-width: 760px) {
+  .chart-card .mini-switch button { min-height: 44px; padding: 0 16px; }
+  .chart-card .mini-switch { border-radius: 25px; }
+  .chart-card .mini-switch button { border-radius: 22px; }
+  #main-view .widen-tip .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
