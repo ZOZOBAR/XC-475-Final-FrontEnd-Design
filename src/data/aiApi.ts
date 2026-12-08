@@ -196,6 +196,8 @@ export function queuePersona(next: Persona) {
 export type AiReview = {
   source: "ai" | "summary" | "rules";
   text: string | null;
+  /** Brief 13: 2 to 4 short points written with `text`; null when the text is the pre-written summary or rules. */
+  points: string[] | null;
   model: string | null;
   cached: boolean;
   reason: string | null;
@@ -226,6 +228,21 @@ export function fetchReview(listingId: string, current: Persona, guesses: Person
   void _signals;
   void _paragraph;
   return postAi<AiReview>("/api/ai/review", { visitorId: visitorId(), listingId, persona: stated, guesses });
+}
+/**
+ * @summary "Dig deeper": asks the server to put a box's full answer into the chat (brief 13).
+ * Syntax: one POST; resolves with the text the server stored, or null on any failure.
+ * Logic: the server finds the answer itself from the ids and the persona (no model call), so
+ *   the browser never tells it what NestQ said. Null means the panel keeps the text the box
+ *   showed and the conversation simply starts without it on the server.
+ * Connection: src/data/chat.ts useChat().dig(); route digRoute() in backend/ai-chat.mjs.
+ */
+export function postDig(input: { conversationId: string; kind: "review"; listingId: string; persona: Persona; guesses: PersonaFacts["guesses"] }): Promise<{ text: string; source: string } | null> {
+  const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = input.persona;
+  void _events;
+  void _signals;
+  void _paragraph;
+  return postAi<{ text: string; source: string }>("/api/ai/dig", { visitorId: visitorId(), conversationId: input.conversationId, kind: input.kind, listingId: input.listingId, persona: stated, guesses: input.guesses });
 }
 /** Syntax: returns checked answers or null. Logic: the server reads the words with a model and
  * checks the result; null means the browser's own rules read them instead. */

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { personaFacts } from "../../backend/persona.mjs";
-import { askNestq, type ChatListing } from "./aiApi";
+import { askNestq, postDig, type ChatListing } from "./aiApi";
+import type { DigSeed } from "./assistant";
 import { getPersona } from "./persona";
 
 /**
@@ -71,11 +72,29 @@ export function useChat(page: ChatPage) {
     setStatus("");
     setBusy(false);
   }
+  /**
+   * @summary Puts a box's full answer into this conversation, then sends a typed question (brief 13).
+   * Syntax: async; the answer bubble appears at once with the box's text, and is replaced by
+   *   the server's copy when it arrives (the same text unless the box changed meanwhile).
+   * Logic: the server stores the exchange first (postDig), so the question sent next is
+   *   answered with that review in its history. Ignored while an answer is being written.
+   * Connection: AiHelper calls it when src/data/assistant.ts receives a new seed.
+   */
+  async function dig(seed: DigSeed) {
+    if (busy) return;
+    const answerId = nextId.current++;
+    setUnavailable("");
+    setMessages((old) => [...old, { id: answerId, role: "assistant", text: seed.text, state: "done", listings: [] }]);
+    const persona = getPersona();
+    const stored = await postDig({ conversationId: conversation.current, kind: seed.kind, listingId: seed.listingId, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses });
+    if (stored) setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, text: stored.text } : m)));
+    if (seed.question) await ask(seed.question);
+  }
   function reset() {
     if (busy) return;
     conversation.current = crypto.randomUUID();
     setMessages([]);
     setUnavailable("");
   }
-  return { messages, busy, status, unavailable, ask, reset };
+  return { messages, busy, status, unavailable, ask, dig, reset };
 }
