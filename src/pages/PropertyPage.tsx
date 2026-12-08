@@ -156,6 +156,10 @@ export function PropertyPage(context: DemoContext) {
           rule-written otherwise, always with its records underneath.
           Connection: src/components/ListingReviewCard.tsx. */}
       {ev && typeof ev.rent === "number" && <ListingReviewCard evidence={ev} openPersona={context.openPersona} />}
+      {/* Section: 15-minute walk. Syntax: the same <WalkCircle> as before, placed higher.
+          Logic (Siyu, Dec 7: "不要太下面"): what is around the home comes right after the review of the
+          home, before the numbers. Connection: src/components/WalkCircle.tsx (Figma H′ 886:159). */}
+      <WalkCircle home={home} />
 
       {/* Section: three cards. Logic: what we know, what it costs, what to check. */}
       <div className="nq-bento nq-bento-3 property-cards-v41">
@@ -256,8 +260,6 @@ export function PropertyPage(context: DemoContext) {
       {/* Section: the shared map (CityMap via NeighborhoodMap), this home only. */}
       <NeighborhoodMap area={home.area} homes={[home]} selectedHomeId={home.id} onHomeSelect={context.select} />
 
-      {/* Section: reserved 15-minute walk (src/data/walkCircle.ts). */}
-      <WalkCircle home={home} />
 
       {/* Section: building records + tour questions.
           Syntax: same two cards; CSS (.property-pair-v41) stacks them, records first.

@@ -12,7 +12,8 @@
 import { useEffect, useState } from "react";
 import type { Home } from "./demo";
 
-export type NearbyPlace = { name: string; minutes: number };
+/** A place with its routed walk; `lat`/`lng` exist only in files built after Dec 7 evening (import saves the point). */
+export type NearbyPlace = { name: string; minutes: number; lat?: number; lng?: number };
 export type WalkCategoryPlaces = { inRange: NearbyPlace[]; nearest: NearbyPlace | null };
 export type WalkPlacesForHome = Partial<
   Record<"groceries" | "pharmacy" | "cafes" | "laundry" | "gym" | "park", WalkCategoryPlaces>
@@ -21,7 +22,7 @@ export type WalkPlacesForHome = Partial<
 type Pair = [number, number];
 type AreaFile = {
   capturedAt: string;
-  places: [string, string][];
+  places: ([string, string] | [string, string, number, number])[];
   homes: Record<string, Record<string, Pair[] | { nearest: Pair }>>;
 };
 const files = new Map<string, Promise<AreaFile>>();
@@ -50,7 +51,14 @@ export function useWalkPlaces(home: Home): WalkPlacesForHome | undefined {
       .then((file) => {
         const entry = file.homes[home.id];
         if (!active || !entry) return;
-        const named = ([index, minutes]: Pair): NearbyPlace => ({ name: file.places[index]?.[0] ?? "Unnamed", minutes });
+        /* Syntax: a place row is [name, category] or, since Dec 7 evening, [name, category, lon, lat].
+           Logic: coordinates are copied only when both are finite numbers, so the card's map link
+             never points at a guessed spot. Connection: WalkCircle.tsx placeLink(). */
+        const named = ([index, minutes]: Pair): NearbyPlace => {
+          const row = file.places[index];
+          const lng = row?.[2], lat = row?.[3];
+          return { name: row?.[0] ?? "Unnamed", minutes, ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat: lat as number, lng: lng as number } : {}) };
+        };
         const value: WalkPlacesForHome = { capturedAt: file.capturedAt };
         for (const [category, list] of Object.entries(entry))
           value[category as "cafes"] = Array.isArray(list)

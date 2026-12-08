@@ -120,10 +120,18 @@ test("a listing page shows its evidence with statuses, building records and no o
   for (const label of ["Groceries", "Pharmacy", "Cafés", "Laundry", "Gym", "Park"])
     await expect(walk.locator(".walk-card", { hasText: label })).toContainText(/\d+ min|None/);
   const cafes = walk.locator(".walk-card", { hasText: "Cafés" });
-  await cafes.getByRole("button", { name: /Show/ }).click();
-  await expect(cafes.locator(".walk-list li").first()).toContainText(/\d+ min/);
-  await cafes.getByRole("button", { name: "Hide list" }).click();
-  await expect(cafes.locator(".walk-list")).toHaveCount(0);
+  // Dec 7 evening (Figma H′): "Show all" opens Cafés as the main card; the other seven become pills;
+  // ✕ ("Close Cafés") or Esc closes it again.
+  await cafes.getByRole("button", { name: /Show|All/ }).click();
+  const open = walk.locator(".walk-card.is-open");
+  await expect(open.locator(".walk-list li").first()).toContainText(/\d+ min/);
+  await expect(walk.locator(".walk-card.is-pill")).toHaveCount(7);
+  await open.getByRole("button", { name: "Close Cafés" }).click();
+  await expect(walk.locator(".walk-list")).toHaveCount(0);
+  await cafes.getByRole("button", { name: /Show|All/ }).click();
+  await expect(walk.locator(".walk-card.is-open")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(walk.locator(".walk-card.is-open")).toHaveCount(0);
 
   // Building records: RentSmart counts with the "not resolved" caveat, open/closed building-code
   // violations (or the shared "No records found"), and the owner-of-record caveat.

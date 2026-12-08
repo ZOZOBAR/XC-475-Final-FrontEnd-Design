@@ -246,7 +246,9 @@ for (const [areaName, areaId] of Object.entries(AREAS)) {
   const ref = (c) => {
     if (!slot.has(c.key)) {
       slot.set(c.key, table.length);
-      table.push([c.name, c.category]);
+      // Dec 7 evening: the routed point is kept too ([lon, lat], 5 decimals ≈ 1 m), so the card can
+      // open walking directions to this exact place, never to a same-name chain elsewhere.
+      table.push([c.name, c.category, Math.round(c.point[0] * 1e5) / 1e5, Math.round(c.point[1] * 1e5) / 1e5]);
     }
     return slot.get(c.key);
   };
@@ -267,7 +269,7 @@ for (const [areaName, areaId] of Object.entries(AREAS)) {
     area: areaName,
     walkMinutes: 15,
     source: "Places: OpenStreetMap contributors (ODbL). Parks: City of Boston Open Space. Walking routes: OSRM foot over OpenStreetMap.",
-    note: "Times are from the listing's approximate map pin. A category holds [placeIndex, minutes] pairs within 15 minutes, or {nearest:[placeIndex, minutes]} when none is in range, or is absent when no routed time exists.",
+    note: "Times are from the listing's approximate map pin. places[i] is [name, category, lon, lat]; for a park the point is the park edge nearest the listing. A category holds [placeIndex, minutes] pairs within 15 minutes, or {nearest:[placeIndex, minutes]} when none is in range, or is absent when no routed time exists.",
     places: table,
     homes: out,
   };
