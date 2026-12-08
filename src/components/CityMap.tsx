@@ -2161,7 +2161,7 @@ export function CityMap({
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" />
           </svg>
-          Full screen
+          <span className="map-full-label">Full screen</span>
         </button>
       </div>
       {error ? (

@@ -2578,3 +2578,33 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    transition would trap the fixed layer inside the column, so they are lifted while the map is full
    screen (:has), and put back when it closes. Connection: CityMap.tsx `full`. */
 .map-column:has(.city-panel.is-fullscreen), .guide-map:has(.city-panel.is-fullscreen), .explore-split:has(.city-panel.is-fullscreen) { contain: none; z-index: 2000; view-transition-name: none; transform: none; }
+
+/* ==========================================================================
+   Dec 8. Ved's design review of PR #48 (items 1, 3, 4) + the map toolbar on narrow widths.
+   ========================================================================== */
+/* 1 · Data notice and "Your words … Remove": the links keep their 44 px tap target, but negative
+   block margins take that height back out of the line, so a wrapped second line sits at the same
+   spacing as the first. Syntax: margin-block on an inline-flex box changes only its line contribution.
+   Connection: DataNotice.tsx, PersonaPanel.tsx (.persona-words). */
+.data-notice .data-notice-link.data-notice-link { margin-block: -13px; vertical-align: middle; }
+#main-view .persona-panel .persona-words .text-link { margin-block: -12px; vertical-align: middle; }
+/* 3 · Survey header logo: "nest" + mark, like the nav pill and the posters. Connection: HomeStory.tsx. */
+.flow-logo { display: inline-flex; align-items: flex-end; gap: 1px; line-height: 1; }
+.flow-logo img { display: block; height: 25px; width: auto; margin-bottom: -2px; }
+/* 4 · Survey headings on phones: the icon sits on its own line above the words, so the heading uses
+   the full width (two lines at most for the longest question). Connection: .flow-title in HomeStory.tsx. */
+@media (max-width: 740px) {
+  #main-view .flow-title, .service-flow .flow-title { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+/* 5 · Map toolbar when the column is narrow (Explore with the side panel open): "Full screen" keeps
+   its icon and drops the word, so it stays on the toolbar row. Syntax: a container query on the map
+   card. Connection: .map-full-toggle in CityMap.tsx (the word sits in .map-full-label). */
+#main-view .city-panel { container-type: inline-size; }
+@container (max-width: 620px) {
+  .map-full-toggle .map-full-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .map-full-toggle { padding: 8px 10px; }
+}
+@media (max-width: 740px) {
+  /* 4 (cont.) · the question headings use 34/40 on phones so the longest one fits in two lines. */
+  #main-view .service-flow .flow-title, .service-flow h2.flow-title { font-size: 34px; line-height: 40px; }
+}

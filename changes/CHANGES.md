@@ -217,3 +217,7 @@ Detail: [CHANGES_LOG_dec7-big-merge_2026-12-07_2120.md](CHANGES_LOG_dec7-big-mer
 ## 2026-12-08 | fix: "Here's what NestQ understood" cut off at phone width (found after merging PR #48)
 PR #48 (Siyu's design pass) merged into `demo-day` as `b764397` at Ved's request; backend 111/111, typecheck, lint and build passed. Checking the AI features at 1280 and 375 px found one break, which is also on the live site from before #48: at phone width the "understood" screen was 400 px wide, hiding the Remove buttons. Fixed in CSS with a test. Survey, persona panel and notice browser tests pass. Not published: waiting for Ved.
 Detail: [CHANGES_LOG_understood-phone-width_2026-12-08_0014.md](CHANGES_LOG_understood-phone-width_2026-12-08_0014.md)
+
+## 2026-12-08 01:15 | dec8-design-review (Ved's notes on PR #48)
+Asked: four design points from Ved's review. Fixed: data notice and "Your words … Remove" line spacing (44 px targets kept), survey header shows the NestQ logo, phone question headings fit two lines (icon above), map "Full screen" stays on the toolbar row as an icon when narrow. Left for the docked sidebar: helper button over the review card. Tests: lint, build, 67 Playwright passed. Branch design/dec8-polish.
+Detail: [CHANGES_LOG_dec8-design-review_2026-12-08_0115.md](CHANGES_LOG_dec8-design-review_2026-12-08_0115.md)

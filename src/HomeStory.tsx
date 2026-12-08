@@ -436,7 +436,14 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
   return (
     <div className="service-flow" role="dialog" aria-modal="true" aria-label="Find my neighborhood">
       <div className="flow-header">
-        <span className="flow-logo">nestq</span>
+        {/* Dec 8 (Ved's review, item 3): the survey header shows the logo as everywhere else, "nest" + the
+            nest mark as the Q, instead of the lower-case word "nestq". Syntax: one label for screen readers
+            ("NestQ"); the word and the mark are hidden from them. Connection: .flow-logo in redesign.css;
+            public/brand/nestq-mark.svg (same mark as the nav and posters). */}
+        <span className="flow-logo" role="img" aria-label="NestQ">
+          <span aria-hidden="true">nest</span>
+          <img src={import.meta.env.BASE_URL + "brand/nestq-mark.svg"} alt="" aria-hidden="true" width={22} height={25} />
+        </span>
         <div className="flow-progress" aria-hidden="true">
           <span style={{ width: ((step + 1) / total) * 100 + "%" }} />
         </div>
