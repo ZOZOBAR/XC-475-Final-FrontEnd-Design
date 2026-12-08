@@ -3,13 +3,15 @@
  * Syntax: a frozen array of `{ table, title, text, columns }`. `columns` names every column of
  *   that D1 table; `text` is the sentence a visitor reads.
  * Logic: the notice must be true, so it is written next to the schema it describes and a test
+ *   (the activity tables of migration 0005 are here too; the events they may hold are listed
+ *   in backend/activity.mjs ACTIVITY_EVENTS, which the panel shows under "What you do")
  *   (backend/saved-data.test.mjs) reads the migration files and fails if a table or column is
  *   added, renamed or removed without this list being updated. Listing facts (migration 0001)
  *   are public records, not visitor data, so they are not here.
  * Connection: shown by src/components/DataNotice.tsx inside the persona panel; tables in
  *   backend/d1/migrations/0002 to 0004; mirrored in docs/backend.md.
  */
-export const SAVED_SENTENCE = "NestQ saves your answers, what you click and your chat messages to improve its recommendations, with no name or email attached.";
+export const SAVED_SENTENCE = "NestQ saves your answers, what you do on the site, addresses you search and your chat messages to improve its recommendations, with no name or email attached.";
 export const BROWSER_ONLY_SENTENCE = "Your answers and what you click are kept in this browser only.";
 
 export const SAVED = Object.freeze([
@@ -30,6 +32,24 @@ export const SAVED = Object.freeze([
     title: "What you click",
     text: "Homes you open, save, remove or compare, how many seconds you stayed on a home, and areas you look at on the map. Each is saved with the home's id, area, bedrooms and rent, and the time.",
     columns: ["id", "visitor_id", "account_id", "type", "listing_id", "area", "beds", "rent", "seconds", "at", "received_at"],
+  },
+  {
+    table: "sessions",
+    title: "Each visit",
+    text: "When a visit in one tab started, whether it was on a phone, tablet or computer, the screen and window size (rounded), the browser's name and main version, the site you came from (its name only, not the page) and the first page you opened.",
+    columns: ["id", "visitor_id", "account_id", "started_at", "received_at", "device", "screen_w", "screen_h", "viewport_w", "viewport_h", "browser", "referrer_host", "landing_page"],
+  },
+  {
+    table: "activity",
+    title: "What you do on the site",
+    text: "The pages you open, in order, and how long each was on screen; the named buttons, cards, tabs and links you click; filters you change; how far you scroll and which sections you open; a listing or map building your pointer rests on; how you move the map; how long each survey question takes; when a review or chat answer is shown; and links you follow to other sites. Each is saved with the time and, where it applies, the home and area.",
+    columns: ["session_id", "seq", "visitor_id", "account_id", "event", "at", "received_at", "page", "page_seq", "listing_id", "area", "target", "value", "num", "extra", "search_text"],
+  },
+  {
+    table: "activity_counts",
+    title: "Daily activity counts",
+    text: "How many of those actions were saved today for your id and for the whole site, to keep the service within its limits.",
+    columns: ["day", "scope", "n"],
   },
   {
     table: "chat_messages",
@@ -60,7 +80,9 @@ export const SAVED = Object.freeze([
 /* Plain statements shown under the list. Each is checked against the code in the test or by
    the route tests named beside it. */
 export const SAVED_NOTES = Object.freeze([
-  "NestQ does not ask for or save your name, email, phone number or home address. If you type one into a text box, it is saved as part of what you typed.",
+  "Addresses you type into the address search are saved as you typed them (up to 120 characters), with whether a building matched.",
+  "NestQ does not ask for or save your name, email or phone number. If you type one into the survey, the chat or the address search, it is saved as part of what you typed. Nothing you type anywhere else is saved.",
+  "NestQ does not save your network address, your location, your keystrokes, a recording of your screen or a fingerprint of your device.",
   "To write a review or a chat answer, what you said you want and your question are sent to the AI model's provider (Anthropic). The words you type in “What you're looking for” are sent to it only to be read.",
   "Your network address itself is not stored, and nothing you type is written to logs.",
   "Reset clears the copy in this browser. Removing what is already saved on NestQ's server is not available yet.",

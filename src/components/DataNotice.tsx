@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { BROWSER_ONLY_SENTENCE, SAVED, SAVED_NOTES, SAVED_SENTENCE } from "../../backend/saved-data.mjs";
+import { ACTIVITY_EVENTS } from "../../backend/activity.mjs";
 import { useAiApiState } from "../data/aiApi";
 
 /**
@@ -73,7 +74,25 @@ export function WhatNestqSaves({ open }: { open: boolean }) {
             {SAVED.map((item) => (
               <div key={item.table}>
                 <dt>{item.title}</dt>
-                <dd>{item.text}</dd>
+                <dd>
+                  {item.text}
+                  {/* Syntax: a native fold inside the "What you do on the site" entry only.
+                      Logic: the full list of actions that can be saved, one plain line each,
+                      read from the same catalogue the server uses to decide what it stores,
+                      so the list cannot fall behind the code.
+                      Connection: ACTIVITY_EVENTS in backend/activity.mjs; .saves-events in
+                      src/styles/redesign-pages.css. */}
+                  {item.table === "activity" && (
+                    <details className="saves-events">
+                      <summary>Every action that can be saved ({ACTIVITY_EVENTS.length})</summary>
+                      <ul>
+                        {ACTIVITY_EVENTS.map((e) => (
+                          <li key={e.name}>{e.text}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

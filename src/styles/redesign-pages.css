@@ -2182,6 +2182,21 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 .persona-foot .data-notice {
   flex: 1;
 }
+/* Syntax: a fold inside one entry of the saves list. Logic: plain text link style with a 44px
+   tap target; the list is ordinary bullets. Sizes provisional (no Figma frame).
+   Connection: DataNotice.tsx, the "What you do on the site" entry. */
+.saves-events summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-green);
+  font-weight: 500;
+  cursor: pointer;
+}
+.saves-events ul {
+  margin: 0;
+  padding-left: 20px;
+}
 .saves-fold {
   scroll-margin-top: 16px;
 }

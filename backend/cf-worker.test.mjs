@@ -134,7 +134,7 @@ test("POST gate: allowed origin, JSON, small body, known route", async () => {
   } finally {
     delete POST_ROUTES["/api/ai/test-echo"];
   }
-  assert.deepEqual(Object.keys(POST_ROUTES), ["/api/ai/events", "/api/ai/review", "/api/ai/paragraph", "/api/ai/chat"]);
+  assert.deepEqual(Object.keys(POST_ROUTES), ["/api/ai/events", "/api/ai/review", "/api/ai/paragraph", "/api/ai/chat", "/api/ai/activity"]);
 });
 
 test("POST /api/ai/events stores cleaned events and the persona, and nothing else", async () => {
