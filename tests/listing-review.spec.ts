@@ -130,6 +130,8 @@ test("API on: Dig deeper opens Ask NestQ with the full review; a question typed 
   expect(Object.keys(digs[0]).sort()).toEqual(["conversationId", "guesses", "kind", "listingId", "persona", "visitorId"]);
   expect(digs[0].kind).toBe("review");
   // A question typed in the box: the same conversation, sent after the review is in place.
+  // On a phone the panel is a full-width sheet over the card: close it first, as a visitor would.
+  if ((await page.locator(".assistant-sidebar.is-sheet").count()) > 0) await panel.getByRole("button", { name: "Close NestQ helper" }).click();
   await card(page).getByLabel("Ask about this home").fill("Is heat included?");
   await card(page).getByLabel("Ask about this home").press("Enter");
   await expect(panel.getByText("Heat is not in NestQ's records.")).toBeVisible();
@@ -138,6 +140,7 @@ test("API on: Dig deeper opens Ask NestQ with the full review; a question typed 
   expect(chats[0].message).toBe("Is heat included?");
   expect(chats[0].conversationId).toBe(digs[0].conversationId);
   // An empty question explains itself.
+  if ((await page.locator(".assistant-sidebar.is-sheet").count()) > 0) await panel.getByRole("button", { name: "Close NestQ helper" }).click();
   await card(page).getByRole("button", { name: "Ask" }).click();
   await expect(card(page).getByRole("alert")).toHaveText("Type a question first.");
 });
