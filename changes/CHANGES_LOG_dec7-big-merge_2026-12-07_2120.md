@@ -57,3 +57,10 @@ Siyu: "把全部改动改进去融起来" — keep the strengths of the team's l
   - Contrast: "The neighborhoods" kicker darkened (#8a4b0b on #fdf3e3). visual-smoke landing passes.
   - Layout baselines regenerated (`UPDATE_LAYOUT=1`): home bento headings, walk section under the review, "Before you tour, ask".
 - Re-run of those specs: 23 passed, 19 skipped (fixme), 0 failed.
+
+## Update 22:55 (Siyu's polish list)
+- Maps: a "Full screen" button on every map (Explore, Property, Neighborhoods). The map card asks the browser for real full screen (webkit fallback); only the map and one "Exit full screen" button stay; Esc or the browser's own exit also close it. iPhone Safari (no element full screen) gets the same page-filling layer. Explore's map column lifts `contain`/sticky z-index while full screen (:has).
+- Home: tap the bird to make it hop (transparent button over the bird, placed from the banner's cover crop; the tap swaps #hop-a/#hop-b so the SVG's :target jump plays). Ten more windows dim and six dark ones switch on (chosen without rand(), drawing identical). Headline and buttons sit higher (bottom gap clamp(120px, 24vh, 220px)).
+- Walk caption: sentence case, date kept on one line.
+- Survey "Finish" hover: no overflow in Chromium or WebKit; the large grey "Finish" box in Siyu's screenshot is macOS Hover Text (Accessibility › Zoom › Hover Text), not the site.
+- Tests: new bird-tap and full-screen tests; full `npm run verify` 149 passed with one size check flaky in real full screen (window grows to the screen) → check now compares with the current window; that test 12/12 on repeat. Backend 111/111, lint, build pass.

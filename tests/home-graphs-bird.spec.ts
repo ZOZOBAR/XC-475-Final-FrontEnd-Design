@@ -245,8 +245,14 @@ test("every map opens full screen (only the map) and the exit button puts it bac
   await toggle.click();
   const panel = page.locator(".city-panel.is-fullscreen");
   await expect(panel).toHaveCount(1);
-  // The layer scales in over 0.22 s, so wait for its final width.
-  await expect.poll(async () => Math.round((await panel.boundingBox())?.width ?? 0)).toBe(page.viewportSize()?.width);
+  // It fills the window: in real browser full screen the window itself grows to the screen, so compare
+  // with the current window width, not the test's starting viewport.
+  await expect(panel).toHaveCSS("position", "fixed");
+  await expect.poll(async () => {
+    const box = await panel.boundingBox();
+    const win = await page.evaluate(() => window.innerWidth);
+    return !!box && Math.round(box.x) === 0 && Math.round(box.y) === 0 && box.width >= win * 0.95;
+  }, { timeout: 10000 }).toBe(true);
   // Only the map is left: the toolbar is hidden and one exit button floats on the map.
   await expect(panel.locator(".city-toolbar")).toBeHidden();
   await page.getByRole("button", { name: "Exit full screen" }).click();
