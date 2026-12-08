@@ -116,6 +116,27 @@ export async function reserveCall(env, { kind, visitorId, ip, now, minGap = fals
   await env.DB.batch([bump(env, day, "all", kind, now, { calls: 1 }), bump(env, day, "v:" + visitorId, kind, now, { calls: 1 }), bump(env, day, ipScope, kind, now, { calls: 1 })]);
   return null;
 }
+/**
+ * @summary How many web searches one chat answer may still use, and counting the ones it did.
+ * Syntax: async; reads and writes the same `usage` table as reserveCall(), kind "web".
+ * Logic (brief 13 D, Ved's Dec 8 limits): at most CAPS.web.perAnswer searches in one answer,
+ *   CAPS.web.visitor a day per visitor and CAPS.web.ip per network address. Searches are counted
+ *   after the turn, from Anthropic's own count (usage.server_tool_use.web_search_requests), so a
+ *   search that was offered but not used costs nothing. Their price is in the chat's cost.
+ * Connection: chatRoute() in ai-chat.mjs.
+ */
+export async function webSearchesLeft(env, { visitorId, ip, now }) {
+  const day = today(now);
+  const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
+  const rows = (await env.DB.prepare("SELECT scope, calls FROM usage WHERE day = ? AND kind = 'web' AND (scope = ? OR scope = ?)").bind(day, "v:" + visitorId, ipScope).all()).results;
+  const used = (scope) => rows.find((r) => r.scope === scope)?.calls ?? 0;
+  return Math.max(0, Math.min(CAPS.web.perAnswer, CAPS.web.visitor - used("v:" + visitorId), CAPS.web.ip - used(ipScope)));
+}
+export async function recordWebSearches(env, { visitorId, ip, now, n }) {
+  const day = today(now);
+  const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
+  await env.DB.batch([bump(env, day, "all", "web", now, { calls: n }), bump(env, day, "v:" + visitorId, "web", now, { calls: n }), bump(env, day, ipScope, "web", now, { calls: n })]);
+}
 /** Syntax: adds tokens and cost to the site-wide counter after a call. Connection: reserveCall(). */
 export const recordCost = (env, kind, now, usage) => bump(env, today(now), "all", kind, now, { input: (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.cache_read_input_tokens ?? 0), output: usage?.output_tokens ?? 0, cost: costMicroUsd(usage, env) }).run();
 

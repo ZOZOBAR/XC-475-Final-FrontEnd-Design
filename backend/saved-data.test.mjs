@@ -20,6 +20,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql") && !f.start
     const columns = m[2].split("\n").map((line) => line.trim().split(/\s+/)[0]).filter((word) => word && !["PRIMARY", "UNIQUE", "FOREIGN", "CHECK"].includes(word));
     tables.set(m[1], columns);
   }
+  // A column added later (0007: chat_messages.source) counts as the table's too.
+  for (const m of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN (\w+)/g)) tables.get(m[1])?.push(m[2]);
 }
 
 test("the list names every visitor table and every column, and nothing that does not exist", () => {
@@ -41,6 +43,8 @@ test("the sentences say what the code does", () => {
   assert.ok(SAVED_NOTES.some((n) => /Addresses you type into the address search are saved/.test(n)), "says searched addresses are saved");
   assert.ok(tables.get("activity").includes("search_text"), "the column that holds them exists");
   assert.ok(SAVED_NOTES.some((n) => /Nothing you type anywhere else is saved/.test(n)), "says nothing else typed is saved");
+  // Brief 13 D: a question can become a web search; the note says so and names the switch.
+  assert.ok(SAVED_NOTES.some((n) => /Search the web/.test(n) && /search provider/.test(n)), "says a question may become a web search");
   assert.ok(SAVED_NOTES.some((n) => /not available yet/.test(n)), "says that server-side delete is not built");
   assert.ok(SAVED_NOTES.some((n) => /Anthropic/.test(n)), "says who the AI provider is");
 });

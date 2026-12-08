@@ -36,7 +36,10 @@ const num = (value, fallback) => (Number.isFinite(Number(value)) && Number(value
 export function costMicroUsd(usage, env = {}) {
   const p = { input: num(env.AI_PRICE_INPUT_PER_MTOK, DEFAULT_PRICES.input), output: num(env.AI_PRICE_OUTPUT_PER_MTOK, DEFAULT_PRICES.output), cacheWrite: num(env.AI_PRICE_CACHE_WRITE_PER_MTOK, DEFAULT_PRICES.cacheWrite), cacheRead: num(env.AI_PRICE_CACHE_READ_PER_MTOK, DEFAULT_PRICES.cacheRead) };
   const u = usage ?? {};
-  return Math.ceil((u.input_tokens ?? 0) * p.input + (u.output_tokens ?? 0) * p.output + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite + (u.cache_read_input_tokens ?? 0) * p.cacheRead);
+  // Web search (brief 13 D): $10 per 1,000 searches on Anthropic's price list (Dec 8), so one
+  // search is 10,000 millionths of a dollar; the result pages are billed as input tokens above.
+  const searches = (u.server_tool_use?.web_search_requests ?? 0) * num(env.AI_PRICE_WEB_SEARCH_PER_1000, 10) * 1000;
+  return Math.ceil((u.input_tokens ?? 0) * p.input + (u.output_tokens ?? 0) * p.output + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite + (u.cache_read_input_tokens ?? 0) * p.cacheRead + searches);
 }
 
 /**
@@ -106,10 +109,10 @@ export async function callModel(env, { system, user, maxTokens, schema }) {
  *   checks every input before using it.
  * Connection: backend/ai-chat.mjs runs this in a loop of at most a few turns.
  */
-export async function streamModel(env, { system, messages, tools, maxTokens, onText }) {
+export async function streamModel(env, { system, messages, tools, maxTokens, onText, onServerTool }) {
   const model = env.AI_MODEL || DEFAULT_MODEL;
   const max_tokens = Math.min(num(maxTokens, DEFAULT_MAX_OUTPUT_TOKENS), num(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS));
-  if (typeof env.AI_MODEL_STREAM === "function") return env.AI_MODEL_STREAM({ system, messages, tools, maxTokens: max_tokens, model, onText });
+  if (typeof env.AI_MODEL_STREAM === "function") return env.AI_MODEL_STREAM({ system, messages, tools, maxTokens: max_tokens, model, onText, onServerTool });
   try {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 25000 });
     const stream = client.messages.stream({
@@ -122,9 +125,15 @@ export async function streamModel(env, { system, messages, tools, maxTokens, onT
       messages,
     });
     stream.on("text", (delta) => onText?.(delta));
+    // Brief 13 D: a server-side tool (web search) starting inside this turn. The chat stops
+    // sending sentences live and drops any text written before the search.
+    stream.on("streamEvent", (event) => {
+      if (event.type === "content_block_start" && event.content_block?.type === "server_tool_use") onServerTool?.(event.content_block.name);
+    });
     const message = await stream.finalMessage();
     const thinkingBlocks = message.content.filter((block) => block.type === "thinking" || block.type === "redacted_thinking").length;
-    const usable = message.stop_reason === "end_turn" || message.stop_reason === "tool_use";
+    // "pause_turn": Anthropic paused its own search loop; the chat sends the turn back to resume.
+    const usable = message.stop_reason === "end_turn" || message.stop_reason === "tool_use" || message.stop_reason === "pause_turn";
     return { ok: usable, outcome: usable ? null : (message.stop_reason ?? "error"), stopReason: message.stop_reason, content: message.content, usage: message.usage, model, thinkingBlocks };
   } catch (error) {
     const outcome = errorOutcome(error);
