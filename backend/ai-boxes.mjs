@@ -183,7 +183,9 @@ export async function boxInputs(body, env) {
     ...base,
     schema: ANSWER_FIRST_SCHEMA,
     subject: area.name,
-    factsHash: await hash16(area.data_version + JSON.stringify([homes, homesForYou])),
+    // "area-2": the Dec 8 prompt (no reader talk in the general note, money as "$1,650"). Boxes
+    // stored under the old prompt have a different key, so they are written again, not served.
+    factsHash: await hash16("area-2|" + area.data_version + JSON.stringify([homes, homesForYou])),
     packet: who.hasPersona ? { ...said, area: facts, homes, homesForYou } : { area: facts, homes },
     extraCheck: (points) => (!who.hasPersona && points.some((p) => /\b(budget|your (?:search|wishes|needs|bedrooms?|price)|you(?:'re| are)? (?:seem|want|looking|need|haven't|have not|did not|didn't|told|said))\b/i.test(p)) ? "area_general_persona" : null),
     rulesText: shown.count ? `NestQ shows ${shown.count} home${shown.count === 1 ? "" : "s"} in ${area.name}${homesForYou ? " that match your budget and bedrooms" : ""}, from $${shown.lowestRent.toLocaleString("en-US")} to $${shown.highestRent.toLocaleString("en-US")} a month in past ads.` : `NestQ shows no homes in ${area.name}${homesForYou ? " that match your budget and bedrooms" : ""} right now.`,

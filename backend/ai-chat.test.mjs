@@ -448,3 +448,16 @@ test("webAnswerParts: a site the answer names is added from the results, or flag
   assert.deepEqual(named.sources.map((x) => [x.site, x.cited]), [["cited.example.org", true], ["boston.gov", false]]);
   assert.equal(webAnswerParts(blocks("Mass.gov says the fee follows the hirer."), "2026-12-08T10:00:00.000Z").unknownSite, "mass.gov");
 });
+
+test("live walk-through fixes (Dec 8): chat money reads $2,500, a page's age may be repeated, talk about checking online is dropped", async () => {
+  const t = await setup([say("The rent for this home is " + sample.rent + " dollars a month. Because NestQ has this rent, I did not check it online.")], { AI_WEB_SEARCH: "true" });
+  const rent = await lines(await t.post(ask("What is the rent?", { page: { screen: "property", listingId: sample.id } })));
+  assert.deepEqual(rent.filter((e) => e.type === "sentence").map((e) => e.text), ["The rent for this home is $" + sample.rent.toLocaleString("en-US") + " a month."]);
+  assert.equal(rent.at(-1).type, "done");
+  const parts = webAnswerParts([
+    { type: "server_tool_use", id: "s", name: "web_search", input: {} },
+    { type: "web_search_tool_result", tool_use_id: "s", content: [{ type: "web_search_result", url: "https://cited.example.org/", title: "Cited", page_age: "742 days ago" }] },
+    { type: "text", text: "That page is 742 days old.", citations: [{ type: "web_search_result_location", url: "https://cited.example.org/", title: "Cited", cited_text: "Tenant pays heat" }] },
+  ], "2026-12-08T10:00:00.000Z");
+  assert.ok(parts.numbers.includes(742));
+});
