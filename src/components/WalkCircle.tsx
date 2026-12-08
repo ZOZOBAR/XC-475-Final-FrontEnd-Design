@@ -226,7 +226,9 @@ export function WalkCircle({ home }: { home: Home }) {
         </ul>
       </LayoutGroup>
       {ready ? (
-        <p className="source-line">{walk.source} · {walk.retrievedAt?.slice(0, 10)}</p>
+        /* Dec 7 night (Siyu: tidy the caption): sentence case, one line on wide screens, and the date
+           never splits ("2026-12-" / "08"). Connection: .walk-source CSS. */
+        <p className="source-line walk-source">{walk.source}{walk.retrievedAt && <span> · Updated {walk.retrievedAt.slice(0, 10)}</span>}</p>
       ) : (
         <p className="walk-note">Walk times are on the way. Until they're added, nothing here is estimated.</p>
       )}

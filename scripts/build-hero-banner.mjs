@@ -73,6 +73,7 @@ while (x < W) {
 
 /* ---- Row houses: wall, cornice or roof, windows, door ------------------------------------- */
 const twinkle = []; // window ids that fade in and out
+const litIds = [], darkIds = []; // Dec 7 night: every lit / dark right-side window, picked without rand() so the drawing stays the same
 let roofForBird = null;
 x = -20;
 let n = 0;
@@ -114,6 +115,7 @@ while (x < W + 20) {
       const lit = rand() < (leftSide ? 0.22 : 0.48);
       const id = "w" + n++;
       if (lit && !leftSide && twinkle.length < 9 && rand() > 0.72) twinkle.push(id);
+      if (!leftSide) (lit ? litIds : darkIds).push(id);
       add(`<rect id="${id}" x="${r1(wx)}" y="${r1(wy)}" width="18" height="26" rx="2" fill="${lit ? (rand() > 0.3 ? C.lit : C.litSoft) : C.dark}"${lit ? "" : ' opacity="0.9"'}/>`);
     }
   add(`<rect x="${r1(x + w / 2 - 10)}" y="${GROUND - 34}" width="20" height="34" rx="2" fill="${C.roof}"/>`);
@@ -152,8 +154,17 @@ const feet = paths.filter((p) => p.includes("stroke="));
 const eyes = paths.filter((p) => /fill="(#1E1E1E|white)"/.test(p));
 const body = paths.filter((p) => !feet.includes(p) && !eyes.includes(p));
 if (feet.length !== 2 || eyes.length !== 2) throw new Error("Bird paths changed in nestq-mark.svg; update the split");
-add(`<g id="bird" transform="translate(${r1(roofForBird.x - 168 * S)} ${r1(roofForBird.y - 57 * S)}) scale(${S})"><g class="hop"><g class="feet">${feet.join("")}</g><g class="squash"><g class="breathe"><g class="look">${body.join("")}<g class="blink">${eyes.join("")}</g></g></g></g></g></g>`);
+// Dec 7 night (Siyu: tap the bird to make it hop). Two empty targets before the bird: Home swaps the
+// image URL between #hop-a and #hop-b on a tap, :target picks one, and each has its own keyframes
+// so a second tap restarts the jump. Connection: HomeStory.tsx BirdTap.
+add(`<g id="hop-a"/><g id="hop-b"/>`);
+add(`<g id="bird" transform="translate(${r1(roofForBird.x - 168 * S)} ${r1(roofForBird.y - 57 * S)}) scale(${S})"><g class="jump"><g class="hop"><g class="feet">${feet.join("")}</g><g class="squash"><g class="breathe"><g class="look">${body.join("")}<g class="blink">${eyes.join("")}</g></g></g></g></g></g></g>`);
 
+/* Dec 7 night (Siyu: "do the windows still flicker?"): yes, but 9 slow ones were hard to see.
+   Ten more lit windows dim and come back on a shorter cycle, and six dark ones switch on now and then.
+   Chosen by position in the lists (no rand()), so the houses and windows are drawn exactly as before. */
+const extraLamps = litIds.filter((id, i) => i % 5 === 2 && !twinkle.includes(id)).slice(0, 10);
+const switchOn = darkIds.filter((_, i) => i % 9 === 4).slice(0, 6);
 /* ---- Motion inside the SVG (works when the file is used as an <img>) ---------------------- */
 const style = `<style>
 .hop,.squash,.breathe,.look{transform-box:fill-box;transform-origin:50% 100%}
@@ -168,11 +179,19 @@ const style = `<style>
 @keyframes look{0%,62%,100%{transform:rotate(0)}68%,84%{transform:rotate(-6deg)}}
 .blink{animation:blink 4.1s infinite}
 @keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+.jump{transform-box:fill-box;transform-origin:50% 100%}
+#hop-a:target~#bird .jump{animation:jump-a .7s cubic-bezier(.2,0,0,1) 1}
+#hop-b:target~#bird .jump{animation:jump-b .7s cubic-bezier(.2,0,0,1) 1}
+@keyframes jump-a{0%,100%{transform:none}15%{transform:scale(1.06,.88)}40%{transform:translateY(-14px) scale(.96,1.07)}62%{transform:translateY(0) scale(1.05,.92)}78%{transform:translateY(-4px)}}
+@keyframes jump-b{0%,100%{transform:none}15%{transform:scale(1.06,.88)}40%{transform:translateY(-14px) scale(.96,1.07)}62%{transform:translateY(0) scale(1.05,.92)}78%{transform:translateY(-4px)}}
 .moon-glow{animation:glow 6s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
 ${twinkle.map((id, i) => `#${id}{animation:lamp ${9 + (i % 4) * 3}s ease-in-out ${i * 1.3}s infinite}`).join("\n")}
-@keyframes lamp{0%,40%,100%{opacity:1}55%,85%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.hop,.squash,.look,.blink,.moon-glow,${twinkle.map((id) => "#" + id).join(",")}{animation:none}}
+${extraLamps.map((id, i) => `#${id}{animation:lamp ${6 + (i % 3) * 2}s ease-in-out ${0.7 + i * 0.9}s infinite}`).join("\n")}
+${switchOn.map((id, i) => `#${id}{animation:switchon ${11 + (i % 3) * 4}s ease-in-out ${1.5 + i * 2.1}s infinite}`).join("\n")}
+@keyframes switchon{0%,55%,100%{fill:${C.dark}}60%,90%{fill:${C.lit}}}
+@keyframes lamp{0%,40%,100%{opacity:1}50%,80%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.jump,.hop,.squash,.look,.blink,.moon-glow,${[...twinkle, ...extraLamps, ...switchOn].map((id) => "#" + id).join(",")}{animation:none}}
 </style>`;
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="Drawing of Boston row houses at dusk with the NestQ bird on a roof">
@@ -189,4 +208,5 @@ writeFileSync(
   new URL("../public/brand/nestq-bird.svg", import.meta.url),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="136 13 64 46" width="64" height="46" fill="none" role="img" aria-label="NestQ bird">\n${bird.trim()}\n</svg>\n`,
 );
+console.log("bird box (svg units):", JSON.stringify({ x: r1(roofForBird.x - 168 * S + 136 * S), y: r1(roofForBird.y - 57 * S + 13 * S), w: 64 * S, h: 46 * S }));
 console.log("Wrote public/brand/nestq-banner.svg", (svg.length / 1024).toFixed(1) + " kB; bird at", roofForBird, "; fading windows:", twinkle.length);

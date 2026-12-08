@@ -2541,3 +2541,24 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   .hf-tiles li { padding: 10px; }
   .hf-tiles strong { font-size: 16px; line-height: 20px; white-space: nowrap; }
 }
+
+/* Dec 7 night (Siyu): the name, headline and buttons sit higher, in the dark sky above the walls,
+   so the house fronts no longer run behind the text; the bento still overlaps the hero bottom.
+   Syntax: clamp() scales the bottom gap with the window height. Connection: HomeStory.tsx hero. */
+.home-hero .hero-content { padding-bottom: clamp(120px, 24vh, 220px); }
+@media (max-width: 720px) { .home-hero .hero-content { padding-bottom: 72px; } }
+/* Tap target over the banner's bird (Dec 7 night). Syntax: an empty transparent button placed by
+   HeroBanner; z-index above the hero scrim. Logic: a pointer cursor says it can be tapped; focus
+   shows a ring for keyboard users. Connection: HomeStory.tsx HeroBanner. */
+.bird-tap { position: absolute; z-index: 2; padding: 0; border: 0; border-radius: 40%; background: transparent; cursor: pointer; }
+.bird-tap:focus-visible { outline: 2px solid #e5d1c4; outline-offset: 4px; }
+.walk-circle .source-line.walk-source { margin-top: 14px; text-transform: none; letter-spacing: 0; font: 400 12px / 18px var(--font-system); }
+.walk-source span { white-space: nowrap; }
+/* Map toolbar with the full-screen button (Dec 7 night): area on the left, layers + full screen on the right. */
+#main-view .city-panel .city-toolbar { justify-content: flex-start; }
+#main-view .city-panel .map-layer-pills { margin-left: auto; }
+#main-view .city-panel.is-fullscreen { position: fixed; inset: 0; z-index: 2000; margin: 0; padding: 0; border-radius: 0; max-width: none; width: 100vw; box-shadow: none; }
+/* Full-screen map inside Explore's sticky map column: `contain`, the sticky z-index and the view
+   transition would trap the fixed layer inside the column, so they are lifted while the map is full
+   screen (:has), and put back when it closes. Connection: CityMap.tsx `full`. */
+.map-column:has(.city-panel.is-fullscreen), .guide-map:has(.city-panel.is-fullscreen), .explore-split:has(.city-panel.is-fullscreen) { contain: none; z-index: 2000; view-transition-name: none; transform: none; }

@@ -226,3 +226,29 @@ test("Home: the building card's address opens Landlords with that address checke
   await noSidewaysScroll(page);
 });
 
+
+test("Home: tapping the bird plays its hop (the banner URL switches between the two hop targets)", async ({ page }) => {
+  // Logic (Dec 7 night): the banner is one <img>; the tap swaps #hop-a / #hop-b so the SVG's :target jump plays.
+  await page.goto("./");
+  const banner = page.locator("img.hero-banner");
+  const bird = page.getByRole("button", { name: "Tap the NestQ bird" });
+  await bird.click();
+  await expect(banner).toHaveAttribute("src", /nestq-banner\.svg#hop-a$/);
+  await bird.click();
+  await expect(banner).toHaveAttribute("src", /nestq-banner\.svg#hop-b$/);
+});
+
+test("every map opens full screen (only the map) and the exit button puts it back", async ({ page }) => {
+  // Logic (Dec 7 night): the map card becomes a fixed layer over the window; the page layout is untouched.
+  await page.goto("./#neighborhoods");
+  const toggle = page.getByRole("button", { name: "Full screen" });
+  await toggle.click();
+  const panel = page.locator(".city-panel.is-fullscreen");
+  await expect(panel).toHaveCount(1);
+  // The layer scales in over 0.22 s, so wait for its final width.
+  await expect.poll(async () => Math.round((await panel.boundingBox())?.width ?? 0)).toBe(page.viewportSize()?.width);
+  // Only the map is left: the toolbar is hidden and one exit button floats on the map.
+  await expect(panel.locator(".city-toolbar")).toBeHidden();
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect(page.locator(".city-panel.is-fullscreen")).toHaveCount(0);
+});

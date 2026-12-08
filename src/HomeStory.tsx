@@ -102,6 +102,53 @@ const areaHint: Record<string, string> = {
    who ask for reduced motion. Connection: file written by scripts/build-hero-banner.mjs;
    .hero-banner in src/styles/redesign.css. The old useSlides() hook and dots are gone. */
 const banner = import.meta.env.BASE_URL + "brand/nestq-banner.svg";
+/* The bird's box inside the banner's 1600×800 drawing (printed by scripts/build-hero-banner.mjs). */
+const BIRD_BOX = { x: 1055.9, y: 253, w: 128, h: 92 };
+
+/**
+ * @summary The home banner with a tappable bird (Dec 7 night, Siyu: "tap the bird, it hops").
+ * Syntax: the banner stays one <img>; a transparent <button> is placed over the bird by reading the
+ *   image's box and its object-fit/object-position (cover, x% 100%) with a ResizeObserver. A tap swaps
+ *   the URL fragment between #hop-a and #hop-b; the SVG's :target rules play a one-off jump.
+ * Logic: an <img> cannot take clicks inside its drawing, and the site's CSP blocks inline SVG styles,
+ *   so the fragment carries the tap into the file. Alternating fragments restarts the jump each tap.
+ * Connection: HomeStory hero; #hop-a/#hop-b and .jump in scripts/build-hero-banner.mjs; .bird-tap CSS.
+ */
+function HeroBanner() {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [hop, setHop] = useState<"" | "a" | "b">("");
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || typeof ResizeObserver === "undefined") return;
+    const place = () => {
+      const w = img.clientWidth, h = img.clientHeight;
+      if (!w || !h) return;
+      const scale = Math.max(w / 1600, h / 800);
+      const px = parseFloat(getComputedStyle(img).objectPosition.split(" ")[0]) / 100 || 0.82;
+      const offX = (w - 1600 * scale) * px, offY = h - 800 * scale;
+      setBox({ left: offX + BIRD_BOX.x * scale, top: offY + BIRD_BOX.y * scale, width: BIRD_BOX.w * scale, height: BIRD_BOX.h * scale });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(img);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <>
+      <img ref={imgRef} className="hero-banner" src={banner + (hop ? "#hop-" + hop : "")} alt="" />
+      {box && (
+        <button
+          type="button"
+          className="bird-tap"
+          aria-label="Tap the NestQ bird"
+          style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+          onClick={() => setHop((h) => (h === "a" ? "b" : "a"))}
+        />
+      )}
+    </>
+  );
+}
 /* Syntax: Date + toLocaleDateString with a fixed UTC zone, so "2026-12-03" reads "Dec 3, 2026"
    in every browser time zone. Logic: the last day covered by the building records in the
    address check. Connection: src/data/site-facts.json; the buildings tile in "What's real here". */
@@ -136,7 +183,7 @@ export function HomeStory({ context }: { context: DemoContext }) {
           meaning). Logic: a single brand banner, no slideshow, so nothing to pause or page through.
           Connection: `banner` above; .hero-banner in src/styles/redesign.css. */}
       <section className="home-hero">
-        <img className="hero-banner" src={banner} alt="" />
+        <HeroBanner />
         <div className="hero-content">
           {/* Syntax: a <p> above the <h1>, so the page still has one h1. Logic (Dhruv, Dec 7): the
               first page had no "NestQ" anywhere; the name is set as text in the brand's own style

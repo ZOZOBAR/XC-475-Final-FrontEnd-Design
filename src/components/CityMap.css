@@ -897,3 +897,23 @@ button.city-chip.is-brand {
     display: none;
   }
 }
+
+/* Dec 7 night. Full-screen map (Siyu: the whole screen is the map, nothing else).
+   Syntax: the map card is fixed over the window (and is the browser's full-screen element where
+   allowed); every child but the map stage is hidden; the exit button floats over the map's top left.
+   Logic: nothing else on the page moves; closing drops the class and the card is back in place.
+   Connection: CityMap.tsx `full`, .map-full-exit. */
+.map-full-toggle { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 8px 14px; border: 1px solid var(--color-divider, #e6ddd3); border-radius: 999px; background: #fff; color: var(--color-ink, #2b2622); font: 590 13px / 18px var(--font-system); cursor: pointer; transition: background .15s, transform .15s; }
+.map-full-toggle:hover { background: #f4eee8; transform: translateY(-1px); }
+.city-panel.is-fullscreen { position: fixed; inset: 0; z-index: 2000; display: block; margin: 0; padding: 0; border-radius: 0; background: #efe6d9; max-width: none; width: 100vw; height: 100vh; height: 100dvh; animation: map-full-in .22s cubic-bezier(.2, 0, 0, 1); }
+.city-panel.is-fullscreen > :not(.city-stage) { display: none !important; }
+.city-panel.is-fullscreen .city-stage { position: absolute; inset: 0; border-radius: 0; }
+.city-panel.is-fullscreen .city-map { height: 100% !important; }
+.map-full-exit { position: absolute; top: 16px; left: 16px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-radius: 999px; background: #2b2622; color: #fff; font: 590 14px / 18px var(--font-system); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); cursor: pointer; }
+.map-full-exit:hover { background: #3d3530; }
+@keyframes map-full-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .city-panel.is-fullscreen { animation: none; } }
+@media (max-width: 740px) {
+  .map-full-toggle { padding: 8px 12px; min-height: 40px; }
+  .map-full-exit { top: 12px; left: 12px; min-height: 44px; }
+}
