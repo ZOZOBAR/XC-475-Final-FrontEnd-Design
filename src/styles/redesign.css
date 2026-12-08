@@ -1431,7 +1431,8 @@ body {
 }
 :root {
   --assistant-w: 0px;
-  transition: --assistant-w 200ms var(--ease-out);
+  /* 280 ms, gentle ease-out; the same curve as SLIDE in src/AiHelper.tsx (Ved, Dec 8). */
+  transition: --assistant-w 280ms cubic-bezier(0.2, 0, 0, 1);
 }
 .app-shell {
   padding-right: var(--assistant-w);
@@ -1459,6 +1460,10 @@ html.assistant-dragging {
   right: 0;
   bottom: 0;
   border-left: 1px solid var(--color-divider);
+  /* The slide: off-screen by its own width when --assistant-w is 0, in place when it equals the
+     panel's width. The variable animates (280 ms) and drags with the pointer, so the panel and
+     the page move as one. Connection: SLIDE and the docked branch in src/AiHelper.tsx. */
+  transform: translateX(calc(100% - var(--assistant-w, 0px)));
 }
 .assistant-sidebar.is-sheet {
   inset: 0;
@@ -1468,8 +1473,24 @@ html.assistant-dragging {
 .assistant-sidebar.helper-panel:has(.helper-chat) {
   max-height: none;
 }
+.assistant-sidebar .assistant-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
 .assistant-sidebar .helper-chat {
   flex: 1;
+}
+/* The bird beside the panel title and in the launcher (Siyu's file, unchanged). */
+.assistant-sidebar header h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.helper-dot .nq-bird {
+  display: block;
 }
 .assistant-sidebar .helper-chat-log {
   flex: 1;

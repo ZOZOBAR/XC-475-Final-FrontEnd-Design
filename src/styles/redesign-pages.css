@@ -2617,3 +2617,10 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    transition would trap the fixed layer inside the column, so they are lifted while the map is full
    screen (:has), and put back when it closes. Connection: CityMap.tsx `full`. */
 .map-column:has(.city-panel.is-fullscreen), .guide-map:has(.city-panel.is-fullscreen), .explore-split:has(.city-panel.is-fullscreen) { contain: none; z-index: 2000; view-transition-name: none; transform: none; }
+
+/* Dec 8 (Ved): the one entry point to "What NestQ saves", in the site footer on every page.
+   Syntax: a link-styled button; 44px tall for touch. Connection: .footer-saves in src/App.tsx. */
+.app-shell .site-footer .footer-saves { min-height: 44px; padding: 0 4px; font: inherit; }
+/* The bird inside "Dig deeper" (brief 13): a gap like the button's other icons. */
+.ai-box-actions .btn .nq-bird { margin-right: 8px; vertical-align: middle; }
+#main-view .ai-box > h3 .nq-bird { flex: none; }

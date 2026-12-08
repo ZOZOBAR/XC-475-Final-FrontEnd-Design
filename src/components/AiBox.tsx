@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Emoji } from "./BrandUi";
+import { NestqBird } from "./BrandUi";
 
 /**
  * @summary The shared AI box (brief 13): a few short points, "Dig deeper", and a small question box.
@@ -27,7 +27,6 @@ import { Emoji } from "./BrandUi";
 export function AiBox({
   id,
   title,
-  icon = "sparkles",
   points,
   byClaude,
   live,
@@ -39,7 +38,6 @@ export function AiBox({
 }: {
   id: string;
   title: string;
-  icon?: string;
   points: string[] | null;
   byClaude: boolean;
   live: boolean;
@@ -67,7 +65,7 @@ export function AiBox({
   return (
     <article className="bento-card ai-box" aria-labelledby={id + "-title"} aria-busy={points === null}>
       <h3 id={id + "-title"}>
-        <Emoji name={icon} size={28} />
+        <NestqBird size={32} />
         {title}
       </h3>
       {/* Section: the points. Syntax: a list, or the shared loading bars while nothing is known
@@ -94,6 +92,7 @@ export function AiBox({
           onClick={() => (live ? onDig() : setInline(!inline))}
           disabled={points === null}
         >
+          {(live || !inline) && <NestqBird size={22} />}
           {live || !inline ? "Dig deeper" : "Show less"}
         </button>
         <span className="supporting-text ai-box-source">{byClaude ? "Powered by Claude" : "From NestQ's records"}</span>

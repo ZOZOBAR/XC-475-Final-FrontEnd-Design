@@ -148,3 +148,55 @@ test("at phone width the panel is a full-width sheet and the page does not move"
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--assistant-w").trim())).toBe("0px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+/**
+ * @summary Opening and closing are one motion (Ved, Dec 8: "like the Gemini panel in Chrome").
+ * Syntax: requestAnimationFrame samples the page's right edge and the panel's left edge on every
+ *   frame for 600 ms after a click. Logic: on every frame there is no sideways scroll, the page
+ *   never runs under the panel, and the two edges stay together (they share 280 ms and the same
+ *   ease-out); closing ends with the page back to its full width. The contents fade in after
+ *   the slide. Connection: SLIDE in src/AiHelper.tsx and the :root transition in redesign.css.
+ */
+test("open and close move the page and the panel together, frame by frame", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "docking is a desktop layout");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./#explore");
+  await expect(page.locator("main h1").first()).toBeVisible();
+  const sample = () =>
+    page.evaluate(
+      () =>
+        new Promise<{ scroll: number; under: number; apart: number; frames: number; firstOpacity: number }>((resolve) => {
+          const out = { scroll: 0, under: 0, apart: 0, frames: 0, firstOpacity: -1 };
+          const t0 = performance.now();
+          const tick = () => {
+            const mv = document.getElementById("main-view")!.getBoundingClientRect();
+            const aside = document.querySelector(".assistant-sidebar");
+            const left = aside ? aside.getBoundingClientRect().left : window.innerWidth;
+            const body = document.querySelector(".assistant-body");
+            if (body && out.firstOpacity < 0) out.firstOpacity = Number(getComputedStyle(body).opacity);
+            out.scroll = Math.max(out.scroll, document.documentElement.scrollWidth - window.innerWidth);
+            out.under = Math.max(out.under, mv.right - left);
+            out.apart = Math.max(out.apart, Math.abs(left - mv.right));
+            out.frames++;
+            if (performance.now() - t0 < 600) requestAnimationFrame(tick);
+            else resolve(out);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+  const opening = sample();
+  await page.getByRole("button", { name: "Open NestQ helper" }).click();
+  const o = await opening;
+  console.log("open", JSON.stringify(o));
+  expect(o.scroll).toBeLessThanOrEqual(0);
+  expect(o.under).toBeLessThanOrEqual(1);
+  expect(o.apart).toBeLessThanOrEqual(24); // the edges move together, within a frame's travel
+  expect(o.firstOpacity).toBeLessThan(0.5); // contents start faded, then fade in
+  const closing = sample();
+  await page.getByRole("button", { name: "Close NestQ helper" }).click();
+  const c = await closing;
+  console.log("close", JSON.stringify(c));
+  expect(c.scroll).toBeLessThanOrEqual(0);
+  expect(c.under).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() => Math.round(document.getElementById("main-view")!.getBoundingClientRect().right))).toBe(1440);
+});
