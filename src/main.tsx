@@ -5,6 +5,7 @@ import "./styles/interactive.css";
 import "./index.css";
 import App from "./App.tsx";
 import { AppErrorScreen, ErrorBoundary } from "./components/ErrorBoundary";
+import { startTracking } from "./data/track";
 // Syntax: side-effect CSS import, placed after App so its rules come later in the bundle.
 // Logic: the neumorphic layer (Figma-measured) overrides App.css at equal specificity.
 // Connection: src/styles/neumorphic.css; delete this line to restore the previous look.
@@ -22,6 +23,11 @@ import "./styles/layout.css";
 //   Reload button instead of an empty page.
 // Connection: App owns the journey; index.css supplies the shared fonts/reset;
 //   components/ErrorBoundary.tsx holds the boundary and its fallback screen.
+// Syntax: one call before React mounts. Logic: records page views, time on page and the exit
+//   page for analysis after Demo Day, only when both AI switches are on; it adds four
+//   window/tab listeners and touches no page content. Connection: src/data/track.ts;
+//   remove this line and nothing is recorded.
+startTracking();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary label="app" fallback={() => <AppErrorScreen />}>
