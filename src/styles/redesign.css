@@ -194,12 +194,16 @@ body {
     transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
     backdrop-filter 500ms var(--ease-out),
     -webkit-backdrop-filter 500ms var(--ease-out);
+  /* Brief 13: with Ask NestQ docked, the bar centres in the space left of the panel (the
+     variable itself animates, see the sidebar block at the end of this file). */
+  right: var(--assistant-w, 0px);
 }
 .app-shell:not(.screen-landing) #main-view {
   padding-top: 72px;
 }
 .app-shell .top-nav.nav-top {
-  width: min(1200px, calc(100% - 48px));
+  /* A fixed element's % is of the window; brief 13 takes off Ask NestQ's width when docked. */
+  width: min(1200px, calc(100% - 48px - var(--assistant-w, 0px)));
   max-width: none;
   justify-content: space-between;
   background: transparent;
@@ -558,7 +562,9 @@ body {
 .home-hero {
   position: relative;
   min-height: min(82vh, 760px);
-  margin: 0 calc(50% - 50vw);
+  /* Full bleed to the window edges; brief 13: minus Ask NestQ when docked (0px otherwise, so
+     closed it is exactly calc(50% - 50vw) as before). */
+  margin: 0 calc(50% - 50vw + var(--assistant-w, 0px) / 2);
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -1399,4 +1405,107 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .bird-flight { display: none; }
+}
+
+/* ==========================================================================
+   Ask NestQ docked sidebar (brief 13 part A; Ved's Dec 8 rule). NEW SURFACE: no Figma frame,
+   sizes provisional; needs Siyu's review.
+   Syntax: --assistant-w is set on <html> by src/AiHelper.tsx (0px when closed or on a phone).
+     `.app-shell` padding-right takes that much room off the right of the whole page; every
+     content column is `width: min(1200px, calc(100% - 48px)); margin: 0 auto`, so it keeps its
+     width while the side margins can absorb the panel, then narrows, always centred in what
+     is left. Full-width pieces (the Home hero, maps) take the remaining width.
+   Logic: one 200 ms ease for the padding and the panel's slide, so they move together; none
+     while dragging (html.assistant-dragging) so the edge follows the pointer. The panel is a
+     plain surface with a 1px divider on its left (no raised panel); its log scrolls, the page
+     does not. At 740 px and below it is a full-width sheet (.is-sheet).
+   Connection: src/AiHelper.tsx; src/data/assistant.ts (SIDEBAR sizes).
+   ========================================================================== */
+/* Syntax: @property registers --assistant-w as a length, which lets the browser animate the
+   variable itself. Logic: everything that reads it (the shell padding, the top bar, the Home
+   banner) then moves in the same 200 ms, frame by frame, with no element lagging another. */
+@property --assistant-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+:root {
+  --assistant-w: 0px;
+  transition: --assistant-w 200ms var(--ease-out);
+}
+.app-shell {
+  padding-right: var(--assistant-w);
+}
+html.assistant-dragging {
+  transition: none;
+}
+html.assistant-dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+.assistant-sidebar.helper-panel {
+  position: fixed;
+  z-index: 950;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  box-sizing: border-box;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+.assistant-sidebar.is-docked {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-left: 1px solid var(--color-divider);
+}
+.assistant-sidebar.is-sheet {
+  inset: 0;
+  width: auto;
+  padding: 16px;
+}
+.assistant-sidebar.helper-panel:has(.helper-chat) {
+  max-height: none;
+}
+.assistant-sidebar .helper-chat {
+  flex: 1;
+}
+.assistant-sidebar .helper-chat-log {
+  flex: 1;
+}
+/* The drag edge: a 16px strip over the panel's left border, with a short grip line. */
+.assistant-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 16px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.assistant-resize::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 4px;
+  height: 48px;
+  border-radius: 2px;
+  background: var(--color-divider);
+  transform: translateY(-50%);
+  transition: background-color 150ms var(--ease-out);
+}
+.assistant-resize:hover::after,
+.assistant-resize:focus-visible::after {
+  background: var(--color-interactive);
+}
+.assistant-resize:focus-visible {
+  outline: 3px solid var(--color-interactive);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
 }
