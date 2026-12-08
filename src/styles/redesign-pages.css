@@ -2624,3 +2624,10 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 /* The bird inside "Dig deeper" (brief 13): a gap like the button's other icons. */
 .ai-box-actions .btn .nq-bird { margin-right: 8px; vertical-align: middle; }
 #main-view .ai-box > h3 .nq-bird { flex: none; }
+
+/* Brief 13 PR 3: the tour box keeps Siyu's strip of three question chips (the first-child rules
+   above), so it needs no reserved four-line height; the Compare box sits under the score graphs.
+   Connection: PageAiBox in PropertyPage.tsx and ComparePage.tsx. NEW SURFACE, sizes provisional. */
+#main-view .property-pair-v41 > :first-child .ai-box-points { min-height: 0; }
+.compare-ai { margin-top: 0; }
+.compare-ai .ai-box, .page-ai-box .ai-box { margin: 0; }

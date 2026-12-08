@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Persona, PersonaEvent, PersonaFacts, Review } from "../../backend/persona.mjs";
+import type { BoxKind } from "./assistant";
 
 /**
  * @summary Sends the visitor's activity and persona to the NestQ API, when that API exists.
@@ -237,12 +238,30 @@ export function fetchReview(listingId: string, current: Persona, guesses: Person
  *   showed and the conversation simply starts without it on the server.
  * Connection: src/data/chat.ts useChat().dig(); route digRoute() in backend/ai-chat.mjs.
  */
-export function postDig(input: { conversationId: string; kind: "review"; listingId: string; persona: Persona; guesses: PersonaFacts["guesses"] }): Promise<{ text: string; source: string } | null> {
+export function postDig(input: { conversationId: string; kind: BoxKind; listingId?: string; listingIds?: string[]; area?: string; persona: Persona; guesses: PersonaFacts["guesses"] }): Promise<{ text: string; source: string } | null> {
   const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = input.persona;
   void _events;
   void _signals;
   void _paragraph;
-  return postAi<{ text: string; source: string }>("/api/ai/dig", { visitorId: visitorId(), conversationId: input.conversationId, kind: input.kind, listingId: input.listingId, persona: stated, guesses: input.guesses });
+  return postAi<{ text: string; source: string }>("/api/ai/dig", { visitorId: visitorId(), conversationId: input.conversationId, kind: input.kind, listingId: input.listingId, listingIds: input.listingIds, area: input.area, persona: stated, guesses: input.guesses });
+}
+/**
+ * @summary Asks for the tour, Compare or Neighborhoods box (brief 13 PR 3).
+ * Syntax: one POST to /api/ai/box with the kind, the subject (one listing id, 2 to 4 ids, or an
+ *   area name), the persona without its event log or paragraph, and NestQ's guesses.
+ * Logic: resolves with the box when the server has one (stored, or written and checked now);
+ *   null when AI is off, a limit was reached, a check failed or the network failed. Null means
+ *   the page keeps the points it wrote from its own records.
+ * Connection: src/components/PageAiBox.tsx; route boxRoute() in backend/ai-boxes.mjs.
+ */
+export type BoxSubject = { kind: "tour"; listingId: string } | { kind: "compare"; listingIds: string[] } | { kind: "area"; area: string };
+export async function fetchBox(subject: BoxSubject, current: Persona, guesses: PersonaFacts["guesses"]): Promise<{ points: string[]; text: string; source: string } | null> {
+  const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = current;
+  void _events;
+  void _signals;
+  void _paragraph;
+  const answer = await postAi<{ points: string[] | null; text: string | null; source: string }>("/api/ai/box", { visitorId: visitorId(), ...subject, persona: stated, guesses });
+  return answer && Array.isArray(answer.points) && typeof answer.text === "string" ? { points: answer.points, text: answer.text, source: answer.source } : null;
 }
 /** Syntax: returns checked answers or null. Logic: the server reads the words with a model and
  * checks the result; null means the browser's own rules read them instead. */
