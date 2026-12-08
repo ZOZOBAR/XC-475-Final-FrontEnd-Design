@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Screen } from "./screens";
 import { AnimatePresence, motion } from "motion/react";
-import { Emoji } from "./components/BrandUi";
+import { NestqBird } from "./components/BrandUi";
 import { useAiApiOn } from "./data/aiApi";
 import { HelperChat } from "./components/HelperChat";
 import { useChat, type ChatPage } from "./data/chat";
@@ -51,7 +51,11 @@ const answers: { q: string; a: string; go?: Screen; label?: string }[] = [
   },
 ];
 
-export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigate: (s: Screen) => void; page: ChatPage; openHome: (id: string) => boolean; openDataNotice: () => void }) {
+/** The slide's timing, shared by the panel and (in CSS) the page's padding: 280 ms, ease-out
+ *  cubic-bezier(0.2, 0, 0, 1). Change both together (src/styles/redesign.css :root). */
+const SLIDE = { duration: 0.28, ease: [0.2, 0, 0, 1] as [number, number, number, number] };
+
+export function AiHelper({ navigate, page, openHome }: { navigate: (s: Screen) => void; page: ChatPage; openHome: (id: string) => boolean }) {
   /* Syntax: open/closed lives in src/data/assistant.ts, not in local state. Logic (brief 13):
      an AI box anywhere on the page can open this panel with its full answer ("Dig deeper").
      Connection: digDeeper() in src/data/assistant.ts; AiBox.tsx. */
@@ -177,10 +181,14 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
   );
   return (
     <>
-      {/* Syntax: AnimatePresence + motion.aside. Logic: the panel slides in from the right edge in
-          200 ms while the page's padding grows by the same width, so the two move together; on a
-          phone it slides in as a sheet. It is a side region, not a modal: the page stays usable.
-          Connection: --assistant-w (effect above); styles .assistant-sidebar. */}
+      {/* Syntax: AnimatePresence + motion.aside; SLIDE is the shared timing. Logic (Ved, Dec 8:
+          "like the Gemini panel in Chrome"): the panel slides in from the edge in 280 ms with a
+          gentle ease-out while the page's padding eases over by the same width on the same curve
+          (the CSS variable animates with identical timing), so it reads as one motion; closing
+          plays it backwards. The contents fade in just after the panel lands and fade out first
+          on close, so nothing pops. Reduce Motion: Motion skips the slide (MotionConfig in
+          App.tsx) and the CSS skips the padding ease; only the short fade stays.
+          Connection: --assistant-w (effect above); :root transition in src/styles/redesign.css. */}
       <AnimatePresence>
       {open && (
         <motion.aside
@@ -189,10 +197,15 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
           className={"helper-panel assistant-sidebar " + (docked ? "is-docked" : "is-sheet")}
           aria-label="Ask NestQ"
           style={docked ? { width: w } : undefined}
-          initial={{ x: "100%" }}
-          animate={{ x: 0 }}
-          exit={{ x: "100%" }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          /* Docked: the slide is pure CSS, `translateX(100% - var(--assistant-w))`, so the panel
+             and the page read the SAME animated variable and cannot drift apart (a separate JS
+             slide ran up to 108 px ahead of the page in the frame test). Motion only keeps the
+             panel mounted for the 280 ms close (a near-invisible opacity change of that length).
+             As a phone sheet there is no page movement, so Motion slides it. */
+          initial={docked ? false : { x: "100%" }}
+          animate={docked ? { opacity: 1 } : { x: 0 }}
+          exit={docked ? { opacity: 0.999, transition: { duration: SLIDE.duration } } : { x: "100%" }}
+          transition={SLIDE}
         >
           {/* Section: the drag edge. Syntax: role="separator" with aria-value* is the ARIA window
               splitter; tabIndex makes it reachable by keyboard. Logic: drawn only when docked. */}
@@ -210,8 +223,18 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
               onKeyDown={keyResize}
             />
           )}
+          {/* Section: the contents, faded in after the slide (delay ≈ the slide's settle). */}
+          <motion.div
+            className="assistant-body"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { delay: 0.2, duration: 0.18, ease: "easeOut" } }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+          >
           <header>
-            <h2>Ask NestQ</h2>
+            <h2>
+              <NestqBird size={30} />
+              Ask NestQ
+            </h2>
             <button className="icon-button" aria-label="Close NestQ helper" onClick={() => setOpen(false)}>
               ✕
             </button>
@@ -233,7 +256,6 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
                 return opened;
               }}
               fallback={written}
-              openDataNotice={openDataNotice}
             />
           ) : (
             <>
@@ -241,12 +263,13 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
               {written}
             </>
           )}
+          </motion.div>
         </motion.aside>
       )}
       </AnimatePresence>
       {/* Section: the dot. Logic: shown only while the panel is closed; the panel's own ✕ closes
-          it (the dot would sit on top of the docked panel). Connection: Fluent sparkles icon,
-          public/design/emoji/sparkles_3d.png. */}
+          it (the dot would sit on top of the docked panel). Dec 8: the NestQ bird replaces the
+          sparkle (NestqBird, public/brand/nestq-bird.svg). */}
       {!open && (
         <div className="helper">
           <motion.button
@@ -256,7 +279,7 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
             aria-expanded={false}
             onClick={() => setOpen(true)}
           >
-            <Emoji name="sparkles" size={30} />
+            <NestqBird size={34} />
           </motion.button>
         </div>
       )}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { personaItems, type PersonaItem } from "../../backend/persona.mjs";
 import { clearPersona, recordSignal, usePersona, WORDS_MAX } from "../data/persona";
 import { readParagraph } from "../data/aiApi";
-import { DataNotice, WhatNestqSaves } from "./DataNotice";
+import { WhatNestqSaves } from "./DataNotice";
 
 /**
  * @summary "What NestQ thinks you want": the visible, editable persona (brief 12, part B).
@@ -26,8 +26,6 @@ import { DataNotice, WhatNestqSaves } from "./DataNotice";
 let draft = "";
 
 export function PersonaPanel({ onClose, onRemove, onAnswer, showSaves = false }: { onClose: () => void; onRemove: (key: string) => void; onAnswer: () => void; showSaves?: boolean }) {
-  // True once the visitor asks for the list from inside the panel; `showSaves` covers arriving through a link elsewhere.
-  const [savesAsked, setSavesAsked] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const persona = usePersona();
@@ -186,14 +184,13 @@ export function PersonaPanel({ onClose, onRemove, onAnswer, showSaves = false }:
               describe what you want; the points themselves are never shared with an AI model.
             </p>
           </details>
-          {/* Section: the data notice. Syntax: a fold with the full list, then the one-sentence
-              notice in the footer whose link opens that fold. Logic (brief 12): say what is
-              saved where the data is collected, and let the visitor read exactly what the
-              tables hold. `key` remounts the fold so the link works every time it is pressed.
-              Connection: src/components/DataNotice.tsx; backend/saved-data.mjs. */}
-          <WhatNestqSaves key={savesAsked} open={showSaves || savesAsked > 0} />
+          {/* Section: "What NestQ saves". Syntax: a fold with the full list. Logic (brief 12; Ved,
+              Dec 8): the exact tables, readable here; no notice sentence in this panel any more.
+              It opens by itself when the visitor came through the site footer's link
+              (`showSaves`). Connection: src/components/DataNotice.tsx; backend/saved-data.mjs;
+              the footer link in src/App.tsx. */}
+          <WhatNestqSaves open={showSaves} />
           <footer className="persona-foot">
-            <DataNotice onOpen={() => setSavesAsked((n) => n + 1)} />
             {/* Logic: Reset is offered only when there is something to reset. */}
             {(items.length > 0 || persona.paragraph || persona.events.length > 0) && (
               <button className="text-link persona-reset" onClick={() => setConfirming(true)}>Reset</button>
