@@ -1547,3 +1547,80 @@ html.assistant-dragging {
   background: #fffaf3;
   box-shadow: inset 0 0 0 2px var(--color-ink), 0 10px 24px rgba(0, 0, 0, 0.22);
 }
+
+/* Brief 13 D, web search in the chat. Syntax: plain CSS on the redesign tokens; the switch's
+   knob is a ::after on the track, moved with `transform` (no layout change).
+   Logic: the marker sits under a web answer like the homes list, smaller and muted, the site
+   name underlined as a link; the switch is a full-width 44 px row above the question box.
+   Sizes provisional (no Figma frame for the chat). Connection: src/components/HelperChat.tsx. */
+.helper-chat-web {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+  font: var(--text-body);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-muted);
+}
+.helper-chat-web a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.helper-chat-web a:focus-visible,
+.helper-web-switch:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.helper-web-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-body);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.helper-web-track {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--color-muted); /* off: dark enough to see the control (3:1 on the panel) */
+  transition: background-color 150ms ease;
+}
+.helper-web-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms ease;
+}
+.helper-web-switch[aria-checked="true"] .helper-web-track {
+  background: var(--color-green);
+}
+.helper-web-switch[aria-checked="true"] .helper-web-track::after {
+  transform: translateX(16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .helper-web-track,
+  .helper-web-track::after {
+    transition: none;
+  }
+}

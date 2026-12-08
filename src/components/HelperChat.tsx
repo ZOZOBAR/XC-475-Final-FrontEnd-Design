@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CHAT_MAX, type useChat } from "../data/chat";
+import { useWebSearchOffered } from "../data/aiApi";
+import { CHAT_MAX, setWebSearchOn, webSearchOn, type useChat } from "../data/chat";
 
 /**
  * @summary The live Ask NestQ chat inside the helper panel (brief 12, part D).
@@ -17,12 +18,17 @@ import { CHAT_MAX, type useChat } from "../data/chat";
  */
 const STARTERS = ["What are the lowest rents for a 1-bedroom in Allston?", "What do the records say about the home on this page?", "What should I ask the landlord before I visit?"];
 const bedsLabel = (beds: number) => (beds === 0 ? "Studio" : beds + " bed");
+// "2026-12-06" -> "Dec 6, 2026", read as a calendar date (UTC), so no time zone shifts the day.
+const webDay = (date: string | null) => (date ? new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "no date given");
 
 export function HelperChat({ chat, openHome, fallback }: { chat: ReturnType<typeof useChat>; openHome: (id: string) => boolean; fallback: React.ReactNode }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  // Brief 13 D: the switch shows only when the Worker offers web search; the choice is remembered.
+  const webOffered = useWebSearchOffered();
+  const [web, setWeb] = useState(webSearchOn);
   /* Syntax: effect on the message list. Logic: keep the newest sentence in view inside the log.
      Connection: the log is the only scrolling part of the panel. */
   useEffect(() => {
@@ -85,6 +91,31 @@ export function HelperChat({ chat, openHome, fallback }: { chat: ReturnType<type
                   ))}
                 </ul>
               )}
+              {/* Syntax: rendered only for an answer that searched (`m.web` is set by the server's
+                  "done" event). Logic (brief 13 D): every page the answer cited, as "Found on the
+                  web · site · date" ("Searched the web" for a page it read but did not cite),
+                  the site linking to the page in a new tab; the label is
+                  never "verified", which on NestQ means a City record match. An answer that
+                  searched but cited no page says so. Answers from NestQ's records show nothing.
+                  Connection: webAnswerParts() in backend/ai-chat.mjs; .helper-chat-web styles. */}
+              {m.state === "done" && m.web && (
+                <ul className="helper-chat-web" aria-label="Found on the web">
+                  {m.web.length === 0 ? (
+                    <li>Searched the web · no page cited</li>
+                  ) : (
+                    m.web.map((s) => (
+                      <li key={s.url}>
+                        {s.cited === false ? "Searched the web" : "Found on the web"} ·{" "}
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" title={s.title}>
+                          {s.site}
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>{" "}
+                        · {webDay(s.date)}
+                      </li>
+                    ))
+                  )}
+                </ul>
+              )}
             </div>
           ),
         )}
@@ -110,6 +141,26 @@ export function HelperChat({ chat, openHome, fallback }: { chat: ReturnType<type
           send(draft);
         }}
       >
+        {/* Syntax: a button with role="switch" and aria-checked is a real on/off control for
+            screen readers; it is a button, so the form never submits from it (type="button").
+            Logic (Ved, Dec 8): web search is on by default and the visitor can turn it off here;
+            the choice is kept in this browser and sent with every question. Hidden when the
+            Worker's AI_WEB_SEARCH switch is off. Connection: webSearchOn() in src/data/chat.ts. */}
+        {webOffered && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={web}
+            className="helper-web-switch"
+            onClick={() => {
+              setWebSearchOn(!web);
+              setWeb(!web);
+            }}
+          >
+            <span className="helper-web-track" aria-hidden="true" />
+            <span>Search the web when NestQ's records don't have it</span>
+          </button>
+        )}
         <label htmlFor="helper-chat-box">Your question</label>
         <textarea
           id="helper-chat-box"
