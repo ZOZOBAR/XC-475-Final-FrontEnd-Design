@@ -46,3 +46,35 @@ Brief 13, PR 1 of 5: one shared AI box (2 to 4 short points, "Dig deeper", a sma
 - New surface for Siyu: the AI box (points list, "Dig deeper", question box, source line); no Figma frame, sizes provisional.
 - `ai_boxes` still to add to `scripts/lib/clear-test-rows.mjs` after PR #51 merges.
 - Cost: a general listing box is written once (about $0.0003); a personal one about $0.0003 to $0.0005 per new persona per listing.
+
+## Update 02:24 — PR 2: the docked sidebar
+
+### What was asked
+Brief 13 part A, with Ved's Dec 8 clarification: the page's empty margins shrink first and the column keeps its size while it can, then reflows; content stays centred in the space left and never sits under the panel; the banner and maps resize, maps redraw; smooth, no sideways scroll; check 1280/1440/1920 at the panel's default, narrowest and widest on Home, Explore, a listing, Compare and Neighborhoods; screenshots at 1440; name pages where Siyu's fixed max-widths get in the way before changing them.
+
+### Files changed
+- `src/AiHelper.tsx`: the panel is a docked `aside` on the right (drag edge with window-splitter keys, 200 ms slide); sets `--assistant-w` on <html>; the dot shows only while closed; Esc closes it when focus is inside (anywhere, as a sheet); a home opened from the chat closes the panel only as a sheet.
+- `src/data/assistant.ts`: `SIDEBAR` sizes (320 to 560 px, a quarter of the window, page keeps 800 px, docks from 1,120 px), width and open state remembered in `localStorage["nestq-assistant"]`.
+- `src/styles/redesign.css`: `@property --assistant-w` animated on :root; `.app-shell` right padding; top bar `right` and the Home top bar's width take the panel off; the Home banner's full bleed takes half the panel off; sidebar and drag-edge styles. With the panel closed every changed rule computes exactly as before (the variable is 0px).
+- `tests/assistant-sidebar.spec.ts` (new), `tests/listing-review.spec.ts` (close the phone sheet before typing in the card).
+- `docs/images/brief13-sidebar/*.png`: the five pages at 1440 with the panel open.
+
+### Logic
+- Siyu's columns are `min(1200px, 100% - 48px)` centred, so padding the shell by the panel's width gives "margins first, then narrow, always centred" with no change to her rules.
+- Animating the variable itself keeps padding, top bar and banner in the same frame; dragging turns the animation off so the edge follows the pointer.
+- The top bar's links need about 780 px, and the page's own breakpoints follow the window, not the space left; so the panel always leaves 800 px and does not dock below 1,120 px.
+
+### What worked / what didn't
+- First run found three things: the Home banner ran under the panel (`margin: 0 calc(50% - 50vw)` is measured from the window); the Home top bar is `min(1200px, 100% - 48px)` of the window, so it ran under too; at 1280 with the panel at 560 the page was 720 px and the pill top bar (772 px) did not fit. Fixed the first two with the variable (identical when closed) and the third with the 800 px rule.
+- Found, not changed (asks Ved): the shell's `max-width: 1800px` in `src/App.css` caps the page at 1920 wide, so with the widest panel the page is 1,240 px instead of 1,360 and the column is 1,192 px instead of 1,200 (Explore, listing, Compare, Neighborhoods; Home's column is unaffected). A one-line fix would be `max-width: calc(1800px + var(--assistant-w))`.
+- The window-based breakpoints (1100, 1000, 900 px) do not fire when the panel takes the room; with the 800 px rule no page spills or scrolls sideways at any tested size, so nothing was changed there.
+
+### Tests run
+- `npm run typecheck`, `npm run lint`, `npm run build`: pass.
+- `tests/assistant-sidebar.spec.ts`: 5 passed (3 widths × 3 panel sizes × 5 pages: no sideways scroll, no spill, nothing under the panel, column centred, column unchanged while the margins can absorb the panel, maps fill their boxes, top bar beside the panel; drag/keys/remembered width/Esc; phone sheet).
+- AI specs (`listing-review`, `ask-nestq-chat`, `data-notice`) at both widths: pass.
+- Full desktop suite: 90 passed, 2 failed (the same two `layout-baseline` tests that fail on `demo-day`).
+
+### Notes
+- New surface for Siyu: the docked panel, its drag edge and grip, the sheet below 1,120 px. Sizes provisional.
+- The panel still shows the "Written by AI… Information, not advice." line and the data notice; PR 4 moves and removes them, as the brief orders.
