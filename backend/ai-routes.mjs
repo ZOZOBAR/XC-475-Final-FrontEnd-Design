@@ -1,6 +1,7 @@
 import { cleanEvent, cleanPersona } from "./persona.mjs";
 import { reviewRoute, paragraphRoute, todayCounts } from "./ai-review.mjs";
 import { chatRoute, digRoute } from "./ai-chat.mjs";
+import { boxRoute } from "./ai-boxes.mjs";
 import { recordActivity } from "./activity.mjs";
 
 /**
@@ -81,6 +82,8 @@ export const POST_ROUTES = {
   "/api/ai/chat": (body, env, ctx) => chatRoute(body, env, ctx),
   // "Dig deeper" (brief 13): copies a box's full answer into the chat; no model call.
   "/api/ai/dig": (body, env, ctx) => digRoute(body, env, ctx),
+  // Brief 13 PR 3: the tour, Compare and Neighborhoods boxes (backend/ai-boxes.mjs).
+  "/api/ai/box": (body, env, ctx) => boxRoute(body, env, ctx),
   // Activity recording for analysis (Dec 8). Kept apart from /api/ai/events, which feeds
   // persona points: its own tables, caps and daily ceiling. See backend/activity.mjs.
   "/api/ai/activity": (body, env) => recordActivity(body, env),
