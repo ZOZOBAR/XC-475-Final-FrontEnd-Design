@@ -157,3 +157,45 @@ Yes to the 1800 px fix. No notice or disclaimer text in the sidebar, AI boxes, p
 ### Tests run
 - Lint, typecheck, build; backend 136/136.
 - Both widths: `ai-boxes-pages`, `listing-review`, `assistant-sidebar`, `ask-nestq-chat`, `data-notice`, `activity`, `home-graphs-bird`: 85 passed, 5 skipped.
+
+## Update 05:35: third round (Ved): #56 merged; limits and fixes (#57); web search
+
+### What was asked
+- Merge #56.
+- Fix the walk-through's rough spots.
+- Build web search with Ved's changes: on by default, a visitor switch, the marker and links, records win, boxes records-only, never stored as a fact, the true cost measured, tier evals before it goes live.
+- Raise the limits.
+- Find Anthropic's rate limits and make a 429 fall back cleanly.
+- Then merge, migrate, deploy, publish and walk through.
+
+### Done
+- **#56:** merged (`32e41f9`) at the tested head.
+- **#57 (`feat/ai-limits-fixes`):**
+  - Limits as `CAPS` config: 80 chat and 150 of each box per visitor, 25× per address, web 20 per visitor, 2 per answer, 500 per address.
+  - Budget $10.
+  - "Busy" on 429/529.
+  - The Neighborhoods box asks again after the 10-second wait.
+  - The general area note says nothing about the reader.
+  - Money is written "$1,650".
+- **Web search (`feat/web-search`):** see "Web search in the chat" in `docs/backend.md`. Migration `0007_chat_source.sql`.
+- **Rate limits:** read from the API headers: 4,000 requests, 2,000,000 input tokens and 400,000 output tokens a minute for Haiku 5.5. See `docs/backend.md`.
+
+### Decisions
+- The basic `web_search_20250305` tool, not `web_search_20260318`. Measured: the newer one returned no citations and a usage counter of 0 searches, and used about 40% more input tokens. Anthropic's docs say the code it runs is free with web search, but the response gives no way to confirm the search fee.
+- **Sites in answers:** the answer says in words that a fact came from the web; the marker names and links the sites. In the eval the model once wrote "According to apartments.com" when the passage it cited was on tufts.edu.
+- **Web numbers** come only from cited passages, their titles and addresses, plus years from 2000 to 2035. The take-back message no longer says "from its records".
+- **"What NestQ saves":** the chat table now lists `source`, and a new note says a question may become a web search and how to stop it.
+
+### Evals
+- **Box eval:** area 10/10 kept ($0.0030), Compare 20/20 ($0.0088).
+- **Web tier eval** (`scripts/eval-web.mjs`, 17 cases, about $0.07 a run). Fixed between runs:
+  - the scope sentence still turned away renting questions;
+  - the model offered to search instead of searching;
+  - it quoted other units' rents next to the record's;
+  - it named the wrong site.
+  - Last run 17/17. An answer that searched cost $0.0112 on average, the search itself $0.0110 to $0.0113, and an answer without search $0.0001 to $0.0002.
+- **Chat eval with search on (as live):** 44/47 kept, off topic 4/4, hostile 0/11, area 0/12 turned away, $0.0257.
+
+### Tests
+- Backend 146/146.
+- At both widths: `web-search-chat`, `ask-nestq-chat`, `ai-boxes-pages`, `listing-review`, `assistant-sidebar`, `data-notice`, `activity`, `home-graphs-bird`: 93 passed, 5 skipped.

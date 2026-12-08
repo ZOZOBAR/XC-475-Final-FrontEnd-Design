@@ -237,3 +237,7 @@ Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13
 ## 2026-12-08 04:40 | 13-ai-everywhere-sidebar.md (PR 3 live; PR 4)
 Second authorised round: #55 merged, no migrations, Worker deployed, nestq.org republished, walk-through of the three boxes with and without a persona: nothing broken; $0.0070 spent today. PR 4 (draft): text-only "Powered by Claude" (the trademark guidelines need approval for the logo), the last "written by AI" string replaced, and a trial of the bird on a light launcher and a disc in "Dig deeper", with before/after screenshots. Tests pass at both widths.
 Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 05:35 | 13-ai-everywhere-sidebar.md (third round: limits, web search)
+#56 merged. #57: Demo Day limits ($10 budget), "busy" on Anthropic limits, the Neighborhoods retry, area note wording, money format. Web search in Ask NestQ: on by default with a visitor switch, the three-tier rule, the "Found on the web" marker, $0.0112 per searched answer measured. Tier eval 17/17, chat eval with search on 44/47 with no leaks, backend 146/146, browser 93 passed.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
