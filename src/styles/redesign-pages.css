@@ -2043,6 +2043,30 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 .review-card .nq-skeleton {
   min-height: 120px;
 }
+/* ------------------------------------------------------------------------------------------
+   AI box (brief 13): points, "Dig deeper", a small question box. NEW SURFACE, needs Siyu's
+   review; sizes provisional (no Figma frame).
+   Syntax: extends .bento-card; the points reuse .dot-list (green markers). `min-height` on the
+     points holds four lines (4 x 26px + 3 gaps of 10px) so a swap never moves the card below.
+   Logic: one filled area per card is the question row; the button is secondary so "Dig
+     deeper" and "Ask" never compete with the page's primary action. Every control is 44px.
+   Connection: src/components/AiBox.tsx.
+   ------------------------------------------------------------------------------------------ */
+.ai-box { display: grid; gap: 14px; }
+.ai-box > h3 { margin: 0; }
+#main-view .ai-box .ai-box-points { min-height: 134px; align-content: start; max-width: 75ch; font-size: 16px; line-height: 26px; }
+.ai-box .nq-skeleton.ai-box-points { min-height: 134px; }
+.ai-box-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ai-box-actions .btn { min-height: 44px; }
+#main-view .ai-box .ai-box-source { margin: 0; font-size: 14px; }
+#main-view .ai-box .ai-box-full { max-width: 75ch; margin: 0; font-size: 16px; line-height: 26px; }
+.ai-box-ask { display: grid; gap: 6px; max-width: 75ch; }
+.ai-box-ask label { font-size: 14px; font-weight: 500; color: var(--color-text-muted); }
+.ai-box-ask-row { display: flex; gap: 8px; }
+.ai-box-ask-row input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--color-divider); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: inherit; }
+.ai-box-ask-row input:focus-visible { outline: 3px solid var(--color-interactive); outline-offset: 2px; }
+#main-view .ai-box .ai-box-error { margin: 0; color: var(--color-attention); font-size: 14px; }
+.review-card .ai-box { margin: 0; }
 #main-view .review-card > .text-link.text-link {
   display: inline-flex;
   align-items: center;

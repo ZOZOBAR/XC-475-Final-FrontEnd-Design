@@ -22,6 +22,8 @@ async function start(page: Page, mode: "on" | "site-off" | "server-off", reply: 
   const others: string[] = [];
   await page.addInitScript((m) => {
     localStorage.setItem("nestq-home-source", "listings");
+    // Recording is off unless this per-browser switch (or VITE_ACTIVITY=on) says so (Dec 8).
+    localStorage.setItem("nestq-activity", "on");
     if (m === "on") localStorage.setItem("nestq-ai-api", "on");
     if (m === "server-off") localStorage.setItem("nestq-ai-api", "server");
   }, mode);
@@ -130,4 +132,28 @@ test("what is typed in the chat box never reaches the recorder", async ({ page }
   await expect.poll(() => bodies.length).toBeGreaterThanOrEqual(1);
   expect(JSON.stringify(bodies)).not.toContain("ZEBRAWORD");
   expect(JSON.stringify(bodies)).not.toContain("Main St");
+});
+
+/**
+ * @summary Recording stays off on a normal build, even with both AI switches on (Ved, Dec 8).
+ * Syntax: no `nestq-activity` switch; the AI API is on for this browser. Logic: browse two pages
+ *   and leave; not one request may reach /api/ai/activity. Connection: src/main.tsx activityOn.
+ */
+test("without the activity switch nothing is recorded, even with AI on", async ({ page }) => {
+  let calls = 0;
+  await page.addInitScript(() => {
+    localStorage.setItem("nestq-home-source", "listings");
+    localStorage.setItem("nestq-ai-api", "on");
+  });
+  await page.route("**/api/ai/**", (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/api/ai/activity")) calls++;
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("./#explore");
+  await expect(page.locator(".home-card").first()).toBeVisible();
+  await page.goto("./#neighborhoods");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForTimeout(1500);
+  expect(calls).toBe(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("nestq.session.v1"))).toBeNull();
 });

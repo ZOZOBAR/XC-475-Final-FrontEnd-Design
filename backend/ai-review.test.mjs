@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
-import { CAPS, REVIEW_SYSTEM, reviewPacket, reserveCall, cleanGuesses, cleanAnswers } from "./ai-review.mjs";
+import { CAPS, REVIEW_SYSTEM, BOX_SCHEMA, reviewPacket, reserveCall, cleanGuesses, cleanAnswers } from "./ai-review.mjs";
 import { costMicroUsd, DEFAULT_MAX_OUTPUT_TOKENS } from "./ai-model.mjs";
 import { emptyPersona, explainListing, plainDates, reviewListing } from "./persona.mjs";
 import { openLocalD1, migrate } from "./d1-local.mjs";
@@ -52,28 +52,33 @@ const facts = JSON.parse(listing.facts_json);
 const persona = { ...emptyPersona(), budget: facts.rent + 100, beds: facts.beds };
 // A good answer uses only numbers that are in the packet.
 const good = `At $${facts.rent.toLocaleString("en-US")} a month this home is under your $${(facts.rent + 100).toLocaleString("en-US")} budget, and it has the bedroom count you asked for. Whether it is still available is unknown. Ask about the total move-in costs.`;
-const okReply = { ok: true, text: good, usage, model: "claude-haiku-5-5" };
+// Since brief 13 the model answers with JSON (structured outputs): short points and the full text.
+const goodPoints = [`$${facts.rent.toLocaleString("en-US")} a month, under your budget`, "Has the bedroom count you asked for", "Whether it is still available is unknown"];
+const box = (answer, points = goodPoints) => JSON.stringify({ points, answer });
+const okReply = { ok: true, text: box(good), usage, model: "claude-haiku-5-5" };
 
 test("a persona gets an AI review written from D1 facts, and the same request reuses it", async () => {
   const { post, calls, db } = await setup(okReply);
   const first = await (await post({ visitorId, listingId: listing.id, persona })).json();
   assert.equal(first.source, "ai");
   assert.equal(first.text, good);
+  assert.deepEqual(first.points, goodPoints, "the points come back with the full answer");
   assert.equal(first.cached, false);
   assert.equal(first.review.generatedBy, "rules", "the records used are always returned");
   assert.ok(first.review.basics.length > 0 && first.disclaimer.includes("not advice"));
   // What the model was sent: the fixed instructions, and a packet built on the server.
   assert.equal(calls.length, 1);
   assert.equal(calls[0].system, REVIEW_SYSTEM);
+  assert.deepEqual(calls[0].schema, BOX_SCHEMA, "points and answer are asked for in one structured reply");
   const sent = JSON.parse(calls[0].user);
   assert.equal(sent.listing.rent, facts.rent);
   assert.ok(sent.records.some((r) => r.topic === "building-code"), "building-code violations are in the packet");
   assert.ok(!calls[0].user.includes(KEY) && !calls[0].system.includes(KEY));
   // Same listing, same persona, even from another visitor a second later: no second call.
   const again = await (await post({ visitorId: "another-visitor-000000", listingId: listing.id, persona })).json();
-  assert.deepEqual([again.source, again.cached, again.text], ["ai", true, good]);
+  assert.deepEqual([again.source, again.cached, again.text, again.points], ["ai", true, good, goodPoints]);
   assert.equal(calls.length, 1);
-  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM reviews").first("n"), 1);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM ai_boxes").first("n"), 1);
   // A changed persona is a different review.
   await db.exec("UPDATE usage SET last_at = '2026-01-01T00:00:00.000Z';");
   await post({ visitorId, listingId: listing.id, persona: { ...persona, budget: facts.rent + 200 } });
@@ -110,8 +115,8 @@ test("the browser cannot send facts, and its persona is cleaned before use", asy
  *   must get one through the route.
  * Connection: scripts/lib/d1-facts.mjs buildLoad(); reviewRoute() in backend/ai-review.mjs.
  */
-test("no persona: the pre-written summary loaded by the real loader is served; no model call", async () => {
-  const { post, calls, db } = await setup(okReply);
+test("no persona and AI unavailable: the pre-written summary loaded by the real loader is served; no model call", async () => {
+  const { post, calls, db } = await setup(okReply, { AI_ENABLED: "false" });
   const counts = await db.prepare("SELECT (SELECT COUNT(*) FROM summaries) AS loaded, (SELECT COUNT(*) FROM summaries s JOIN listings l ON l.id = s.listing_id AND l.facts_hash = s.facts_hash) AS matching, (SELECT COUNT(*) FROM listings WHERE in_scope = 1) AS inScope, (SELECT COUNT(*) FROM summaries s JOIN listings l ON l.id = s.listing_id AND l.facts_hash = s.facts_hash WHERE l.in_scope = 1) AS matchingInScope").first();
   assert.equal(counts.matching, counts.loaded, "every loaded summary is stored under its listing's fingerprint");
   assert.equal(counts.loaded, load.summaryStats.loaded);
@@ -120,7 +125,7 @@ test("no persona: the pre-written summary loaded by the real loader is served; n
   // Through the route, for a listing the loader gave a summary: with no persona field, and with an empty one.
   const stored = await db.prepare("SELECT s.listing_id AS id, s.text FROM summaries s JOIN listings l ON l.id = s.listing_id WHERE l.in_scope = 1 ORDER BY s.listing_id LIMIT 1").first();
   const bare = await (await post({ visitorId, listingId: stored.id })).json();
-  assert.deepEqual([bare.source, bare.text, bare.cached], ["summary", stored.text, true]);
+  assert.deepEqual([bare.source, bare.text, bare.cached, bare.points], ["summary", stored.text, true, null], "no points: the page writes its own");
   const empty = await (await post({ visitorId, listingId: stored.id, persona: emptyPersona() })).json();
   assert.deepEqual([empty.source, empty.text], ["summary", stored.text]);
   // A summary whose listing facts have changed since is treated as missing, and so is none at all.
@@ -134,8 +139,8 @@ test("no persona: the pre-written summary loaded by the real loader is served; n
 
 test("a made-up number, advice, or a refusal ends in the rule-written review and is counted", async () => {
   const replies = [
-    { ok: true, text: good + " It is a 4-minute walk to campus, 97% cheaper than usual.", usage, model: "m" },
-    { ok: true, text: "At $" + facts.rent.toLocaleString("en-US") + " a month, you should rent this one.", usage, model: "m" },
+    { ok: true, text: box(good + " It is a 4-minute walk to campus, 97% cheaper than usual."), usage, model: "m" },
+    { ok: true, text: box("At $" + facts.rent.toLocaleString("en-US") + " a month, you should rent this one."), usage, model: "m" },
     { ok: false, outcome: "refusal", usage, model: "m" },
     { ok: false, outcome: "error", usage: null, model: "m" },
   ];
@@ -151,7 +156,7 @@ test("a made-up number, advice, or a refusal ends in the rule-written review and
     reasons.push(r.reason);
   }
   assert.deepEqual(reasons, ["check_failed", "check_failed", "model_unavailable", "model_unavailable"]);
-  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM reviews").first("n"), 0, "a discarded answer is never saved");
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM ai_boxes").first("n"), 0, "a discarded answer is never saved");
   const rows = (await db.prepare("SELECT outcome, n FROM ai_checks ORDER BY outcome").all()).results;
   assert.deepEqual(rows.map((r) => [r.outcome, r.n]), [["check:advice", 1], ["check:number", 1], ["error", 1], ["refusal", 1]]);
   // The status route reports the rates, and nothing a visitor or the model wrote.
@@ -162,7 +167,7 @@ test("a made-up number, advice, or a refusal ends in the rule-written review and
 });
 
 test("caps and the daily budget fall back to the rules, never an error page", async () => {
-  // Once a minute per visitor.
+  // One personal box of a kind every CAPS.minGapSeconds (10 s) per visitor.
   let t = await setup(okReply);
   await t.post({ visitorId, listingId: listing.id, persona });
   const soon = await (await t.post({ visitorId, listingId: listing.id, persona: { ...persona, budget: facts.rent + 300 } })).json();
@@ -251,8 +256,8 @@ test("paragraph: the model's reading is checked; injected instructions cannot ch
  * Syntax: node:test; `load.listings.find` picks a real listing whose tax record names an owner.
  * Logic: three promises from the first live run (December 7). 1) The owner's name and the
  *   internal term "quiet proxy" never reach the model, so they cannot appear in a review; the
- *   rule-written review still carries the full record. 2) The instructions ask for 80 to 120
- *   words and the answer limit is headroom above that. 3) An answer cut off at the limit is
+ *   rule-written review still carries the full record. 2) The instructions ask for 2 to 4
+ *   points and a 120 to 180-word answer, and the answer limit is headroom above that. 3) An answer cut off at the limit is
  *   never shown: the route returns the rule-written review, with no text, and counts it.
  * Connection: reviewPacket(), REVIEW_SYSTEM and reviewRoute() in ai-review.mjs; ai-model.mjs.
  */
@@ -265,9 +270,10 @@ test("no owner name or internal terms reach the model; a cut-off answer is never
   assert.ok(packet.records.some((r) => r.topic === "owner" && r.text.includes("a named owner")));
   assert.ok(JSON.stringify(fallback).includes(owner), "the rule-written review keeps the record");
   assert.ok(!/proxy/i.test(JSON.stringify(packet)), "no internal term in the packet");
-  assert.match(REVIEW_SYSTEM, /80 to 120 words/);
+  assert.match(REVIEW_SYSTEM, /120 to 180 words/);
+  assert.match(REVIEW_SYSTEM, /exactly 3 points/);
   assert.match(REVIEW_SYSTEM, /Do not name the owner/);
-  assert.equal(DEFAULT_MAX_OUTPUT_TOKENS, 600);
+  assert.equal(DEFAULT_MAX_OUTPUT_TOKENS, 900);
 
   const t = await setup({ ok: false, outcome: "max_tokens", usage, model: "claude-haiku-5-5", cutText: "At $2,000 a month this home is" });
   const res = await t.post({ visitorId, listingId: listing.id, persona });
@@ -278,7 +284,7 @@ test("no owner name or internal terms reach the model; a cut-off answer is never
   assert.equal(body.reason, "model_unavailable");
   assert.ok(!JSON.stringify(body).includes("this home is\""), "no part of the cut-off answer is returned");
   assert.equal((await t.db.prepare("SELECT n FROM ai_checks WHERE outcome = 'max_tokens'").first()).n, 1);
-  assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM reviews").first()).n, 0);
+  assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM ai_boxes").first()).n, 0);
 });
 
 /**
@@ -334,3 +340,83 @@ test("the review never says no building is matched when one is, and never writes
   assert.ok(unranked > 0, "the matched-but-unranked case exists in the data and is worded: " + unranked);
 });
 
+
+/**
+ * Syntax: node:test with the fake model; `calls` counts what was sent.
+ * Logic (brief 13): a visitor with no persona gets the general box. It is written once by the
+ *   model, stored with no visitor id, and then served to every other visitor without a call.
+ * Connection: generateBox() and reviewRoute() in ai-review.mjs; table ai_boxes (migration 0006).
+ */
+test("no persona: the general box is written once, keeps no visitor id, and is shared", async () => {
+  // No persona, so no budget in the packet: the general answer may use only the listing's own numbers.
+  const general = `This home asks $${facts.rent.toLocaleString("en-US")} a month. Whether it is still available is unknown. Ask about the total move-in costs.`;
+  const generalPoints = [`$${facts.rent.toLocaleString("en-US")} a month`, "Whether it is still available is unknown"];
+  const { post, calls, db } = await setup({ ok: true, text: box(general, generalPoints), usage, model: "m" });
+  const first = await (await post({ visitorId, listingId: listing.id })).json();
+  assert.deepEqual([first.source, first.text, first.points, first.cached], ["summary", general, generalPoints, false]);
+  const other = await (await post({ visitorId: "another-visitor-000000", listingId: listing.id, persona: emptyPersona() })).json();
+  assert.deepEqual([other.source, other.cached, other.text], ["summary", true, general]);
+  assert.equal(calls.length, 1);
+  const row = await db.prepare("SELECT persona_hash, visitor_id, kind FROM ai_boxes").first();
+  assert.deepEqual([row.persona_hash, row.visitor_id, row.kind], ["none", null, "review"]);
+  // The model failing for the general box: the pre-written summary stands in, as before.
+  const t = await setup({ ok: false, outcome: "error", usage: null, model: "m" });
+  const stored = await t.db.prepare("SELECT s.listing_id AS id, s.text FROM summaries s JOIN listings l ON l.id = s.listing_id AND l.facts_hash = s.facts_hash WHERE l.in_scope = 1 LIMIT 1").first();
+  const fallback = await (await t.post({ visitorId, listingId: stored.id })).json();
+  assert.deepEqual([fallback.source, fallback.text, fallback.points, fallback.reason], ["summary", stored.text, null, "model_unavailable"]);
+});
+
+/**
+ * Syntax: node:test; each reply is a JSON box with one bad point.
+ * Logic (brief 13): points are checked one by one. A point with a number the packet does not
+ *   hold, with advice, or longer than one line throws the whole box away, even when the full
+ *   answer is clean; so do a single point and a reply that is not JSON. Five or six points are
+ *   cut to the first four, each checked.
+ * Connection: checkBox() in ai-guard.mjs, called by generateBox().
+ */
+test("each point is checked on its own; one bad point throws the whole box away", async () => {
+  const bad = [
+    [goodPoints[0], "About 15% cheaper than nearby homes"],
+    [goodPoints[0], "Worth renting if you want quiet"],
+    [goodPoints[0], "x".repeat(140)],
+    [goodPoints[0]],
+  ];
+  const replies = [...bad.map((points) => ({ ok: true, text: box(good, points), usage, model: "m" })), { ok: true, text: "Not JSON at all.", usage, model: "m" }];
+  let i = 0;
+  const { post, db } = await setup(() => replies[i++]);
+  for (let n = 0; n < replies.length; n++) {
+    await db.exec("UPDATE usage SET last_at = '2026-01-01T00:00:00.000Z';");
+    const r = await (await post({ visitorId, listingId: listing.id, persona: { ...persona, budget: facts.rent + 10 + n } })).json();
+    assert.deepEqual([r.source, r.reason, r.points], ["rules", "check_failed", null], "reply " + n);
+  }
+  const rows = Object.fromEntries((await db.prepare("SELECT outcome, n FROM ai_checks").all()).results.map((r) => [r.outcome, r.n]));
+  assert.deepEqual(rows, { "check:number": 1, "check:advice": 1, "check:point_length": 1, "check:shape": 2 });
+});
+
+/**
+ * Syntax: node:test; posts to /api/ai/dig and then reads chat_messages.
+ * Logic (brief 13): "Dig deeper" finds the box the page showed (same listing, persona and
+ *   facts), with no model call, and stores it as the conversation's first exchange. A visitor
+ *   with no box gets the summary or the rules text instead. Ids and kinds are checked.
+ * Connection: digRoute() in ai-chat.mjs; the chat reads these rows as history.
+ */
+test("dig deeper copies the box's full answer into the conversation, without a model call", async () => {
+  const t = await setup(okReply);
+  await t.post({ visitorId, listingId: listing.id, persona });
+  const dig = (body) => worker.fetch(new Request("https://api.test/api/ai/dig", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Origin: PAGES_ORIGIN } }), t.env);
+  const conversationId = "c0nversation-0000-0001";
+  const r = await dig({ visitorId, conversationId, kind: "review", listingId: listing.id, persona });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { text: good, source: "ai" });
+  assert.equal(t.calls.length, 1, "no second model call");
+  const rows = (await t.db.prepare("SELECT role, text FROM chat_messages WHERE conversation_id = ? ORDER BY id").bind(conversationId).all()).results;
+  assert.deepEqual(rows.map((m) => m.role), ["user", "assistant"]);
+  assert.equal(rows[1].text, good);
+  // No box for this persona: the rules text, from the records.
+  const other = await (await dig({ visitorId, conversationId, kind: "review", listingId: listing.id, persona: { ...persona, budget: 999 } })).json();
+  assert.equal(other.source, "rules");
+  assert.ok(other.text.length > 20);
+  assert.equal((await dig({ visitorId, conversationId: "bad", kind: "review", listingId: listing.id })).status, 400);
+  assert.equal((await dig({ visitorId, conversationId, kind: "nope", listingId: listing.id })).status, 400);
+  assert.equal((await dig({ visitorId, conversationId, kind: "review", listingId: listing.id, facts: { rent: 1 } })).status, 400);
+});

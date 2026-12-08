@@ -64,6 +64,12 @@ export const SAVED = Object.freeze([
     columns: ["id", "listing_id", "persona_hash", "facts_hash", "model", "text", "visitor_id", "account_id", "created_at"],
   },
   {
+    table: "ai_boxes",
+    title: "AI boxes written for you",
+    text: "The short points and the full answer of each AI box written from what you told NestQ, which home, homes or area it is about, which AI model wrote it, a short fingerprint of your answers and of the records at the time, and the id that first asked for it. General boxes, written for no one in particular, keep no id.",
+    columns: ["id", "kind", "subject", "persona_hash", "facts_hash", "model", "points_json", "answer", "visitor_id", "account_id", "created_at"],
+  },
+  {
     table: "usage",
     title: "Daily counts",
     text: "How many AI requests your id made today, their size and cost, and the time of the last one, to keep the service within its limits. The same counts are kept for your network address, which is stored only as a scrambled code that changes every day.",

@@ -1,7 +1,7 @@
 import { cleanPersona, describePersona, plainDates } from "./persona.mjs";
 import { streamModel } from "./ai-model.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
-import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId } from "./ai-review.mjs";
+import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId, reviewInputs } from "./ai-review.mjs";
 
 /**
  * @summary POST /api/ai/chat: the Ask NestQ chat (brief 12, part D).
@@ -405,3 +405,45 @@ export async function chatRoute(body, env, ctx = {}) {
   return { status: 200, stream, headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "X-Accel-Buffering": "no" } };
 }
 
+
+/**
+ * @summary POST /api/ai/dig: "Dig deeper" puts a box's full answer into the chat (brief 13).
+ * Syntax: body `{ visitorId, conversationId, kind: "review", listingId, persona?, guesses? }`;
+ *   answer `{ text, source }` (200), or an error object (400, 404, 429, 503).
+ * Logic: no model is called. The route finds the very answer the page's box was built from,
+ *   by the same key the box used (reviewInputs(): listing, persona fingerprint, facts): the
+ *   stored AI box, else the pre-written summary for a visitor with no persona, else the
+ *   rule-written review in sentences. It stores two chat rows in the visitor's conversation, a
+ *   short question naming what was opened and that answer, so the next question in the chat
+ *   carries on from it (chatRoute reads earlier messages from D1, never from the browser). The
+ *   answer had already passed the checks, or was written by rules from the records, so its
+ *   numbers may be used again in later answers. At most DIG_PER_DAY rows a day per visitor.
+ * Connection: registered in backend/ai-routes.mjs; called by src/data/aiApi.ts digDeeper() when
+ *   the visitor presses "Dig deeper" or types in a box; table chat_messages (migration 0004).
+ */
+export const DIG_PER_DAY = 200;
+export const DIG_QUESTIONS = Object.freeze({ review: "Tell me more about this home." });
+export async function digRoute(body, env, ctx = {}) {
+  const now = ctx.now ?? new Date().toISOString();
+  const { conversationId, kind, ...rest } = body ?? {};
+  if (typeof conversationId !== "string" || !/^[a-z0-9-]{16,64}$/.test(conversationId)) return { status: 400, body: { error: "Invalid conversation id" } };
+  if (!Object.hasOwn(DIG_QUESTIONS, kind)) return { status: 400, body: { error: "Unknown kind" } };
+  const input = await reviewInputs(rest, env);
+  if (input.error) return input.error;
+  const { row, fallback, hasPersona, personaHash } = input;
+  const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE visitor_id = ? AND created_at >= ?").bind(rest.visitorId, now.slice(0, 10)).first("n");
+  if (today >= DIG_PER_DAY) return { status: 429, body: { error: "Daily limit reached" } };
+  const model = env.AI_MODEL || "claude-haiku-5-5";
+  const box = await env.DB.prepare("SELECT answer FROM ai_boxes WHERE kind = ? AND subject = ? AND persona_hash = ? AND facts_hash = ? AND model = ?").bind(kind, rest.listingId, personaHash, row.facts_hash, model).first();
+  const summary = box || hasPersona ? null : await env.DB.prepare("SELECT text FROM summaries WHERE listing_id = ? AND facts_hash = ?").bind(rest.listingId, row.facts_hash).first();
+  // The rules version: the headline, one sentence per thing the visitor asked for, and what is unknown.
+  const rules = [fallback.headline, ...fallback.fits.map((f) => f.text), fallback.unknowns.length ? "Not known: " + fallback.unknowns.join(" ") : ""].filter(Boolean).join(" ");
+  const text = box?.answer ?? summary?.text ?? rules;
+  const source = box ? (hasPersona ? "ai" : "summary") : summary ? "summary" : "rules";
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO visitors (id, created_at, last_seen_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET last_seen_at = excluded.last_seen_at").bind(rest.visitorId, now, now),
+    env.DB.prepare("INSERT INTO chat_messages (visitor_id, conversation_id, role, text, created_at) VALUES (?, ?, 'user', ?, ?)").bind(rest.visitorId, conversationId, DIG_QUESTIONS[kind], now),
+    env.DB.prepare("INSERT INTO chat_messages (visitor_id, conversation_id, role, text, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(rest.visitorId, conversationId, text, now),
+  ]);
+  return { status: 200, body: { text, source } };
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Screen } from "./screens";
 import { AnimatePresence, motion } from "motion/react";
 import { Emoji } from "./components/BrandUi";
@@ -6,6 +6,7 @@ import { layoutSoft } from "./motion/presets";
 import { useAiApiOn } from "./data/aiApi";
 import { HelperChat } from "./components/HelperChat";
 import { useChat, type ChatPage } from "./data/chat";
+import { setAssistantOpen, useAssistant } from "./data/assistant";
 
 /**
  * @summary The AI helper: a dot in the bottom-right corner that opens a small panel.
@@ -42,7 +43,11 @@ const answers: { q: string; a: string; go?: Screen; label?: string }[] = [
 ];
 
 export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigate: (s: Screen) => void; page: ChatPage; openHome: (id: string) => boolean; openDataNotice: () => void }) {
-  const [open, setOpen] = useState(false);
+  /* Syntax: open/closed lives in src/data/assistant.ts, not in local state. Logic (brief 13):
+     an AI box anywhere on the page can open this panel with its full answer ("Dig deeper").
+     Connection: digDeeper() in src/data/assistant.ts; AiBox.tsx. */
+  const { open, seq, seed } = useAssistant();
+  const setOpen = setAssistantOpen;
   const [picked, setPicked] = useState<number | null>(null);
   // Syntax: read once per mount. Logic: the build setting (or the test switch) picks the mode.
   // Live chat only when both switches are on (this build and the server); otherwise the
@@ -50,10 +55,20 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
   const live = useAiApiOn();
   // The chat's state lives here, not in the panel, so it survives closing and reopening.
   const chat = useChat(page);
+  /* Syntax: effect keyed on `seq`, which goes up with every "Dig deeper". Logic: put the box's
+     full answer into the conversation (and send the visitor's question, if they typed one).
+     Only in live mode: the scripted preview has no conversation to add to. A ref remembers the
+     last seed handled, so a redraw never adds it twice. Connection: useChat().dig(). */
+  const handled = useRef(0);
+  useEffect(() => {
+    if (!live || !seed || seq === handled.current) return;
+    handled.current = seq;
+    void chat.dig(seed);
+  }, [live, seq, seed, chat]);
   /* Syntax: effect with cleanup. Logic: Esc closes the panel. Connection: window keydown. */
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAssistantOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);

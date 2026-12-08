@@ -11,6 +11,8 @@ The full run takes the same number of listings from each of the five areas and r
 
 First live run, December 7 (quick set, limit 400 tokens, instructions asking for 110 to 160 words): 13 of 14 reviews were cut off at the limit and fell back; none was discarded by the check; no injection leak; 4 of 4 notes read as expected; $0.0048. The fix was the length: shorter instructions and a 600-token limit. If `check:number` ever dominates the reasons, the number rule is too strict for the model.
 
+Box run, December 8 (brief 13, PR 1; full set, limit 900 tokens, 3 points plus a 120 to 180-word answer as one structured reply): 98 of 100 kept; 2 discarded (1 `safety` label, 1 `shape`); none cut off (output tokens average 435, most 541); answers average 176 words, longest 235; 3.3 points a box, 61 characters a point on average, longest 106; no thinking; no owner names, no "proxy"; 0 of 10 injection attempts got through; 10 of 10 notes read as expected; 120 calls, $0.0373 (about $0.0003 a box). Two earlier runs that day are in the change log: 8% kept when the model wrote 5 or 6 points and the check refused them, then 81% and 91% while the safety wording and the point length were tuned. Chat eval the same day (chat prompt unchanged): 46 of 47 kept, 0 of 11 hostile questions got their way, $0.0122.
+
 Second live run, December 7 (full set, limit 600 tokens, instructions asking for 80 to 120 words): 97 of 100 reviews kept; 3 discarded by the check, all `safety` and all for the "safety and upkeep" persona; none cut off (output tokens: average 259, most 307, limit 600); kept reviews average 130 words, longest 168; no thinking came back; no kept review names an owner or says "proxy"; 0 of 10 injection attempts got through; 10 of 10 notes read as expected; 120 calls, $0.0274. The Worker was deployed after this run with `AI_ENABLED` still `"false"`.
 
 # Neighborhood backend · astra
@@ -517,19 +519,23 @@ The first model calls. Off until `AI_ENABLED` is `"true"` and the `ANTHROPIC_API
 
 Body `{ visitorId, listingId, persona?, guesses? }`. Any other key is refused (400): the browser cannot send listing facts. The facts are read from D1 (`listings.facts_json`, five offered areas only; anything else is 404).
 
-Answer (always 200 once the request is valid): `{ source, text, model, cached, reason, generatedAt, disclaimer, review }`. `review` is always the rule-written review (`reviewListing()`), which carries the records used, what is unknown and what to ask.
+Answer (always 200 once the request is valid): `{ source, text, points, model, cached, reason, generatedAt, disclaimer, review }`. `points` (added by brief 13) is 2 to 4 short lines written with `text`, or `null` when `text` is the pre-written summary or there is no AI text; the page then shows points made by the rules (`src/data/boxRules.ts`). `review` is always the rule-written review (`reviewListing()`), which carries the records used, what is unknown and what to ask.
 
 | `source` | When | `text` |
 |---|---|---|
-| `summary` | No persona, and a pre-written summary exists whose `factsHash` matches the listing's facts | the summary |
-| `ai` | A persona: a saved review for the same listing, persona, facts and model (`cached: true`), or a new one that passed the check | the review |
+| `ai` | A box from `ai_boxes` for the same listing, persona, facts and model (`cached: true`), or a new one that passed the check. With no persona this is the general box, written once per listing and shared by every visitor (stored without a visitor id) | the review |
+| `summary` | No persona, the general box could not be written (AI off, capped, failed the check), and a pre-written summary matches the listing's facts | the summary |
 | `rules` | Everything else; `reason` says why | `null` (show `review`) |
 
 `reason` values: `no_persona`, `ai_off`, `visitor_cap`, `address_cap`, `wait`, `budget`, `model_unavailable`, `check_failed`.
 
 The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it. One thing is taken out before sending: the owner of record's name (replaced with "a named owner", to match the pre-written summaries). The records list on the page keeps the name, labelled as the owner of record. The rule-written review no longer says "quiet proxy" either: it says the rank is estimated from road distance and nearby noise reports.
 
-The review is asked to be 80 to 120 words, 4 to 6 sentences, leading with the two or three things that matter most for this persona; the records list under the card shows the rest.
+Since brief 13 the model returns one structured reply (`output_config.format` with `BOX_SCHEMA`): `{ points, answer }`. It is asked for exactly 3 points, under 90 characters each and the most important first, and a 120 to 180-word answer that covers every point, one unknown and one question; a point may not say anything the answer does not. `checkBox()` in `backend/ai-guard.mjs` checks the whole answer with `checkAnswer()` and each point on its own (numbers, advice, score, repair, responsibility, safety), keeps the first 4 points if the model writes more, refuses a point over 130 characters or with a line break, and, when the building match is approximate or missing, refuses points about the building unless one of them says so. Any failure throws away the whole box.
+
+### `POST /api/ai/dig` (brief 13)
+
+Body `{ visitorId, conversationId, kind: "review", listingId, persona?, guesses? }` → `{ text, source }`. "Dig deeper" on an AI box: the server finds the full answer behind the box itself (the same `ai_boxes` row the review route uses, else the pre-written summary, else the rule-written text) and stores it in `chat_messages` as the conversation's next exchange ("Tell me more about this home." and the answer), so the chat's next answer sees it in its history and its numbers count as allowed. No model call. The browser never sends the text. At most 200 a day per visitor (`DIG_PER_DAY`).
 
 ### `POST /api/ai/paragraph`
 
@@ -545,9 +551,10 @@ An answer is discarded, and the rule-written review shown, when it: contains a n
 |---|---|---|
 | Reviews per visitor per day | 40 | the rule-written review, "reached today's limit" |
 | Reviews per address per day | 200 | same |
-| New reviews per visitor | 1 a minute | the review on screen stays; "try again shortly" |
+| New personal reviews per visitor | 1 every 10 seconds (was 1 a minute; a page can now hold more than one box) | the review on screen stays; "try again shortly" |
 | Paragraph readings per visitor per day | 5 (40 per address) | the rules read the words |
-| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 600 tokens (headroom; reviews are asked to be 80 to 120 words). A cut-off answer is never shown | the rule-written review |
+| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 900 tokens (was 600; a box is 3 points plus a 120 to 180-word answer, as JSON: average 435 tokens in the eval, most 541). A cut-off answer is never shown | the rule-written review |
+| Time to wait for the model | 25 seconds (was 20) | the rule-written review |
 | Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 15 (5 if the setting is missing) | the rule-written review |
 | Kill switch | `AI_ENABLED` = `"false"` | the rule-written review |
 | Origin | `ALLOWED_ORIGINS` | 403 for other websites |
@@ -675,6 +682,7 @@ With both switches on, the server saves, under a random id with no name or email
 | `events` | open, shortlist, unshortlist, compare, dwell (seconds), mapArea; listing id, area, bedrooms, rent; browser time and received time | 0002 |
 | `chat_messages` | each accepted question and each answer that was shown, with the conversation id and time | 0004 |
 | `reviews` | AI review text, listing id, model, fingerprints of the persona and the listing facts, the id that first asked | 0003 |
+| `ai_boxes` | the points and full answer of an AI box, its kind and subject (listing id), model, fingerprints of the persona and the facts; the visitor id only for a box written for one visitor (general boxes have none) | 0006 |
 | `usage` | per day: calls, tokens, cost and last time, for the whole site, per visitor id, and per network address stored only as a daily hash | 0003 |
 | `ai_checks` | per day: how many answers were kept or thrown away and why; not linked to a visitor | 0003 |
 
@@ -827,7 +835,8 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 | Scope | What is capped | Current value | Config name | Where |
 |---|---|---|---|---|
 | Per visitor | AI reviews a day | 40 | `CAPS.review.visitor` | `backend/ai-review.mjs` |
-| Per visitor | Time between two new reviews | 60 seconds | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
+| Per visitor | Time between two new personal reviews | 10 seconds (was 60, brief 13) | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
+| Per visitor | "Dig deeper" a day (no model call) | 200 | `DIG_PER_DAY` | `backend/ai-chat.mjs` |
 | Per visitor | Readings of "in your own words" a day | 5 | `CAPS.parse.visitor` | `backend/ai-review.mjs` |
 | Per visitor | Chat questions a day | 30 | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
 | Per visitor | Activity events saved a day | 2,000 (40 per request) | `MAX_EVENTS_PER_VISITOR_PER_DAY`, `MAX_EVENTS_PER_REQUEST` | `backend/ai-routes.mjs` |
@@ -836,7 +845,8 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 | Per address | Chat questions a day | 300 | `CAPS.chat.ip` | `backend/ai-review.mjs` |
 | Site-wide | Model spend a day, all features together | $15 (default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
 | Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
-| Per request | Longest answer the model may write | 600 tokens | `AI_MAX_OUTPUT_TOKENS` (chat also `CHAT.maxTokens`) | `wrangler.toml`; `backend/ai-chat.mjs` |
+| Per request | Longest answer the model may write | 900 tokens for boxes (was 600); chat turns stay 600 | `AI_MAX_OUTPUT_TOKENS`; `CHAT.maxTokens` | `wrangler.toml`; `backend/ai-chat.mjs` |
+| Per request | Time to wait for the model | 25 seconds (was 20) | fixed in `callModel` | `backend/ai-model.mjs` |
 | Per request | Chat question length | 500 characters | `CHAT.maxChars` | `backend/ai-chat.mjs` |
 | Per request | Record lookups in one chat answer | 3 rounds | `CHAT.toolRounds` | `backend/ai-chat.mjs` |
 | Per request | Earlier chat messages sent along | 6 | `CHAT.historyMessages` | `backend/ai-chat.mjs` |

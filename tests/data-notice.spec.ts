@@ -37,8 +37,8 @@ test("AI on: the persona panel shows the sentence, and its link opens the full l
   await expect(list(page)).not.toHaveAttribute("open", "");
   await panel.getByRole("button", { name: "What NestQ saves" }).click();
   await expectListOpen(page);
-  // Ten things are listed, one per table the server keeps about a visitor.
-  await expect(list(page).locator("dt")).toHaveCount(10);
+  // Eleven things are listed, one per table the server keeps about a visitor (brief 13 added ai_boxes).
+  await expect(list(page).locator("dt")).toHaveCount(11);
   // Searched addresses are named plainly, and every action that can be saved is listed.
   await expect(list(page).getByText("Addresses you type into the address search are saved as you typed them", { exact: false })).toBeVisible();
   await list(page).getByText(/Every action that can be saved \(\d+\)/).click();
@@ -136,7 +136,7 @@ test("site built for AI, server switched off: nothing is sent and the notice say
   await page.getByRole("button", { name: "Close NestQ helper" }).click();
   // The listing page shows the rule-written review without asking the server for one.
   await page.locator(".home-card").first().locator("button.text-link").first().click();
-  await expect(page.locator(".review-card .review-source")).toHaveText("Written by fixed rules from the records below, not by AI.");
+  await expect(page.locator(".review-card .ai-box-source")).toHaveText("From NestQ's records");
   // Events are sent 4 seconds after the last one when the features are on: wait past that.
   await page.waitForTimeout(5000);
   expect(posts).toEqual([]);
