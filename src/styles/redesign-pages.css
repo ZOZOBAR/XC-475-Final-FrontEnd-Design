@@ -2631,3 +2631,8 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .property-pair-v41 > :first-child .ai-box-points { min-height: 0; }
 .compare-ai { margin-top: 0; }
 .compare-ai .ai-box, .page-ai-box .ai-box { margin: 0; }
+
+/* Brief 13 PR 4: the bird in "Dig deeper" sits on a light disc (Siyu's chip colour). The bird
+   keeps its own size; the disc only frames it. Connection: AiBox.tsx. A trial for Siyu. */
+.nq-bird-disc { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 8px; border-radius: 50%; background: #f3eee8; vertical-align: middle; }
+.ai-box-actions .btn .nq-bird-disc .nq-bird { margin-right: 0; }

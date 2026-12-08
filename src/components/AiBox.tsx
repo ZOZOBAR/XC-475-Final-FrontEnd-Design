@@ -95,7 +95,14 @@ export function AiBox({
           onClick={() => (live ? onDig() : setInline(!inline))}
           disabled={points === null}
         >
-          {(live || !inline) && <NestqBird size={22} />}
+          {/* Syntax: a span holding Siyu's bird, unchanged. Logic (Ved, Dec 8, PR 4): a light disc
+              behind the 22 px bird so it reads as a mark, not a speck; a trial for Siyu.
+              Connection: .nq-bird-disc in redesign-pages.css. */}
+          {(live || !inline) && (
+            <span className="nq-bird-disc" aria-hidden="true">
+              <NestqBird size={22} />
+            </span>
+          )}
           {live || !inline ? "Dig deeper" : "Show less"}
         </button>
         <span className="supporting-text ai-box-source">{byClaude ? "Powered by Claude" : "From NestQ's records"}</span>
