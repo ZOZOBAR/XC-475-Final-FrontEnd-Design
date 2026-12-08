@@ -99,16 +99,15 @@ test("a listing page shows its evidence with statuses, building records and no o
   // Costs: rent against HUD fair rent, named as such.
   await expect(main.locator(".bento-card", { has: page.getByRole("heading", { name: "Costs" }) })).toContainText(/HUD fair rent for a (studio|\dBR) in ZIP \d{5}/);
 
-  // Next to similar homes (Dec 7, was "How it compares"): numbers with their reference, no 1–10 scores.
-  const compares = main.locator(".bento-card", { has: page.getByRole("heading", { name: "Next to similar homes" }) });
-  // Dec 7: rent and travel moved to the Price check / Getting there graphs; this card keeps records, places, noise, police.
-  await expect(compares.locator("li", { hasText: "Building records" })).toHaveCount(1);
-  await expect(compares).not.toContainText(/\d+\/10/);
+  // How it compares: category scores, each alone; missing ones show a status phrase.
+  const compares = main.locator(".bento-card", { has: page.getByRole("heading", { name: "How it compares" }) });
+  // Dec 7: the score sits in its own column (meter + "n/10"), no longer after a " · ".
+  await expect(compares.locator("li", { hasText: "Price vs Back Bay" })).toContainText(/\d+\/10/);
   await expect(compares).toContainText("There is no overall score.");
   await expect(compares).not.toContainText(/overall score:|total score|\bOverall\b \d/i);
   // The safety row is about the neighborhood and is labelled as an area-level figure.
-  const safety = compares.locator("li", { hasText: "Police reports · Back Bay" });
-  await expect(safety).toContainText("whole area, not this building");
+  const safety = compares.locator("li", { hasText: "Safety · Back Bay as a whole" });
+  await expect(safety).toContainText("the same for every home in Back Bay, not about this building");
   await expect(safety.locator(".status-label")).toHaveText("Area-level");
 
   // Reserved walk section: the two routed times exist, the other six stay unknown.
