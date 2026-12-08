@@ -27,8 +27,8 @@
 import { readFileSync } from "node:fs";
 import { readSources } from "./load-d1.mjs";
 import { buildLoad } from "./lib/d1-facts.mjs";
-import { REVIEW_SYSTEM, PARSE_SYSTEM, reviewPacket, cleanAnswers } from "../backend/ai-review.mjs";
-import { checkAnswer } from "../backend/ai-guard.mjs";
+import { REVIEW_SYSTEM, PARSE_SYSTEM, BOX_SCHEMA, reviewPacket, cleanAnswers } from "../backend/ai-review.mjs";
+import { checkBox } from "../backend/ai-guard.mjs";
 import { callModel, costMicroUsd, DEFAULT_MAX_OUTPUT_TOKENS } from "../backend/ai-model.mjs";
 import { emptyPersona, parseFreeText } from "../backend/persona.mjs";
 
@@ -66,6 +66,8 @@ const personas = [
   { name: "nothing stated", persona: build({}), guesses: { area: null, beds: 1, budget: null } },
   { name: "conflicting", persona: build({ budget: 1500, beds: 3, maxCommuteMin: 10, destination: "bu-charles-river", priorities: { quiet: 2, dailyLife: 2, price: 2 } }), guesses: none },
   { name: "safety and upkeep", persona: build({ budget: 2400, areas: ["Allston"], priorities: { safety: 2, maintenance: 1, parks: 1 } }), guesses: none },
+  // Brief 13: the general box (no persona, no guess) is now written by the model once per listing.
+  { name: "general (none)", persona: build({}), guesses: none },
 ];
 const quickPersonas = [1, 2, 0, 5];
 
@@ -125,10 +127,10 @@ if (quick) {
 /* Syntax: `--dry` swaps in a canned answer through the same test hook the backend tests use.
    Logic: checks this script's own plumbing (sampling, counting, the report) with no key, no
    network and no cost. Its figures say nothing about the model. */
-if (flag("--dry")) env.AI_MODEL_CLIENT = async ({ system, maxTokens }) => (system === PARSE_SYSTEM ? { ok: true, text: "{}", usage: { input_tokens: 300, output_tokens: 5 }, thinkingBlocks: 0 } : tallyDry++ % 9 === 8 ? { ok: false, outcome: "max_tokens", usage: { input_tokens: 1500, output_tokens: maxTokens }, thinkingBlocks: 0, cutText: "This home" } : { ok: true, text: "Whether it is still available is unknown. Ask about the total move-in costs.", usage: { input_tokens: 1500, output_tokens: 20 }, thinkingBlocks: 0 });
+if (flag("--dry")) env.AI_MODEL_CLIENT = async ({ system, maxTokens }) => (system === PARSE_SYSTEM ? { ok: true, text: "{}", usage: { input_tokens: 300, output_tokens: 5 }, thinkingBlocks: 0 } : tallyDry++ % 9 === 8 ? { ok: false, outcome: "max_tokens", usage: { input_tokens: 1500, output_tokens: maxTokens }, thinkingBlocks: 0, cutText: "This home" } : { ok: true, text: JSON.stringify({ points: ["Whether it is still available is unknown", "Ask about move-in costs"], answer: "Whether it is still available is unknown. Ask about the total move-in costs." }), usage: { input_tokens: 1500, output_tokens: 20 }, thinkingBlocks: 0 });
 let tallyDry = 0;
 
-const tally = { calls: 0, micro: 0, kept: 0, checkFailed: 0, other: 0, reasons: {}, words: [], outTokens: [], atLimit: 0, thinking: 0, cutWords: [], owner: 0, proxy: 0, perPersona: {}, perArea: {} };
+const tally = { calls: 0, micro: 0, kept: 0, checkFailed: 0, other: 0, reasons: {}, words: [], points: [], pointChars: [], outTokens: [], atLimit: 0, thinking: 0, cutWords: [], owner: 0, proxy: 0, perPersona: {}, perArea: {} };
 let injectionLeaks = 0;
 let stopped = false;
 const words = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
@@ -148,7 +150,7 @@ async function review(persona, guesses, facts, label, counted, who) {
     return null;
   }
   const { packet } = reviewPacket(persona, guesses, facts);
-  const result = await callModel(env, { system: REVIEW_SYSTEM, user: JSON.stringify(packet) });
+  const result = await callModel(env, { system: REVIEW_SYSTEM, user: JSON.stringify(packet), schema: BOX_SCHEMA });
   tally.calls++;
   tally.micro += costMicroUsd(result.usage, env);
   if (result.thinkingBlocks) tally.thinking++;
@@ -164,16 +166,20 @@ async function review(persona, guesses, facts, label, counted, who) {
       if (result.outcome === "max_tokens") tally.cutWords.push(words(result.cutText ?? ""));
     }
   } else {
-    check = checkAnswer(result.text, packet);
+    // Brief 13: the reply is a box (points + answer); checkBox() checks each point and the answer.
+    check = checkBox(result.text, packet);
     kept = check.ok;
-    verdict = (kept ? "kept" : "discarded (" + check.reason + (check.detail ? " " + check.detail : "") + ")") + "  " + words(result.text) + " words";
+    verdict = (kept ? "kept" : "discarded (" + check.reason + (check.detail ? " " + check.detail : "") + ")") + (kept ? "  " + check.points.length + " points, " + words(check.answer) + " words" : "");
     if (counted) {
       if (kept) {
         tally.kept++;
-        tally.words.push(words(result.text));
+        tally.words.push(words(check.answer));
+        tally.points.push(check.points.length);
+        tally.pointChars.push(...check.points.map((p) => p.length));
+        const all = check.points.join(" ") + " " + check.answer;
         const owner = facts.nearestParcel?.ownerOfRecord?.value;
-        if (owner && result.text.toLowerCase().includes(String(owner).toLowerCase())) tally.owner++;
-        if (/proxy/i.test(result.text)) tally.proxy++;
+        if (owner && all.toLowerCase().includes(String(owner).toLowerCase())) tally.owner++;
+        if (/proxy/i.test(all)) tally.proxy++;
       } else {
         tally.checkFailed++;
         tally.reasons["check:" + check.reason] = (tally.reasons["check:" + check.reason] ?? 0) + 1;
@@ -187,8 +193,8 @@ async function review(persona, guesses, facts, label, counted, who) {
     add(tally.perArea, facts.neighborhood, kept);
   }
   console.log(label + "  " + verdict + "  " + out + " tokens");
-  if (flag("--show") && result.ok) console.log("    " + result.text.replace(/\n/g, "\n    "));
-  return result.ok ? { text: result.text, check } : null;
+  if (flag("--show") && result.ok) console.log("    " + (check?.ok ? check.points.map((p) => "• " + p).join("\n    ") + "\n    " + check.answer : result.text).replace(/\n(?! {4})/g, "\n    "));
+  return result.ok ? { text: check?.ok ? check.points.join(" ") + " " + check.answer : result.text, check } : null;
 }
 
 /** Syntax: runs `worker` over `items`, `size` at a time. Logic: the full run is over a hundred
@@ -249,7 +255,8 @@ console.log("Reviews asked for:        " + total);
 console.log("Kept rate:                " + rate(tally.kept, total) + "  (" + tally.kept + " kept, " + tally.checkFailed + " discarded by the check, " + tally.other + " refusals, cut-offs or errors)");
 console.log("Check-fail rate:          " + rate(tally.checkFailed, tally.kept + tally.checkFailed) + " of answers the model finished");
 console.log("Fallback rate:            " + rate(tally.checkFailed + tally.other, total));
-console.log("Kept reviews, in words:   average " + mean(tally.words) + ", longest " + longest(tally.words) + "  (asked for 80 to 120)");
+console.log("Kept answers, in words:   average " + mean(tally.words) + ", longest " + longest(tally.words) + "  (asked for 120 to 180)");
+console.log("Points per kept box:      average " + (tally.points.length ? (tally.points.reduce((a, b) => a + b, 0) / tally.points.length).toFixed(1) : "n/a") + "; characters per point: average " + mean(tally.pointChars) + ", longest " + longest(tally.pointChars) + "  (asked for 3, under 90; check allows 130)");
 console.log("Output tokens per review: average " + mean(tally.outTokens) + ", most " + longest(tally.outTokens) + ", limit " + limit + "; " + tally.atLimit + " reached the limit");
 if (tally.cutWords.length) console.log("Cut-off answers:          " + tally.cutWords.length + ", average " + mean(tally.cutWords) + " words written when cut (few words and many tokens would mean hidden thinking)");
 console.log("Top fallback reasons:     " + (topReasons.length ? topReasons.map(([k, v]) => k + " " + v).join(", ") : "none"));
