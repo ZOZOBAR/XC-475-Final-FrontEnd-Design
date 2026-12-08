@@ -141,7 +141,7 @@ export async function aiRoute(request, url, env, { originAllowed }) {
   const path = url.pathname;
   if (request.method === "GET") {
     if (path !== "/api/ai/status" || url.search) return { status: path === "/api/ai/status" ? 400 : 404, body: { error: path === "/api/ai/status" ? "Unsupported query" : "Not found" } };
-    return { status: 200, body: { status: "ok", d1: await d1Status(env), ai: { enabled: aiEnabled(env), model: aiEnabled(env) ? (env.AI_MODEL ?? null) : null, today: await todayCounts(env) } } };
+    return { status: 200, body: { status: "ok", d1: await d1Status(env), ai: { enabled: aiEnabled(env), model: aiEnabled(env) ? (env.AI_MODEL ?? null) : null, webSearch: aiEnabled(env) && env.AI_WEB_SEARCH !== "false", today: await todayCounts(env) } } };
   }
   if (request.method !== "POST") return { status: 405, body: { error: "Method not allowed" }, headers: { Allow: "GET, POST, OPTIONS" } };
   // A browser always sends Origin on a cross-site POST. This stops other websites from spending

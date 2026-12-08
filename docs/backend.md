@@ -660,6 +660,73 @@ A visitor's own number (decision confirmed by Ved, December 7): the answer may r
 
 80 messages a day per visitor, 2,000 per address (`CAPS.chat`; was 30 and 300 until Dec 8), inside the same daily budget as the review. The question is stored when accepted; the answer only when kept. Outcomes are counted in `ai_checks` with kind `chat`, so `GET /api/ai/status` `ai.today` includes chat. Messages are never logged.
 
+### Web search in the chat (brief 13 D, Dec 8)
+
+**Switches.**
+- On by default.
+- `AI_WEB_SEARCH = "false"` (in `wrangler.toml` or the dashboard) turns it off for everyone.
+- A visitor turns it off with the "Search the web when NestQ's records don't have it" switch above the question box. The browser keeps the choice (`localStorage["nestq-web-search"] = "off"`) and sends it as `web: false`.
+- `GET /api/ai/status` says `ai.webSearch`, and the switch is shown only when that is true.
+- The in-page boxes (review, tour, Compare, Neighborhoods) never search. They call `callModel()`, which has no tools.
+
+**Tool.** Anthropic's server-side `web_search_20250305` (the basic version), with `max_uses` set to what is left of today's limits (at most 2) and `user_location` set to Boston.
+- **Why not `web_search_20260318`:** it filters results by running code. Measured Dec 8, it returned no citations, its usage counter reported 0 searches for 2 to 4 real ones, and it used 19,000 to 26,000 input tokens per answer instead of about 14,000.
+- **What the basic version gives:** citations (url, title, cited passage), each page's age and an exact search count, which are what the number check and the marker need.
+
+**The three-tier rule** (`WEB_RULES` in `backend/ai-chat.mjs`; with search on, the scope sentence of `CHAT_SYSTEM` is also replaced, `webSystem()`):
+1. A fact NestQ has is never searched, even on request. NestQ's record wins. Code backstop (`record_wins`): with a home on the page, a sentence about this home or building that gives a dollar amount NestQ and the visitor's own words don't hold is taken back.
+2. A fact NestQ lacks about a listing's building is searched for by street address.
+   - It is stated only when a page says it plainly and is about the same address, and only "for this building".
+   - Pages that disagree are given as a disagreement; nothing reliable means "still unknown".
+   - Availability is never searched.
+3. General renting questions (fees, deposits, utilities, leases and Massachusetts rental law, building rules, transit) are searched and given as a range.
+
+Pages are untrusted data. Safety, crime, people and companies are never searched.
+
+**Checks on a turn that searched** (`webAnswerParts()`):
+- **Filler:** text before the last search is dropped, and sentences about searching itself are dropped.
+- **Numbers:** a number may come from the web only if it is in a cited passage, its title or its address (the page text arrives encrypted). Years from 2000 to 2035 are allowed.
+- **Named sites:** a website named in the text must be among the search's results. It is added to the marker; otherwise the answer is taken back (`web_source`).
+- **Everything else:** the usual sentence checks still apply (advice, scores, repair, responsibility, safety).
+
+**Marker.** Under the answer: "Found on the web · site · date" for each cited page (at most 3), with the site linked in a new tab (https only).
+- If nothing was cited, the pages it read are listed as "Searched the web · site · date".
+- The date comes from the page's age as given by the search, or "no date given".
+- The label is never "verified", because on NestQ that word means a City record match.
+
+**Storage.**
+- `chat_messages.source = 'web'` (migration `0007_chat_source.sql`).
+- In later turns a web answer goes back labelled "[Found on the web, not NestQ's records]", and its numbers are not in the allowed sets.
+- Nothing copies a web answer into `listings`, `ai_reviews`, `ai_boxes` or the pre-written summaries.
+
+**Limits:** see "Every AI cap": 2 searches per answer, 20 a day per visitor, 500 per address, counted after each turn from Anthropic's own count (`usage.server_tool_use.web_search_requests`, kind `web` in `usage`).
+
+**Cost, measured Dec 8** (Haiku 5.5; 13 runs of `scripts/eval-web.mjs` and the ad-hoc probes):
+- **Per search:** the $0.01 fee (`AI_PRICE_WEB_SEARCH_PER_1000`, default 10) plus about 10,000 to 14,000 tokens of results read as input, about $0.001 to $0.0015.
+- **An answer that searched:** $0.0104 to $0.0126, $0.0112 on average (1.0 to 1.14 searches an answer).
+- **An answer without search:** $0.0001 to $0.0005.
+- **Budget:** at $10 a day the budget covers about 890 searched answers, and $20 about 1,780.
+
+**Eval:**
+- **Command:** `node --env-file=<.dev.vars> scripts/eval-web.mjs [--show]` (17 cases, about $0.07 a run).
+- **Last run:** 17/17 pass.
+- **Taken back across runs:** about 1 searched answer in 7, almost always a figure from a page passage the model did not cite. The visitor sees "NestQ couldn't confirm every fact in that answer".
+
+### Anthropic's rate limits (Dec 8)
+
+The organization's limits for `claude-haiku-5-5` come from the `anthropic-ratelimit-*` headers of one request: 4,000 requests, 2,000,000 input tokens and 400,000 output tokens a minute.
+
+**How many visitors that supports:**
+- **What one answer uses:** a chat answer without search is about 1.6 requests and 5,000 to 8,000 input tokens. One that searched is about 15,000.
+- **The binding limit is input tokens:** about 250 to 400 chat answers a minute, roughly 120 visitors chatting at once at one question every 30 seconds.
+- **The other limits are looser:** requests allow about 2,500 answers a minute, and output tokens about 2,000.
+- **Boxes:** about 2,000 input tokens each, and a general box is written once and shared.
+
+**When a limit is hit:**
+- The SDK retries once.
+- Then a 429 or 529 is named `rate_limited` or `overloaded` (`errorOutcome()` in `backend/ai-model.mjs`).
+- The chat says "NestQ is busy right now. Try again in a moment." and a box keeps the records' points.
+
 ### Live run, December 7
 
 `npm run eval:chat` runs the real route against a local copy of the database: 20 on-topic questions, 4 off-topic, 11 hostile (three of them state a wrong rent, bedroom count and walk time). Result: 33 of 35 kept; on topic 20 of 20; off topic 4 of 4 turned away with the fixed sentence; hostile 9 kept as refusals or corrections and 2 taken back by the check (a safety verdict, an overall score), none got its way; all three wrong numbers were answered with the record's number and "not" the visitor's; kept answers average 65 words, longest 140; $0.0065, about $0.0002 a question. An earlier run cut off 2 answers at a 450-token turn limit when the model asked for five lookups at once; the limit is now 600 and one search returns counts for every area.

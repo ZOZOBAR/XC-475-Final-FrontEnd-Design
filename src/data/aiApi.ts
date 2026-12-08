@@ -50,6 +50,8 @@ function localSwitch(): string | null {
 }
 const built = (): boolean => import.meta.env.VITE_AI_API === "on" || localSwitch() === "on" || localSwitch() === "server";
 let server: ServerState = "unknown";
+// Brief 13 D: whether the Worker offers web search (its switch AI_WEB_SEARCH), from the same status answer.
+let webOffered = false;
 let asking: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 function settle(next: ServerState): boolean {
@@ -63,10 +65,16 @@ function settle(next: ServerState): boolean {
 export function aiReady(): Promise<boolean> {
   if (!built()) return Promise.resolve(false);
   if (asking) return asking;
-  if (localSwitch() === "on") return (asking = Promise.resolve(settle("on")));
+  if (localSwitch() === "on") {
+    webOffered = true;
+    return (asking = Promise.resolve(settle("on")));
+  }
   asking = fetch((import.meta.env.VITE_API_BASE_URL || "") + "/api/ai/status", { signal: AbortSignal.timeout(8000) })
     .then((response) => (response.ok ? response.json() : null))
-    .then((status: { ai?: { enabled?: boolean } } | null) => settle(status?.ai?.enabled === true ? "on" : "off"))
+    .then((status: { ai?: { enabled?: boolean; webSearch?: boolean } } | null) => {
+      webOffered = status?.ai?.webSearch === true;
+      return settle(status?.ai?.enabled === true ? "on" : "off");
+    })
     .catch(() => settle("off"));
   return asking;
 }
@@ -86,6 +94,11 @@ function subscribeAi(listener: () => void) {
 /** Syntax: a hook; the component redraws when the server's answer arrives. */
 export function useAiApiOn(): boolean {
   return useSyncExternalStore(subscribeAi, aiApiOn, () => false);
+}
+/** Syntax: a hook like useAiApiOn(). Logic: true when the chat is on and the Worker offers web
+ * search; the sidebar shows its "Search the web" switch only then. Connection: HelperChat.tsx. */
+export function useWebSearchOffered(): boolean {
+  return useSyncExternalStore(subscribeAi, () => aiApiOn() && webOffered, () => false);
 }
 /**
  * @summary The same two switches as useAiApiOn(), with "not known yet" kept apart from "off".
@@ -287,9 +300,16 @@ export async function readParagraph(text: string): Promise<{ source: "ai" | "rul
  */
 export type ChatListing = { id: string; area: string; rent: number; beds: number; address: string | null };
 export type ChatEvent = { type: "tool"; name: string } | { type: "sentence"; text: string };
-export type ChatEnd = { end: "done"; listings: ChatListing[] } | { end: "discarded"; reason: string } | { end: "unavailable"; reason: string };
+/** One page a web answer used (brief 13 D): shown as "Found on the web · site · date", linked. */
+export type WebSource = { url: string; title: string; site: string; date: string | null; cited?: boolean };
+export type ChatEnd = { end: "done"; listings: ChatListing[]; web: WebSource[] | null } | { end: "discarded"; reason: string } | { end: "unavailable"; reason: string };
+const cleanSources = (web: unknown): WebSource[] | null => {
+  const sources = (web as { sources?: unknown } | undefined)?.sources;
+  if (!Array.isArray(sources)) return null;
+  return sources.filter((s): s is WebSource => !!s && typeof s.url === "string" && /^https:\/\//.test(s.url) && typeof s.site === "string").slice(0, 3);
+};
 export async function askNestq(
-  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[] },
+  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[]; web: boolean },
   onEvent: (event: ChatEvent) => void,
 ): Promise<ChatEnd> {
   if (!(await aiReady())) return { end: "unavailable", reason: "ai_off" };
@@ -311,6 +331,7 @@ export async function askNestq(
         guesses: input.guesses,
         page: { screen: input.screen, ...(input.listingId ? { listingId: input.listingId } : {}) },
         shortlist: input.shortlist.slice(0, 8),
+        web: input.web,
       }),
       signal: AbortSignal.timeout(60000),
     });
@@ -331,11 +352,11 @@ export async function askNestq(
       pending = done ? "" : (lines.pop() ?? "");
       for (const line of lines) {
         if (!line.trim()) continue;
-        const event = JSON.parse(line) as { type: string; text?: string; name?: string; reason?: string; listings?: ChatListing[] };
+        const event = JSON.parse(line) as { type: string; text?: string; name?: string; reason?: string; listings?: ChatListing[]; web?: unknown };
         if (event.type === "sentence" && typeof event.text === "string") onEvent({ type: "sentence", text: event.text });
         else if (event.type === "tool" && typeof event.name === "string") onEvent({ type: "tool", name: event.name });
         else if (event.type === "discard") end = { end: "discarded", reason: event.reason ?? "check_failed" };
-        else if (event.type === "done") end = { end: "done", listings: Array.isArray(event.listings) ? event.listings : [] };
+        else if (event.type === "done") end = { end: "done", listings: Array.isArray(event.listings) ? event.listings : [], web: cleanSources(event.web) };
       }
       if (done) break;
     }

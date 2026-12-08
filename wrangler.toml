@@ -48,6 +48,9 @@ ALLOWED_ORIGINS = "https://vedantkejariwal.github.io,https://nestq.org,https://w
 AI_ENABLED = "true"
 AI_MODEL = "claude-haiku-5-5"
 AI_DAILY_BUDGET_USD = "10"
+# Brief 13 D: web search in the Ask NestQ chat. On by default (Ved, Dec 8); "false" turns it off
+#   for everyone without a deploy of the site. Each visitor can also turn it off in the sidebar.
+AI_WEB_SEARCH = "true"
 # Syntax: a whole number as a string. Logic: the longest answer the model may write, in tokens
 #   (headroom: an AI box is 2 to 4 points plus a 120 to 180-word answer, as JSON; was 600 before
 #   brief 13). Connection: backend/ai-model.mjs. Prices can be overridden the same way

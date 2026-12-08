@@ -54,8 +54,8 @@ export const SAVED = Object.freeze([
   {
     table: "chat_messages",
     title: "Your chat messages",
-    text: "Each question you send to Ask NestQ and each answer it showed you, in order, with the time.",
-    columns: ["id", "visitor_id", "account_id", "conversation_id", "role", "text", "created_at"],
+    text: "Each question you send to Ask NestQ and each answer it showed you, in order, with the time, and whether the answer used a web search.",
+    columns: ["id", "visitor_id", "account_id", "conversation_id", "role", "text", "created_at", "source"],
   },
   {
     table: "reviews",
@@ -90,6 +90,7 @@ export const SAVED_NOTES = Object.freeze([
   "NestQ does not ask for or save your name, email or phone number. If you type one into the survey, the chat or the address search, it is saved as part of what you typed. Nothing you type anywhere else is saved.",
   "NestQ does not save your network address, your location, your keystrokes, a recording of your screen or a fingerprint of your device.",
   "To write a review or a chat answer, what you said you want and your question are sent to the AI model's provider (Anthropic). The words you type in “What you're looking for” are sent to it only to be read.",
+  "When “Search the web” is on in Ask NestQ, Anthropic may turn your question into a web search, so search words based on it go to Anthropic's search provider. Turn the switch off to stop this; this browser remembers your choice.",
   "Your network address itself is not stored, and nothing you type is written to logs.",
   "Reset clears the copy in this browser. Removing what is already saved on NestQ's server is not available yet.",
 ]);

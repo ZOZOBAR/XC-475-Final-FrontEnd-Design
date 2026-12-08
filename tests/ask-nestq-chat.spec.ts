@@ -75,7 +75,7 @@ test("API on: a labelled box, a checked answer in sentences, and only ids and th
   await expect(box(page)).toHaveValue("");
 
   // Only ids, the persona and the question: no facts, no history, no event log, no paragraph.
-  expect(Object.keys(bodies[0]).sort()).toEqual(["conversationId", "guesses", "message", "page", "persona", "shortlist", "visitorId"]);
+  expect(Object.keys(bodies[0]).sort()).toEqual(["conversationId", "guesses", "message", "page", "persona", "shortlist", "visitorId", "web"]);
   expect(bodies[0].message).toBe("What 1-bedrooms are in Allston?");
   expect(bodies[0].page).toEqual({ screen: "explore" });
   const persona = bodies[0].persona as Record<string, unknown>;
@@ -118,7 +118,7 @@ test("an answer that failed a check is taken back, and the visitor is told why",
   await box(page).press("Enter");
   const answer = panel(page).locator(".helper-chat-answer");
   await expect(answer).toHaveClass(/is-removed/);
-  await expect(answer).toContainText("NestQ couldn't confirm that answer from its records, so it isn't shown. Try asking about one home or one area.");
+  await expect(answer).toContainText("NestQ couldn't confirm every fact in that answer, so it isn't shown. Try asking about one home or one area.");
   await expect(panel(page).getByText("The lowest rent is listed here.")).toHaveCount(0);
   await expect(panel(page).getByRole("button", { name: "Send" })).toBeEnabled();
 });
