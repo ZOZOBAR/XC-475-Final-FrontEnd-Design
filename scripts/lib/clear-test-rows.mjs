@@ -1,19 +1,21 @@
 /**
- * @summary Builds the SQL that counts and deletes test rows from the five visitor tables.
+ * @summary Builds the SQL that counts and deletes test rows from the seven visitor tables.
  * Syntax: pure functions, no database and no wrangler here. `parseBound` turns "2026-12-07" or
  *   a full ISO time into the ISO text the tables store; `clearPlan` returns
  *   `{ tables: [{ table, count, remove }], kept }` where `count` and `remove` are SQL strings.
  *   Values are checked against strict patterns before being placed in the SQL, because
  *   `wrangler d1 execute` takes whole statements and has no bound parameters.
- * Logic: the tables are visitors, persona_snapshots, events, chat_messages and reviews. Every
+ * Logic: the tables are visitors, persona_snapshots, events, chat_messages, reviews, and the
+ *   two activity tables, activity (which includes searched addresses) and sessions. Every
  *   time column holds `new Date().toISOString()` (UTC), so comparing text compares time.
  *   - By date range: a row is chosen when its server time is inside [from, to). A visitor row
  *     is chosen only when it was first AND last seen inside the range, so someone who was also
  *     seen outside the range keeps their id (their rows inside the range still go).
  *   - By visitor id: every row of that id, and the visitor row itself.
  *   - Both: that id's rows inside the range.
- *   Reviews with no visitor id are chosen by date only. `usage` and `ai_checks` (daily counts
- *   and site totals) are never touched: they hold the budget and the eval history.
+ *   Reviews with no visitor id are chosen by date only. `usage`, `ai_checks` and
+ *   `activity_counts` (daily counts and site totals) are never touched: they hold the budget,
+ *   the eval history and the day's activity ceiling, and contain nothing a visitor did or typed.
  *   Child tables are deleted before `visitors` so a failure part-way never leaves a visitor
  *   row gone while its rows remain.
  * Connection: scripts/clear-test-rows.mjs runs these through wrangler; tested against the real
@@ -38,6 +40,10 @@ const CHILDREN = [
   { table: "persona_snapshots", who: "visitor_id", when: "created_at" },
   { table: "chat_messages", who: "visitor_id", when: "created_at" },
   { table: "reviews", who: "visitor_id", when: "created_at" },
+  // Activity recording (migration 0005). `activity` holds the searched addresses (search_text),
+  // so clearing it clears them too. `sessions` goes by when the server first stored the visit.
+  { table: "activity", who: "visitor_id", when: "received_at" },
+  { table: "sessions", who: "visitor_id", when: "received_at" },
 ];
 
 export function clearPlan({ from, to, visitors = [] } = {}) {
