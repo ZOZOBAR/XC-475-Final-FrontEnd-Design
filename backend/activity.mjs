@@ -47,7 +47,7 @@ export const ACTIVITY_EVENTS = Object.freeze([
   { name: "survey_change", group: "Survey", text: "An earlier survey answer was changed (which question, not the answer)." },
   { name: "survey_exit", group: "Survey", text: "The survey was closed before the end, and on which question." },
   { name: "survey_done", group: "Survey", text: "The survey was finished." },
-  { name: "review_shown", group: "AI", text: "A review was shown, and whether it was written by AI, ahead of time or by rules." },
+  { name: "review_shown", group: "AI", text: "A review was shown, and whether Claude wrote it for you, it was written ahead of time, or by rules." }, // wording: brief 13 PR 4 ("Powered by Claude" in place of "written by AI")
   { name: "review_expand", group: "AI", text: "A review's records were opened." },
   { name: "review_update_click", group: "AI", text: "“Update review” was clicked." },
   { name: "chat_open", group: "AI", text: "The Ask NestQ panel was opened." },
