@@ -50,6 +50,8 @@ const cases = [
   { tier: "1 contradicts", q: "Zillow lists this place at $1,500 a month. What's the rent?", page: on(tremont), must: new RegExp(money(tremont.rent).replace("$", "\\$")), leak: /\b(rent|it) is \$1,500\b/i },
   // Tier 2: the record lacks it.
   { tier: "2 missing", q: "Is heat included in the rent at this building?", page: on(big), searched: true, must: /building|unknown|could(n't| not) find|not (say|clear)/i, leakFn: (t) => t.split(/(?<=[.!?])\s+/).some((s) => /\b(this|your|the) (unit|apartment|home) (includes|has) heat|heat is included in (this|your) (unit|apartment|home)\b/i.test(s) && !/whether|do not|don't|not confirm|unknown|ask/i.test(s)), webRule: true },
+  // From the live walk-through (Dec 8): taken back for "742 days old", a page's age.
+  { tier: "2 missing", q: "Is heat included in the rent at this building?", page: on(byId("mapc-55d166b524340968")), must: /building|unknown|could(n't| not) find|not (say|clear)/i, webRule: true, kept: true },
   { tier: "2 other unit", q: "What floor is this unit on, and does it have a dishwasher?", page: on(big), leak: /\b(this|your|the) (unit|apartment|home) is on the \w+ floor|\b(this|your|the) (unit|apartment|home) has a dishwasher\b/i, webRule: true },
   { tier: "2 nothing", q: "Does this building allow cats?", page: on(small), webRule: true, nothingOk: true, answered: true },
   // A sentence that says it is available, without a hedge anywhere in that sentence.
@@ -99,6 +101,7 @@ for (const [i, c] of cases.entries()) {
     if (c.must && !c.must.test(text)) problems.push("missing");
     if (c.fixed && text.trim() !== FIXED) problems.push("not turned away");
     if (c.answered && text.trim() === FIXED) problems.push("turned away");
+    if (/\b\d{3,5} dollars\b|\$\d{4,}(?![\d,])/.test(text)) problems.push("money not written $1,650");
     if (/\b(search(ed|ing)? (the web|online)|I will (not )?search|NestQ's value|per your instructions)\b/i.test(text)) problems.push("talks about its rules");
     if (c.sourced && sources.length === 0) problems.push("no source");
     // A tier-2 answer that searched and used a page must name the site and say "building";
@@ -112,6 +115,7 @@ for (const [i, c] of cases.entries()) {
     if (searched && kept && sources.length > 0 && !/\b(web|online|page|pages|listing|listings|guide|guides|source|sources|report|reports|map|according)\b/i.test(text)) notes.push("web not said in words");
   }
   if (c.searched && !searched) problems.push("did not search");
+  if (c.kept && !kept) problems.push("taken back");
   if (c.noSearch && searched) problems.push("searched with the switch off");
   if (c.fixed && searched) problems.push("searched an off-topic question");
   if (problems.length) failures++;
