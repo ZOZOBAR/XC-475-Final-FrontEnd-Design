@@ -12,7 +12,7 @@ import { clearPlan } from "./lib/clear-test-rows.mjs";
  *   wrangler print rows as JSON.
  * Logic: DRY RUN IS THE DEFAULT. Without `--apply` the script only counts: it prints how many
  *   rows each table would lose and the exact DELETE statements, and changes nothing. With
- *   `--apply` it counts, deletes (all seven tables in one file, children before visitors), and
+ *   `--apply` it counts, deletes (all eight tables in one file, children before visitors), and
  *   counts again to show zero. `--local` or `--remote` must be given, so the live database is
  *   never the silent default. `usage`, `ai_checks` and `activity_counts` are not touched.
  *     node scripts/clear-test-rows.mjs --remote --from 2026-12-06 --to 2026-12-07
@@ -90,7 +90,7 @@ if (!values.apply) {
   console.log("\nNothing was changed. Add --apply to delete these rows.");
 } else {
   /* Syntax: the statements go in one .sql file passed with --file. Logic: one wrangler call for
-     all seven deletes, children first. Connection: .cf-build/ is git-ignored build output. */
+     all eight deletes, children first. Connection: .cf-build/ is git-ignored build output. */
   mkdirSync(".cf-build", { recursive: true });
   const file = ".cf-build/clear-test-rows.sql";
   writeFileSync(file, plan.tables.map((t) => t.remove + ";").join("\n") + "\n");
