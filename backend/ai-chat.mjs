@@ -104,7 +104,7 @@ export const WEB_RULES = [
   "- Do not search for safety or crime, or for any person, owner, landlord or company.",
   "- Search at most twice, and do not write anything before searching. Up to 120 words when you used the web.",
 ].join("\n");
-const SEARCH_TALK = /\b(search(ed|ing)? (the web|online|for it|that address)|(did not|didn't|will not|won't|could|can|need to|I'd need to|I would need to) (search|check (it |this |that )?online|look (it|this|that) up online)|would you like me to (search|look|do that|check)|the web will not change)\b/i;
+const SEARCH_TALK = /\b(search(ed|ing)? (the web|online|for it|that address)|(did not|didn't|will not|won't|could|can|need to|I'd need to|I would need to) (search|check (it |this |that |the )?(online|web)|check the web for|look (it|this|that) up online)|would you like me to (search|look|do that|check)|the web will not change)\b/i;
 const WEB_SEARCH_TOOL = (maxUses) => ({ type: "web_search_20250305", name: "web_search", max_uses: maxUses, user_location: { type: "approximate", city: "Boston", region: "Massachusetts", country: "US", timezone: "America/New_York" } });
 // A web answer in the history is labelled so the model never takes it for one of NestQ's records.
 const WEB_LABEL = "[Found on the web, not NestQ's records] ";

@@ -461,3 +461,9 @@ test("live walk-through fixes (Dec 8): chat money reads $2,500, a page's age may
   ], "2026-12-08T10:00:00.000Z");
   assert.ok(parts.numbers.includes(742));
 });
+
+test("talk about checking the web is dropped too (live, Dec 8: \"I won't check the web for this figure\")", async () => {
+  const t = await setup([say("NestQ does not have that. I won't check the web for this figure, since NestQ's record is the one to use.")], { AI_WEB_SEARCH: "true" });
+  const events = await lines(await t.post(ask("What is the rent?")));
+  assert.deepEqual(events.filter((e) => e.type === "sentence").map((e) => e.text), ["NestQ does not have that."]);
+});
