@@ -38,6 +38,8 @@
     "cf:check": "wrangler deploy --dry-run --outdir .cf-build/worker",
     "eval:ai": "node scripts/eval-ai.mjs",
     "eval:chat": "node scripts/eval-chat.mjs",
+    "export:activity": "node scripts/export-activity.mjs",
+    "clear:test-rows": "node scripts/clear-test-rows.mjs",
     "d1:build": "node scripts/load-d1.mjs",
     "d1:local": "wrangler d1 migrations apply nestq --local && node scripts/load-d1.mjs && wrangler d1 execute nestq --local --file .cf-build/d1-data.sql",
     "d1:remote": "wrangler d1 migrations apply nestq --remote && node scripts/load-d1.mjs && wrangler d1 execute nestq --remote --file .cf-build/d1-data.sql",
