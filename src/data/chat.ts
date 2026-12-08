@@ -15,8 +15,8 @@ export type ChatMessage = { id: number; role: "user" | "assistant"; text: string
 export type ChatPage = { screen: string; listingId: string | null; shortlist: string[] };
 
 const REMOVED: Record<string, string> = {
-  check_failed: "I couldn't check that answer against NestQ's records, so I took it back. Try asking about one home or one area.",
-  model_unavailable: "The answer didn't finish, so I took it back. Ask again in a moment.",
+  check_failed: "NestQ couldn't confirm that answer from its records, so it isn't shown. Try asking about one home or one area.",
+  model_unavailable: "That answer didn't finish, so it isn't shown. Ask again in a moment.",
 };
 const UNAVAILABLE: Record<string, string> = {
   visitor_cap: "You've reached today's limit of 30 questions. Chat will be back tomorrow.",

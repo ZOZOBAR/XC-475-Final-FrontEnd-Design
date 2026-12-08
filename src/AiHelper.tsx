@@ -10,7 +10,7 @@ import { useChat, type ChatPage } from "./data/chat";
 /**
  * @summary The AI helper: a dot in the bottom-right corner that opens a small panel.
  * Syntax: `open` is local state; Escape closes it through a keydown listener added only while open.
- * Logic: closed by default on every page (Figma 08 · AI helper). Two modes:
+ * Logic: closed until the visitor opens it, then open across pages until they close it (Figma 08 · AI helper). Two modes:
  *   1. The AI API is off for this build (the live site today): the answers are fixed, written
  *      text and the panel says "Scripted preview". Asking a question shows its answer; the
  *      action button moves to the page that helps with it. Nothing about this mode changed.
@@ -57,13 +57,10 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-  /* Syntax: effect with cleanup. Logic: the panel closes when the page changes, so it never
-     covers a new page by itself. Connection: App changes location.hash on navigate. */
-  useEffect(() => {
-    const onHash = () => setOpen(false);
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  /* Logic (Dec 7, Ved): the panel no longer closes when the page changes. A visitor can keep the
+     chat open while moving between pages, with the conversation in place; only the dot, the
+     ✕ and Esc close it. Connection: AiHelper is rendered once by App.tsx, outside the pages,
+     so `open` and useChat() both survive a page change (tests/ask-nestq-chat.spec.ts). */
   const item = picked === null ? null : answers[picked];
   const written = (
     <>
@@ -128,9 +125,15 @@ export function AiHelper({ navigate, page, openHome, openDataNotice }: { navigat
           {live ? (
             <HelperChat
               chat={chat}
+              /* Syntax: matchMedia asks the browser whether the window is phone width right now.
+                 Logic: a home link in an answer opens that home. On a wide screen the panel sits
+                 in the corner, so it stays open beside the home. On a phone the panel covers
+                 most of the screen and would hide the home just opened, so it closes there; the
+                 conversation is kept and is back when the dot is tapped.
+                 Connection: App's openHome; 740px is the phone breakpoint in redesign.css. */
               openHome={(id) => {
                 const opened = openHome(id);
-                if (opened) setOpen(false);
+                if (opened && window.matchMedia("(max-width: 740px)").matches) setOpen(false);
                 return opened;
               }}
               fallback={written}

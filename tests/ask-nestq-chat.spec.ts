@@ -117,7 +117,7 @@ test("an answer that failed a check is taken back, and the visitor is told why",
   await box(page).press("Enter");
   const answer = panel(page).locator(".helper-chat-answer");
   await expect(answer).toHaveClass(/is-removed/);
-  await expect(answer).toContainText("I couldn't check that answer against NestQ's records, so I took it back.");
+  await expect(answer).toContainText("NestQ couldn't confirm that answer from its records, so it isn't shown. Try asking about one home or one area.");
   await expect(panel(page).getByText("The lowest rent is listed here.")).toHaveCount(0);
   await expect(panel(page).getByRole("button", { name: "Send" })).toBeEnabled();
 });
@@ -147,4 +147,29 @@ test("chat unavailable: off, over the limit or unreachable shows a clear note an
   await expect(panel(page).getByText("Chat isn't available right now. You can still read the written answers below.")).toBeVisible();
   // The page behind is still there and usable.
   await expect(page.locator(".home-card").first()).toBeVisible();
+});
+
+/**
+ * @summary The panel stays open, with the conversation, when the visitor moves to another page.
+ * Syntax: `page.evaluate` sets location.hash, which is how every nav link changes the page.
+ * Logic: ask a question, move from Explore to the shortlist and to Compare: the panel is still
+ *   open and the question and answer are still in it. Closing is the visitor's choice (the dot).
+ * Connection: src/AiHelper.tsx no longer listens for hashchange (Dec 7).
+ */
+test("the chat panel stays open, with the conversation, across pages", async ({ page }) => {
+  await page.route("**/api/ai/chat", (route) => route.fulfill(ndjson({ type: "sentence", text: "Allston has 114 one-bedroom listings." }, { type: "done", listings: [] })));
+  await openHelper(page);
+  await box(page).fill("How many one-beds in Allston?");
+  await box(page).press("Enter");
+  await expect(panel(page).locator(".helper-chat-answer")).toContainText("Allston has 114 one-bedroom listings.");
+  for (const hash of ["shortlist", "compare", "explore"]) {
+    await page.evaluate((h) => (window.location.hash = h), hash);
+    await expect(page).toHaveURL(new RegExp("#" + hash + "$"));
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator(".helper-chat-you")).toContainText("How many one-beds in Allston?");
+    await expect(panel(page).locator(".helper-chat-answer")).toContainText("Allston has 114 one-bedroom listings.");
+  }
+  await page.getByRole("button", { name: "Close NestQ helper" }).click();
+  await expect(panel(page)).toHaveCount(0);
 });

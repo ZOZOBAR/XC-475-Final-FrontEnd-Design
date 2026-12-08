@@ -682,6 +682,29 @@ Also said in the notice: no name, email, phone or home address is asked for; wha
 
 Not built: a "delete my data" button (server rows stay until one exists), the instructor check, sign-in.
 
+While the answer to `GET /api/ai/status` has not arrived (site built for AI only), the notice shows neither sentence: the paragraph keeps its space and the link, and the sentence appears once, when the answer is known (`useAiApiState()` in `src/data/aiApi.ts`, since December 7). A site not built for AI shows "this browser only" at once, because no answer is needed.
+
+## Clearing test rows — December 7
+
+`scripts/clear-test-rows.mjs` clears test rows from the five visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`. It never touches `usage`, `ai_checks` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
+
+```sh
+# Dry run (the default): counts the rows and prints the DELETE statements. Changes nothing.
+npx -y -p node@24 -c 'node scripts/clear-test-rows.mjs --remote --from 2026-12-06 --to 2026-12-07'
+npx -y -p node@24 -c 'node scripts/clear-test-rows.mjs --remote --visitor <visitor id>'
+
+# Delete: the same command with --apply. It counts, deletes, and counts again (should be 0).
+npx -y -p node@24 -c 'node scripts/clear-test-rows.mjs --remote --from 2026-12-06 --to 2026-12-07 --apply'
+```
+
+- `--local` or `--remote` is required; there is no default database.
+- Dates are UTC, because the tables store UTC. A bare date covers that whole UTC day and `--to` is included. For an exact window give full times: a Boston day in December is `--from 2026-12-07T05:00:00Z --to 2026-12-08T05:00:00Z`.
+- By date range, a row goes when the server stored it inside the range. A visitor's own row goes only when the id was first **and** last seen inside the range; someone also seen outside it keeps their id and their other rows.
+- By `--visitor` (repeatable), every row of that id goes, at any date. With a range as well, only that id's rows inside the range.
+- A visitor id is in the browser's storage under `nestq.visitor.v1`, or in the `visitors` table.
+- Deleted reviews are written again (one model call each) the next time the same listing and persona are asked for.
+- The SQL is built in `scripts/lib/clear-test-rows.mjs` and tested against the real migrations in `backend/clear-test-rows.test.mjs`. As of December 7 the script has only been dry-run on an empty local copy; it has not been run on the live database.
+
 ## Switching the AI features on for the live site, and back off (Ved only)
 
 Updated December 7 for nestq.org. Where things stand:
@@ -711,7 +734,7 @@ curl https://nestq.org/build-info.json                               # sourceCom
 
 Then, on https://nestq.org: open a listing (the review card should say "Written by AI"), open Ask NestQ and ask a question, check that the data notice now reads "NestQ saves your answers…", and read `ai.today` in `/api/ai/status` (calls, kept, thrown away, `budgetLeft`).
 
-`npm run check:pages -- https://nestq.org/` currently stops at its first assertion: it expects the nav wordmark to contain the text "NestQ", and since December 6 the wordmark is a logo image. Until that line is updated, check the three pages by eye instead.
+`npm run check:pages -- https://nestq.org/` passes at both widths since December 7 (it checks the nav button's name and mark image, the home page's tab title, the system heading font, and every image the browser asked for). Run it after each publish.
 
 ### Switch off (fastest first)
 
