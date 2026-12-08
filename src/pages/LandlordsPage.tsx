@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CHECK_ADDRESS_KEY } from "../components/HomeFeatures";
 import { InfoTip } from "../components/BrandUi";
 import { lab, typeRows, monthlyRows, number } from "../data/landlordLab";
 import { landlordQuestions } from "../data/demo";
@@ -20,8 +21,24 @@ type Report = (typeof lab.rentSmart.reports)[number];
  *   full RentSmart counts. A report is not proof of a problem and this is not a landlord score.
  * Connection: App.tsx "landlords" screen. Data: src/data/landlordLab.ts (RentSmart 2026-10-14).
  */
+/**
+ * @summary The address typed in Home's building card, read once (then removed).
+ * Syntax: sessionStorage, wrapped in try/catch; capped at 120 characters.
+ * Logic (Dec 7 evening): Home's "Check" lands here with the address already checked.
+ * Connection: CHECK_ADDRESS_KEY in src/components/HomeFeatures.tsx.
+ */
+function takeHandoff(): string {
+  try {
+    const v = sessionStorage.getItem(CHECK_ADDRESS_KEY) ?? "";
+    sessionStorage.removeItem(CHECK_ADDRESS_KEY);
+    return v.slice(0, 120);
+  } catch {
+    return "";
+  }
+}
 export function LandlordsPage() {
-  const [query, setQuery] = useState("");
+  const [handoff] = useState(takeHandoff);
+  const [query, setQuery] = useState(handoff);
   const [address, setAddress] = useState<string | null>(null);
   /* Syntax: `checked` is the address text last submitted, or null.
      Logic (Dhruv, 2026-12-06): "Check this address" now searches the citywide building index
@@ -29,7 +46,7 @@ export function LandlordsPage() {
      any Boston address gets an answer. The typed-ahead suggestions below still come from the
      sample and open its older result view. Connection: BuildingCheck (src/components/
      BuildingCheck.tsx); lookupAddress() in src/data/buildingLookup.ts. */
-  const [checked, setChecked] = useState<string | null>(null);
+  const [checked, setChecked] = useState<string | null>(handoff || null);
   // Syntax: area starts on the first covered area. Logic: the page opens with the v4 area view
   // instead of an empty search box; typing an address replaces it. Connection: AreaResult below.
   /* Syntax: `.filter(isInterfaceArea)` keeps only the areas the interface offers.
@@ -38,7 +55,7 @@ export function LandlordsPage() {
      stay in the snapshot and address search still finds them. Fenway and Back Bay are not in this
      snapshot, so they are not offered here. Connection: interfaceAreas in src/data/pilotAreas.ts. */
   const browseAreas = lab.areas.filter(isInterfaceArea);
-  const [area, setArea] = useState<string | null>(browseAreas[0] ?? null);
+  const [area, setArea] = useState<string | null>(handoff ? null : (browseAreas[0] ?? null));
 
   /* Syntax: group reports by address. Logic: case-insensitive match on address or owner, 3+
      characters. Connection: suggestion list under the field. */

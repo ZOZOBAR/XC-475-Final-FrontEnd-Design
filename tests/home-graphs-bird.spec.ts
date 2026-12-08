@@ -44,11 +44,15 @@ test("Home: one NestQ banner, the name, five areas, the buildings tile and a nam
   await expect(page.locator("main h1")).toHaveCount(1);
   await expect(page.locator("main h1")).toHaveText("Know the neighborhood before you sign the lease.");
 
-  // Three steps: no links or buttons inside the cards.
-  const steps = page.locator(".step-list-v41 li");
-  await expect(steps).toHaveCount(3);
-  await expect(page.locator(".step-list-v41").locator("a, button")).toHaveCount(0);
-  for (const gone of ["See neighborhoods", "Explore homes", "Check records"]) await expect(page.locator(".landing-page")).not.toContainText(gone);
+  // Dec 7 evening (Siyu + professor, Figma A2): the three features sit under the hero, each with
+  // its way in; "Three steps" is gone.
+  await expect(page.locator(".step-list-v41")).toHaveCount(0);
+  const features = page.getByRole("region", { name: "What NestQ shows you" });
+  await expect(features.getByRole("heading", { name: "Every home on one map" })).toBeVisible();
+  await expect(features.locator(".hf-map")).toContainText("640 real listings");
+  await expect(features.getByRole("heading", { name: /right now$/ })).toBeVisible();
+  await expect(features.getByRole("heading", { name: "Check any Boston building" })).toBeVisible();
+  await expect(features.locator(".hf-check")).toContainText("79,812 Boston buildings");
 
   // What's real here: four tiles, counted from data.
   const tiles = page.locator(".fact-tiles li");
@@ -210,3 +214,15 @@ test("Explore says when more homes sit just above the budget", async ({ page }) 
   await bedsPicker(page).selectOption("0");
   await expect(page.locator(".widen-tip")).toHaveCount(0);
 });
+
+test("Home: the building card's address opens Landlords with that address checked", async ({ page }) => {
+  // Logic: the box works right on Home; Landlords reads the hand-off once (sessionStorage).
+  await page.goto("./");
+  const box = page.getByRole("searchbox", { name: "Boston address" });
+  await box.fill("1152 Commonwealth Ave");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/#landlords$/);
+  await expect(page.locator("#address-field")).toHaveValue("1152 Commonwealth Ave");
+  await noSidewaysScroll(page);
+});
+

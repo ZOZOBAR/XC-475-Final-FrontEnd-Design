@@ -7,6 +7,7 @@ import { step as stepMotion, layoutSoft } from "./motion/presets";
 import { Reveal, CountUp } from "./motion/MotionParts";
 import { Emoji, InfoTip } from "./components/BrandUi";
 import { DataNotice } from "./components/DataNotice";
+import { HomeFeatures } from "./components/HomeFeatures";
 import { countTail } from "./data/demo";
 import { applySignal, emptyPersona, personaItems, removeItem, type Persona } from "../backend/persona.mjs";
 import { getPersona, recordSignal, removePersonaItem, understandWords, WORDS_MAX } from "./data/persona";
@@ -95,7 +96,6 @@ const areaHint: Record<string, string> = {
   "Mission Hill": "Hilltop streets near the medical area.",
   "Back Bay": "Brownstone rows near Copley and the river.",
 };
-const photo = (file: string) => import.meta.env.BASE_URL + "civue/photos/" + file;
 /* Syntax: a path under Vite's site base. Logic (Dhruv, Dec 7): one NestQ banner replaces the four
    rotating area photos: an original drawing of Boston row houses at dusk with the NestQ bird on
    a roof. The bird hops and a few windows fade inside the SVG file itself; both stop for people
@@ -158,6 +158,11 @@ export function HomeStory({ context }: { context: DemoContext }) {
         </div>
       </section>
 
+      {/* Syntax: the feature bento (map, live area, building check), straight under the hero.
+          Logic (Siyu + professor, Dec 7): the three features are seen on the first screen, each with
+          its way in. "Three steps" (photos, no links) is removed: these cards replace it.
+          Connection: src/components/HomeFeatures.tsx; Figma A2 891:161. */}
+      <HomeFeatures context={context} />
       {/* Syntax: two-column section; the right card is a list of icon rows.
           Logic: each problem is something participants said in our Oct–Nov interviews (v4.1:
           eyebrow and source line folded into the subtitle). Connection: static copy. */}
@@ -182,28 +187,6 @@ export function HomeStory({ context }: { context: DemoContext }) {
       </section>
 </Reveal>
 
-      {/* Syntax: ordered list of three cards. Logic: each step describes a real screen; v4.1 swaps
-          "Step n" eyebrows for Fluent icons. Dec 7 (Dhruv): the three text links are removed, so
-          the first page has one way in (the questions) and the nav for everything else.
-          Connection: static copy; photos in public/civue/photos (credits behind the ⓘ below). */}
-      <Reveal>
-<section className="home-section">
-        <h2 className="section-title">Three steps, in the order you decide.</h2>
-        <ol className="step-list step-list-v41">
-          {[
-            ["station", "Pick an area", "How a weekday feels in five Boston areas.", "fenway.webp"],
-            ["house", "See homes on the map", "Homes that fit your budget, near the T and campus.", "allston-homes.webp"],
-            ["office_building", "Check the building", "Public records, in plain words, before the tour.", "brighton.webp"],
-          ].map(([icon, h, p, img]) => (
-            <li key={h}>
-              <img src={photo(img)} alt="" />
-              <h3><Emoji name={icon} size={26} />{h}</h3>
-              <p>{p}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-</Reveal>
 
       {/* Syntax: four number tiles + an ⓘ; every number is read from the data, none is typed.
           Logic: the data in four facts; caveats behind ⓘ (v4.1: no small print by default).

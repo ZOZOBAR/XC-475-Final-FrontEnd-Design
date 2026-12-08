@@ -2452,3 +2452,92 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   /* The name claims the rest of the first line, so the chip always wraps under it. */
   .walk-label > span { flex: 1 1 calc(100% - 44px); }
 }
+
+/* ==========================================================================
+   Dec 7 evening. Home feature bento (Figma A2 891:161).
+   Syntax: .home-features pulls up 56 px over the hero bottom (z-index above it); .hf-grid is a
+     2-column grid (map 2fr spanning two rows | live + check 1fr); one column on phones.
+   Logic: the three features show in the first 1280×800 screen; one star (map), two helpers. Type
+     and radii follow the bento cards; the map card is dark-on-photo like the hero.
+   Connection: src/components/HomeFeatures.tsx.
+   ========================================================================== */
+.home-features { position: relative; z-index: 2; width: min(1200px, calc(100% - 48px)); margin: -56px auto 0; }
+.hf-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 16px; }
+.hf-card { position: relative; display: grid; align-content: start; gap: 10px; padding: 22px 24px; border-radius: 28px; background: #fff; box-shadow: 0 16px 40px rgba(51, 31, 13, .14); overflow: hidden; }
+.hf-cell { display: grid; }
+.hf-map { grid-row: 1 / span 2; min-height: 520px; padding: 0; background: #2b211c; color: #fff; }
+.hf-map-hit { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.hf-map-hit img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 50%; transform: scale(1.02); transition: transform 6s ease-out; }
+.hf-map:hover .hf-map-hit img { transform: scale(1.06) translate(-1%, -1%); }
+.hf-map::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(180deg, rgba(30, 23, 18, 0) 0%, rgba(30, 23, 18, .6) 45%, rgba(30, 23, 18, .92) 100%); pointer-events: none; }
+.hf-tag { position: absolute; top: 20px; left: 22px; z-index: 1; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--color-green); font: 600 12px / 16px var(--font-system); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.hf-map-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 24px 28px 28px; pointer-events: none; }
+#main-view .hf-map-text h3 { margin: 0; color: #fff; font: 700 34px / 40px var(--font-system); letter-spacing: -.01em; }
+#main-view .hf-map-text p { margin: 0; max-width: 560px; color: #f1e9e1; font: 400 16px / 22px var(--font-system); }
+.hf-map-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+.hf-map-row .btn { pointer-events: auto; transition: transform .2s; }
+.hf-map:hover .hf-map-row .btn { transform: translateY(-2px); }
+.hf-stat { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font: 500 13px / 18px var(--font-system); }
+.hf-credit { position: absolute; top: 24px; right: 22px; z-index: 1; color: rgba(255, 255, 255, .8); font: 400 11px / 14px var(--font-system); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); pointer-events: none; }
+.hf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#main-view .hf-kicker { margin: 0; color: var(--color-green); font: 600 12px / 16px var(--font-system); letter-spacing: .06em; text-transform: uppercase; }
+#main-view .hf-kicker-warm { color: #b26a16; }
+#main-view .hf-card h3 { margin: 0; font: 700 24px / 30px var(--font-system); }
+.hf-live { background: #fdf3e3; height: 100%; }
+.hf-live .live-pill { padding: 5px 12px; font-size: 12px; }
+.hf-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.hf-tiles li { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: #fff; min-width: 0; }
+.hf-tile-label { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--color-muted); font: 500 12px / 16px var(--font-system); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hf-tile-label img { flex: none; }
+.hf-tiles strong { font: 650 22px / 26px var(--font-system); font-variant-numeric: tabular-nums; }
+.hf-roll { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.hf-roll > span { display: inline-block; }
+.hf-areas { display: flex; flex-wrap: wrap; gap: 6px; }
+.hf-areas button { padding: 5px 11px; border: 1px solid transparent; border-radius: 999px; background: #fff; color: var(--color-ink, #2b2622); font: 500 12px / 16px var(--font-system); cursor: pointer; transition: background .15s, color .15s; }
+.hf-areas button[aria-pressed="true"] { background: #2b2622; color: #fff; }
+.hf-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--color-green); font: 600 14px / 20px var(--font-system); cursor: pointer; }
+.hf-link:hover { text-decoration: underline; }
+.hf-check .nq-emoji, .hf-check img { flex: none; }
+#main-view .hf-check .supporting-text { margin: 0; }
+.hf-search { display: flex; gap: 6px; padding: 5px; border: 1px solid var(--color-line); border-radius: 999px; background: #f8f5f1; }
+.hf-search:focus-within { border-color: var(--color-green); box-shadow: 0 0 0 3px rgba(31, 107, 69, .15); }
+.hf-search input { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: transparent; font: 400 15px / 20px var(--font-system); outline: none; }
+.hf-search .btn { flex: none; }
+#main-view .hf-meta { margin: 0; color: var(--color-muted); font: 500 12px / 16px var(--font-system); }
+.hf-card:not(.hf-map) { transition: transform .2s, box-shadow .2s; }
+.hf-card:not(.hf-map):hover { transform: translateY(-3px); box-shadow: 0 20px 44px rgba(51, 31, 13, .16); }
+@media (max-width: 900px) {
+  .hf-grid { grid-template-columns: minmax(0, 1fr); }
+  .hf-map { grid-row: auto; min-height: 380px; }
+  #main-view .hf-map-text h3 { font-size: 28px; line-height: 34px; }
+}
+@media (max-width: 740px) {
+  .home-features { width: calc(100% - 32px); margin-top: -40px; }
+  .hf-map { min-height: 340px; }
+  .hf-map-text { padding: 20px; }
+  .hf-tiles strong { font-size: 18px; }
+  .hf-areas button { padding: 8px 12px; }
+  .hf-search .btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-map-hit img, .hf-card, .hf-map-row .btn { transition: none; }
+}
+/* Home bento fixes (Dec 7 evening): the shared input style drew a grey box inside the pill; on
+   phones the map card stacks (picture on top, words on the dark ground below) so the white text
+   never sits on the light map. */
+#main-view .hf-search input { background: transparent; border: 0; box-shadow: none; height: auto; }
+@media (max-width: 740px) {
+  .hf-map { display: grid; min-height: 0; }
+  .hf-map-hit { position: relative; height: 210px; }
+  .hf-map::after { inset: 150px 0 auto; height: 60px; background: linear-gradient(180deg, rgba(43, 33, 28, 0), #2b211c); }
+  .hf-map-text { position: relative; padding: 4px 20px 20px; }
+  .hf-credit { top: 186px; right: 14px; }
+  .hf-tag { top: 14px; left: 14px; }
+}
+.hf-tile-text { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 740px) {
+  /* Phones: three narrow tiles keep the icon (its meaning is fixed site-wide) and the number. */
+  .hf-tile-text { display: none; }
+  .hf-tiles li { padding: 10px; }
+  .hf-tiles strong { font-size: 16px; line-height: 20px; white-space: nowrap; }
+}
