@@ -28,7 +28,10 @@ export type Weather = {
   source: "NWS" | "NWS forecast" | "Open-Meteo";
   sourceUrl: string;
 };
-const KBOS = "https://api.weather.gov/stations/KBOS/observations/latest";
+/* Dec 7 (evening): the list of recent reports, not /latest. KBOS sends a short report every 5 minutes
+   (often no wind speed) and a full one at :54; /latest also lagged ~50 minutes. 13 reports cover more
+   than an hour, so a full report is always among them. */
+const KBOS_RECENT = "https://api.weather.gov/stations/KBOS/observations?limit=13";
 const POINT = "https://api.weather.gov/points/42.3601,-71.0589";
 const OPEN_METEO =
   "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,visibility";
@@ -98,36 +101,44 @@ type NwsObservation = {
 };
 type NwsHourly = { properties?: { periods?: { startTime: string; temperature: number | null; temperatureUnit: string; shortForecast: string | null }[] } };
 /**
- * @summary Finds the latest real wind speed when the newest KBOS report left it blank.
- * Syntax: `?limit=6` asks NWS for the six newest reports; numberOrNull() rejects junk values.
- * Logic: special 5-minute reports often carry gusts but no sustained wind, so the tile showed "—"
- *   on a windy day. Take the newest report from the last 90 minutes that has a wind speed; if none, stay null.
- * Connection: called by fromNws() below; feeds windKmh, which LiveStrip.tsx / AreaRightNow.tsx show in the Wind tile.
+ * @summary The newest value of one field among recent KBOS reports, within 90 minutes of the newest report.
+ * Syntax: `pick` reads one field from a report's properties; numberOrNull/textOrNull reject junk.
+ * Logic: reports arrive newest first; the first report in the window that has the field wins, so
+ *   temperature and sky come from the newest report and wind from the newest report that measured it.
+ *   Older than 90 minutes is too stale to show; then the value stays null.
+ * Connection: fromNws() below; replaces the Dec 7 afternoon recentWind() (which read only 6 reports,
+ *   all 5-minute ones without wind, so the Wind tile still showed "—").
  */
-async function recentWind(signal: AbortSignal, latest: string): Promise<number | null> {
-  try {
-    const list = await getJson<{ features?: NwsObservation[] }>(KBOS.replace("/latest", "?limit=6"), signal, nwsHeaders);
-    const cutoff = Date.parse(latest) - 90 * 60 * 1000;
-    for (const item of Array.isArray(list.features) ? list.features : []) {
-      const p = item?.properties;
-      if (!isRecord(p) || !isDateText(p.timestamp) || Date.parse(p.timestamp) < cutoff) continue;
-      const v = numberOrNull(p.windSpeed?.value);
-      if (v !== null) return v;
-    }
-  } catch (e) {
-    if (signal.aborted) throw e;
+function newest<T>(reports: NonNullable<NwsObservation["properties"]>[], pick: (p: NonNullable<NwsObservation["properties"]>) => T | null): T | null {
+  const cutoff = reports.length ? Date.parse(reports[0].timestamp ?? "") - 90 * 60 * 1000 : 0;
+  for (const p of reports) {
+    if (Date.parse(p.timestamp ?? "") < cutoff) break;
+    const v = pick(p);
+    if (v !== null) return v;
   }
   return null;
 }
+/**
+ * @summary Boston weather from the most recent KBOS reports.
+ * Syntax: one request for the 13 newest reports; `reports` keeps those with a real timestamp.
+ * Logic: the newest report sets the time and gusts (a missing gust means it was not gusty); temperature,
+ *   sky and wind each come from the newest report that has them (see newest()). A gap in temperature
+ *   or sky still falls back to the hourly forecast, and a total failure to Open-Meteo (loadWeather).
+ * Connection: loadWeather() below; LiveStrip.tsx, AreaRightNow.tsx and CityMap.tsx show the result.
+ */
 async function fromNws(signal: AbortSignal): Promise<Weather> {
-  const observation = (await getJson<NwsObservation>(KBOS, signal, nwsHeaders)).properties;
+  const list = await getJson<{ features?: NwsObservation[] }>(KBOS_RECENT, signal, nwsHeaders);
+  const reports = (Array.isArray(list.features) ? list.features : [])
+    .map((f) => f?.properties)
+    .filter((p): p is NonNullable<NwsObservation["properties"]> => isRecord(p) && isDateText(p.timestamp));
+  const observation = reports[0];
   // Syntax: isDateText() is "a string Date.parse understands"; numberOrNull/textOrNull coerce a
   //   field of the wrong kind to null instead of trusting it.
   // Logic: without a real timestamp the observation is junk and the feed counts as failed.
   // Connection: security review F6; a null field shows as "not reported" in LiveStrip.tsx.
   if (!isRecord(observation) || !isDateText(observation.timestamp)) throw new Error("NWS observation missing");
-  let temperatureC = numberOrNull(observation.temperature?.value),
-    description = textOrNull(observation.textDescription),
+  let temperatureC = newest(reports, (p) => numberOrNull(p.temperature?.value)),
+    description = newest(reports, (p) => textOrNull(p.textDescription)),
     source: Weather["source"] = "NWS";
   if (temperatureC === null || description === null) {
     // Sensor gap: read the current hour of the gridded forecast instead of leaving a blank.
@@ -145,8 +156,7 @@ async function fromNws(signal: AbortSignal): Promise<Weather> {
       source = "NWS forecast";
     }
   }
-  let windKmh = numberOrNull(observation.windSpeed?.value);
-  if (windKmh === null) windKmh = await recentWind(signal, observation.timestamp);
+  const windKmh = newest(reports, (p) => numberOrNull(p.windSpeed?.value));
   return {
     ...presetFrom({ text: description, visibilityM: numberOrNull(observation.visibility?.value), gustKmh: numberOrNull(observation.windGust?.value) }),
     temperatureC: temperatureC === null ? null : Math.round(temperatureC),
@@ -204,6 +214,9 @@ export async function loadWeather(signal: AbortSignal): Promise<Weather> {
     return fromOpenMeteo(signal);
   });
   if (!isWeather(weather)) throw new Error("Weather reading is not valid");
+  // Logic (Dec 7 evening): a reading without wind is shown but not cached, so the next poll or
+  //   reload tries again instead of keeping "—" for ten minutes.
+  if (weather.windKmh == null) return weather;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), weather }));
   } catch {

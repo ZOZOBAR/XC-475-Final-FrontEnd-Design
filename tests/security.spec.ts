@@ -91,7 +91,7 @@ async function mockFeeds(page: Page, mode: "ok" | "junk") {
   await page.route(feedHosts, (route: Route) => {
     const url = route.request().url();
     if (mode === "junk") {
-      if (url.includes("weather.gov")) return route.fulfill(json({ properties: { timestamp: "not-a-date", textDescription: 42, temperature: { value: "hot" }, visibility: xss } }));
+      if (url.includes("weather.gov")) return route.fulfill(json({ features: [{ properties: { timestamp: "not-a-date", textDescription: 42, temperature: { value: "hot" }, visibility: xss } }, "junk", null] }));
       // Dec 7: the rain tile's hourly request gets junk too; the card must show "—", not break.
       if (url.includes("open-meteo") && url.includes("precipitation")) return route.fulfill(json({ hourly: { time: [xss], precipitation: ["lots"], precipitation_probability: [{}] } }));
       if (url.includes("open-meteo")) return route.fulfill(json({ current: { time: xss, temperature_2m: "warm", weather_code: {} } }));
@@ -101,7 +101,7 @@ async function mockFeeds(page: Page, mode: "ok" | "junk") {
       return route.fulfill(json({ last_updated: "yesterday", data: { stations: xss } }));
     }
     if (url.includes("weather.gov"))
-      return route.fulfill(json({ properties: { timestamp: "2026-11-16T19:20:00+00:00", textDescription: "Clear", temperature: { value: 6 }, windGust: { value: null }, visibility: { value: 16000 } } }));
+      return route.fulfill(json({ features: [{ properties: { timestamp: "2026-11-16T19:20:00+00:00", textDescription: "Clear", temperature: { value: 6 }, windGust: { value: null }, visibility: { value: 16000 } } }] }));
     // Dec 7: the rain tile always asks Open-Meteo for this hour; the weather fallback stays unused.
     if (url.includes("open-meteo") && url.includes("precipitation")) return route.fulfill(json({ hourly: { time: ["2026-11-16T19:00"], precipitation: [0], precipitation_probability: [10] } }));
     if (url.includes("open-meteo")) return route.fulfill({ status: 503, body: "down" });
