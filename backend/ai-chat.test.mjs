@@ -1,4 +1,5 @@
 import test from "node:test";
+import { errorOutcome } from "./ai-model.mjs";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
 import { asksAboutSafety, CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences } from "./ai-chat.mjs";
@@ -333,3 +334,13 @@ test("a visitor's own number is never confirmed: the record's number is given an
   assert.match(CHAT_SYSTEM, /say plainly that it differs/);
 });
 
+
+test("Anthropic's rate limit or an overload ends as 'busy', so the visitor is told to try again in a moment", async () => {
+  for (const outcome of ["rate_limited", "overloaded"]) {
+    const t = await setup([async () => ({ ok: false, outcome, stopReason: null, content: [], usage: null, thinkingBlocks: 0 })]);
+    assert.deepEqual(await lines(await t.post(body())), [{ type: "discard", reason: "busy" }]);
+  }
+  assert.equal(errorOutcome(Object.assign(new Error("429"), { status: 429 })), "rate_limited");
+  assert.equal(errorOutcome(Object.assign(new Error("529"), { status: 529 })), "overloaded");
+  assert.equal(errorOutcome(new Error("socket")), "error");
+});

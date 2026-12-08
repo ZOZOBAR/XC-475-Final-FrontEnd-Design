@@ -109,3 +109,33 @@ test("AI off: the boxes keep the records' points, draw no question box and send 
   await page.waitForTimeout(500);
   expect(sent.filter((s) => s.path.endsWith("/api/ai/box"))).toEqual([]);
 });
+
+/**
+ * @summary A personal box refused with "wait" is asked for again, not left on the records' points.
+ * Syntax: `page.clock.install()` takes over the page's timers; `runFor(ms)` moves time forward.
+ * Logic (Dec 8 walk-through): the server writes one personal box of a kind per visitor every
+ *   10 seconds, so a second Neighborhoods tab opened right away is refused with "wait". The box
+ *   keeps the records' points, asks again after about 10.5 seconds, and shows Claude's (behind
+ *   "Show the new version" if the visitor has been reading the points for over 3 seconds).
+ * Connection: WAIT_MS and WAIT_TRIES in src/components/PageAiBox.tsx; CAPS.minGapSeconds.
+ */
+test("Neighborhoods box: refused with 'wait', it asks again after the gap and shows Claude's points", async ({ page }) => {
+  await page.clock.install();
+  let asked = 0;
+  await start(page, true, (kind) => {
+    if (kind !== "area") return null;
+    asked++;
+    return asked === 1 ? { source: "rules", points: null, text: null, reason: "wait" } : claude(["Fenway is mostly renters", "Close to the T", "116 homes, $1,650 to $7,601"]);
+  });
+  await page.goto("./#neighborhoods");
+  const box = page.locator("#area-title").locator("xpath=ancestor::article[1]");
+  await expect(box.locator(".ai-box-source")).toHaveText("From NestQ's records");
+  await expect.poll(() => asked).toBe(1);
+  await page.clock.runFor(11000);
+  await expect.poll(() => asked).toBe(2);
+  // A visitor who has been reading the points for over 3 seconds gets them behind a button
+  // instead of a swap under their eyes (the box's reading rule); either way Claude's are shown.
+  const newer = box.getByRole("button", { name: "Show the new version" });
+  if (await newer.isVisible()) await newer.click();
+  await expect(box.locator(".ai-box-source")).toHaveText("Powered by Claude");
+});

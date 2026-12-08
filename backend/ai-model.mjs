@@ -51,6 +51,21 @@ export function costMicroUsd(usage, env = {}) {
  *   SDK errors are caught by class, not by message text.
  * Connection: env.AI_MODEL_CLIENT replaces the network call in tests.
  */
+/**
+ * @summary Names why a model call failed, so the visitor can be told the right thing.
+ * Syntax: `instanceof` checks against the SDK's error classes; `error.status` is the HTTP code.
+ * Logic (Dec 8, Ved: "a rate-limit error falls back cleanly"): 429 (Anthropic's per-minute
+ *   limits) and 529 (Anthropic overloaded) are "busy": a box keeps the records' points and the
+ *   chat says it is busy and to try again in a moment. The SDK has already retried once.
+ * Connection: callModel() and streamModel() below; chatRoute() in ai-chat.mjs reads "busy".
+ */
+export function errorOutcome(error) {
+  if (error instanceof Anthropic.RateLimitError || error?.status === 429) return "rate_limited";
+  if (error?.status === 529 || error?.error?.error?.type === "overloaded_error") return "overloaded";
+  if (error instanceof Anthropic.AuthenticationError) return "auth";
+  return "error";
+}
+
 export async function callModel(env, { system, user, maxTokens, schema }) {
   const model = env.AI_MODEL || DEFAULT_MODEL;
   const max_tokens = Math.min(num(maxTokens, DEFAULT_MAX_OUTPUT_TOKENS), num(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS));
@@ -72,7 +87,7 @@ export async function callModel(env, { system, user, maxTokens, schema }) {
     if (response.stop_reason === "max_tokens") return { ok: false, outcome: "max_tokens", usage: response.usage, model, thinkingBlocks, cutText: text };
     return { ok: true, text, usage: response.usage, model, thinkingBlocks, maxTokens: max_tokens };
   } catch (error) {
-    const outcome = error instanceof Anthropic.RateLimitError ? "rate_limited" : error instanceof Anthropic.AuthenticationError ? "auth" : "error";
+    const outcome = errorOutcome(error);
     return { ok: false, outcome, usage: null, model };
   }
 }
@@ -112,7 +127,7 @@ export async function streamModel(env, { system, messages, tools, maxTokens, onT
     const usable = message.stop_reason === "end_turn" || message.stop_reason === "tool_use";
     return { ok: usable, outcome: usable ? null : (message.stop_reason ?? "error"), stopReason: message.stop_reason, content: message.content, usage: message.usage, model, thinkingBlocks };
   } catch (error) {
-    const outcome = error instanceof Anthropic.RateLimitError ? "rate_limited" : error instanceof Anthropic.AuthenticationError ? "auth" : "error";
+    const outcome = errorOutcome(error);
     return { ok: false, outcome, stopReason: null, content: [], usage: null, model, thinkingBlocks: 0 };
   }
 }

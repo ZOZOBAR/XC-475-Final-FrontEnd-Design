@@ -1,5 +1,5 @@
 import { buildModelPacket, plainDates, cleanPersona, describePersona, parseFreeText, DESTINATIONS, PRIORITIES, DISCLAIMER } from "./persona.mjs";
-import { checkBox, numbersIn, BOX } from "./ai-guard.mjs";
+import { checkBox, numbersIn, BOX, formatMoney } from "./ai-guard.mjs";
 import { callModel, costMicroUsd } from "./ai-model.mjs";
 
 /**
@@ -32,7 +32,10 @@ import { callModel, costMicroUsd } from "./ai-model.mjs";
 // asking for a new personal box on every keystroke; the daily caps are unchanged.
 // Brief 13 PR 3: the tour, Compare and Neighborhoods boxes get their own counters, the same size
 // as the review's. A general box is written once and shared, so most views cost no call at all.
-export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, tour: { visitor: 40, ip: 200 }, compare: { visitor: 40, ip: 200 }, area: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, chat: { visitor: 30, ip: 300 }, minGapSeconds: 10 });
+// Dec 8 (Ved, for Demo Day): 150 reviews or boxes of each kind and 80 chat messages per visitor a
+// day; per network address 25 times that (2,000 chat messages), because a whole room on one wifi
+// shares an address. Web searches (brief 13 D): 20 per visitor, 500 per address, 2 per answer.
+export const CAPS = Object.freeze({ review: { visitor: 150, ip: 3750 }, tour: { visitor: 150, ip: 3750 }, compare: { visitor: 150, ip: 3750 }, area: { visitor: 150, ip: 3750 }, parse: { visitor: 5, ip: 40 }, chat: { visitor: 80, ip: 2000 }, web: { visitor: 20, ip: 500, perAnswer: 2 }, minGapSeconds: 10 });
 
 /* The instructions never change between requests (so they can be cached) and contain nothing
    from the visitor. Everything that varies travels in the user message as JSON data. */
@@ -181,6 +184,9 @@ export async function generateBox(env, ctx, spec) {
     await countOutcome(env, day, spec.kind, "check:" + (extra ?? check.reason));
     return { reason: "check_failed" };
   }
+  // Money reads "$1,650", never "1650 dollars": the same numbers, written one way (formatMoney).
+  check.points = check.points.map(formatMoney);
+  check.answer = formatMoney(check.answer);
   await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO ai_boxes (kind, subject, persona_hash, facts_hash, model, points_json, answer, visitor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(spec.kind, spec.subject, spec.personaHash, spec.factsHash, model, JSON.stringify(check.points), check.answer, spec.personal ? spec.visitorId : null, now),
     env.DB.prepare("INSERT INTO ai_checks (day, kind, outcome, n) VALUES (?, ?, 'ok', 1) ON CONFLICT(day, kind, outcome) DO UPDATE SET n = n + 1").bind(day, spec.kind),

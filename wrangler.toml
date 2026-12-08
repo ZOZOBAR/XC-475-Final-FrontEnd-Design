@@ -47,7 +47,7 @@ migrations_dir = "backend/d1/migrations"
 ALLOWED_ORIGINS = "https://vedantkejariwal.github.io,https://nestq.org,https://www.nestq.org"
 AI_ENABLED = "true"
 AI_MODEL = "claude-haiku-5-5"
-AI_DAILY_BUDGET_USD = "15"
+AI_DAILY_BUDGET_USD = "10"
 # Syntax: a whole number as a string. Logic: the longest answer the model may write, in tokens
 #   (headroom: an AI box is 2 to 4 points plus a 120 to 180-word answer, as JSON; was 600 before
 #   brief 13). Connection: backend/ai-model.mjs. Prices can be overridden the same way

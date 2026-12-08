@@ -567,17 +567,20 @@ An answer is discarded, and the rule-written review shown, when it: contains a n
 
 | Limit | Value | What the visitor sees |
 |---|---|---|
-| Reviews per visitor per day | 40 | the rule-written review, "reached today's limit" |
-| Reviews per address per day | 200 | same |
-| New personal reviews per visitor | 1 every 10 seconds (was 1 a minute; a page can now hold more than one box) | the review on screen stays; "try again shortly" |
+| Reviews per visitor per day (each box kind has its own count) | 150 (was 40; Dec 8) | the rule-written review, "reached today's limit" |
+| Reviews per address per day | 3,750 (was 200) | same |
+| New personal reviews per visitor | 1 every 10 seconds of each kind (was 1 a minute; a page can now hold more than one box) | the review on screen stays; a page box asks again after 10.5 seconds, twice at most (Dec 8) |
 | Paragraph readings per visitor per day | 5 (40 per address) | the rules read the words |
 | Longest answer | `AI_MAX_OUTPUT_TOKENS` = 900 tokens (was 600; a box is 3 points plus a 120 to 180-word answer, as JSON: average 435 tokens in the eval, most 541). A cut-off answer is never shown | the rule-written review |
 | Time to wait for the model | 25 seconds (was 20) | the rule-written review |
-| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 15 (5 if the setting is missing) | the rule-written review |
+| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 10 (Dec 8; 5 if the setting is missing) | the rule-written review |
+| Anthropic busy (429 rate limit or 529 overloaded, after one SDK retry) | per minute, set by Anthropic | boxes: the records' points; chat: "NestQ is busy right now. Try again in a moment." |
 | Kill switch | `AI_ENABLED` = `"false"` | the rule-written review |
 | Origin | `ALLOWED_ORIGINS` | 403 for other websites |
 
-A call is counted before it is made. The address is stored only as a hash that changes daily. Raise the budget for Demo Day by changing `AI_DAILY_BUDGET_USD` in the Cloudflare dashboard (Worker → Settings → Variables) or in `wrangler.toml` and redeploying; no code change.
+A call is counted before it is made. The address is stored only as a hash that changes daily. Per-address caps are 25 times the per-visitor ones (Dec 8): a classroom or the Demo Day room shares one network address, so 2,000 chat messages per address is 25 visitors at their full 80.
+
+Raise the budget to $20 (Ved's plan for Friday morning): in `wrangler.toml` change `AI_DAILY_BUDGET_USD = "10"` to `AI_DAILY_BUDGET_USD = "20"` and run `npx -y -p node@24 -c 'npm run cf -- deploy'` (no site rebuild). The dashboard (Workers → `nestq-api` → Settings → Variables) works too, but the next deploy from `wrangler.toml` overwrites it, so change the file either way.
 
 ### How often answers are thrown away
 
@@ -655,7 +658,7 @@ A visitor's own number (decision confirmed by Ved, December 7): the answer may r
 
 ### Caps and storage
 
-30 messages a day per visitor, 300 per address (`CAPS.chat`), inside the same daily budget as the review. The question is stored when accepted; the answer only when kept. Outcomes are counted in `ai_checks` with kind `chat`, so `GET /api/ai/status` `ai.today` includes chat. Messages are never logged.
+80 messages a day per visitor, 2,000 per address (`CAPS.chat`; was 30 and 300 until Dec 8), inside the same daily budget as the review. The question is stored when accepted; the answer only when kept. Outcomes are counted in `ai_checks` with kind `chat`, so `GET /api/ai/status` `ai.today` includes chat. Messages are never logged.
 
 ### Live run, December 7
 
@@ -852,18 +855,21 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 
 | Scope | What is capped | Current value | Config name | Where |
 |---|---|---|---|---|
-| Per visitor | AI reviews a day | 40 | `CAPS.review.visitor` | `backend/ai-review.mjs` |
+| Per visitor | AI reviews a day | 150 (was 40) | `CAPS.review.visitor` | `backend/ai-review.mjs` |
 | Per visitor | Time between two new personal reviews | 10 seconds (was 60, brief 13) | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
 | Per visitor | "Dig deeper" a day (no model call) | 200 | `DIG_PER_DAY` | `backend/ai-chat.mjs` |
-| Per visitor | Tour, Compare and Neighborhoods boxes a day, each kind (brief 13 PR 3) | 40 | `CAPS.tour.visitor`, `CAPS.compare.visitor`, `CAPS.area.visitor` | `backend/ai-review.mjs` |
-| Per address | Tour, Compare and Neighborhoods boxes a day, each kind | 200 | `CAPS.tour.ip`, `CAPS.compare.ip`, `CAPS.area.ip` | `backend/ai-review.mjs` |
+| Per visitor | Tour, Compare and Neighborhoods boxes a day, each kind (brief 13 PR 3) | 150 (was 40) | `CAPS.tour.visitor`, `CAPS.compare.visitor`, `CAPS.area.visitor` | `backend/ai-review.mjs` |
+| Per address | Tour, Compare and Neighborhoods boxes a day, each kind | 3,750 (was 200) | `CAPS.tour.ip`, `CAPS.compare.ip`, `CAPS.area.ip` | `backend/ai-review.mjs` |
 | Per visitor | Readings of "in your own words" a day | 5 | `CAPS.parse.visitor` | `backend/ai-review.mjs` |
-| Per visitor | Chat questions a day | 30 | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Chat questions a day | 80 (was 30) | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Web searches a day (brief 13 D) | 20 | `CAPS.web.visitor` | `backend/ai-review.mjs` |
+| Per answer | Web searches in one chat answer | 2 | `CAPS.web.perAnswer` | `backend/ai-review.mjs` |
 | Per visitor | Activity events saved a day | 2,000 (40 per request) | `MAX_EVENTS_PER_VISITOR_PER_DAY`, `MAX_EVENTS_PER_REQUEST` | `backend/ai-routes.mjs` |
-| Per address | AI reviews a day | 200 | `CAPS.review.ip` | `backend/ai-review.mjs` |
+| Per address | AI reviews a day | 3,750 (was 200) | `CAPS.review.ip` | `backend/ai-review.mjs` |
 | Per address | Readings of "in your own words" a day | 40 | `CAPS.parse.ip` | `backend/ai-review.mjs` |
-| Per address | Chat questions a day | 300 | `CAPS.chat.ip` | `backend/ai-review.mjs` |
-| Site-wide | Model spend a day, all features together | $15 (default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
+| Per address | Chat questions a day | 2,000 (was 300) | `CAPS.chat.ip` | `backend/ai-review.mjs` |
+| Per address | Web searches a day | 500 | `CAPS.web.ip` | `backend/ai-review.mjs` |
+| Site-wide | Model spend a day, all features together, web searches included | $10 (Dec 8; default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
 | Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
 | Per request | Longest answer the model may write | 900 tokens for boxes (was 600); chat turns stay 600 | `AI_MAX_OUTPUT_TOKENS`; `CHAT.maxTokens` | `wrangler.toml`; `backend/ai-chat.mjs` |
 | Per request | Time to wait for the model | 25 seconds (was 20) | fixed in `callModel` | `backend/ai-model.mjs` |
