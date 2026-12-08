@@ -199,3 +199,33 @@ Yes to the 1800 px fix. No notice or disclaimer text in the sidebar, AI boxes, p
 ### Tests
 - Backend 146/146.
 - At both widths: `web-search-chat`, `ask-nestq-chat`, `ai-boxes-pages`, `listing-review`, `assistant-sidebar`, `data-notice`, `activity`, `home-graphs-bird`: 93 passed, 5 skipped.
+
+## Update 06:05: deploy, walk-through, one fix
+
+### Live
+- #57 merged (`1d3e646`) and #58 (`e96ed4f`).
+- Migration `0007_chat_source.sql` applied to the live D1; `chat_messages.source` is there.
+- Worker `e41b1688`: `AI_WEB_SEARCH = "true"`, `AI_DAILY_BUDGET_USD = "10"`, `/api/ai/status` says `webSearch: true`.
+- nestq.org published from `e96ed4f` without `VITE_ACTIVITY`.
+
+### Walk-through (desktop, nestq.org)
+- **Boxes, without and with a persona:**
+  - Every tour, Compare and Neighborhoods box shows Claude's points.
+  - With a persona, Back Bay now shows Claude's points after the 10-second wait.
+  - Dig deeper works from each box.
+  - No requests to `/api/ai/activity`, no console errors, no sideways scroll.
+- **Stale boxes:** the general Fenway and Back Bay boxes were still the ones stored before the fix ("Your budget and bedrooms are unknown", "1650 to 7601 dollars"). The cache key had not changed.
+- **Chat:**
+  - The switch shows and is on by default.
+  - A general question (broker fee) searched and showed "Found on the web · spoteasy.com".
+  - A record question (rent) was answered from the record without searching, but read "2500 dollars a month" and said "I did not check it online".
+  - With the switch off, the chat sent `web: false`, did not search and showed no marker. It did repeat its earlier web answer from the conversation history, saying it came from the web.
+  - The switch stays off after a reload.
+- **Taken back:** a listing fact missing from the records (heat at 197 Cambridge St) was refused by the number check (`check:number`). Reproduced locally: the model wrote a page's age ("742 days old"), which comes from the search's metadata, not a cited passage.
+
+### Fix (`fix/web-walkthrough`)
+- Numbers in page ages are allowed, and the prompt says not to write ages (the marker shows dates).
+- Chat sentences get the "$2,500" money format after the checks.
+- The search-talk filter also drops "did not check it online".
+- The Neighborhoods box cache key carries the prompt version ("area-2"), so old boxes are rewritten, not served. No live rows deleted.
+- **Checks:** backend 147/147. Tier eval with the heat case added: 18/18, all kept, $0.0803. Chat quick eval: 7/8, no leaks. Browser tests (chat, boxes, notice) at both widths: 40 passed.
