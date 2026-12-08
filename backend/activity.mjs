@@ -15,8 +15,10 @@
  *      removed, spaces collapsed, cut to 120 characters. It is never logged.
  *   4. Nothing is stored unless AI_ENABLED is "true" (the server's half of the two switches).
  *   5. Limits: 40 events a request, ACTIVITY_PER_VISITOR_PER_DAY per visitor, and the whole
- *      site stops at ACTIVITY_DAILY_ROWS a day (wrangler.toml, 60,000), which keeps D1's free
- *      100,000 written rows a day safe. Counts live in `activity_counts`.
+ *      site stops at ACTIVITY_DAILY_ROWS a day (wrangler.toml, 60,000). The site count is of
+ *      every row this route writes: the actions, the session row and the two counter rows of
+ *      each request, so the ceiling is this route's real share of D1's free 100,000 written
+ *      rows a day. Counts live in `activity_counts`.
  *   6. A batch sent twice (a retry after a closed tab) is stored once: the key is
  *      (session_id, seq), and only rows really inserted are counted.
  *   The network address is never read here, so it is never stored.
@@ -160,7 +162,7 @@ export const dailyCeiling = (env) => {
  *   nothing and say so; 3) clean every event, drop the unusable ones; 4) read today's two
  *   counters and stop at the site ceiling or the visitor cap, telling the browser which, so it
  *   stops sending; 5) insert the session row (first batch only) and the events, ignoring
- *   repeats; 6) add the number of rows really inserted to the two counters. The reply never
+ *   repeats; 6) add what was really written to the two counters (site: all rows; visitor: actions). The reply never
  *   repeats anything that was sent, and nothing sent is logged.
  * Connection: POST_ROUTES in backend/ai-routes.mjs; tables in migration 0005; tests in
  *   backend/activity.test.mjs.
@@ -184,7 +186,9 @@ export async function recordActivity(body, env, now = new Date().toISOString()) 
   const day = now.slice(0, 10);
   const { results } = await env.DB.prepare("SELECT scope, n FROM activity_counts WHERE day = ? AND scope IN ('all', ?)").bind(day, "v:" + visitorId).all();
   const count = (scope) => Number(results.find((r) => r.scope === scope)?.n ?? 0);
-  if (count("all") + events.length > dailyCeiling(env)) return stopped("daily_ceiling");
+  // Rows this request would write: the actions, the session row, and the two counter rows.
+  const cost = events.length + (session ? 1 : 0) + 2;
+  if (count("all") + cost > dailyCeiling(env)) return stopped("daily_ceiling");
   if (count("v:" + visitorId) + events.length > ACTIVITY_PER_VISITOR_PER_DAY) return stopped("visitor_cap");
   const statements = [];
   if (session)
@@ -197,10 +201,12 @@ export async function recordActivity(body, env, now = new Date().toISOString()) 
     );
   if (!statements.length) return { status: 200, body: { saved: 0, dropped } };
   const done = await env.DB.batch(statements);
+  const written = done.reduce((sum, r) => sum + (r.meta?.changes ?? 0), 0);
   const saved = done.slice(session ? 1 : 0).reduce((sum, r) => sum + (r.meta?.changes ?? 0), 0);
-  if (saved > 0) {
+  if (written > 0) {
+    // 'all' counts every row written (plus these two counter rows); the visitor's counts actions.
     const add = "INSERT INTO activity_counts (day, scope, n) VALUES (?, ?, ?) ON CONFLICT(day, scope) DO UPDATE SET n = n + excluded.n";
-    await env.DB.batch([env.DB.prepare(add).bind(day, "all", saved), env.DB.prepare(add).bind(day, "v:" + visitorId, saved)]);
+    await env.DB.batch([env.DB.prepare(add).bind(day, "all", written + 2), env.DB.prepare(add).bind(day, "v:" + visitorId, saved)]);
   }
   return { status: 200, body: { saved, dropped } };
 }

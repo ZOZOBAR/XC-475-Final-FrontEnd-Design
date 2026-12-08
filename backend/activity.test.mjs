@@ -34,7 +34,7 @@ test("a batch is stored with its session; sizes are rounded; unknown events are 
   assert.deepEqual(saved.map((a) => a.event), ["page_view", "click", "page_leave"]);
   assert.equal(saved[1].num, 1.23);
   assert.equal(saved[1].extra, '{"from":"landing","zoom":14}', "a nested value is left out");
-  assert.deepEqual((await rows(db, "SELECT scope, n FROM activity_counts ORDER BY scope")).map((r) => ({ ...r })), [{ scope: "all", n: 3 }, { scope: "v:" + V, n: 3 }]);
+  assert.deepEqual((await rows(db, "SELECT scope, n FROM activity_counts ORDER BY scope")).map((r) => ({ ...r })), [{ scope: "all", n: 6 }, { scope: "v:" + V, n: 3 }], "site: 3 actions + 1 session + 2 counter rows");
 });
 
 test("a repeated batch is stored once and counted once", async () => {
@@ -44,7 +44,8 @@ test("a repeated batch is stored once and counted once", async () => {
   assert.equal((await recordActivity(body, ON(db), NOW)).body.saved, 0);
   assert.equal((await recordActivity({ ...body, events: [ev(2), ev(3)] }, ON(db), NOW)).body.saved, 1);
   assert.equal((await rows(db, "SELECT COUNT(*) AS n FROM activity"))[0].n, 3);
-  assert.equal((await rows(db, "SELECT n FROM activity_counts WHERE scope = 'all'"))[0].n, 3);
+  assert.equal((await rows(db, "SELECT n FROM activity_counts WHERE scope = 'all'"))[0].n, 8, "5 for the first batch, 0 for the repeat, 3 for the one new action");
+  assert.equal((await rows(db, "SELECT n FROM activity_counts WHERE scope LIKE 'v:%'"))[0].n, 3);
   assert.equal((await rows(db, "SELECT COUNT(*) AS n FROM sessions"))[0].n, 1);
 });
 
@@ -54,8 +55,9 @@ test("the server switch off stores nothing; the ceiling and the visitor cap stop
   for (const env of [{ DB: db }, { DB: db, AI_ENABLED: "false" }]) assert.deepEqual((await recordActivity(body, env, NOW)).body, { saved: 0, dropped: 0, stop: "off" });
   assert.deepEqual((await recordActivity(body, ON(db, { ACTIVITY_DAILY_ROWS: "1" }), NOW)).body, { saved: 0, dropped: 0, stop: "daily_ceiling" });
   assert.equal((await rows(db, "SELECT COUNT(*) AS n FROM activity"))[0].n + (await rows(db, "SELECT COUNT(*) AS n FROM sessions"))[0].n, 0);
-  // The ceiling is a setting: 3 lets two in, then refuses two more; the next day starts again.
-  const env = ON(db, { ACTIVITY_DAILY_ROWS: "3" });
+  // The ceiling is a setting and counts every row written: 6 lets the first batch in (2 actions
+  // + 1 session + 2 counters = 5), then refuses the next; the next day starts again.
+  const env = ON(db, { ACTIVITY_DAILY_ROWS: "6" });
   assert.equal((await recordActivity(body, env, NOW)).body.saved, 2);
   assert.equal((await recordActivity({ ...body, events: [ev(3), ev(4)] }, env, NOW)).body.stop, "daily_ceiling");
   assert.equal((await recordActivity({ ...body, events: [ev(3), ev(4)] }, env, "2026-12-09T00:00:01.000Z")).body.saved, 2);

@@ -53,9 +53,10 @@ AI_DAILY_BUDGET_USD = "15"
 #   with AI_PRICE_INPUT_PER_MTOK, AI_PRICE_OUTPUT_PER_MTOK, AI_PRICE_CACHE_WRITE_PER_MTOK and
 #   AI_PRICE_CACHE_READ_PER_MTOK if Anthropic changes them (defaults are in that file).
 AI_MAX_OUTPUT_TOKENS = "600"
-# Syntax: a whole number as text. Logic: the most activity rows POST /api/ai/activity stores in
-#   one UTC day for the whole site; after that it stores nothing until the next day. D1's free
-#   plan allows 100,000 written rows a day, shared with persona events, chat and reviews.
+# Syntax: a whole number as text. Logic: the most rows POST /api/ai/activity writes in one UTC
+#   day for the whole site (actions, session rows and its own counter rows); after that it
+#   stores nothing until the next day. D1's free plan allows 100,000 written rows a day, shared
+#   with persona events, chat and reviews.
 # Connection: dailyCeiling() in backend/activity.mjs; docs/backend.md "Activity recording".
 ACTIVITY_DAILY_ROWS = "60000"
 
