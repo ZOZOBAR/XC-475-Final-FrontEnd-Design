@@ -1885,6 +1885,9 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 }
 .persona-items {
   display: grid;
+  /* Logic (Dec 8): same reason as .flow-words below: the column may be narrower than a long
+     label, so the label wraps and the Remove button (flex: none) is never pushed off screen. */
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1896,6 +1899,9 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   gap: 16px;
   padding: 8px 0;
   border-bottom: 1px solid var(--color-line);
+}
+.persona-items li > button {
+  flex: none;
 }
 .persona-items li:last-child {
   border-bottom: 0;
@@ -2056,7 +2062,17 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    ------------------------------------------------------------------------------------------ */
 .flow-words {
   display: grid;
+  /* Syntax: minmax(0, 1fr) lets the one column be narrower than its widest child.
+     Logic (Dec 8): a plain grid column is at least as wide as its widest unbreakable child.
+     On "Here's what NestQ understood" the two buttons side by side need about 400px, so on a
+     375px phone the whole screen was 400px wide and its right edge, with the Remove buttons,
+     was cut off. Now the column is the screen's width and the buttons wrap (rule below).
+     Connection: ServiceFlow step 5 in src/HomeStory.tsx; tests/survey-five-steps.spec.ts. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+.flow-words .flow-finish {
+  flex-wrap: wrap;
 }
 .flow-words label {
   font-weight: 500;
