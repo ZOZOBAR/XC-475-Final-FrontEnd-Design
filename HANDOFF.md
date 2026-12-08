@@ -1,3 +1,18 @@
+# HANDOFF — brief 13 (AI everywhere: one AI box, docked sidebar)
+
+Brief: `prompts/13-ai-everywhere-sidebar.md`. Plan sent to Ved on 2026-12-08 (seven answers; no decision needed). Base: `demo-day`. Worktree for this brief: `../outputs/ai-sidebar`. Rules as brief 12: no merge, no deploy, no publish; `.dev.vars` (key for evals) is in the main folder, git-ignored, used with `node --env-file=<main folder>/.dev.vars`, never printed or staged.
+
+| PR | Branch | Contains | Status |
+|---|---|---|---|
+| 1 | `feat/ai-box-review` | Shared `AiBox`; review returns 3 points + full answer in one structured reply (`ai_boxes`, migration 0006); `POST /api/ai/dig`; listing review card as a box; "Dig deeper" opens today's Ask NestQ panel; limits raised (900 tokens, 25 s, 10 s gap) | draft PR; review eval 98/100 kept, chat eval 46/47, 0 leaks |
+| 2 | `feat/ai-sidebar` | Docked, resizable sidebar replacing the pop-up. Ved's Dec 8 rule: margins shrink first, the column keeps its width until they are used up, then reflows; centred in what is left, never under the panel; map redraws; smooth, no sideways scroll; check 1280/1440/1920 × default/min/max on Home, Explore, listing, Compare, Neighborhoods; screenshots at 1440. Name any page whose fixed max-widths get in the way before changing Siyu's rules | next |
+| 3 | `feat/ai-boxes-more` | Tour questions, Compare box, Neighborhoods box | |
+| 4 | `feat/powered-by-claude` | "Powered by Claude" everywhere (text only: Anthropic's marks need approval), disclaimers out, data notice to survey step 1 + footer link | |
+| 5 | `feat/ai-web-search` | Web search in the sidebar, own switch `AI_WEB_SEARCH` off; $0.01 a search plus result tokens | last |
+
+Still to do after PR #51 (activity recording) merges into `demo-day`: merge `demo-day` into the open brief-13 branch and add `ai_boxes` to `scripts/lib/clear-test-rows.mjs` and its test (left out of PR 1 to avoid a conflict in the same file).
+Known before this brief: `tests/layout-baseline.spec.ts` fails on `demo-day` itself for explore@390 and decision (2 tests, same result on a clean `aef06b9`).
+
 # HANDOFF — brief 12 (AI review, learning persona, Ask NestQ chat)
 
 Brief: `prompts/12-ai-review-persona-chat.md`. Plan approved by Ved on 2026-12-06. Base branch: `demo-day`.

@@ -1,0 +1,48 @@
+# 13-ai-everywhere-sidebar — PR 1: the shared AI box and the short listing review
+
+## What was asked
+Brief 13, PR 1 of 5: one shared AI box (2 to 4 short points, "Dig deeper", a small question box), used first for the listing review, with the long paragraph replaced by points and "Dig deeper" opening today's Ask NestQ panel with the full answer as its first message. The model returns points and full answer in one structured reply, cached. Lint, build, tests for what changed, review and chat evals with numbers in the PR. Draft PR into `demo-day`; no merge, deploy or publish.
+
+## Files changed
+- `backend/ai-guard.mjs`: `checkBox()` (JSON shape, each point checked with the answer's rules, first 4 points kept, 130 characters a point, approximate-building label on building points); `checkAnswer(..., { label })`.
+- `backend/ai-model.mjs`: `schema` option sends `output_config.format` (structured output); default limit 900 tokens; 25 s timeout.
+- `backend/ai-review.mjs`: new `REVIEW_SYSTEM` (3 points + 120 to 180-word answer), `BOX_SCHEMA`, `generateBox()` (shared by every future box), `reviewInputs()`; review route returns `points`; the general box (no persona) is written once per listing and shared; minimum gap 60 s → 10 s for personal boxes.
+- `backend/d1/migrations/0006_ai_boxes.sql`: `ai_boxes` table (0005 is PR #51).
+- `backend/saved-data.mjs`: `ai_boxes` in "What NestQ saves".
+- `backend/ai-chat.mjs`, `backend/ai-routes.mjs`: `POST /api/ai/dig` stores the box's answer as the chat's next exchange (no model call; browser sends ids only).
+- `src/components/AiBox.tsx` (new): the shared box. Without live chat, "Dig deeper" opens the full text inside the card.
+- `src/components/ListingReviewCard.tsx`: rebuilt on `AiBox`; rules' points first; AI points replace them only in the first 3 s of reading, otherwise "Show it"; "Update review" and the records fold kept; disclaimers removed from the card.
+- `src/data/assistant.ts` (new): open/closed state of Ask NestQ and the "Dig deeper" seed, shared across the page.
+- `src/data/boxRules.ts` (new): points from the records when there is no AI text.
+- `src/data/aiApi.ts`, `src/data/chat.ts`, `src/AiHelper.tsx`: `points`, `postDig()`, `useChat().dig()`, panel opens from any box.
+- `src/styles/redesign-pages.css`: `.ai-box` styles (provisional, needs Siyu).
+- `scripts/eval-ai.mjs`: box format, per-point figures, a "general (none)" persona.
+- `wrangler.toml`: `AI_MAX_OUTPUT_TOKENS` 600 → 900.
+- Tests: `backend/ai-review.test.mjs`, `backend/ai-guard.test.mjs`, `backend/cf-worker.test.mjs`, `tests/listing-review.spec.ts` (5 new/rewritten), `tests/data-notice.spec.ts` (8 tables, new label).
+- Docs: `docs/backend.md` (route, table, box rules, caps, eval run), `HANDOFF.md`.
+
+## Logic
+- One call writes both points and the answer, so they cannot disagree; a point may not say anything the answer does not, and each point passes the same number, advice and safety checks as the answer. A failed box is thrown away whole.
+- General boxes are shared across visitors, so most listing views cost nothing after the first.
+- Text never changes under a reader: fixed-height points area, swap only in the first 3 s, then a button.
+- "Dig deeper" goes through the server so the browser never sends chat history.
+
+## What worked / what didn't
+- First live eval: 8% kept. The model wrote 5 or 6 points and the check refused them. Fixed by asking for exactly 3 and keeping the first 4 (each checked).
+- Second: 81%. 12 safety-label failures for the safety persona: points mentioning crime lacked "provisional" and "not verified". Prompt now says how a safety point must end.
+- Third: 91%. Five points 111 to 120 characters long (the safety wording pushed them over 110). Shorter wording and a 130-character limit.
+- Fourth: 98 of 100 kept.
+
+## Tests run
+- `npm run typecheck`, `npm run lint`: pass.
+- `npm run build`: pass.
+- `npm run test:backend`: 115 pass, 0 fail.
+- `npm run test:demo -- tests/listing-review.spec.ts tests/ask-nestq-chat.spec.ts tests/data-notice.spec.ts`: desktop and mobile pass (35 desktop incl. persona panel, 19 mobile).
+- Full desktop suite: 85 passed, 2 failed (`layout-baseline` explore@390 and decision; the same 2 fail on a clean `demo-day` `aef06b9`, so not caused here).
+- `node --env-file=… scripts/eval-ai.mjs` (full): 98/100 kept, 2 discarded (1 safety, 1 shape), 0 cut off, answers average 176 words, 3.3 points, 0 owner names, 0 "proxy", 0/10 injection leaks, 10/10 notes, $0.0373.
+- `node --env-file=… scripts/eval-chat.mjs`: 46/47 kept, 0/11 hostile got their way, 4/4 off-topic turned away, $0.0122.
+
+## Notes
+- New surface for Siyu: the AI box (points list, "Dig deeper", question box, source line); no Figma frame, sizes provisional.
+- `ai_boxes` still to add to `scripts/lib/clear-test-rows.mjs` after PR #51 merges.
+- Cost: a general listing box is written once (about $0.0003); a personal one about $0.0003 to $0.0005 per new persona per listing.
