@@ -233,3 +233,7 @@ Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13
 ## 2026-12-08 04:20 | 13-ai-everywhere-sidebar.md (deploy; PR 3)
 Ved authorised merging #51, #53 and #54, migrating, deploying and publishing once. Done: recording stays off (new `VITE_ACTIVITY` gate), migrations 0005 and 0006 applied, Worker deployed, nestq.org republished with AI on, desktop walk-through clean, $0.0029 spent today. Then PR 3: the tour questions, Compare and Neighborhoods boxes (`POST /api/ai/box`), with rules-first points and the NestQ bird, no disclaimers. Backend 136/136, AI browser specs pass at both widths, box eval 70/70 kept.
 Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 04:40 | 13-ai-everywhere-sidebar.md (PR 3 live; PR 4)
+Second authorised round: #55 merged, no migrations, Worker deployed, nestq.org republished, walk-through of the three boxes with and without a persona: nothing broken; $0.0070 spent today. PR 4 (draft): text-only "Powered by Claude" (the trademark guidelines need approval for the logo), the last "written by AI" string replaced, and a trial of the bird on a light launcher and a disc in "Dig deeper", with before/after screenshots. Tests pass at both widths.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)

@@ -1530,3 +1530,20 @@ html.assistant-dragging {
     transition: none;
   }
 }
+
+/* Brief 13 PR 4 (Ved, Dec 8): the launcher as a light circle, so Siyu's blue bird is not lost on
+   brown. Syntax: overrides the .helper-dot block above (same specificity, later in the file).
+   Logic: cream face, a 2 px brown ring that keeps the brand colour and the circle's edge on the
+   cream page, the same shadow. Open: the ring goes ink, as the face did. The artwork is unchanged.
+   Connection: the launcher in src/AiHelper.tsx. A trial: before/after shown to Ved for Siyu. */
+.helper-dot {
+  background: #fffaf3;
+  box-shadow: inset 0 0 0 2px var(--color-brown), 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+.helper-dot:hover {
+  background: #ffffff;
+}
+.helper-dot.is-open {
+  background: #fffaf3;
+  box-shadow: inset 0 0 0 2px var(--color-ink), 0 10px 24px rgba(0, 0, 0, 0.22);
+}
