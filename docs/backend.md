@@ -662,7 +662,7 @@ The notice is true in every combination of the two switches, because the browser
 |---|---|---|---|
 | unset | either | nothing | "Your answers and what you click are kept in this browser only." |
 | `on` | `"false"` (kill switch), or the status route cannot be reached | nothing | the same "this browser only" sentence; the helper is the scripted preview and reviews are rule-written |
-| `on` | `"true"` | answers, clicks, chat messages | "NestQ saves your answers, what you click and your chat messages…" |
+| `on` | `"true"` | answers, clicks, chat messages | "NestQ saves your answers, what you do on the site, addresses you search and your chat messages…" |
 
 Before December 7 the browser looked only at the build setting, so with the server switched off it still sent answers and clicks (the events route saves them whatever `AI_ENABLED` is) and still showed the chat's "Written by AI" line above an unavailable chat. A tab that was already open when the kill switch is flipped keeps its "NestQ saves…" sentence until reloaded, and its answers and clicks are still saved, so the sentence stays true there too.
 
@@ -686,7 +686,7 @@ While the answer to `GET /api/ai/status` has not arrived (site built for AI only
 
 ## Clearing test rows — December 7
 
-`scripts/clear-test-rows.mjs` clears test rows from the five visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`. It never touches `usage`, `ai_checks` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
+`scripts/clear-test-rows.mjs` clears test rows from the seven visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`, and (since December 8) `activity` and `sessions`. Clearing `activity` also clears the addresses typed into the address search, which are stored in it. It never touches `usage`, `ai_checks`, `activity_counts` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
 
 ```sh
 # Dry run (the default): counts the rows and prints the DELETE statements. Changes nothing.
@@ -704,6 +704,79 @@ npx -y -p node@24 -c 'node scripts/clear-test-rows.mjs --remote --from 2026-12-0
 - A visitor id is in the browser's storage under `nestq.visitor.v1`, or in the `visitors` table.
 - Deleted reviews are written again (one model call each) the next time the same listing and persona are asked for.
 - The SQL is built in `scripts/lib/clear-test-rows.mjs` and tested against the real migrations in `backend/clear-test-rows.test.mjs`. As of December 7 the script has only been dry-run on an empty local copy; it has not been run on the live database.
+
+## Activity recording — December 8 (for analysis after Demo Day)
+
+A second, separate record of what visitors do, kept apart from the `events` table that persona points are worked out from. This first part has the storage, the route, the browser queue, the export and page-level recording. The per-page hooks (clicks, filters, hover, map, survey, AI, outbound links) come after the map and AI-review work has merged; their event names are already accepted by the route.
+
+### Files
+- `backend/d1/migrations/0005_activity.sql`: tables `sessions`, `activity`, `activity_counts`.
+- `backend/activity.mjs`: the event catalogue (`ACTIVITY_EVENTS`) and `POST /api/ai/activity`. Registered in `backend/ai-routes.mjs`.
+- `src/data/track.ts`: the browser queue; `startTracking()` is called once in `src/main.tsx`.
+- `scripts/export-activity.mjs` (`npm run export:activity`), `scripts/lib/export-activity.mjs`.
+- Tests: `backend/activity.test.mjs`, `backend/export-activity.test.mjs`, `tests/activity.spec.ts`.
+
+### Why D1 and not Analytics Engine
+D1 keeps every row exactly, joins to the visitor and persona tables, and exports with wrangler. Analytics Engine keeps data three months, allows one index per data point and is read through a separate API that cannot join to our tables. The cost is D1's free limit of 100,000 rows written a day, where every index counts as another row. So `activity` has no secondary index: its key is (`session_id`, `seq`) and the table is stored in that order (`WITHOUT ROWID`), which makes one action one written row. Analysis reads the exported CSVs, not the table.
+
+### What is recorded now
+`page_view` (with the page before it), `page_leave` (seconds the page was visible), `tab_hidden` and `tab_shown`, and `session_end` (its page is the exit page). A page is a screen named by the URL hash. Once per session: phone/tablet/desktop, screen size rounded to 10 and window size rounded to 50, browser family and major version, the referrer's host name, the first page.
+
+Never recorded: the network address, location, keystrokes, input values, page text, screen recordings, the full user-agent text, language, time zone or anything else that could make a fingerprint. The only typed text the recorder can send is an address search (`trackAddressSearch()`; Ved's decision, December 8): cut to 120 characters, control characters removed, stored in `activity.search_text`, never logged, and left out of exports unless `--with-text` is given. No page calls it yet.
+
+### `POST /api/ai/activity`
+Body: `{ visitorId, sessionId, session?, events: [{ seq, event, at, page, pageSeq, listingId?, area?, target?, value?, num?, extra?, searchText? }] }`. Reply: `{ saved, dropped }`, or `{ saved: 0, dropped: 0, stop: "off" | "daily_ceiling" | "visitor_cap" }`, after which that tab sends nothing more.
+
+- Same gate as the other POST routes: allowed origin, JSON, 16 kB.
+- Unknown fields are refused (400). Unknown event names are dropped and counted.
+- `target`, `value`, `page`, `area` and the values in `extra` must be short labels (64 characters, a limited character set).
+- A batch received twice is stored once.
+- The route does not read the network address and does not touch `visitors`, `events` or `persona_snapshots`.
+
+### The two switches
+Nothing is recorded unless both are on, the same as the rest. In the browser, `track.ts` waits for `aiReady()`: with the site built without `VITE_AI_API=on`, or with the server answering off, nothing is sent and nothing is written to the tab's storage. On the server, the route stores nothing unless `AI_ENABLED` is `"true"`. Setting `AI_ENABLED = "false"` therefore stops recording too.
+
+### Batching
+Actions are sent together 10 seconds after the first one waits, at once when 30 are waiting, and when the tab is hidden or closed (a keepalive request). Waiting actions are kept in the tab's `sessionStorage` and sent again on the next page load if they were not confirmed; a batch that fails three times is dropped. A session is renewed after 30 minutes idle and stops at 1,500 actions.
+
+### Limits, and how much a visit produces
+| Limit | Value | Where |
+|---|---|---|
+| Rows the route writes per UTC day, whole site | 60,000 | `ACTIVITY_DAILY_ROWS` in `wrangler.toml` |
+| Actions per visitor per day | 3,000 | `ACTIVITY_PER_VISITOR_PER_DAY` in `backend/activity.mjs` |
+| Actions per request | 40 | `ACTIVITY_MAX_PER_REQUEST` |
+| Actions per session (browser) | 1,500 | `SESSION_MAX` in `src/data/track.ts` |
+
+The daily ceiling counts every row the route writes: the actions, one session row per visit, and two counter rows per request. These are estimates, not measurements; measure after Demo Day with `SELECT day, scope, n FROM activity_counts WHERE scope = 'all'`.
+
+| | Now (pages only) | With all hooks (estimate) |
+|---|---|---|
+| Actions in a typical visit (8 pages, about 5 minutes) | about 20 | about 150 |
+| Requests | about 8 | about 25 |
+| Rows written by this route (actions + 1 session + 2 per request) | about 37 | about 200 |
+| Visits a day under the 60,000 ceiling | about 1,600 | about 300 |
+
+The other routes also write to D1: a visit with the persona features on writes roughly 40 rows (each persona event is two, because that table has an index). So D1's own 100,000 limit is reached at about 1,300 visits a day today, a little before the activity ceiling, and at about 400 visits a day once all hooks are on, where the ceiling (300 visits) stops recording first and leaves room for the persona, chat and review rows. Over D1's limit, writes fail until 00:00 UTC; the site keeps working from the browser's own copy. If Demo Day needs more than about 300 recorded visits in one day with all hooks on, lower the volume (fewer map and scroll events) before raising the ceiling.
+
+### Export
+```sh
+npx -y -p node@24 -c 'node scripts/export-activity.mjs --remote'                       # typed text left out
+npx -y -p node@24 -c 'node scripts/export-activity.mjs --remote --with-text --out exports/demo-day'
+```
+Read-only. Writes nine CSVs and a `README.md` that explains every file, column and event name: the seven tables as they are, `per_session.csv` (page order, landing and exit page, seconds) and `per_listing.csv` (views, hovers, saves, outbound clicks per home). Without `--with-text`, chat messages, the visitor's own paragraph and searched addresses are replaced by their length. The folder must be under `exports/`, which is git-ignored.
+
+### Steps only Ved can do (nothing is recorded until all three are done)
+```sh
+npx -y -p node@24 -c 'node_modules/.bin/wrangler d1 migrations apply nestq --remote'   # 1. adds the three tables (0005)
+npx -y -p node@24 -c 'npm run cf -- deploy'                                            # 2. the Worker with the new route
+VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev VITE_AI_API=on npx -y -p node@24 -c 'npm run deploy:pages'   # 3. the site
+```
+Apply the migration before deploying the Worker. To stop recording alone, set `ACTIVITY_DAILY_ROWS = "0"` and deploy the Worker.
+
+### Not built here (follow-ups)
+- The per-page hooks, after the map and AI-review branches merge: clicks, filters, address search, scroll depth, sections, graphs shown, hover, map, survey, AI and outbound links. When the address search is hooked, add its file to `ADDRESS_SEARCH_CALLERS` in `backend/activity.test.mjs`.
+- The listing id on `page_view` for a listing page (it is not in the URL hash).
+- "Delete my data" for these tables (same as the others: not available yet, and the list says so).
 
 ## Switching the AI features on for the live site, and back off (Ved only)
 
