@@ -241,3 +241,7 @@ Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13
 ## 2026-12-08 05:35 | 13-ai-everywhere-sidebar.md (third round: limits, web search)
 #56 merged. #57: Demo Day limits ($10 budget), "busy" on Anthropic limits, the Neighborhoods retry, area note wording, money format. Web search in Ask NestQ: on by default with a visitor switch, the three-tier rule, the "Found on the web" marker, $0.0112 per searched answer measured. Tier eval 17/17, chat eval with search on 44/47 with no leaks, backend 146/146, browser 93 passed.
 Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 06:30 | 13-ai-everywhere-sidebar.md (all live)
+#57, #58, #59, #60 merged; migration 0007 applied; Worker d86d7572; nestq.org from 8ddfa76 (no VITE_ACTIVITY). The live walk-through led to #59 (page ages, chat money format, stale area boxes) and #60 (search talk). Live spend today $0.10; evals about $1.25.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)

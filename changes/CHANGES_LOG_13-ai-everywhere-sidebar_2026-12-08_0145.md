@@ -229,3 +229,32 @@ Yes to the 1800 px fix. No notice or disclaimer text in the sidebar, AI boxes, p
 - The search-talk filter also drops "did not check it online".
 - The Neighborhoods box cache key carries the prompt version ("area-2"), so old boxes are rewritten, not served. No live rows deleted.
 - **Checks:** backend 147/147. Tier eval with the heat case added: 18/18, all kept, $0.0803. Chat quick eval: 7/8, no leaks. Browser tests (chat, boxes, notice) at both widths: 40 passed.
+
+## Update 06:30: all live
+
+### Live
+- **Merged:** #59 (`58cb0a7`) and #60 (`8ddfa76`). #60 drops "I won't check the web for this figure"-style sentences, seen in the second walk-through.
+- **Worker** `d86d7572`. **nestq.org** published from `8ddfa76` with `VITE_AI_API=on`, no `VITE_ACTIVITY`. **Migrations:** none pending.
+
+### Second and third walk-through (desktop, nestq.org)
+- **Boxes:**
+  - All boxes show Claude's points.
+  - The general Fenway and Back Bay boxes were rewritten under the new prompt: "$1,650 to $7,601", nothing about the reader.
+  - With a persona, Back Bay asked again after the wait and offered Claude's points behind "Show the new version".
+- **Chat:**
+  - **General question:** searched, with "Found on the web" for bostonrenting.org and wgbh.org.
+  - **Heat at 197 Cambridge St:** "a listing for this building, not this unit", with "Searched the web" for redfin.com and apartments.com.
+  - **Rent:** from the record, $2,500, no search.
+  - **Switch off:** no search, and the choice stays after a reload.
+- No console errors and no recording requests.
+
+### Spend (Dec 8, UTC day)
+- **Live site:** $0.1006 (D1 `usage`).
+  - chat 21 calls, $0.0928, including 8 web searches;
+  - review 7, $0.0025; area 8, $0.0027; compare 4, $0.0018; tour 2, $0.0006; parse 2, $0.0001.
+  - Chat outcomes: 19 kept, 2 taken back (`check:number`, before #59).
+- **Evals and probes this round, same API key:** about $1.25, nearly all from 16 runs of the web tier eval.
+
+### Left as is
+- With the switch off, the chat may repeat an earlier web answer from the same conversation, saying it came from the web. Its figures stay out of the allowed numbers, but that turn shows no marker.
+- About 1 searched answer in 7 is taken back for a figure the model did not cite.
