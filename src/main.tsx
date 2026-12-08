@@ -27,7 +27,19 @@ import "./styles/layout.css";
 //   page for analysis after Demo Day, only when both AI switches are on; it adds four
 //   window/tab listeners and touches no page content. Connection: src/data/track.ts;
 //   remove this line and nothing is recorded.
-startTracking();
+// Dec 8 (Ved): recording stays OFF on the live site until the per-page hooks exist, even with
+//   both AI switches on. Syntax: `import.meta.env.VITE_ACTIVITY` is fixed at build time; the
+//   localStorage switch is per browser (the tests use it). Logic: only a build made with
+//   VITE_ACTIVITY=on, or a browser with nestq-activity = "on", ever calls startTracking(), so
+//   nestq.org sends nothing to /api/ai/activity. Connection: tests/activity.spec.ts.
+const activityOn = (() => {
+  try {
+    return import.meta.env.VITE_ACTIVITY === "on" || localStorage.getItem("nestq-activity") === "on";
+  } catch {
+    return false;
+  }
+})();
+if (activityOn) startTracking();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary label="app" fallback={() => <AppErrorScreen />}>
