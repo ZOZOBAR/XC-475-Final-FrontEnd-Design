@@ -132,3 +132,28 @@ Yes to the 1800 px fix. No notice or disclaimer text in the sidebar, AI boxes, p
 - Both widths: `ai-boxes-pages`, `listing-review`, `assistant-sidebar`, `ask-nestq-chat`, `data-notice`: 51 passed, 5 skipped (desktop-only).
 - Full desktop suite: 96 passed, 51 skipped, 7 failed before the fixes above; after: only `layout-baseline` explore and decision fail, as on plain `demo-day`.
 - Evals: boxes 70/70 kept ($0.021); review quick 12/12 ($0.005); chat quick 7/8 ($0.003).
+
+## Update 04:40: PR 3 live; PR 4 (Powered by Claude, the bird on a light circle)
+
+### Second round (Ved's one-time authorisation)
+- #55 merged into `demo-day` (`3b5e897`) after lint, typecheck, build, backend 136/136 and the desktop AI tests plus `home-graphs-bird.spec.ts` (45 passed).
+- No new migrations (`wrangler d1 migrations list nestq --remote`: none to apply).
+- Worker deployed from `3b5e897` (version `b6f6d794`); nestq.org published from `3b5e897` with `VITE_AI_API=on`, no `VITE_ACTIVITY`.
+- Walk-through on nestq.org at 1440, without and with a persona (budget $3,000, 1 bed, quiet):
+  - Tour box on a listing with 2 open building-code violations (first question asks about them) and on another listing: Claude's points both times; the second visit used the stored box.
+  - Compare box with the site's two homes, both cases. The site compares at most two homes (`COMPARE_SLOTS = 2` in `src/App.tsx`), so three homes were tested against the live API: with a persona kept, without one refused by the check (`compare:shape`), so the records' points stood; dig worked.
+  - Neighborhoods box on Fenway and Back Bay. With a persona, Back Bay came back `wait` (a second personal box of the same kind within 10 seconds of Fenway), so it showed the records' points. Not broken, but a visitor switching tabs quickly gets no Claude points on the second tab; a retry after the wait is a follow-up.
+  - Dig deeper from the tour, Compare, Fenway and Back Bay boxes: the full answer appeared in the chat each time.
+  - No console errors, no sideways scroll, no request to `/api/ai/activity`.
+- Today's AI spend after the walk-through: 22 calls, 21 kept, $0.0070.
+- Seen while reading: the general Fenway box's second point says the visitor's budget and bedrooms are unknown (the prompt asks it not to), and some area points write rents without "$" or commas ("1650 to 7601 dollars"). Not wrong, but rough; prompt follow-up.
+
+### PR 4 (branch `feat/powered-by-claude`)
+- Anthropic's trademark guidelines (https://www.anthropic.com/legal/trademark-guidelines, effective August 1, 2024): trademarks include names and logos; "You may only use our trademarks as specifically permitted by us and only in materials we approve beforehand"; images are supplied by Anthropic with size and spacing rules and may not be altered; no implied sponsorship or endorsement; website use goes through marketing@anthropic.com. No public "Powered by Claude" badge. So the logo is not clearly allowed: text only. The plain-text "Powered by Claude" already on every AI box stays; whether even the name needs approval is for Ved to ask Anthropic.
+- "Written by AI" wording: none left on screen after #54, except the saved-actions list in "What NestQ saves" (`backend/activity.mjs`, `review_shown`), now "whether Claude wrote it for you, it was written ahead of time, or by rules". That file belongs to the activity session; one string changed.
+- Kept as they are: the old scripted panels ("AI review preview · scripted", "Scripted · not live AI"), because Claude did not write them.
+- The bird: a trial, artwork unchanged. The launcher becomes a cream circle with a 2 px brown ring (open: ink ring); "Dig deeper" gets a 30 px light disc (#f3eee8) behind the 22 px bird. Before and after at 2x: `docs/images/brief13-bird/`. The launcher reads much better; the button barely changes, because there the problem is size, not contrast.
+
+### Tests run
+- Lint, typecheck, build; backend 136/136.
+- Both widths: `ai-boxes-pages`, `listing-review`, `assistant-sidebar`, `ask-nestq-chat`, `data-notice`, `activity`, `home-graphs-bird`: 85 passed, 5 skipped.
