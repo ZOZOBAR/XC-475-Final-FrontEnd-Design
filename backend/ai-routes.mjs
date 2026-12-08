@@ -1,6 +1,7 @@
 import { cleanEvent, cleanPersona } from "./persona.mjs";
 import { reviewRoute, paragraphRoute, todayCounts } from "./ai-review.mjs";
 import { chatRoute } from "./ai-chat.mjs";
+import { recordActivity } from "./activity.mjs";
 
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
@@ -78,6 +79,9 @@ export const POST_ROUTES = {
   "/api/ai/paragraph": (body, env, ctx) => paragraphRoute(body, env, ctx),
   // Returns `{ stream }` instead of `{ body }` when it answers: see backend/ai-chat.mjs.
   "/api/ai/chat": (body, env, ctx) => chatRoute(body, env, ctx),
+  // Activity recording for analysis (Dec 8). Kept apart from /api/ai/events, which feeds
+  // persona points: its own tables, caps and daily ceiling. See backend/activity.mjs.
+  "/api/ai/activity": (body, env) => recordActivity(body, env),
 };
 
 /** Syntax: string settings compared with `===`. Logic: AI is on only when the switch says "true"
