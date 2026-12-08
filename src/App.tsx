@@ -231,8 +231,8 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "error">>({});
   const [editing, setEditing] = useState(false);
   const [personaOpen, setPersonaOpen] = useState(false);
-  // Syntax: a flag beside personaOpen. Logic: true when the panel was opened through a data
-  // notice link, so it opens at "What NestQ saves". Connection: DataNotice.tsx, PersonaPanel.tsx.
+  // Syntax: a flag beside personaOpen. Logic: true when the panel was opened through the site
+  // footer's "What NestQ saves" link, so it opens at that list. Connection: PersonaPanel.tsx.
   const [personaSaves, setPersonaSaves] = useState(false);
   const openDataNotice = () => {
     setPersonaSaves(true);
@@ -529,13 +529,19 @@ export default function App() {
         <span>
           {brand.name} · {brand.tagline}
         </span>
+        {/* Syntax: a button styled as a link (it opens a panel, it does not go to a page).
+            Logic (Ved, Dec 8): the one entry point to what NestQ keeps, on every page; it opens
+            the persona panel at "What NestQ saves". Connection: openDataNotice above;
+            WhatNestqSaves in src/components/DataNotice.tsx; .footer-saves in redesign-pages.css. */}
+        <button type="button" className="text-link footer-saves" onClick={openDataNotice}>
+          What NestQ saves
+        </button>
       </footer>
       {/* Syntax: props. Logic: the chat is told which page, listing and shortlist the visitor
           has (ids only), and can open a listing it mentioned. Sample homes are never sent:
           the server only knows real listings. Connection: src/AiHelper.tsx, backend/ai-chat.mjs. */}
       <AiHelper
         navigate={navigate}
-        openDataNotice={openDataNotice}
         page={{ screen, listingId: !examples && screen === "property" && selected ? selected.id : null, shortlist: examples ? [] : saved.filter((id) => homes.some((h) => h.id === id)) }}
         openHome={(id) => {
           if (examples || !homes.some((h) => h.id === id)) return false;

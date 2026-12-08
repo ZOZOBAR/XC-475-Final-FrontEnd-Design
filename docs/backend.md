@@ -661,7 +661,7 @@ The data notice, the "delete my data" button, the instructor check, sign-in (PR 
 
 ## What NestQ saves (the data notice) — December 7 (brief 12)
 
-Shown to visitors in the persona panel ("What NestQ saves"), linked from one sentence in the survey's first step, the chat panel and the persona panel. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
+Shown to visitors in the persona panel ("What NestQ saves"). Since December 8 (Ved, brief 13) the one way in is the "What NestQ saves" link in the site footer, on every page; the one-sentence notice that used to sit in the survey's first step, the chat panel and the persona panel is gone, and so are the "Written by AI… Information, not advice." line and the "It can be wrong" line. The sections below describe what the list says in each case; the sentence constants stay in `backend/saved-data.mjs` for its test. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
 
 The notice is true in every combination of the two switches, because the browser treats the AI features as on only when **both** are on. It asks `GET /api/ai/status` once per page load (`aiReady()` in `src/data/aiApi.ts`):
 
@@ -694,7 +694,7 @@ While the answer to `GET /api/ai/status` has not arrived (site built for AI only
 
 ## Clearing test rows — December 7
 
-`scripts/clear-test-rows.mjs` clears test rows from the seven visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`, and (since December 8) `activity` and `sessions`. Clearing `activity` also clears the addresses typed into the address search, which are stored in it. It never touches `usage`, `ai_checks`, `activity_counts` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
+`scripts/clear-test-rows.mjs` clears test rows from the eight visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`, (since December 8) `activity` and `sessions`, and `ai_boxes` (brief 13; only boxes written for one visitor: a general box has no visitor id, is shared by everyone and is kept). Clearing `activity` also clears the addresses typed into the address search, which are stored in it. It never touches `usage`, `ai_checks`, `activity_counts` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
 
 ```sh
 # Dry run (the default): counts the rows and prints the DELETE statements. Changes nothing.
@@ -720,7 +720,7 @@ A second, separate record of what visitors do, kept apart from the `events` tabl
 ### Files
 - `backend/d1/migrations/0005_activity.sql`: tables `sessions`, `activity`, `activity_counts`.
 - `backend/activity.mjs`: the event catalogue (`ACTIVITY_EVENTS`) and `POST /api/ai/activity`. Registered in `backend/ai-routes.mjs`.
-- `src/data/track.ts`: the browser queue; `startTracking()` is called once in `src/main.tsx`.
+- `src/data/track.ts`: the browser queue; `startTracking()` is called once in `src/main.tsx`, **only when the site is built with `VITE_ACTIVITY=on`** (or a browser sets `localStorage["nestq-activity"] = "on"`, which the tests do). Ved, December 8: recording stays off on nestq.org until the per-page hooks exist, even though both AI switches are on; the route and tables are deployed but the published site never calls them. To switch it on later: build with `VITE_ACTIVITY=on` and publish.
 - `scripts/export-activity.mjs` (`npm run export:activity`), `scripts/lib/export-activity.mjs`.
 - Tests: `backend/activity.test.mjs`, `backend/export-activity.test.mjs`, `tests/activity.spec.ts`.
 

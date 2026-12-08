@@ -5,8 +5,7 @@ import { interfaceAreaNames } from "./data/pilotAreas";
 import { AnimatePresence, motion } from "motion/react";
 import { step as stepMotion, layoutSoft } from "./motion/presets";
 import { Reveal, CountUp } from "./motion/MotionParts";
-import { Emoji, InfoTip } from "./components/BrandUi";
-import { DataNotice } from "./components/DataNotice";
+import { Emoji, InfoTip, NestqBird } from "./components/BrandUi";
 import { HomeFeatures } from "./components/HomeFeatures";
 import { countTail } from "./data/demo";
 import { applySignal, emptyPersona, personaItems, removeItem, type Persona } from "../backend/persona.mjs";
@@ -470,10 +469,6 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
             <>
               <h2 className="section-title">Where would you like to live?</h2>
               <p className="supporting-text">Not sure is fine. We'll show all five areas.</p>
-              {/* Logic: the data notice, on the first step, where answers start being collected
-                  (brief 12). Connection: src/components/DataNotice.tsx; the link opens the
-                  persona panel at "What NestQ saves". */}
-              <DataNotice onOpen={context.openDataNotice} />
               <div className="choice-grid">
                 {/* Syntax: the five names come from interfaceAreas (src/data/pilotAreas.ts).
                     Logic: question 1 offers exactly the areas the rest of the interface supports.
@@ -626,7 +621,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               Connection: applyUnderstood() above; the same rows appear later in PersonaPanel.tsx. */}
           {step === 4 && understood && (
             <div className="flow-words" role="group" aria-labelledby="flow-understood-title">
-              <h2 id="flow-understood-title" className="section-title flow-title"><Emoji name="sparkles" size={28} />Here's what NestQ understood</h2>
+              <h2 id="flow-understood-title" className="section-title flow-title"><NestqBird size={32} />Here's what NestQ understood</h2>
               {personaItems(understood, new Date().toISOString()).length > 0 ? (
                 <>
                   <p className="supporting-text">Remove anything that's wrong. You can change these later.</p>

@@ -46,3 +46,59 @@ Brief 13, PR 1 of 5: one shared AI box (2 to 4 short points, "Dig deeper", a sma
 - New surface for Siyu: the AI box (points list, "Dig deeper", question box, source line); no Figma frame, sizes provisional.
 - `ai_boxes` still to add to `scripts/lib/clear-test-rows.mjs` after PR #51 merges.
 - Cost: a general listing box is written once (about $0.0003); a personal one about $0.0003 to $0.0005 per new persona per listing.
+
+## Update 02:24 — PR 2: the docked sidebar
+
+### What was asked
+Brief 13 part A, with Ved's Dec 8 clarification: the page's empty margins shrink first and the column keeps its size while it can, then reflows; content stays centred in the space left and never sits under the panel; the banner and maps resize, maps redraw; smooth, no sideways scroll; check 1280/1440/1920 at the panel's default, narrowest and widest on Home, Explore, a listing, Compare and Neighborhoods; screenshots at 1440; name pages where Siyu's fixed max-widths get in the way before changing them.
+
+### Files changed
+- `src/AiHelper.tsx`: the panel is a docked `aside` on the right (drag edge with window-splitter keys, 200 ms slide); sets `--assistant-w` on <html>; the dot shows only while closed; Esc closes it when focus is inside (anywhere, as a sheet); a home opened from the chat closes the panel only as a sheet.
+- `src/data/assistant.ts`: `SIDEBAR` sizes (320 to 560 px, a quarter of the window, page keeps 800 px, docks from 1,120 px), width and open state remembered in `localStorage["nestq-assistant"]`.
+- `src/styles/redesign.css`: `@property --assistant-w` animated on :root; `.app-shell` right padding; top bar `right` and the Home top bar's width take the panel off; the Home banner's full bleed takes half the panel off; sidebar and drag-edge styles. With the panel closed every changed rule computes exactly as before (the variable is 0px).
+- `tests/assistant-sidebar.spec.ts` (new), `tests/listing-review.spec.ts` (close the phone sheet before typing in the card).
+- `docs/images/brief13-sidebar/*.png`: the five pages at 1440 with the panel open.
+
+### Logic
+- Siyu's columns are `min(1200px, 100% - 48px)` centred, so padding the shell by the panel's width gives "margins first, then narrow, always centred" with no change to her rules.
+- Animating the variable itself keeps padding, top bar and banner in the same frame; dragging turns the animation off so the edge follows the pointer.
+- The top bar's links need about 780 px, and the page's own breakpoints follow the window, not the space left; so the panel always leaves 800 px and does not dock below 1,120 px.
+
+### What worked / what didn't
+- First run found three things: the Home banner ran under the panel (`margin: 0 calc(50% - 50vw)` is measured from the window); the Home top bar is `min(1200px, 100% - 48px)` of the window, so it ran under too; at 1280 with the panel at 560 the page was 720 px and the pill top bar (772 px) did not fit. Fixed the first two with the variable (identical when closed) and the third with the 800 px rule.
+- Found, not changed (asks Ved): the shell's `max-width: 1800px` in `src/App.css` caps the page at 1920 wide, so with the widest panel the page is 1,240 px instead of 1,360 and the column is 1,192 px instead of 1,200 (Explore, listing, Compare, Neighborhoods; Home's column is unaffected). A one-line fix would be `max-width: calc(1800px + var(--assistant-w))`.
+- The window-based breakpoints (1100, 1000, 900 px) do not fire when the panel takes the room; with the 800 px rule no page spills or scrolls sideways at any tested size, so nothing was changed there.
+
+### Tests run
+- `npm run typecheck`, `npm run lint`, `npm run build`: pass.
+- `tests/assistant-sidebar.spec.ts`: 5 passed (3 widths × 3 panel sizes × 5 pages: no sideways scroll, no spill, nothing under the panel, column centred, column unchanged while the margins can absorb the panel, maps fill their boxes, top bar beside the panel; drag/keys/remembered width/Esc; phone sheet).
+- AI specs (`listing-review`, `ask-nestq-chat`, `data-notice`) at both widths: pass.
+- Full desktop suite: 90 passed, 2 failed (the same two `layout-baseline` tests that fail on `demo-day`).
+
+### Notes
+- New surface for Siyu: the docked panel, its drag edge and grip, the sheet below 1,120 px. Sizes provisional.
+- The panel still shows the "Written by AI… Information, not advice." line and the data notice; PR 4 moves and removes them, as the brief orders.
+
+## Update 03:55 — Ved's Dec 8 changes, PR #51 merged, branches brought up to date
+
+### What was asked
+Yes to the 1800 px fix. No notice or disclaimer text in the sidebar, AI boxes, persona panel or survey; one "What NestQ saves" link in the footer on every page. A smoother, Gemini-like open and close (about 250 to 300 ms, one motion, contents fade in after). The NestQ bird instead of the sparkle on every AI feature. Then merge #51 (recording stays off), bring demo-day in, add the new table to the cleanup script, merge #53 and #54, migrate, deploy, publish, walk through.
+
+### What changed
+- PR #51 merged into `demo-day` after lint and build on its head (`ae79ca3`), as merge commit `800c216`.
+- Found before deploying: #51 calls `startTracking()` at start-up, and it records page views whenever both AI switches are on, which they are on nestq.org. So publishing #51 as merged would have started recording. Added a gate in `src/main.tsx` (on #53's branch): recording starts only for a build with `VITE_ACTIVITY=on` or a browser with `localStorage["nestq-activity"] = "on"`; `tests/activity.spec.ts` sets that switch, and a new test proves a normal AI-on browser sends nothing to `/api/ai/activity` and starts no session.
+- `demo-day` merged into `feat/ai-box-review` (conflicts kept both sides: 900 tokens and the activity ceiling in `wrangler.toml`; both routes; 11 saved tables), then that branch into `feat/ai-sidebar`.
+- `scripts/lib/clear-test-rows.mjs`: `ai_boxes` added, only rows with a visitor id; test seeds a shared box and checks it is kept.
+- Notices: the source line and data notice are gone from `HelperChat`; the notice sentence is gone from the persona panel and the survey's first step; the `DataNotice` sentence component is removed (the list, `WhatNestqSaves`, stays); a "What NestQ saves" button in the site footer opens the persona panel at the list. `tests/data-notice.spec.ts` rewritten around the footer link (every page, the list accurate in all switch combinations, waits for the server) and checks that no sentence or disclaimer appears in the four places.
+- `src/App.css`: `.app-shell` max-width `calc(1800px + var(--assistant-w, 0px))`.
+- Motion: 280 ms, `cubic-bezier(0.2, 0, 0, 1)`. The docked panel's slide is now CSS, `translateX(calc(100% - var(--assistant-w)))`, from the same animated variable as the page. Contents fade in 200 ms after the start (180 ms) and fade out first on close. Reduce Motion: no slide, no ease.
+- Bird: `NestqBird` in `src/components/BrandUi.tsx` draws `public/brand/nestq-bird.svg` unchanged at its own 64:46 shape; used on the launcher, the Ask NestQ header, AI box headings, "Dig deeper" and the survey's "Here's what NestQ understood".
+
+### What worked / what didn't
+- The first version of the smoother motion failed my new frame-by-frame test: Motion's JS slide ran up to 108 px ahead of the CSS ease of the page (they start a frame or two apart, and an ease-out moves most at the start). Driving the panel from the same variable fixed it: the edges stay within 0.015 px on every frame, opening and closing.
+- Bird at small sizes: clear at 30 to 32 px (headings, panel header). At 22 px in "Dig deeper" it reads as a small blue bird but the eye and beak are lost. On the brown launcher it reads with less contrast than the white sparkle had. Not altered; reported to Ved.
+
+### Tests run
+- `npm run test:backend`: 130 pass.
+- `npm run typecheck`, `npm run lint`, `npm run build`: pass.
+- Both widths: `data-notice`, `ask-nestq-chat`, `listing-review`, `assistant-sidebar` (6, incl. frame-by-frame), `survey-five-steps`, `persona-panel`, `activity`: all pass.

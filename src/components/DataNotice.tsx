@@ -1,51 +1,23 @@
 import { useEffect, useRef } from "react";
-import { BROWSER_ONLY_SENTENCE, SAVED, SAVED_NOTES, SAVED_SENTENCE } from "../../backend/saved-data.mjs";
+import { SAVED, SAVED_NOTES } from "../../backend/saved-data.mjs";
 import { ACTIVITY_EVENTS } from "../../backend/activity.mjs";
 import { useAiApiState } from "../data/aiApi";
 
 /**
- * @summary The data notice: one sentence where data is first collected, and the list it links to.
- * Syntax: two components. `DataNotice` is a paragraph with a link-styled button; `onOpen` opens
- *   the persona panel at the list. `WhatNestqSaves` is a native <details> fold; `open` (true
- *   when the visitor came through the link) opens it, scrolls it into view and focuses its
- *   heading line so keyboard and screen-reader users land on it.
- * Logic: the sentence must be true whatever the two switches are (the site build's
- *   VITE_AI_API and the server's AI_ENABLED). Only when BOTH are on does the browser send
- *   answers, clicks and chat messages to be saved: the sentence then says so and the list
- *   names every table. In every other combination nothing is sent, so the sentence says the
- *   answers stay in this browser. Until the server has answered, neither sentence is shown
- *   (Dec 7): the paragraph keeps its space with the sentence invisible, so the notice never
- *   says one thing and then changes to the other in front of the visitor. The list's wording
- *   lives in backend/saved-data.mjs, next to a test that compares it with the migrations.
- * Connection: used in the survey's first step (src/HomeStory.tsx), the chat panel
- *   (src/components/HelperChat.tsx) and the persona panel (src/components/PersonaPanel.tsx).
- *   Styles: .data-notice and .saves-list in src/styles/redesign-pages.css (sizes provisional).
+ * @summary "What NestQ saves": the full list of what is kept, and where.
+ * Syntax: `WhatNestqSaves` is a native <details> fold; `open` (true when the visitor came
+ *   through the site footer's link) opens it, scrolls it into view and focuses its heading line
+ *   so keyboard and screen-reader users land on it.
+ * Logic: the list must be true whatever the two switches are (the site build's VITE_AI_API and
+ *   the server's AI_ENABLED). Only when BOTH are on does the browser send answers, clicks and
+ *   chat messages to be saved: the list then names every table. In every other combination
+ *   nothing is sent and it says so. Until the server has answered it shows one short line. The
+ *   wording lives in backend/saved-data.mjs, next to a test that compares it with the
+ *   migrations. Dec 8 (Ved): the one-sentence notice that sat in the survey, the chat and this
+ *   panel is gone; the site footer's "What NestQ saves" link is the one entry point.
+ * Connection: rendered in src/components/PersonaPanel.tsx; opened from the footer in
+ *   src/App.tsx (openDataNotice). Styles: .saves-list in src/styles/redesign-pages.css.
  */
-export function DataNotice({ onOpen }: { onOpen: () => void }) {
-  // "waiting" | "on" | "off": on needs both switches (this build and the server); see
-  // useAiApiState() in src/data/aiApi.ts.
-  const ai = useAiApiState();
-  return (
-    <p className="data-notice" aria-busy={ai === "waiting" || undefined}>
-      {/* Syntax: `hidden`-style span: .data-notice-wait is visibility: hidden, which keeps the
-          lines' height but shows nothing and reads nothing to a screen reader.
-          Logic: while waiting, hold the space of the longer sentence so the link below does
-          not jump when the real sentence appears. Connection: .data-notice-wait in
-          src/styles/redesign-pages.css; tests/data-notice.spec.ts "waits for the server". */}
-      {ai === "waiting" ? (
-        <span className="data-notice-wait" aria-hidden="true">
-          {SAVED_SENTENCE}
-        </span>
-      ) : (
-        <span className="data-notice-text">{ai === "on" ? SAVED_SENTENCE : BROWSER_ONLY_SENTENCE}</span>
-      )}{" "}
-      <button type="button" className="data-notice-link" onClick={onOpen}>
-        What NestQ saves
-      </button>
-    </p>
-  );
-}
-
 export function WhatNestqSaves({ open }: { open: boolean }) {
   const fold = useRef<HTMLDetailsElement>(null);
   const ai = useAiApiState();

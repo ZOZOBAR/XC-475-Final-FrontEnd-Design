@@ -52,7 +52,8 @@ test("API on: a labelled box, a checked answer in sentences, and only ids and th
     );
   });
   await openHelper(page);
-  await expect(panel(page).getByText("Written by AI from NestQ's records")).toBeVisible();
+  // Dec 8 (Ved): no source line or notice; the panel opens straight into the conversation.
+  await expect(panel(page).getByText(/Written by AI|not advice|NestQ saves/)).toHaveCount(0);
   await expect(panel(page).getByText("Scripted preview")).toHaveCount(0);
   await expect(box(page)).toBeVisible();
   await expect(panel(page).getByText("0 / 500")).toBeVisible();

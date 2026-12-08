@@ -5,12 +5,12 @@ Brief: `prompts/13-ai-everywhere-sidebar.md`. Plan sent to Ved on 2026-12-08 (se
 | PR | Branch | Contains | Status |
 |---|---|---|---|
 | 1 | `feat/ai-box-review` | Shared `AiBox`; review returns 3 points + full answer in one structured reply (`ai_boxes`, migration 0006); `POST /api/ai/dig`; listing review card as a box; "Dig deeper" opens today's Ask NestQ panel; limits raised (900 tokens, 25 s, 10 s gap) | draft PR #53; review eval 98/100 kept, chat eval 46/47, 0 leaks |
-| 2 | `feat/ai-sidebar` | Docked, resizable sidebar replacing the pop-up. Ved's Dec 8 rule: margins shrink first, the column keeps its width until they are used up, then reflows; centred in what is left, never under the panel; map redraws; smooth, no sideways scroll; check 1280/1440/1920 × default/min/max on Home, Explore, listing, Compare, Neighborhoods; screenshots at 1440. Name any page whose fixed max-widths get in the way before changing Siyu's rules | next |
+| 2 | `feat/ai-sidebar` (stacked on PR 1) | Docked, resizable sidebar replacing the pop-up, by Ved's Dec 8 rule (margins first, then reflow; centred; never under it). 320 to 560 px, page keeps 800 px, docks from 1,120 px, else full-width sheet. Measured by `tests/assistant-sidebar.spec.ts`; screenshots in `docs/images/brief13-sidebar/` | draft PR #54; waiting on Ved: the shell's `max-width: 1800px` (`src/App.css`) costs 8 px of column at 1920 with the widest panel; one-line fix offered, not made |
 | 3 | `feat/ai-boxes-more` | Tour questions, Compare box, Neighborhoods box | |
 | 4 | `feat/powered-by-claude` | "Powered by Claude" everywhere (text only: Anthropic's marks need approval), disclaimers out, data notice to survey step 1 + footer link | |
 | 5 | `feat/ai-web-search` | Web search in the sidebar, own switch `AI_WEB_SEARCH` off; $0.01 a search plus result tokens | last |
 
-Still to do after PR #51 (activity recording) merges into `demo-day`: merge `demo-day` into the open brief-13 branch and add `ai_boxes` to `scripts/lib/clear-test-rows.mjs` and its test (left out of PR 1 to avoid a conflict in the same file).
+Dec 8: PR #51 merged (`800c216`); `demo-day` merged into both brief-13 branches; `ai_boxes` added to `scripts/lib/clear-test-rows.mjs`. **Recording gate:** `src/main.tsx` starts activity recording only for a build with `VITE_ACTIVITY=on` (Ved: off until the per-page hooks exist). Ved's Dec 8 changes on #54: no notice/disclaimer lines (one footer link "What NestQ saves"), 280 ms one-motion slide, the NestQ bird on every AI feature, the 1800 px fix.
 Known before this brief: `tests/layout-baseline.spec.ts` fails on `demo-day` itself for explore@390 and decision (2 tests, same result on a clean `aef06b9`).
 
 # HANDOFF — brief 12 (AI review, learning persona, Ask NestQ chat)
