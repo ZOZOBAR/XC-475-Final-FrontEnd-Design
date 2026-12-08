@@ -2,18 +2,18 @@
  "home@1440": {
   "outline": [
    "h1 Know the neighborhood before you sign the lease.",
+   "h3 Every home on one map",
+   "h3 Allston right now",
+   "h3 Check any Boston building",
    "h2 Renting in Boston from far away is guesswork.",
-   "h2 Three steps, in the order you decide.",
-   "h3 Pick an area",
-   "h3 See homes on the map",
-   "h3 Check the building",
    "h2 What's real here",
    "h2 Ready to find your nest?"
   ],
   "firstScreen": [
    "h1 Know the neighborhood before you sign the lease.",
    "button Find my neighborhood",
-   "button Have an address? Check it"
+   "button Have an address? Check it",
+   "h3 Allston right now"
   ],
   "loud": [
    "44px #",
@@ -25,19 +25,17 @@
  "home@390": {
   "outline": [
    "h1 Know the neighborhood before you sign the lease.",
+   "h3 Every home on one map",
+   "h3 Allston right now",
+   "h3 Check any Boston building",
    "h2 Renting in Boston from far away is guesswork.",
-   "h2 Three steps, in the order you decide.",
-   "h3 Pick an area",
-   "h3 See homes on the map",
-   "h3 Check the building",
    "h2 What's real here",
    "h2 Ready to find your nest?"
   ],
   "firstScreen": [
    "h1 Know the neighborhood before you sign the lease.",
    "button Find my neighborhood",
-   "button Have an address? Check it",
-   "h2 Renting in Boston from far away is guesswork."
+   "button Have an address? Check it"
   ],
   "loud": [
    "44px #",
@@ -81,28 +79,25 @@
   "firstScreen": [
    "h1 Explore Boston rentals",
    "h2 #homes in five areas",
-   "button More filters",
-   "h3 #/ mo"
+   "button More filters"
   ],
   "loud": []
  },
  "property@1440": {
   "outline": [
    "h1 #beds in Allston",
+   "h2 Within a #-minute walk",
    "h3 At a glance",
    "h3 Costs",
    "h3 To verify",
-   "h2 Within a #-minute walk",
-   "h3 Before you tour",
+   "h3 Before you tour, ask",
    "h3 Building records"
   ],
   "firstScreen": [
    "h1 #beds in Allston",
    "button Save home",
    "button Compare",
-   "h3 At a glance",
-   "h3 Costs",
-   "h3 To verify"
+   "h2 Within a #-minute walk"
   ],
   "loud": [
    "52px #",
@@ -112,11 +107,11 @@
  "property@390": {
   "outline": [
    "h1 #beds in Allston",
+   "h2 Within a #-minute walk",
    "h3 At a glance",
    "h3 Costs",
    "h3 To verify",
-   "h2 Within a #-minute walk",
-   "h3 Before you tour",
+   "h3 Before you tour, ask",
    "h3 Building records"
   ],
   "firstScreen": [
@@ -161,8 +156,7 @@
    "h1 Before you decide",
    "h3 What to verify",
    "h3 Next steps",
-   "button Continue to verification",
-   "button Save decision summary"
+   "button Continue to verification"
   ],
   "loud": [
    "52px #of #"

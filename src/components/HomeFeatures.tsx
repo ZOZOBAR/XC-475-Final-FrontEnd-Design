@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import type { DemoContext } from "../screens";
 import { Emoji } from "./BrandUi";
 import { anchors, skyIcon } from "../live/areaAnchors";
@@ -20,20 +20,18 @@ const recordsThrough = new Date(siteFacts.buildings.recordsThrough + "T00:00:00Z
 
 /**
  * @summary A value that rolls softly when it changes (live numbers on the area card).
- * Syntax: AnimatePresence with mode="popLayout" swaps the old <span> out and the new one in,
- *   keyed by the text, so only a real change animates.
- * Logic (Figma A2): numbers refresh every 60 s; a 6 px roll with a fade reads as "updated" without
- *   flashing. Reduced motion (MotionConfig in App.tsx) makes it an instant swap.
+ * Syntax: a keyed motion.span: a new key (new text) mounts a fresh span that rises 6 px and fades in.
+ * Logic (Figma A2): numbers refresh every 60 s; a short roll reads as "updated" without flashing.
+ *   No exit animation and no popLayout, which would inject a <style> tag the site's CSP blocks.
+ *   Reduced motion (MotionConfig in App.tsx) makes it an instant swap.
  * Connection: LiveAreaCard below.
  */
 function Roll({ text }: { text: string }) {
   return (
     <span className="hf-roll">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={text} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -6, opacity: 0 }} transition={{ duration: 0.22, ease: EASE }}>
-          {text}
-        </motion.span>
-      </AnimatePresence>
+      <motion.span key={text} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.22, ease: EASE }}>
+        {text}
+      </motion.span>
     </span>
   );
 }
