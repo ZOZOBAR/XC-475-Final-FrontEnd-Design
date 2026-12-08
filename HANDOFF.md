@@ -10,7 +10,7 @@ Brief: `prompts/13-ai-everywhere-sidebar.md`. Plan sent to Ved on 2026-12-08 (se
 | 4 | `feat/powered-by-claude` | "Powered by Claude" everywhere (text only: Anthropic's marks need approval), disclaimers out, data notice to survey step 1 + footer link | |
 | 5 | `feat/ai-web-search` | Web search in the sidebar, own switch `AI_WEB_SEARCH` off; $0.01 a search plus result tokens | last |
 
-Still to do after PR #51 (activity recording) merges into `demo-day`: merge `demo-day` into the open brief-13 branch and add `ai_boxes` to `scripts/lib/clear-test-rows.mjs` and its test (left out of PR 1 to avoid a conflict in the same file).
+Dec 8: PR #51 merged (`800c216`); `demo-day` merged into both brief-13 branches; `ai_boxes` added to `scripts/lib/clear-test-rows.mjs`. **Recording gate:** `src/main.tsx` starts activity recording only for a build with `VITE_ACTIVITY=on` (Ved: off until the per-page hooks exist). Ved's Dec 8 changes on #54: no notice/disclaimer lines (one footer link "What NestQ saves"), 280 ms one-motion slide, the NestQ bird on every AI feature, the 1800 px fix.
 Known before this brief: `tests/layout-baseline.spec.ts` fails on `demo-day` itself for explore@390 and decision (2 tests, same result on a clean `aef06b9`).
 
 # HANDOFF — brief 12 (AI review, learning persona, Ask NestQ chat)
