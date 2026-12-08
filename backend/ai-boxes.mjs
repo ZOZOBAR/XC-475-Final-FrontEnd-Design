@@ -1,4 +1,4 @@
-import { describePersona, emptyPersona, reviewListing } from "./persona.mjs";
+import { describePersona, emptyPersona, tourQuestions } from "./persona.mjs";
 import { BOX } from "./ai-guard.mjs";
 import { generateBox, hash16, personaInputs, reviewPacket, validVisitorId } from "./ai-review.mjs";
 import { runTool } from "./ai-chat.mjs";
@@ -38,6 +38,7 @@ export const COMPARE_SYSTEM = [
   "You compare two to four Boston rental listings for a student new to the city: a few points they can scan, and the full comparison behind them.",
   ...SHARED,
   "- 'homes' lists the homes in the order the renter chose. Name a home by its listing.title. Compare only what both homes have a value for; when a fact is unknown or missing for one home, say it is unknown for that home instead of comparing it. Homes may be in different areas.",
+  "- Never write how much higher or lower one home is than another (no differences in dollars, percent or minutes, and no 'over budget by'): give each home's own number and say which is lower or higher.",
   "- Say which home is lower or higher on a fact, never which one is better overall. When 'renterSaid' or 'guessed' is not empty, lead with how the homes differ on what this renter asked for (see each home's 'checks').",
   "Return a JSON object with two fields:",
   POINTS_RULE("the most important difference first; one may be the most important thing unknown for one or more homes."),
@@ -50,27 +51,30 @@ export const AREA_SYSTEM = [
   ...SHARED,
   "- 'area' holds NestQ's records for the neighbourhood (rents from listing ads, census figures with their limits, listing-level quiet counts). 'homes' holds how many homes NestQ shows there and their asking rents, counted by code; 'homesForYou' holds the same count filtered by this renter's budget and bedrooms, or null.",
   "- Do not mention police reports, crime or safety in this note.",
-  "Return a JSON object with two fields:",
-  POINTS_RULE("in this order: 1) one thing about the area in general, for anyone; 2) how it fits what this renter said or seems to want (if renterSaid and guessed are both empty, a second general point instead); 3) how many homes NestQ shows there and their rents, using homesForYou when it is not null, otherwise homes."),
-  "- answer: 100 to 160 words of plain, friendly prose in second person, covering everything in the points and one thing the records do not say about the area. No headings, no lists, no markdown, no disclaimer.",
+  "- Write every number exactly as it appears, including percentages (a whole number in the packet stays a whole number; do not add 'about' to make a new one).",
+  "- If renterSaid and guessed are both empty, do not mention the renter's budget, bedrooms or wishes at all; write about the area for any student.",
+  "Return a JSON object with two fields, the answer first:",
+  "- answer: 100 to 160 words of plain, friendly prose in second person: the area in general, how it fits this renter (or, if they said nothing, a second thing about the area), how many homes NestQ shows there and their rents, and one thing the records do not say about the area. No headings, no lists, no markdown, no disclaimer.",
+  POINTS_RULE("taken from the answer, in this order: the area in general; how it fits this renter (or a second general point); how many homes NestQ shows there and their rents (homesForYou when it is not null, otherwise homes). Exactly three strings, none empty."),
   "A point must never say anything the answer does not.",
 ].join("\n");
 
 const SYSTEMS = { tour: TOUR_SYSTEM, compare: COMPARE_SYSTEM, area: AREA_SYSTEM };
+/* Syntax: the same two fields as BOX_SCHEMA, answer first. Logic: with points first, the area
+   box's first eval had 4 of 10 answers fall apart after the third point (empty extra points,
+   then "placeholder" as the answer). Writing the full note first and taking the points from it
+   is also how the points should be made. Connection: boxInputs() "area"; generateBox(). */
+export const ANSWER_FIRST_SCHEMA = Object.freeze({
+  type: "object",
+  properties: { answer: { type: "string" }, points: { type: "array", items: { type: "string" } } },
+  required: ["answer", "points"],
+  additionalProperties: false,
+});
 /* The record that "a listing with open violations should get a question about them" (brief 13). */
 const openViolations = (facts) => (Number.isInteger(facts?.buildingCodeViolations?.open) ? facts.buildingCodeViolations.open : 0);
-const VIOLATION_QUESTION = (n) => `The City lists ${n} open building-code violation${n === 1 ? "" : "s"} for this building. What is their status?`;
-/**
- * @summary The rule-written tour questions: the same three a box shows when AI is unavailable.
- * Syntax: reviewListing() with an empty persona gives the records' own questions.
- * Logic: open building-code violations come first, then the records' questions, three at most.
- *   The browser builds the same list (src/data/boxRules.ts tourPoints), so both agree.
- * Connection: boxInputs() below (the text "Dig deeper" shows without a box).
- */
-export function tourRules(facts) {
-  const n = openViolations(facts);
-  return [...(n > 0 ? [VIOLATION_QUESTION(n)] : []), ...reviewListing(emptyPersona(), facts).questions].slice(0, 3);
-}
+/** Syntax: one line. Logic: the rule-written tour questions for a listing's D1 facts, the same
+ *  list the browser shows first (tourQuestions() in persona.mjs). Connection: boxInputs() below. */
+export const tourRules = (facts) => tourQuestions(facts, openViolations(facts));
 /** Syntax: sorts a copy. Logic: the lower middle of a sorted list, so it is a real asking rent
  *  from the data and not an average NestQ worked out. Connection: areaHomes() below. */
 const middle = (sorted) => (sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null);
@@ -158,6 +162,11 @@ export async function boxInputs(body, env) {
   const area = areas.find((a) => a.name.toLowerCase() === body.area.trim().toLowerCase());
   if (!area) return { error: { status: 404, body: { error: "Area not found" } } };
   const facts = await runTool(env, "get_area", { area: area.name }, { areas, persona: who.persona, guesses: who.guesses, seen: new Map(), safetyAsked: false });
+  // Census shares come back as percentages with one decimal (76.6). In a three-point box the model
+  // rounds them ("77%"), which the number check refuses (4 of 10 area answers in the first eval).
+  // Code rounds them to whole numbers here, so the number the model reads is the one it writes.
+  for (const measure of Object.values(facts.census?.measures ?? {})) for (const [k, v] of Object.entries(measure ?? {})) if (/Percent$/.test(k) && typeof v === "number") measure[k] = Math.round(v);
+  if (typeof facts.census?.shareOfAreaCoveredPercent === "number") facts.census.shareOfAreaCoveredPercent = Math.round(facts.census.shareOfAreaCoveredPercent);
   const beds = who.persona.beds ?? who.guesses.beds;
   const budget = who.persona.budget ?? who.guesses.budget;
   const homes = await areaHomes(env, area.id, null, null);
@@ -165,6 +174,7 @@ export async function boxInputs(body, env) {
   const shown = homesForYou ?? homes;
   return {
     ...base,
+    schema: ANSWER_FIRST_SCHEMA,
     subject: area.name,
     factsHash: await hash16(area.data_version + JSON.stringify([homes, homesForYou])),
     packet: { ...said, area: facts, homes, homesForYou },

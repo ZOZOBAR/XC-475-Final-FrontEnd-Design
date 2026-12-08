@@ -327,6 +327,21 @@ export function reviewListing(persona, ev) {
 }
 
 /**
+ * @summary The three questions to ask before touring, written by rules from one listing's records.
+ * Syntax: `open` is the matched building's open building-code violations (a number, 0 if none).
+ * Logic (brief 13 PR 3): open violations come first, as a question about their status (a record
+ *   is not a repair status, so NestQ asks rather than says); then the records' own questions from
+ *   reviewListing() with an empty persona (address, availability and move-in costs, past
+ *   violations, who manages the building). Three at most.
+ * Connection: the tour box's first points in the browser (src/data/boxRules.ts) and the text
+ *   "Dig deeper" shows without an AI box (backend/ai-boxes.mjs); the same list in both.
+ */
+export function tourQuestions(ev, open) {
+  const first = open > 0 ? [`The City lists ${open} open building-code violation${open === 1 ? "" : "s"} for this building. What is their status?`] : [];
+  return [...first, ...reviewListing(emptyPersona(), ev).questions].slice(0, 3);
+}
+
+/**
  * @summary Everything a language model would need to reword the review, and nothing more.
  * Syntax: returns { system, user, packet }; `packet` is plain JSON under ~2 KB per listing.
  * Logic: follows the consultant's guidance: small typed context, ratings come from code, the

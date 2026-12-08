@@ -57,6 +57,8 @@ export function describePersona(persona: Persona): string[];
 export function explainListing(evidence: unknown): Review["basics"];
 export function plainDates(text: string): string;
 export function reviewListing(persona: Persona | null, evidence: unknown): Review;
+/** Brief 13 PR 3: the rule-written questions to ask before touring (open violations first). */
+export function tourQuestions(evidence: unknown, openViolations: number): string[];
 export function buildModelPacket(persona: Persona | null, evidence: unknown): { system: string; user: string; packet: unknown; fallback: Review };
 export const POINTS: Record<string, number>;
 export const POINT_RULES: { halfLifeDays: number; guessMinPoints: number; guessMinShare: number; budgetStep: number; budgetChange: number; maxEvents: number; dwellSeconds: number[] };

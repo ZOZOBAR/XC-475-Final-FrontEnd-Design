@@ -167,7 +167,7 @@ export async function generateBox(env, ctx, spec) {
   const refused = await reserveCall(env, { kind: spec.kind, visitorId: spec.visitorId, ip: ctx.ip, now, minGap: spec.personal });
   if (refused) return { reason: refused };
   const day = today(now);
-  const result = await callModel(env, { system: spec.system, user: JSON.stringify(spec.packet), schema: BOX_SCHEMA });
+  const result = await callModel(env, { system: spec.system, user: JSON.stringify(spec.packet), schema: spec.schema ?? BOX_SCHEMA });
   if (result.usage) await recordCost(env, spec.kind, now, result.usage);
   if (!result.ok) {
     await countOutcome(env, day, spec.kind, result.outcome);
