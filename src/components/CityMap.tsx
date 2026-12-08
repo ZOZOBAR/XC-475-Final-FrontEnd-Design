@@ -155,7 +155,9 @@ const WALK_STEP_METRES = 8;
 const WALK_SPEED = 1.4; // metres per second, an ordinary walking pace
 type TimeMode = "auto" | DayPhase;
 const timeModes: TimeMode[] = ["auto", "day", "dusk", "night"];
-const timeIcon: Record<DayPhase, string> = { day: "☀", dusk: "◐", night: "☾" };
+/* Dec 7 (emoji map, Figma 883:159 row 11): the time chip uses the same Fluent suns and moon as the
+   weather card instead of text glyphs that render differently per device. Connection: time-toggle below. */
+const timeIcon: Record<DayPhase, string> = { day: "sun", dusk: "sunset", night: "crescent_moon" };
 type BuildingFocus = {
   id: string;
   height: number | null;
@@ -2289,7 +2291,7 @@ export function CityMap({
                 data-mode={timeMode}
                 onClick={cycleTime}
               >
-                {timeIcon[phase]} {timeMode === "auto" ? "Auto · " + phase : phase[0].toUpperCase() + phase.slice(1)}
+                <Emoji name={timeIcon[phase]} size={18} /> {timeMode === "auto" ? "Auto · " + phase : phase[0].toUpperCase() + phase.slice(1)}
               </button>
             </div>
                       </div>

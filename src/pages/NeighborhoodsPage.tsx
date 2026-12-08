@@ -203,7 +203,9 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
           <p className="supporting-text">The first three cards are notes from NestQ's research and student interviews, not measurements. The last card is police reports per resident, with its limits.</p>
           <div className="fit-row-v4">
             <article className="bento-card">
-              <h3>How it feels</h3>
+              {/* Dec 7 emoji map, row 8: the third heading of the row gets its icon too (cityscape), like
+                  "Good fit if" and "Think twice if" below. Connection: emoji() helper above. */}
+              <h3><img src={emoji("cityscape_3d.png")} alt="" width={28} height={28} />How it feels</h3>
               <dl className="feel-list-v4">
                 {guide.feels.map((f) => (
                   <div key={f.label}>

@@ -2375,3 +2375,11 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .rn-dots::after { bottom: 20px; }
 /* Phones: the few-listings dots shrink so neighbouring columns don't overlap. */
 @media (max-width: 640px) { #main-view .rn-dots:not(.is-many) span { transform: scale(0.7); } }
+
+/* Dec 7 evening. Emoji map (Figma 883:159).
+   Syntax: .flow-title is a flex row (icon + words) on the quiz headings; the chip label gets the same.
+   Logic: one Fluent icon per question / choice, 28 px on titles, 20 px on chips, aligned to the text,
+     never inside a sentence. Connection: HomeStory.tsx ServiceFlow. */
+#main-view .flow-title, .service-flow .flow-title { display: flex; align-items: center; gap: 12px; }
+.flow-title .nq-emoji, .flow-title img { flex: none; }
+.choice-card strong { display: inline-flex; align-items: center; gap: 8px; }

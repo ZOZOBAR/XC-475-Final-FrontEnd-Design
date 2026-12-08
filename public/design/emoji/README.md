@@ -63,3 +63,7 @@ Landlords v4 (Dec 5):
 
 
 Added Dec 6 (v4.1): bed, red_heart, white_heart, sparkles — same source and MIT licence.
+| money_bag_3d.png | Home quiz: budget question, "Lower rent" chip (added 2026-12-07) |
+| world_map_3d.png | Explore empty state (added 2026-12-07) |
+| cityscape_3d.png | Neighborhoods "How it feels" (added 2026-12-07) |
+| nest_with_eggs_3d.png | Home closing "Ready to find your nest?" (added 2026-12-07) |

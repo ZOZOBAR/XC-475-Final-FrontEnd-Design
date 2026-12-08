@@ -82,11 +82,13 @@ export function reopenService(navigate: DemoContext["navigate"]) {
   navigate("landing");
 }
 
+/* Dec 7 (emoji map, Figma 883:159 row 3): each choice gets the Fluent icon that means the same thing
+   on every page (cap = campus, moon = quiet, building = landlord, money bag = rent). */
 const priorityOptions = [
-  { id: "campus", label: "Close to campus", hint: "How you'd get to class" },
-  { id: "quiet", label: "Quiet streets", hint: "Calmer blocks to sleep and study" },
-  { id: "landlord", label: "A reliable landlord", hint: "Repair and heat history" },
-  { id: "price", label: "Lower rent", hint: "Stretch the budget further" },
+  { id: "campus", label: "Close to campus", hint: "How you'd get to class", icon: "graduation_cap" },
+  { id: "quiet", label: "Quiet streets", hint: "Calmer blocks to sleep and study", icon: "crescent_moon" },
+  { id: "landlord", label: "A reliable landlord", hint: "Repair and heat history", icon: "office_building" },
+  { id: "price", label: "Lower rent", hint: "Stretch the budget further", icon: "money_bag" },
 ];
 const areaHint: Record<string, string> = {
   Fenway: "Campus energy with a park in the middle.",
@@ -466,7 +468,10 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           )}
           {step === 1 && (
             <>
-              <h2 className="section-title">What can you pay each month?</h2>
+              {/* Syntax: <Emoji> is a decorative <img alt="">, so the heading's name stays the words.
+                  Logic (Dec 7 emoji map, rows 1–5): each question gets one 28 px Fluent icon that
+                  names its topic. Connection: .flow-title in redesign-pages.css; Figma 883:159. */}
+              <h2 className="section-title flow-title"><Emoji name="money_bag" size={28} />What can you pay each month?</h2>
               {/* Dec 7: said "Your share of the rent", but Explore filters on the whole home's rent
                   (the price on every card). The line now says what the filter does. */}
               <p className="supporting-text">The whole home's rent, before utilities. Sharing? Add your shares together.</p>
@@ -503,7 +508,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           )}
           {step === 2 && (
             <>
-              <h2 className="section-title">How many bedrooms?</h2>
+              <h2 className="section-title flow-title"><Emoji name="bed" size={28} />How many bedrooms?</h2>
               <p className="supporting-text">Pick the smallest size that works.</p>
               <div className="choice-grid choice-pair">
                 {bedOptions.map(([n, label]) => (
@@ -531,7 +536,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
                     aria-pressed={a.priorities.includes(p.id)}
                     onClick={() => toggle(p.id)}
                   >
-                    <strong>{p.label}</strong>
+                    <strong><Emoji name={p.icon} size={20} />{p.label}</strong>
                     <span>{p.hint}</span>
                   </button>
                 ))}
@@ -563,7 +568,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               Connection: readWords() above; .flow-words in redesign-pages.css. */}
           {step === 4 && !understood && (
             <form className="flow-words" onSubmit={readWords}>
-              <h2 className="section-title">Anything else, in your own words?</h2>
+              <h2 className="section-title flow-title"><Emoji name="speech_balloon" size={28} />Anything else, in your own words?</h2>
               <label htmlFor="flow-words-box">What you're looking for</label>
               <textarea
                 id="flow-words-box"
@@ -591,7 +596,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               Connection: applyUnderstood() above; the same rows appear later in PersonaPanel.tsx. */}
           {step === 4 && understood && (
             <div className="flow-words" role="group" aria-labelledby="flow-understood-title">
-              <h2 id="flow-understood-title" className="section-title">Here's what NestQ understood</h2>
+              <h2 id="flow-understood-title" className="section-title flow-title"><Emoji name="sparkles" size={28} />Here's what NestQ understood</h2>
               {personaItems(understood, new Date().toISOString()).length > 0 ? (
                 <>
                   <p className="supporting-text">Remove anything that's wrong. You can change these later.</p>
