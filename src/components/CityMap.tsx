@@ -155,7 +155,9 @@ const WALK_STEP_METRES = 8;
 const WALK_SPEED = 1.4; // metres per second, an ordinary walking pace
 type TimeMode = "auto" | DayPhase;
 const timeModes: TimeMode[] = ["auto", "day", "dusk", "night"];
-const timeIcon: Record<DayPhase, string> = { day: "☀", dusk: "◐", night: "☾" };
+/* Dec 7 (emoji map, Figma 883:159 row 11): the time chip uses the same Fluent suns and moon as the
+   weather card instead of text glyphs that render differently per device. Connection: time-toggle below. */
+const timeIcon: Record<DayPhase, string> = { day: "sun", dusk: "sunset", night: "crescent_moon" };
 type BuildingFocus = {
   id: string;
   height: number | null;
@@ -362,7 +364,60 @@ export function CityMap({
     [pulse, setPulse] = useState(false),
     [pulseData, setPulseData] = useState<ReportsPage | null | "failed">(null),
     [simplified, setSimplified] = useState(false),
-    [view, setView] = useState<{ center: Coord; bearing: number; corners: Coord[] } | null>(null);
+    [view, setView] = useState<{ center: Coord; bearing: number; corners: Coord[] } | null>(null),
+    [full, setFull] = useState(false);
+  /**
+   * @summary Full-screen map (Dec 7 night, Siyu: "the whole screen becomes the map, nothing else").
+   * Syntax: `full` drives the CSS (.is-fullscreen hides everything but the map and one exit button);
+   *   the effect asks the browser for real full screen on the map card (requestFullscreen, or the
+   *   webkit-prefixed one in older Safari) and listens for fullscreenchange so leaving it by Esc or
+   *   the browser's own control also turns `full` off. Body scrolling is paused meanwhile.
+   * Logic: where the browser cannot (iPhone Safari), the CSS alone still fills the whole page with the
+   *   map. Closing returns the card to its place; the map's ResizeObserver resizes the canvas.
+   * Connection: the toolbar button and the exit button below; .is-fullscreen in CityMap.css.
+   */
+  useEffect(() => {
+    if (!full) return;
+    type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+    type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+    const doc = document as FsDoc;
+    const el = panel.current as FsEl | null;
+    try {
+      const go = el?.requestFullscreen?.bind(el) ?? el?.webkitRequestFullscreen?.bind(el);
+      const result = go?.();
+      if (result && typeof (result as Promise<void>).catch === "function") (result as Promise<void>).catch(() => undefined);
+    } catch {
+      /* not allowed here: the page-filling CSS still applies */
+    }
+    let entered = false;
+    const onChange = () => {
+      const now = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      if (now) entered = true;
+      else if (entered) setFull(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = before;
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+      window.removeEventListener("keydown", onKey);
+      const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      if (active) {
+        try {
+          const out = doc.exitFullscreen?.bind(doc) ?? doc.webkitExitFullscreen?.bind(doc);
+          const r = out?.();
+          if (r && typeof (r as Promise<void>).catch === "function") (r as Promise<void>).catch(() => undefined);
+        } catch {
+          /* already out */
+        }
+      }
+    };
+  }, [full]);
   const roads = useRef<{ lines: RoadLine[]; names: NamedLine[]; parks: Coord[] }>({ lines: [], names: [], parks: [] }),
     savedCamera = useRef<{ center: Coord; zoom: number; pitch: number; bearing: number } | null>(null),
     walkRef = useRef<WalkState | null>(null),
@@ -2068,7 +2123,7 @@ export function CityMap({
   );
   const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
   return (
-    <section ref={panel} className="geography-panel city-panel" aria-label="Real Boston neighborhood map">
+    <section ref={panel} className={"geography-panel city-panel" + (full ? " is-fullscreen" : "")} aria-label="Real Boston neighborhood map">
       {/*
         Syntax: a header row outside the canvas. Logic (v4.1, Dec 6): the area summary and the four
           layer switches sit above the map, so nothing covers it; the old floating area card is
@@ -2099,6 +2154,15 @@ export function CityMap({
             <Emoji name="clipboard" size={18} /> Records
           </button>
         </div>
+        {/* Syntax: a toggle with aria-pressed; two drawn arrows (inline SVG, no text glyph).
+            Logic: opens the map over the whole window; the same button (now "Exit full screen")
+            or Esc closes it. Connection: `full` state above. */}
+        <button type="button" className="map-full-toggle" aria-pressed={full} onClick={() => setFull((v) => !v)}>
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" />
+          </svg>
+          Full screen
+        </button>
       </div>
       {error ? (
         <p role="alert">
@@ -2146,6 +2210,12 @@ export function CityMap({
           }
         }}
       >
+        {full && (
+          <button type="button" className="map-full-exit" onClick={() => setFull(false)}>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" /></svg>
+            Exit full screen
+          </button>
+        )}
         <div
           ref={node}
           className="city-map"
@@ -2289,7 +2359,7 @@ export function CityMap({
                 data-mode={timeMode}
                 onClick={cycleTime}
               >
-                {timeIcon[phase]} {timeMode === "auto" ? "Auto · " + phase : phase[0].toUpperCase() + phase.slice(1)}
+                <Emoji name={timeIcon[phase]} size={18} /> {timeMode === "auto" ? "Auto · " + phase : phase[0].toUpperCase() + phase.slice(1)}
               </button>
             </div>
                       </div>
@@ -2647,8 +2717,9 @@ export function CityMap({
               Connection: data.coverage from /api/map; pilotAreas vs interfaceAreas in
               src/data/pilotAreas.ts; follow-up for Dhruv and Ved to import Back Bay. */}
           {records && properties.length === 0 && area !== "All areas" && !data.coverage.includes(id) && (
-            <p className="record-select-label">
-              Recorded addresses in {area}: <StatusLabel status="data_unavailable" /> Area records are not imported for this neighborhood yet.
+            <p className="record-note">
+              {/* Dec 7: one quiet line instead of a full-width field; the status stays visible. */}
+              <StatusLabel status="data_unavailable" /> Building records for {area} aren't on this map yet.
             </p>
           )}
           {records && !(properties.length === 0 && area !== "All areas" && !data.coverage.includes(id)) && (

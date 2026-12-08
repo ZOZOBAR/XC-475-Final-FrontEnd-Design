@@ -143,10 +143,14 @@ export function PriceCheckCard({ home, evidence }: { home: Home; evidence: Listi
           <li><i className="key-hud" aria-hidden="true" />HUD fair rent <strong>{money(hist.hud)}</strong>{hist.hudOnAxis ? "" : " (off the chart)"}</li>
         )}
       </ul>
-      <p className="supporting-text">
-        Rents are grouped in bands; a taller bar means more ads. {ads(hist.below)} ask less than this home and {hist.above} ask more.
-        Repeated ads and rents too low to be real are left out.{hist.hud !== null ? " HUD fair rent is a voucher benchmark for ZIP " + zip + ", not a market price." : ""}
-      </p>
+      {/* Dec 7 (Siyu: fold by default): the reading notes sit behind one line, like every chart. */}
+      <details className="fold-row">
+        <summary>How to read this</summary>
+        <p>
+          Rents are grouped in bands; a taller bar means more ads. {ads(hist.below)} ask less than this home and {hist.above} ask more.
+          Repeated ads and rents too low to be real are left out.{hist.hud !== null ? " HUD fair rent is a voucher benchmark for ZIP " + zip + ", not a market price." : ""}
+        </p>
+      </details>
       <p className="source-line">{source}</p>
     </article>
   );
@@ -193,9 +197,10 @@ export function TravelTimesCard({ evidence }: { evidence: ListingEvidence | unde
           );
         })}
       </ul>
-      <p className="supporting-text">
-        Routed on streets and paths from the home's approximate location, not door to door. Bus and subway times are not in the data yet.
-      </p>
+      <details className="fold-row">
+        <summary>How to read this</summary>
+        <p>Routed on streets and paths from the home's approximate location, not door to door. Bus and subway times are not in the data yet.</p>
+      </details>
       <p className="source-line">OSRM · OpenStreetMap · built {captured}</p>
     </article>
   );

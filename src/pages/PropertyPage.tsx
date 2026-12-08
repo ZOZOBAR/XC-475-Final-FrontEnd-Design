@@ -156,6 +156,10 @@ export function PropertyPage(context: DemoContext) {
           rule-written otherwise, always with its records underneath.
           Connection: src/components/ListingReviewCard.tsx. */}
       {ev && typeof ev.rent === "number" && <ListingReviewCard evidence={ev} openPersona={context.openPersona} />}
+      {/* Section: 15-minute walk. Syntax: the same <WalkCircle> as before, placed higher.
+          Logic (Siyu, Dec 7: "不要太下面"): what is around the home comes right after the review of the
+          home, before the numbers. Connection: src/components/WalkCircle.tsx (Figma H′ 886:159). */}
+      <WalkCircle home={home} />
 
       {/* Section: three cards. Logic: what we know, what it costs, what to check. */}
       <div className="nq-bento nq-bento-3 property-cards-v41">
@@ -256,13 +260,15 @@ export function PropertyPage(context: DemoContext) {
       {/* Section: the shared map (CityMap via NeighborhoodMap), this home only. */}
       <NeighborhoodMap area={home.area} homes={[home]} selectedHomeId={home.id} onHomeSelect={context.select} />
 
-      {/* Section: reserved 15-minute walk (src/data/walkCircle.ts). */}
-      <WalkCircle home={home} />
 
-      {/* Section: tour questions + building records */}
+      {/* Section: building records + tour questions.
+          Syntax: same two cards; CSS (.property-pair-v41) stacks them, records first.
+          Logic (Dec 7, Siyu-approved reference): a short card beside a tall one left an empty block.
+            Records now run full width with rows in two columns; the questions sit under them as one
+            strip of three. Connection: styles in src/styles/redesign-pages.css section 26/Dec 7. */}
       <div className="property-pair-v41">
         <article className="bento-card">
-          <h3><Emoji name="speech_balloon" size={28} />Before you tour</h3>
+          <h3><Emoji name="speech_balloon" size={28} />Before you tour, ask</h3>
           <ul className="dot-list">
             {landlordQuestions.map((q) => <li key={q}>{q}</li>)}
           </ul>
@@ -281,23 +287,27 @@ export function PropertyPage(context: DemoContext) {
         {address && np && rs ? (
           <article className="bento-card bento-sand">
             <h3><Emoji name="office_building" size={28} />Building records</h3>
-            <p>City records for the building this ad was matched to, not for a unit. A record does not say whether something was repaired.</p>
+            {/* Dec 7 (Siyu: less text): one caveat said once here; rows below carry only the facts. */}
+            <p>City records for this building, not the unit. A record does not say whether something was repaired.</p>
+            {/* Syntax: one line per flag, above the rows. Logic (Dec 7): the flag is the one thing to
+                notice, so it leads as a short warm line (its full sentence in the tooltip); the four
+                record rows then sit evenly in two columns. Connection: ev.flags; .records-flag CSS. */}
+            {ev.flags.map((f) => (
+              <p key={f.type} className="records-flag" title={f.evidence}><Emoji name="warning" />{flagLabel(f)}</p>
+            ))}
             <ul className="status-rows">
               <li><Emoji name="house" /><div><strong>{address}</strong><span>{[np.buildingType?.value, np.yearBuilt?.value ? "built " + np.yearBuilt.value : null, np.unitsInBuilding?.value ? np.unitsInBuilding.value + " units" : null].filter(Boolean).join(" · ")}</span></div></li>
               <li><Emoji name="clipboard" /><div><strong>Housing violations and complaints</strong><span>{rs.total
-                ? rs.total + " on record" + (rs.byType ? " (" + Object.entries(rs.byType).map(([k, v]) => v + " " + (reportLabel[k] ?? k)).join(", ") + ")" : "") + (rs.earliestDate ? ", " + rs.earliestDate + " to " + rs.latestDate : rs.latestDate ? ", latest " + rs.latestDate : "") + ". RentSmart does not say whether they were resolved."
+                ? rs.total + " on record" + (rs.byType && Object.keys(rs.byType).length === 1 ? " · " + (reportLabel[Object.keys(rs.byType)[0]] ?? Object.keys(rs.byType)[0]) : "") + (rs.earliestDate ? " · " + rs.earliestDate.slice(0, 4) + "–" + rs.latestDate?.slice(0, 4) : "") 
                 : <StatusLabel status={statusOf(rs.state).status} />}</span></div></li>
               {isd && (
                 <li><Emoji name="wrench" /><div><strong>Building-code violations</strong><span>{isd.open + isd.closed === 0
                   ? <StatusLabel status="no_records_found" />
-                  : isd.open + " open, " + isd.closed + " closed" + (isd.firstDate && isd.latestDate ? ", " + isd.firstDate + " to " + isd.latestDate : "") + ". Open means the City's case is open; for the building, not a unit."}</span></div></li>
+                  : isd.open + " open, " + isd.closed + " closed" + (isd.firstDate && isd.latestDate ? " · " + (isd.firstDate.slice(0, 4) === isd.latestDate.slice(0, 4) ? isd.firstDate.slice(0, 4) : isd.firstDate.slice(0, 4) + "–" + isd.latestDate.slice(0, 4)) : "") }</span></div></li>
               )}
               <li><Emoji name="bust_in_silhouette" /><div><strong>Owner of record</strong><span>{np.ownerOfRecord?.value
-                ? np.ownerOfRecord.value + ". The owner on the tax record, who may not manage the building."
+                ? np.ownerOfRecord.value + " · may not manage the building"
                 : <StatusLabel status={statusOf(np.ownerOfRecord?.state ?? "data_unavailable").status} />}</span></div></li>
-              {ev.flags.map((f) => (
-                <li key={f.type}><Emoji name="warning" /><div><strong>Flag: {flagLabel(f)}</strong><span>{f.evidence}. An observation, not a verdict.</span></div></li>
-              ))}
             </ul>
             <p>
               {zillow && <a className="text-link" href={zillow} target="_blank" rel="noopener noreferrer">This building on Zillow ↗</a>}

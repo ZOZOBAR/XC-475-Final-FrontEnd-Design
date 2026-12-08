@@ -7,6 +7,7 @@ import { step as stepMotion, layoutSoft } from "./motion/presets";
 import { Reveal, CountUp } from "./motion/MotionParts";
 import { Emoji, InfoTip } from "./components/BrandUi";
 import { DataNotice } from "./components/DataNotice";
+import { HomeFeatures } from "./components/HomeFeatures";
 import { countTail } from "./data/demo";
 import { applySignal, emptyPersona, personaItems, removeItem, type Persona } from "../backend/persona.mjs";
 import { getPersona, recordSignal, removePersonaItem, understandWords, WORDS_MAX } from "./data/persona";
@@ -82,24 +83,72 @@ export function reopenService(navigate: DemoContext["navigate"]) {
   navigate("landing");
 }
 
+/* Dec 7 (emoji map, Figma 883:159 row 3): each choice gets the Fluent icon that means the same thing
+   on every page (cap = campus, moon = quiet, building = landlord, money bag = rent). */
 const priorityOptions = [
-  { id: "campus", label: "Close to campus", hint: "How you'd get to class" },
-  { id: "quiet", label: "Quiet streets", hint: "Calmer blocks to sleep and study" },
-  { id: "landlord", label: "A reliable landlord", hint: "Repair and heat history" },
-  { id: "price", label: "Lower rent", hint: "Stretch the budget further" },
+  { id: "campus", label: "Close to campus", hint: "How you'd get to class", icon: "graduation_cap" },
+  { id: "quiet", label: "Quiet streets", hint: "Calmer blocks to sleep and study", icon: "crescent_moon" },
+  { id: "landlord", label: "A reliable landlord", hint: "Repair and heat history", icon: "office_building" },
+  { id: "price", label: "Lower rent", hint: "Stretch the budget further", icon: "money_bag" },
 ];
 const areaHint: Record<string, string> = {
   Fenway: "Campus energy with a park in the middle.",
   "Mission Hill": "Hilltop streets near the medical area.",
   "Back Bay": "Brownstone rows near Copley and the river.",
 };
-const photo = (file: string) => import.meta.env.BASE_URL + "civue/photos/" + file;
 /* Syntax: a path under Vite's site base. Logic (Dhruv, Dec 7): one NestQ banner replaces the four
    rotating area photos: an original drawing of Boston row houses at dusk with the NestQ bird on
    a roof. The bird hops and a few windows fade inside the SVG file itself; both stop for people
    who ask for reduced motion. Connection: file written by scripts/build-hero-banner.mjs;
    .hero-banner in src/styles/redesign.css. The old useSlides() hook and dots are gone. */
 const banner = import.meta.env.BASE_URL + "brand/nestq-banner.svg";
+/* The bird's box inside the banner's 1600×800 drawing (printed by scripts/build-hero-banner.mjs). */
+const BIRD_BOX = { x: 1055.9, y: 253, w: 128, h: 92 };
+
+/**
+ * @summary The home banner with a tappable bird (Dec 7 night, Siyu: "tap the bird, it hops").
+ * Syntax: the banner stays one <img>; a transparent <button> is placed over the bird by reading the
+ *   image's box and its object-fit/object-position (cover, x% 100%) with a ResizeObserver. A tap swaps
+ *   the URL fragment between #hop-a and #hop-b; the SVG's :target rules play a one-off jump.
+ * Logic: an <img> cannot take clicks inside its drawing, and the site's CSP blocks inline SVG styles,
+ *   so the fragment carries the tap into the file. Alternating fragments restarts the jump each tap.
+ * Connection: HomeStory hero; #hop-a/#hop-b and .jump in scripts/build-hero-banner.mjs; .bird-tap CSS.
+ */
+function HeroBanner() {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [hop, setHop] = useState<"" | "a" | "b">("");
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || typeof ResizeObserver === "undefined") return;
+    const place = () => {
+      const w = img.clientWidth, h = img.clientHeight;
+      if (!w || !h) return;
+      const scale = Math.max(w / 1600, h / 800);
+      const px = parseFloat(getComputedStyle(img).objectPosition.split(" ")[0]) / 100 || 0.82;
+      const offX = (w - 1600 * scale) * px, offY = h - 800 * scale;
+      setBox({ left: offX + BIRD_BOX.x * scale, top: offY + BIRD_BOX.y * scale, width: BIRD_BOX.w * scale, height: BIRD_BOX.h * scale });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(img);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <>
+      <img ref={imgRef} className="hero-banner" src={banner + (hop ? "#hop-" + hop : "")} alt="" />
+      {box && (
+        <button
+          type="button"
+          className="bird-tap"
+          aria-label="Tap the NestQ bird"
+          style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+          onClick={() => setHop((h) => (h === "a" ? "b" : "a"))}
+        />
+      )}
+    </>
+  );
+}
 /* Syntax: Date + toLocaleDateString with a fixed UTC zone, so "2026-12-03" reads "Dec 3, 2026"
    in every browser time zone. Logic: the last day covered by the building records in the
    address check. Connection: src/data/site-facts.json; the buildings tile in "What's real here". */
@@ -134,7 +183,7 @@ export function HomeStory({ context }: { context: DemoContext }) {
           meaning). Logic: a single brand banner, no slideshow, so nothing to pause or page through.
           Connection: `banner` above; .hero-banner in src/styles/redesign.css. */}
       <section className="home-hero">
-        <img className="hero-banner" src={banner} alt="" />
+        <HeroBanner />
         <div className="hero-content">
           {/* Syntax: a <p> above the <h1>, so the page still has one h1. Logic (Dhruv, Dec 7): the
               first page had no "NestQ" anywhere; the name is set as text in the brand's own style
@@ -156,6 +205,11 @@ export function HomeStory({ context }: { context: DemoContext }) {
         </div>
       </section>
 
+      {/* Syntax: the feature bento (map, live area, building check), straight under the hero.
+          Logic (Siyu + professor, Dec 7): the three features are seen on the first screen, each with
+          its way in. "Three steps" (photos, no links) is removed: these cards replace it.
+          Connection: src/components/HomeFeatures.tsx; Figma A2 891:161. */}
+      <HomeFeatures context={context} />
       {/* Syntax: two-column section; the right card is a list of icon rows.
           Logic: each problem is something participants said in our Oct–Nov interviews (v4.1:
           eyebrow and source line folded into the subtitle). Connection: static copy. */}
@@ -180,28 +234,6 @@ export function HomeStory({ context }: { context: DemoContext }) {
       </section>
 </Reveal>
 
-      {/* Syntax: ordered list of three cards. Logic: each step describes a real screen; v4.1 swaps
-          "Step n" eyebrows for Fluent icons. Dec 7 (Dhruv): the three text links are removed, so
-          the first page has one way in (the questions) and the nav for everything else.
-          Connection: static copy; photos in public/civue/photos (credits behind the ⓘ below). */}
-      <Reveal>
-<section className="home-section">
-        <h2 className="section-title">Three steps, in the order you decide.</h2>
-        <ol className="step-list step-list-v41">
-          {[
-            ["station", "Pick an area", "How a weekday feels in five Boston areas.", "fenway.webp"],
-            ["house", "See homes on the map", "Homes that fit your budget, near the T and campus.", "allston-homes.webp"],
-            ["office_building", "Check the building", "Public records, in plain words, before the tour.", "brighton.webp"],
-          ].map(([icon, h, p, img]) => (
-            <li key={h}>
-              <img src={photo(img)} alt="" />
-              <h3><Emoji name={icon} size={26} />{h}</h3>
-              <p>{p}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-</Reveal>
 
       {/* Syntax: four number tiles + an ⓘ; every number is read from the data, none is typed.
           Logic: the data in four facts; caveats behind ⓘ (v4.1: no small print by default).
@@ -466,7 +498,10 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           )}
           {step === 1 && (
             <>
-              <h2 className="section-title">What can you pay each month?</h2>
+              {/* Syntax: <Emoji> is a decorative <img alt="">, so the heading's name stays the words.
+                  Logic (Dec 7 emoji map, rows 1–5): each question gets one 28 px Fluent icon that
+                  names its topic. Connection: .flow-title in redesign-pages.css; Figma 883:159. */}
+              <h2 className="section-title flow-title"><Emoji name="money_bag" size={28} />What can you pay each month?</h2>
               {/* Dec 7: said "Your share of the rent", but Explore filters on the whole home's rent
                   (the price on every card). The line now says what the filter does. */}
               <p className="supporting-text">The whole home's rent, before utilities. Sharing? Add your shares together.</p>
@@ -503,7 +538,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
           )}
           {step === 2 && (
             <>
-              <h2 className="section-title">How many bedrooms?</h2>
+              <h2 className="section-title flow-title"><Emoji name="bed" size={28} />How many bedrooms?</h2>
               <p className="supporting-text">Pick the smallest size that works.</p>
               <div className="choice-grid choice-pair">
                 {bedOptions.map(([n, label]) => (
@@ -531,7 +566,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
                     aria-pressed={a.priorities.includes(p.id)}
                     onClick={() => toggle(p.id)}
                   >
-                    <strong>{p.label}</strong>
+                    <strong><Emoji name={p.icon} size={20} />{p.label}</strong>
                     <span>{p.hint}</span>
                   </button>
                 ))}
@@ -563,7 +598,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               Connection: readWords() above; .flow-words in redesign-pages.css. */}
           {step === 4 && !understood && (
             <form className="flow-words" onSubmit={readWords}>
-              <h2 className="section-title">Anything else, in your own words?</h2>
+              <h2 className="section-title flow-title"><Emoji name="speech_balloon" size={28} />Anything else, in your own words?</h2>
               <label htmlFor="flow-words-box">What you're looking for</label>
               <textarea
                 id="flow-words-box"
@@ -591,7 +626,7 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
               Connection: applyUnderstood() above; the same rows appear later in PersonaPanel.tsx. */}
           {step === 4 && understood && (
             <div className="flow-words" role="group" aria-labelledby="flow-understood-title">
-              <h2 id="flow-understood-title" className="section-title">Here's what NestQ understood</h2>
+              <h2 id="flow-understood-title" className="section-title flow-title"><Emoji name="sparkles" size={28} />Here's what NestQ understood</h2>
               {personaItems(understood, new Date().toISOString()).length > 0 ? (
                 <>
                   <p className="supporting-text">Remove anything that's wrong. You can change these later.</p>

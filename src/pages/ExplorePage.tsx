@@ -5,7 +5,7 @@ import { countTail, demoAreas, listingQuality, money } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { ServiceSummary, patchAnswers, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
-import { InfoTip, StatusCard } from "../components/BrandUi";
+import { Emoji, InfoTip, StatusCard } from "../components/BrandUi";
 import { StaggerList, StaggerItem, useAfterFirstPaint } from "../motion/MotionParts";
 
 /**
@@ -343,6 +343,10 @@ export function ExplorePage(context: DemoContext) {
         </div>
       ) : (
         <section className="empty-panel">
+          {/* Syntax: a 56 px decorative Fluent map above the heading. Logic (Dec 7 emoji map, row 7):
+              every empty state has one large icon (Shortlist house, Compare bar chart); this one had none.
+              Connection: .empty-panel styles; public/design/emoji/world_map_3d.png. */}
+          <Emoji name="world_map" size={56} />
           <h2>Let's widen the map.</h2>
           <p className="supporting-text">No homes match all your answers. Try a higher budget or another area.</p>
           <button className="btn btn-primary" onClick={context.resetPreferences}>

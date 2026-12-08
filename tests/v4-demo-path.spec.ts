@@ -64,7 +64,10 @@ test("Explore offers exactly the five areas and shows quality-rule listings with
   const card = page.locator(".home-card").first();
   // Logic: every shown listing has a verified building, so the card names its City-record address
   // and the rent against HUD fair rent. Cards carry no status pill and no score.
-  await expect(card.locator(".home-card-meta").nth(1)).toHaveText(/.+ · (\d+% (below|above) HUD fair rent|At HUD fair rent)/);
+  // Dec 7: size · address on the meta line, the HUD fact in its own chip (full wording in its title).
+  await expect(card.locator(".home-card-meta")).toHaveText(/^(Studio|\d+ beds?) · .+/);
+  await expect(card.locator(".rent-chip")).toHaveText(/^(↓ \d+% under|↑ \d+% over) fair rent$|^At fair rent$/);
+  await expect(card.locator(".rent-chip")).toHaveAttribute("title", /HUD fair rent/);
   await expect(card).not.toContainText("/10");
   await expect(page.locator(".home-card")).toHaveCount(6);
   await page.getByRole("button", { name: /Show \d+ more homes/ }).click();
@@ -117,10 +120,18 @@ test("a listing page shows its evidence with statuses, building records and no o
   for (const label of ["Groceries", "Pharmacy", "Cafés", "Laundry", "Gym", "Park"])
     await expect(walk.locator(".walk-card", { hasText: label })).toContainText(/\d+ min|None/);
   const cafes = walk.locator(".walk-card", { hasText: "Cafés" });
-  await cafes.getByRole("button", { name: /Show/ }).click();
-  await expect(cafes.locator(".walk-list li").first()).toContainText(/\d+ min/);
-  await cafes.getByRole("button", { name: "Hide list" }).click();
-  await expect(cafes.locator(".walk-list")).toHaveCount(0);
+  // Dec 7 evening (Figma H′): "Show all" opens Cafés as the main card; the other seven become pills;
+  // ✕ ("Close Cafés") or Esc closes it again.
+  await cafes.getByRole("button", { name: /Show|All/ }).click();
+  const open = walk.locator(".walk-card.is-open");
+  await expect(open.locator(".walk-list li").first()).toContainText(/\d+ min/);
+  await expect(walk.locator(".walk-card.is-pill")).toHaveCount(7);
+  await open.getByRole("button", { name: "Close Cafés" }).click();
+  await expect(walk.locator(".walk-list")).toHaveCount(0);
+  await cafes.getByRole("button", { name: /Show|All/ }).click();
+  await expect(walk.locator(".walk-card.is-open")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(walk.locator(".walk-card.is-open")).toHaveCount(0);
 
   // Building records: RentSmart counts with the "not resolved" caveat, open/closed building-code
   // violations (or the shared "No records found"), and the owner-of-record caveat.
@@ -155,7 +166,7 @@ test("Compare puts two listings side by side with evidence rows and no winner be
   await expectNoRawGaps(page);
 });
 
-test("Neighborhoods has five tabs on one template, each with the provisional police-report rank", async ({ page }) => {
+test("Neighborhoods has five tabs on one template, each with the provisional police-report rate", async ({ page }) => {
   await page.goto("./#neighborhoods");
   await expect(page.getByRole("tab")).toHaveText(FIVE);
   let template: string[] | null = null;
@@ -169,8 +180,9 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
     template ??= outline;
     expect(outline).toEqual(template);
 
-    const card = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports and safety rank" }) });
-    await expect(card.locator(".big-number")).toHaveText(/^\d{1,2}\/10$/, { timeout: 15000 });
+    // Dec 7: the card shows the rate per 1,000 residents, no 1–10 rank.
+    const card = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports in " + area }) });
+    await expect(card.locator(".big-number")).toHaveText(/^\d+(\.\d+)?$/, { timeout: 15000 });
     await expect(card.locator(".status-label")).toHaveText("Provisional");
     await expect(card).toContainText("Under team review.");
     await expect(card).toContainText("It says nothing about a building or a street");
@@ -178,7 +190,7 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
   }
   // Back Bay: the visitor caveat is on the card itself, not only behind the info button.
   await page.getByRole("tab", { name: "Back Bay" }).click();
-  const backBay = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports and safety rank" }) });
+  const backBay = page.locator(".bento-card", { has: page.getByRole("heading", { name: "Police reports in Back Bay" }) });
   await expect(backBay).toContainText("Why Back Bay can look high");
   await expect(backBay).toContainText("areas with many visitors");
   // All five caveats from the data build open behind the info button.
@@ -187,7 +199,8 @@ test("Neighborhoods has five tabs on one template, each with the provisional pol
   // Back Bay's live cards use its own station, never Fenway's Kenmore (contract trap 2).
   await expect(page.getByRole("heading", { name: "Next trains · Copley" })).toBeVisible();
   // Its area records are not imported: the map says so instead of showing an empty picker.
-  await expect(page.locator(".record-select-label")).toContainText("Data unavailable");
+  // Dec 7: one quiet line (.record-note) with the status pill.
+  await expect(page.locator(".record-note")).toContainText("Data unavailable");
   // The rent card counts the listings Explore shows.
   await expect(page.locator(".rn-card", { hasText: "Rent in Back Bay" })).toContainText("median of 31 listings");
   await expectNoRawGaps(page);

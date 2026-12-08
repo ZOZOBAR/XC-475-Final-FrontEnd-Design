@@ -45,11 +45,10 @@ test("API off: the rule-written review, labelled, with its records, and no reque
   await expect(card(page).getByRole("heading", { name: "About this home" })).toBeVisible();
   await expect(card(page).locator(".review-source")).toHaveText("Written by fixed rules from the records below, not by AI.");
   await expect(card(page).getByText(/Records this is based on \(\d+\)/)).toBeVisible();
-  // The records start open on desktop and closed on phone widths; either way one tap shows them.
+  // Dec 7 (Siyu): the records start closed on every width; one tap shows them.
   const fold = card(page).locator("details");
-  const wide = (page.viewportSize()?.width ?? 0) > 740;
-  expect(await fold.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(wide);
-  if (!wide) await fold.locator("summary").click();
+  expect(await fold.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(false);
+  await fold.locator("summary").click();
   await expect(card(page).getByText("Questions to ask")).toBeVisible();
   await expect(card(page).getByText("not advice")).toBeVisible();
   expect(calls).toBe(0);
@@ -75,8 +74,8 @@ test("API on: AI text with its label; a meaningful change offers Update and neve
   await openFirstListing(page);
   await expect(card(page).locator(".review-text")).toHaveText("AI review number 1.");
   await expect(card(page).locator(".review-source")).toContainText("Written by AI from the records below");
-  // On phone widths the records start closed: open them first.
-  if ((page.viewportSize()?.width ?? 0) <= 740) await card(page).locator("details summary").click();
+  // The records start closed (Dec 7): open them first.
+  await card(page).locator("details summary").click();
   await expect(card(page).getByText("A record line from the test.")).toBeVisible();
   // Only an id, the persona and guesses are sent: no listing facts, no event log, no paragraph.
   expect(Object.keys(bodies[0]).sort()).toEqual(["guesses", "listingId", "persona", "visitorId"]);

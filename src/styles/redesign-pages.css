@@ -1571,8 +1571,10 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .rn-rent-top dd { margin: 0; color: var(--rn-muted); }
 #main-view .rn-dots { position: relative; height: 48px; margin: 12px 6px 0; }
 #main-view .rn-dots::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 27px; height: 1px; background: var(--rn-line); }
-#main-view .rn-dots span { position: absolute; z-index: 1; width: 10px; height: 18px; margin-left: -5px; border-radius: 5px; background: #4f8a68; opacity: 0.28; } /* Dec 7: translucent ticks on one line = density, see AreaRightNow dots */
-#main-view .rn-dots i { position: absolute; z-index: 2; bottom: 12px; width: 2px; height: 30px; margin-left: -1px; background: var(--rn-ink); }
+#main-view .rn-dots span { position: absolute; z-index: 1; border-radius: 50%; background: #4f8a68; } /* Dec 7: size, place and stack set inline by AreaRightNow */
+#main-view .rn-dots.is-many span { opacity: 0.75; }
+#main-view .rn-note { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--rn-faint, #7a726b); }
+#main-view .rn-dots i { position: absolute; z-index: 2; bottom: 12px; width: 2px; margin-left: -1px; background: var(--rn-ink); }
 #main-view .rn-dots em { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 12px / 14px var(--font-system); font-style: normal; color: var(--rn-faint); white-space: nowrap; }
 #main-view .rn-dots em:first-of-type { transform: none; }
 #main-view .rn-dots em:last-of-type { transform: translateX(-100%); }
@@ -2118,9 +2120,6 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   .score-rows li { grid-template-columns: 24px minmax(0, 1fr) auto 52px; gap: 10px; }
   .score-meter i { width: 6px; }
 }
-/* Dec 7. Syntax: align-items on the two-card grid. Logic: the short "Before you tour" card no longer
-   stretches to the tall Building records card, which left a large empty block. Connection: PropertyPage. */
-.property-pair-v41 { align-items: start; }
 
 /* --------------------------------------------------------------------------
    Data notice (brief 12). Sizes provisional: no Figma frame. Syntax: a small muted sentence
@@ -2201,6 +2200,33 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
   padding-left: 18px;
   color: var(--color-muted);
 }
+
+/* Dec 7 (Siyu approved the reference). Syntax: one-column grid; `order` puts Building records (2nd
+   child) first; its rows and the three tour questions flow in columns.
+   Logic: no empty block beside a short card; records full width in two columns, questions as a strip.
+   Connection: .property-pair-v41 in src/pages/PropertyPage.tsx; one column under 900px. */
+.property-pair-v41 { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.property-pair-v41 > :nth-child(2) { order: -1; }
+.property-pair-v41 > :nth-child(2) .status-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+.property-pair-v41 > :first-child .dot-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; list-style: none; }
+.property-pair-v41 > :first-child .dot-list li { margin: 0; padding: 10px 14px; border-radius: 12px; background: #f3eee8; }
+.property-pair-v41 > :first-child .dot-list li::before { display: none; }
+@media (max-width: 900px) {
+  .property-pair-v41 > :nth-child(2) .status-rows, .property-pair-v41 > :first-child .dot-list { grid-template-columns: minmax(0, 1fr); }
+}
+/* Dec 7. Police-report rate, said plainly. Syntax: .rate-head puts the big number and its unit on one
+   line; .rate-bars is two rows (label | bar | value), the second the Boston median in grey.
+   Logic: the number sits next to a typical neighborhood so it isn't abstract. Connection: SafetyCard. */
+.rate-head { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 0; }
+#main-view .rate-head span { font: 510 16px / 1.2 var(--font-system); color: #686868; }
+.rate-bars { display: grid; gap: 8px; margin: 14px 0 6px; max-width: 560px; }
+.rate-bars div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 44px; align-items: center; gap: 12px; }
+#main-view .rate-bars span { font: 510 14px / 1.2 var(--font-system); color: #2b2b2b; }
+.rate-bars i { display: block; height: 10px; border-radius: 5px; background: #4a4038; } /* ink, not green: green read as "good" even when the rate is 4x the median */
+.rate-bars .is-ref i { background: #cfc4b8; }
+#main-view .rate-bars .is-ref span { color: #686868; }
+#main-view .rate-bars b { font: 590 14px / 1 var(--font-system); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .rate-bars div { grid-template-columns: 120px minmax(0, 1fr) 40px; gap: 8px; } }
 
 /* Home fact tiles on phones: one column. Connection: .fact-tiles above (HomeStory.tsx). */
 @media (max-width: 520px) {
@@ -2305,3 +2331,234 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 @media (max-width: 760px) {
   .app-shell .site-footer { padding-bottom: 96px; }
 }
+
+/* Dec 7. Two score graphs side by side keep their own height (no empty block under the shorter one).
+   Connection: .home-charts on ComparePage. */
+.home-charts { align-items: start; }
+/* Dec 7. Price check axis on phones: the last inner tick collided with the end label ($2,600$2,900);
+   hide it under 520px. Connection: .rent-hist-axis in HomeCharts.tsx PriceCheckCard. */
+@media (max-width: 520px) { .rent-hist-axis small:nth-last-child(2):not(:first-child) { display: none; } }
+/* Dec 7. Map: an area without records gets one quiet line, not a full-width field (CityMap). */
+#main-view .record-note { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; color: #686868; }
+#main-view .record-note .status-label { flex: none; width: auto; }
+/* Dec 7. Getting there rows: name and distance on one line, tighter rows, so the card is about as
+   tall as Price check beside it (no empty block). Connection: TravelTimesCard (data-chart="travel"). */
+.chart-card[data-chart="travel"] .type-bars { gap: 10px; }
+.chart-card[data-chart="travel"] .type-row > span:first-child { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+@media (min-width: 901px) { .chart-card[data-chart="travel"] .travel-bars .type-row { grid-template-columns: 220px 1fr 64px; } }
+.chart-card .fold-row { margin-top: 4px; }
+/* Dec 7. Building records flag: one warm line above the rows (PropertyPage). */
+#main-view .records-flag { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; background: #f6e3d3; color: #7a3a14; font: 590 15px / 20px var(--font-system); }
+#main-view .records-flag img, #main-view .records-flag .nq-emoji { width: 20px; height: 20px; }
+/* Dec 7 (Siyu: line the summary up with the photos). Syntax: the beige box moves from the table
+   cell to .compare-summary-box, whose height is set to the photo's (ComparePage photoRef).
+   Logic: the cell keeps the same top padding as the photo cells, so top and bottom edges meet. */
+.compare-v41 thead .compare-summary-cell { background: transparent; border-radius: 0; padding: 24px 12px 20px; }
+.compare-summary-box { box-sizing: border-box; padding: 20px; border-radius: 16px; background: #f8f4f0; }
+.compare-summary-box > * { display: block; }
+/* Dec 7 (Siyu: same height). Price check and Getting there stretch to the taller one; the fold and
+   source line sit at the bottom of each, so the extra space is inside the card, not under it. */
+.home-charts { align-items: stretch; }
+.home-charts > .chart-card { display: flex; flex-direction: column; }
+.home-charts > .chart-card > details.fold-row { margin-top: auto; }
+.compare-v41 .compare-table thead th.compare-summary-cell { padding-top: 24px; }
+/* Phones: the photos are short, so the box keeps only the count (and the add button) to stay level. */
+@media (max-width: 900px) {
+  .compare-summary-box { padding: 14px; }
+  .compare-summary-box > .nq-emoji, .compare-summary-box > img, .compare-summary-box > .supporting-text { display: none; }
+}
+/* Dec 7: in the dot histogram the baseline sits under the columns, not through the first row. */
+#main-view .rn-dots.is-many::after { bottom: 20px; }
+/* Dec 7. Rain tile (replaces Gusts): same tile as Wind; the band word sits under the bar. */
+#main-view .rn-wind small { display: block; margin-top: 4px; font: 510 13px / 16px var(--font-system); color: #686868; }
+/* Few listings use the same columns: baseline under the dots there too. */
+#main-view .rn-dots::after { bottom: 20px; }
+/* Phones: the few-listings dots shrink so neighbouring columns don't overlap. */
+@media (max-width: 640px) { #main-view .rn-dots:not(.is-many) span { transform: scale(0.7); } }
+
+/* Dec 7 evening. Emoji map (Figma 883:159).
+   Syntax: .flow-title is a flex row (icon + words) on the quiz headings; the chip label gets the same.
+   Logic: one Fluent icon per question / choice, 28 px on titles, 20 px on chips, aligned to the text,
+     never inside a sentence. Connection: HomeStory.tsx ServiceFlow. */
+#main-view .flow-title, .service-flow .flow-title { display: flex; align-items: center; gap: 12px; }
+.flow-title .nq-emoji, .flow-title img { flex: none; }
+.choice-card strong { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ==========================================================================
+   Dec 7 evening. 15-minute walk H′ (Figma 886:159): small tiles, one opens as the main card.
+   Syntax: .walk-chip is the tile's "Show all N ›" pill; .walk-grid.has-open switches the grid to
+     main column (2fr) + pill column (1fr) on wide screens; .is-open spans the full height there;
+     .is-pill tiles shrink to one row. .walk-ladder places one <i> dot per place on a 0–15 min line.
+   Logic: the box sizes change through grid placement and motion's layout animation (transforms),
+     so the move is smooth; colours and type follow the tiles around it. Phones: the open card takes
+     its full row where it was, the rest stay two columns.
+   Connection: src/components/WalkCircle.tsx.
+   ========================================================================== */
+.walk-card { position: relative; }
+.walk-label { min-width: 0; }
+.walk-label > span, .walk-label h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#main-view .walk-label h3 { font: 600 22px / 28px var(--font-system); outline: none; }
+.walk-chip { flex: none; padding: 4px 10px; border: 1px solid var(--color-line); border-radius: 999px; background: #fff; color: var(--color-green); font: 590 12px / 16px var(--font-system); cursor: pointer; transition: background .15s, transform .15s; }
+.walk-chip:hover { background: #eef4ef; transform: translateY(-1px); }
+.walk-close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--color-page, #f6f1ec); color: var(--color-ink, #2b2622); font: 590 14px / 1 var(--font-system); cursor: pointer; }
+.walk-card.is-open { gap: 12px; padding: 20px 22px; background: #fff; outline: 1.5px solid var(--color-green); box-shadow: 0 8px 24px rgba(0, 0, 0, .08); }
+.walk-open-sub { margin: 0 !important; font: 400 14px / 20px var(--font-system) !important; color: var(--color-muted); }
+.walk-card.is-pill { padding: 0; background: transparent; }
+.walk-pill { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 64px; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--color-page, #f6f1ec); color: inherit; text-align: left; font: 510 14px / 18px var(--font-system); cursor: pointer; transition: background .15s; }
+.property-v41 .walk-pill { background: #fff; }
+.walk-pill:hover { background: #eef4ef; }
+.walk-pill[aria-disabled="true"] { cursor: default; }
+.walk-pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.walk-pill strong { font: 590 14px / 18px var(--font-system); font-variant-numeric: tabular-nums; }
+.walk-pill small { color: var(--color-muted); font: 400 12px / 16px var(--font-system); }
+@media (min-width: 741px) {
+  .walk-grid.has-open { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-auto-flow: row dense; }
+  .walk-grid.has-open .walk-card.is-open { order: -1; grid-column: 1; grid-row: 1 / span 7; }
+  .walk-grid.has-open .walk-card.is-pill { grid-column: 2; }
+}
+@media (max-width: 740px) {
+  .walk-chip { min-height: 32px; }
+  .walk-close { width: 44px; height: 44px; }
+}
+.walk-ladder { position: relative; height: 64px; margin: 4px 10px 0; }
+.walk-ladder-line { position: absolute; left: 0; right: 0; bottom: 18px; height: 4px; border-radius: 2px; background: var(--color-line); }
+.walk-ladder-tick { position: absolute; bottom: 12px; width: 1px; height: 16px; background: var(--color-line); }
+.walk-ladder-tick small { position: absolute; top: 18px; transform: translateX(-50%); white-space: nowrap; color: var(--color-muted); font: 400 11px / 14px var(--font-system); }
+.walk-ladder-tick:first-of-type small { transform: none; }
+.walk-ladder-tick:last-of-type small { transform: translateX(-100%); }
+.walk-ladder i { position: absolute; width: 12px; height: 12px; margin-left: -6px; margin-bottom: -4px; border: 2px solid #fff; border-radius: 50%; background: var(--color-green); box-sizing: border-box; transition: background .15s, transform .15s; }
+.walk-ladder i.is-hot { background: #d98c26; transform: scale(1.35); }
+.walk-card.is-open .walk-list { display: grid; }
+.walk-card.is-open .walk-list li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 24px; align-items: center; gap: 12px; padding: 10px 6px; border-radius: 10px; transition: background .15s; }
+.walk-card.is-open .walk-list li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-green); }
+.walk-card.is-open .walk-list li.is-hot { background: #eef4ef; }
+.walk-card.is-open .walk-list li.is-hot::before { background: #d98c26; }
+.walk-go { color: var(--color-green); font: 590 15px / 1 var(--font-system); text-decoration: none; text-align: center; }
+.walk-open-foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.walk-open-foot small { color: var(--color-muted); font: 400 12px / 16px var(--font-system); }
+/* Phones (H′): the chip says "All N ›" on its own line under the name so the category name stays
+   readable; pills keep icon, name and minutes only, on one line. Connection: WalkCircle.tsx. */
+.walk-chip .chip-short { display: none; }
+@media (max-width: 740px) {
+  .walk-label { flex-wrap: wrap; row-gap: 6px; }
+  .walk-chip { order: 3; flex-basis: auto; }
+  .walk-chip .chip-long { display: none; }
+  .walk-chip .chip-short { display: inline; }
+  .walk-pill { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; min-height: 48px; padding: 0 10px; }
+  .walk-pill small { display: none; }
+  .walk-pill strong { white-space: nowrap; }
+}
+@media (max-width: 740px) {
+  /* The name claims the rest of the first line, so the chip always wraps under it. */
+  .walk-label > span { flex: 1 1 calc(100% - 44px); }
+}
+
+/* ==========================================================================
+   Dec 7 evening. Home feature bento (Figma A2 891:161).
+   Syntax: .home-features pulls up 56 px over the hero bottom (z-index above it); .hf-grid is a
+     2-column grid (map 2fr spanning two rows | live + check 1fr); one column on phones.
+   Logic: the three features show in the first 1280×800 screen; one star (map), two helpers. Type
+     and radii follow the bento cards; the map card is dark-on-photo like the hero.
+   Connection: src/components/HomeFeatures.tsx.
+   ========================================================================== */
+.home-features { position: relative; z-index: 2; width: min(1200px, calc(100% - 48px)); margin: -56px auto 0; }
+.hf-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 16px; }
+.hf-card { position: relative; display: grid; align-content: start; gap: 10px; padding: 22px 24px; border-radius: 28px; background: #fff; box-shadow: 0 16px 40px rgba(51, 31, 13, .14); overflow: hidden; }
+.hf-cell { display: grid; }
+.hf-map { grid-row: 1 / span 2; min-height: 520px; padding: 0; background: #2b211c; color: #fff; }
+.hf-map-hit { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.hf-map-hit img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 50%; transform: scale(1.02); transition: transform 6s ease-out; }
+.hf-map:hover .hf-map-hit img { transform: scale(1.06) translate(-1%, -1%); }
+.hf-map::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(180deg, rgba(30, 23, 18, 0) 0%, rgba(30, 23, 18, .6) 45%, rgba(30, 23, 18, .92) 100%); pointer-events: none; }
+.hf-tag { position: absolute; top: 20px; left: 22px; z-index: 1; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--color-green); font: 600 12px / 16px var(--font-system); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.hf-map-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 24px 28px 28px; pointer-events: none; }
+#main-view .hf-map-text h3 { margin: 0; color: #fff; font: 700 34px / 40px var(--font-system); letter-spacing: -.01em; }
+#main-view .hf-map-text p { margin: 0; max-width: 560px; color: #f1e9e1; font: 400 16px / 22px var(--font-system); }
+.hf-map-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+.hf-map-row .btn { pointer-events: auto; transition: transform .2s; }
+.hf-map:hover .hf-map-row .btn { transform: translateY(-2px); }
+.hf-stat { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font: 500 13px / 18px var(--font-system); }
+.hf-credit { position: absolute; top: 24px; right: 22px; z-index: 1; color: rgba(255, 255, 255, .8); font: 400 11px / 14px var(--font-system); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); pointer-events: none; }
+.hf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#main-view .hf-kicker { margin: 0; color: var(--color-green); font: 600 12px / 16px var(--font-system); letter-spacing: .06em; text-transform: uppercase; }
+#main-view .hf-kicker-warm { color: #8a4b0b; }
+#main-view .hf-card h3 { margin: 0; font: 700 24px / 30px var(--font-system); }
+.hf-live { background: #fdf3e3; height: 100%; }
+.hf-live .live-pill { padding: 5px 12px; font-size: 12px; }
+.hf-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.hf-tiles li { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: #fff; min-width: 0; }
+.hf-tile-label { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--color-muted); font: 500 12px / 16px var(--font-system); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hf-tile-label img { flex: none; }
+.hf-tiles strong { font: 650 22px / 26px var(--font-system); font-variant-numeric: tabular-nums; }
+.hf-roll { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.hf-roll > span { display: inline-block; }
+.hf-areas { display: flex; flex-wrap: wrap; gap: 6px; }
+.hf-areas button { padding: 5px 11px; border: 1px solid transparent; border-radius: 999px; background: #fff; color: var(--color-ink, #2b2622); font: 500 12px / 16px var(--font-system); cursor: pointer; transition: background .15s, color .15s; }
+.hf-areas button[aria-pressed="true"] { background: #2b2622; color: #fff; }
+.hf-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--color-green); font: 600 14px / 20px var(--font-system); cursor: pointer; }
+.hf-link:hover { text-decoration: underline; }
+.hf-check .nq-emoji, .hf-check img { flex: none; }
+#main-view .hf-check .supporting-text { margin: 0; }
+.hf-search { display: flex; gap: 6px; padding: 5px; border: 1px solid var(--color-line); border-radius: 999px; background: #f8f5f1; }
+.hf-search:focus-within { border-color: var(--color-green); box-shadow: 0 0 0 3px rgba(31, 107, 69, .15); }
+.hf-search input { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: transparent; font: 400 15px / 20px var(--font-system); outline: none; }
+.hf-search .btn { flex: none; }
+#main-view .hf-meta { margin: 0; color: var(--color-muted); font: 500 12px / 16px var(--font-system); }
+.hf-card:not(.hf-map) { transition: transform .2s, box-shadow .2s; }
+.hf-card:not(.hf-map):hover { transform: translateY(-3px); box-shadow: 0 20px 44px rgba(51, 31, 13, .16); }
+@media (max-width: 900px) {
+  .hf-grid { grid-template-columns: minmax(0, 1fr); }
+  .hf-map { grid-row: auto; min-height: 380px; }
+  #main-view .hf-map-text h3 { font-size: 28px; line-height: 34px; }
+}
+@media (max-width: 740px) {
+  .home-features { width: calc(100% - 32px); margin-top: -40px; }
+  .hf-map { min-height: 340px; }
+  .hf-map-text { padding: 20px; }
+  .hf-tiles strong { font-size: 18px; }
+  .hf-areas button { padding: 8px 12px; }
+  .hf-search .btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-map-hit img, .hf-card, .hf-map-row .btn { transition: none; }
+}
+/* Home bento fixes (Dec 7 evening): the shared input style drew a grey box inside the pill; on
+   phones the map card stacks (picture on top, words on the dark ground below) so the white text
+   never sits on the light map. */
+#main-view .hf-search input { background: transparent; border: 0; box-shadow: none; height: auto; }
+@media (max-width: 740px) {
+  .hf-map { display: grid; min-height: 0; }
+  .hf-map-hit { position: relative; height: 210px; }
+  .hf-map::after { inset: 150px 0 auto; height: 60px; background: linear-gradient(180deg, rgba(43, 33, 28, 0), #2b211c); }
+  .hf-map-text { position: relative; padding: 4px 20px 20px; }
+  .hf-credit { top: 186px; right: 14px; }
+  .hf-tag { top: 14px; left: 14px; }
+}
+.hf-tile-text { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 740px) {
+  /* Phones: three narrow tiles keep the icon (its meaning is fixed site-wide) and the number. */
+  .hf-tile-text { display: none; }
+  .hf-tiles li { padding: 10px; }
+  .hf-tiles strong { font-size: 16px; line-height: 20px; white-space: nowrap; }
+}
+
+/* Dec 7 night (Siyu): the name, headline and buttons sit higher, in the dark sky above the walls,
+   so the house fronts no longer run behind the text; the bento still overlaps the hero bottom.
+   Syntax: clamp() scales the bottom gap with the window height. Connection: HomeStory.tsx hero. */
+.home-hero .hero-content { padding-bottom: clamp(120px, 24vh, 220px); }
+@media (max-width: 720px) { .home-hero .hero-content { padding-bottom: 72px; } }
+/* Tap target over the banner's bird (Dec 7 night). Syntax: an empty transparent button placed by
+   HeroBanner; z-index above the hero scrim. Logic: a pointer cursor says it can be tapped; focus
+   shows a ring for keyboard users. Connection: HomeStory.tsx HeroBanner. */
+.bird-tap { position: absolute; z-index: 2; padding: 0; border: 0; border-radius: 40%; background: transparent; cursor: pointer; }
+.bird-tap:focus-visible { outline: 2px solid #e5d1c4; outline-offset: 4px; }
+.walk-circle .source-line.walk-source { margin-top: 14px; text-transform: none; letter-spacing: 0; font: 400 12px / 18px var(--font-system); }
+.walk-source span { white-space: nowrap; }
+/* Map toolbar with the full-screen button (Dec 7 night): area on the left, layers + full screen on the right. */
+#main-view .city-panel .city-toolbar { justify-content: flex-start; }
+#main-view .city-panel .map-layer-pills { margin-left: auto; }
+#main-view .city-panel.is-fullscreen { position: fixed; inset: 0; z-index: 2000; margin: 0; padding: 0; border-radius: 0; max-width: none; width: 100vw; box-shadow: none; }
+/* Full-screen map inside Explore's sticky map column: `contain`, the sticky z-index and the view
+   transition would trap the fixed layer inside the column, so they are lifted while the map is full
+   screen (:has), and put back when it closes. Connection: CityMap.tsx `full`. */
+.map-column:has(.city-panel.is-fullscreen), .guide-map:has(.city-panel.is-fullscreen), .explore-split:has(.city-panel.is-fullscreen) { contain: none; z-index: 2000; view-transition-name: none; transform: none; }

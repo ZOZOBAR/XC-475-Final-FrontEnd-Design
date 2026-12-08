@@ -44,11 +44,15 @@ test("Home: one NestQ banner, the name, five areas, the buildings tile and a nam
   await expect(page.locator("main h1")).toHaveCount(1);
   await expect(page.locator("main h1")).toHaveText("Know the neighborhood before you sign the lease.");
 
-  // Three steps: no links or buttons inside the cards.
-  const steps = page.locator(".step-list-v41 li");
-  await expect(steps).toHaveCount(3);
-  await expect(page.locator(".step-list-v41").locator("a, button")).toHaveCount(0);
-  for (const gone of ["See neighborhoods", "Explore homes", "Check records"]) await expect(page.locator(".landing-page")).not.toContainText(gone);
+  // Dec 7 evening (Siyu + professor, Figma A2): the three features sit under the hero, each with
+  // its way in; "Three steps" is gone.
+  await expect(page.locator(".step-list-v41")).toHaveCount(0);
+  const features = page.getByRole("region", { name: "What NestQ shows you" });
+  await expect(features.getByRole("heading", { name: "Every home on one map" })).toBeVisible();
+  await expect(features.locator(".hf-map")).toContainText("640 real listings");
+  await expect(features.getByRole("heading", { name: /right now$/ })).toBeVisible();
+  await expect(features.getByRole("heading", { name: "Check any Boston building" })).toBeVisible();
+  await expect(features.locator(".hf-check")).toContainText("79,812 Boston buildings");
 
   // What's real here: four tiles, counted from data.
   const tiles = page.locator(".fact-tiles li");
@@ -209,4 +213,48 @@ test("Explore says when more homes sit just above the budget", async ({ page }) 
   await areaPicker(page).selectOption("Allston");
   await bedsPicker(page).selectOption("0");
   await expect(page.locator(".widen-tip")).toHaveCount(0);
+});
+
+test("Home: the building card's address opens Landlords with that address checked", async ({ page }) => {
+  // Logic: the box works right on Home; Landlords reads the hand-off once (sessionStorage).
+  await page.goto("./");
+  const box = page.getByRole("searchbox", { name: "Boston address" });
+  await box.fill("1152 Commonwealth Ave");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/#landlords$/);
+  await expect(page.locator("#address-field")).toHaveValue("1152 Commonwealth Ave");
+  await noSidewaysScroll(page);
+});
+
+
+test("Home: tapping the bird plays its hop (the banner URL switches between the two hop targets)", async ({ page }) => {
+  // Logic (Dec 7 night): the banner is one <img>; the tap swaps #hop-a / #hop-b so the SVG's :target jump plays.
+  await page.goto("./");
+  const banner = page.locator("img.hero-banner");
+  const bird = page.getByRole("button", { name: "Tap the NestQ bird" });
+  await bird.click();
+  await expect(banner).toHaveAttribute("src", /nestq-banner\.svg#hop-a$/);
+  await bird.click();
+  await expect(banner).toHaveAttribute("src", /nestq-banner\.svg#hop-b$/);
+});
+
+test("every map opens full screen (only the map) and the exit button puts it back", async ({ page }) => {
+  // Logic (Dec 7 night): the map card becomes a fixed layer over the window; the page layout is untouched.
+  await page.goto("./#neighborhoods");
+  const toggle = page.getByRole("button", { name: "Full screen" });
+  await toggle.click();
+  const panel = page.locator(".city-panel.is-fullscreen");
+  await expect(panel).toHaveCount(1);
+  // It fills the window: in real browser full screen the window itself grows to the screen, so compare
+  // with the current window width, not the test's starting viewport.
+  await expect(panel).toHaveCSS("position", "fixed");
+  await expect.poll(async () => {
+    const box = await panel.boundingBox();
+    const win = await page.evaluate(() => window.innerWidth);
+    return !!box && Math.round(box.x) === 0 && Math.round(box.y) === 0 && box.width >= win * 0.95;
+  }, { timeout: 10000 }).toBe(true);
+  // Only the map is left: the toolbar is hidden and one exit button floats on the map.
+  await expect(panel.locator(".city-toolbar")).toBeHidden();
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect(page.locator(".city-panel.is-fullscreen")).toHaveCount(0);
 });

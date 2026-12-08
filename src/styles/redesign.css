@@ -1374,6 +1374,13 @@ body {
   .top-nav .wordmark-mark { height: 32px; }
 }
 
+/* Dec 7. Rent chip on Explore cards. Syntax: a small pill <p>; .is-under blue, .is-over warm.
+   Logic: the HUD fair-rent fact gets its own line so the address is never cut off; arrow + words
+   carry the meaning, colour only supports it. Connection: HomeCard in src/pages/HomeCard.tsx. */
+.home-card .rent-chip { justify-self: start; width: fit-content; margin: 6px 0 2px; padding: 3px 10px; border-radius: 999px; font: 510 13px / 18px var(--font-system); background: #efe9e2; color: #5c5047; }
+.home-card .rent-chip.is-under { background: #e4edf8; color: #23508a; }
+.home-card .rent-chip.is-over { background: #f8e6dc; color: #8a3b1c; }
+
 /* The save flight (Dec 7). Syntax: a fixed <img> added to <body> by src/motion/BirdFlight.ts and
    moved with transform; pointer-events: none so it never blocks a click; z-index above the nav.
    Logic: the NestQ bird flies from the pressed heart to Shortlist, then is removed. The opacity

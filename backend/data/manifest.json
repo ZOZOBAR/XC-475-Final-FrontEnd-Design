@@ -250,8 +250,8 @@
     "label": "Everyday places within a 15-minute walk of each shown listing (five interface areas)",
     "sourceUrl": "https://api.openstreetmap.org/api/0.6/map",
     "license": "Places © OpenStreetMap contributors, ODbL 1.0. Parks: City of Boston Open Space (PDDL). Routing: OSRM over OpenStreetMap.",
-    "retrievedAt": "2026-12-07T03:52:57.550Z",
-    "observedAt": "2026-12-07",
+    "retrievedAt": "2026-12-08T02:16:10.093Z",
+    "observedAt": "2026-12-08",
     "inputs": [
       "src/data/listings-snapshot.json",
       "src/data/listing-quality.json",
@@ -259,7 +259,7 @@
     ],
     "method": "OSM API map tiles near listings, named places by tag; OSRM foot table per distinct listing point; kept at 15 minutes or less.",
     "file": "public/walk/index.json",
-    "sha256": "b8ce0d23d3cc62c6e6405a4e3634e4bd0f1149b05e110f5f5c8782c36f6d6ba7",
+    "sha256": "cf29601f4c9662c5a6c403e8e2a8494f070424b6a2768f96316452146ac225d4",
     "bytes": 516,
     "rows": 640
   },

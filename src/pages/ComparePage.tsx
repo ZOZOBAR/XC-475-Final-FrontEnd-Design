@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Home } from "../data/demo";
 import { money, bedsLabel } from "../data/demo";
 import { areaProfile } from "../data/evidence";
@@ -19,6 +20,19 @@ export function ComparePage(context: DemoContext) {
   const chosen = context.compare
     .map((id) => context.homes.find((h) => h.id === id))
     .filter((h): h is Home => !!h);
+  /* Syntax: a ref on the first home photo and a ResizeObserver that reads its height.
+     Logic (Dec 7, Siyu): the summary box on the left matches the photos' top and bottom edges
+       instead of running down to the names; the photo height changes with the window, so it is read.
+     Connection: .compare-summary-box in redesign-pages.css; hooks sit above the early return. */
+  const photoRef = useRef<HTMLImageElement | null>(null);
+  const [photoH, setPhotoH] = useState<number | null>(null);
+  useEffect(() => {
+    const el = photoRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setPhotoH(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [chosen.length]);
 
   if (chosen.length < 2)
     return (
@@ -106,20 +120,22 @@ export function ComparePage(context: DemoContext) {
           <thead>
             <tr>
               <th scope="col" className="compare-summary-cell">
-                <Emoji name="bar_chart" size={28} />
-                <strong>{chosen.length} of {context.compareSlots} homes</strong>
-                {openSlot ? (
-                  <>
-                    <span className="supporting-text">Add one more to compare {context.compareSlots} side by side.</span>
-                    <button className="add-home-pill" onClick={() => context.navigate("shortlist")}>+ Add a home</button>
-                  </>
-                ) : (
-                  <span className="supporting-text">Remove one to make room for another.</span>
-                )}
+                <div className="compare-summary-box" style={photoH ? { minHeight: photoH } : undefined}>
+                  <Emoji name="bar_chart" size={28} />
+                  <strong>{chosen.length} of {context.compareSlots} homes</strong>
+                  {openSlot ? (
+                    <>
+                      <span className="supporting-text">Add one more to compare {context.compareSlots} side by side.</span>
+                      <button className="add-home-pill" onClick={() => context.navigate("shortlist")}>+ Add a home</button>
+                    </>
+                  ) : (
+                    <span className="supporting-text">Remove one to make room for another.</span>
+                  )}
+                </div>
               </th>
-              {chosen.map((h) => (
+              {chosen.map((h, i) => (
                 <th key={h.id} scope="col">
-                  <img src={areaPhoto(h.area)} alt={areaPhotoAlt(h.area)} />
+                  <img ref={i === 0 ? photoRef : undefined} src={areaPhoto(h.area)} alt={areaPhotoAlt(h.area)} />
                   <span className="compare-name">{h.title}</span>
                   <button className="text-link" onClick={() => context.toggleCompare(h.id)}>
                     Remove
@@ -156,7 +172,7 @@ export function ComparePage(context: DemoContext) {
         </table>
       </section>
 
-      {/* Section: one graph per home (Dhruv, Dec 7; NEW SECTION, needs Siyu's look).
+      {/* Section: one graph per home (Dhruv, Dec 7; kept as on nestq.org after the Dec 7 merge: Siyu chose the team's chart).
           Syntax: drawn when at least one compared home is a real listing with evidence; each card
           gets the other home so it can mark where it is ahead.
           Logic: the table above compares facts; these two cards compare the five 1-10 scores on

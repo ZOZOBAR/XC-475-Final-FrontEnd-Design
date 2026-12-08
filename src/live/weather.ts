@@ -28,7 +28,10 @@ export type Weather = {
   source: "NWS" | "NWS forecast" | "Open-Meteo";
   sourceUrl: string;
 };
-const KBOS = "https://api.weather.gov/stations/KBOS/observations/latest";
+/* Dec 7 (evening): the list of recent reports, not /latest. KBOS sends a short report every 5 minutes
+   (often no wind speed) and a full one at :54; /latest also lagged ~50 minutes. 13 reports cover more
+   than an hour, so a full report is always among them. */
+const KBOS_RECENT = "https://api.weather.gov/stations/KBOS/observations?limit=13";
 const POINT = "https://api.weather.gov/points/42.3601,-71.0589";
 const OPEN_METEO =
   "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,visibility";
@@ -97,15 +100,45 @@ type NwsObservation = {
   properties?: { timestamp?: string; textDescription?: string | null; temperature?: NwsValue; windSpeed?: NwsValue; windGust?: NwsValue; visibility?: NwsValue };
 };
 type NwsHourly = { properties?: { periods?: { startTime: string; temperature: number | null; temperatureUnit: string; shortForecast: string | null }[] } };
+/**
+ * @summary The newest value of one field among recent KBOS reports, within 90 minutes of the newest report.
+ * Syntax: `pick` reads one field from a report's properties; numberOrNull/textOrNull reject junk.
+ * Logic: reports arrive newest first; the first report in the window that has the field wins, so
+ *   temperature and sky come from the newest report and wind from the newest report that measured it.
+ *   Older than 90 minutes is too stale to show; then the value stays null.
+ * Connection: fromNws() below; replaces the Dec 7 afternoon recentWind() (which read only 6 reports,
+ *   all 5-minute ones without wind, so the Wind tile still showed "—").
+ */
+function newest<T>(reports: NonNullable<NwsObservation["properties"]>[], pick: (p: NonNullable<NwsObservation["properties"]>) => T | null): T | null {
+  const cutoff = reports.length ? Date.parse(reports[0].timestamp ?? "") - 90 * 60 * 1000 : 0;
+  for (const p of reports) {
+    if (Date.parse(p.timestamp ?? "") < cutoff) break;
+    const v = pick(p);
+    if (v !== null) return v;
+  }
+  return null;
+}
+/**
+ * @summary Boston weather from the most recent KBOS reports.
+ * Syntax: one request for the 13 newest reports; `reports` keeps those with a real timestamp.
+ * Logic: the newest report sets the time and gusts (a missing gust means it was not gusty); temperature,
+ *   sky and wind each come from the newest report that has them (see newest()). A gap in temperature
+ *   or sky still falls back to the hourly forecast, and a total failure to Open-Meteo (loadWeather).
+ * Connection: loadWeather() below; LiveStrip.tsx, AreaRightNow.tsx and CityMap.tsx show the result.
+ */
 async function fromNws(signal: AbortSignal): Promise<Weather> {
-  const observation = (await getJson<NwsObservation>(KBOS, signal, nwsHeaders)).properties;
+  const list = await getJson<{ features?: NwsObservation[] }>(KBOS_RECENT, signal, nwsHeaders);
+  const reports = (Array.isArray(list.features) ? list.features : [])
+    .map((f) => f?.properties)
+    .filter((p): p is NonNullable<NwsObservation["properties"]> => isRecord(p) && isDateText(p.timestamp));
+  const observation = reports[0];
   // Syntax: isDateText() is "a string Date.parse understands"; numberOrNull/textOrNull coerce a
   //   field of the wrong kind to null instead of trusting it.
   // Logic: without a real timestamp the observation is junk and the feed counts as failed.
   // Connection: security review F6; a null field shows as "not reported" in LiveStrip.tsx.
   if (!isRecord(observation) || !isDateText(observation.timestamp)) throw new Error("NWS observation missing");
-  let temperatureC = numberOrNull(observation.temperature?.value),
-    description = textOrNull(observation.textDescription),
+  let temperatureC = newest(reports, (p) => numberOrNull(p.temperature?.value)),
+    description = newest(reports, (p) => textOrNull(p.textDescription)),
     source: Weather["source"] = "NWS";
   if (temperatureC === null || description === null) {
     // Sensor gap: read the current hour of the gridded forecast instead of leaving a blank.
@@ -123,13 +156,14 @@ async function fromNws(signal: AbortSignal): Promise<Weather> {
       source = "NWS forecast";
     }
   }
+  const windKmh = newest(reports, (p) => numberOrNull(p.windSpeed?.value));
   return {
     ...presetFrom({ text: description, visibilityM: numberOrNull(observation.visibility?.value), gustKmh: numberOrNull(observation.windGust?.value) }),
     temperatureC: temperatureC === null ? null : Math.round(temperatureC),
     description,
     observedAt: observation.timestamp,
     // NWS reports wind in km/h (unitCode wmoUnit:km_h-1); a missing reading stays null.
-    windKmh: observation.windSpeed?.value == null ? null : Math.round(observation.windSpeed.value),
+    windKmh: windKmh === null ? null : Math.round(windKmh),
     gustKmh: observation.windGust?.value == null ? null : Math.round(observation.windGust.value),
     source,
     sourceUrl: "https://www.weather.gov/documentation/services-web-api",
@@ -180,10 +214,60 @@ export async function loadWeather(signal: AbortSignal): Promise<Weather> {
     return fromOpenMeteo(signal);
   });
   if (!isWeather(weather)) throw new Error("Weather reading is not valid");
+  // Logic (Dec 7 evening): a reading without wind is shown but not cached, so the next poll or
+  //   reload tries again instead of keeping "—" for ten minutes.
+  if (weather.windKmh == null) return weather;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), weather }));
   } catch {
     /* Optional storage. */
   }
   return weather;
+}
+
+/** Rain for the weather card: this hour's modelled amount and the chance of rain (Dec 7). */
+export type Rain = { mmPerHour: number | null; chancePct: number | null; hourStart: string; source: "Open-Meteo" | "NWS" };
+const OPEN_METEO_RAIN =
+  "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&hourly=precipitation,precipitation_probability&forecast_hours=1";
+type OpenMeteoHourly = { hourly?: { time?: unknown[]; precipitation?: unknown[]; precipitation_probability?: unknown[] } };
+/**
+ * @summary This hour's rain over Boston from Open-Meteo: amount (mm in the hour) and chance (%).
+ * Syntax: one hourly request limited to the current hour (`forecast_hours=1`); fields of the wrong
+ *   kind become null through numberOrNull, as in the rest of this file.
+ * Logic (Dec 7, Siyu): NWS reports gusts only when it is gusty, so that tile was "—" most of the
+ *   time. Rain always has something true to show: the amount when it is raining, else the chance.
+ *   It is the model's value for the hour, not a rain gauge; the card's source line says Open-Meteo.
+ * Connection: AreaRightNow.tsx weather card (rain tile); host already allowed in index.html CSP.
+ */
+export async function loadRain(signal: AbortSignal): Promise<Rain> {
+  // Dec 7: Open-Meteo's free tier has a daily cap per IP; when it refuses, fall back to NWS.
+  return rainFromOpenMeteo(signal).catch((e) => {
+    if (signal.aborted) throw e;
+    return rainFromNws(signal);
+  });
+}
+async function rainFromOpenMeteo(signal: AbortSignal): Promise<Rain> {
+  const hourly = (await getJson<OpenMeteoHourly>(OPEN_METEO_RAIN, signal)).hourly;
+  const time = Array.isArray(hourly?.time) ? hourly.time[0] : undefined;
+  if (!isRecord(hourly) || typeof time !== "string" || !isDateText(time + "Z")) throw new Error("Open-Meteo rain missing");
+  const mm = numberOrNull(Array.isArray(hourly.precipitation) ? hourly.precipitation[0] : null);
+  const pct = numberOrNull(Array.isArray(hourly.precipitation_probability) ? hourly.precipitation_probability[0] : null);
+  return { mmPerHour: mm === null ? null : Math.round(mm * 10) / 10, chancePct: pct === null ? null : Math.round(pct), hourStart: time + "Z", source: "Open-Meteo" };
+}
+/**
+ * @summary Fallback: the chance of rain for this hour from the NWS hourly forecast (no amount).
+ * Syntax: follows the point's forecastHourly link only on the NWS host (security review F7).
+ * Logic: NWS publishes probabilityOfPrecipitation per hour; the amount stays null, so the tile shows
+ *   the chance and its word. Connection: loadRain above.
+ */
+async function rainFromNws(signal: AbortSignal): Promise<Rain> {
+  const point = await getJson<{ properties?: { forecastHourly?: string } }>(POINT, signal, nwsHeaders);
+  const link = point.properties?.forecastHourly;
+  if (typeof link !== "string" || !link.startsWith("https://api.weather.gov/")) throw new Error("NWS hourly link missing");
+  const periods = (await getJson<{ properties?: { periods?: unknown[] } }>(link, signal, nwsHeaders)).properties?.periods;
+  const first = Array.isArray(periods) && isRecord(periods[0]) ? (periods[0] as Record<string, unknown>) : null;
+  const start = first?.startTime;
+  if (!first || typeof start !== "string" || !isDateText(start)) throw new Error("NWS hourly period missing");
+  const pop = isRecord(first.probabilityOfPrecipitation) ? numberOrNull(first.probabilityOfPrecipitation.value) : null;
+  return { mmPerHour: null, chancePct: pop === null ? null : Math.round(pop), hourStart: start, source: "NWS" };
 }

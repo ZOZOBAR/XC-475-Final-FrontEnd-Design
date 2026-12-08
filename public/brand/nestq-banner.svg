@@ -1,7 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="Drawing of Boston row houses at dusk with the NestQ bird on a roof">
 <style>
-.hop{animation:hop 7s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
-@keyframes hop{0%,82%,100%{transform:translateY(0)}86%{transform:translateY(-7px) rotate(-4deg)}90%{transform:translateY(0)}94%{transform:translateY(-4px)}97%{transform:translateY(0)}}
+.hop,.squash,.breathe,.look{transform-box:fill-box;transform-origin:50% 100%}
+.blink{transform-box:fill-box;transform-origin:50% 50%}
+.hop{animation:hop 9s infinite}
+@keyframes hop{0%,89.3%,92.6%,100%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,0,0,1)}91.3%{transform:translateY(-5px);animation-timing-function:ease-in}}
+.squash{animation:squash 9s infinite}
+@keyframes squash{0%,88%,94%,100%{transform:none}89.3%{transform:scale(1.05,.9)}91.3%{transform:scale(.97,1.06)}92.6%{transform:scale(1.04,.94)}}
+.breathe{animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.01,1.02)}}
+.look{animation:look 5.3s ease-in-out infinite}
+@keyframes look{0%,62%,100%{transform:rotate(0)}68%,84%{transform:rotate(-6deg)}}
+.blink{animation:blink 4.1s infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+.jump{transform-box:fill-box;transform-origin:50% 100%}
+#hop-a:target~#bird .jump{animation:jump-a .7s cubic-bezier(.2,0,0,1) 1}
+#hop-b:target~#bird .jump{animation:jump-b .7s cubic-bezier(.2,0,0,1) 1}
+@keyframes jump-a{0%,100%{transform:none}15%{transform:scale(1.06,.88)}40%{transform:translateY(-14px) scale(.96,1.07)}62%{transform:translateY(0) scale(1.05,.92)}78%{transform:translateY(-4px)}}
+@keyframes jump-b{0%,100%{transform:none}15%{transform:scale(1.06,.88)}40%{transform:translateY(-14px) scale(.96,1.07)}62%{transform:translateY(0) scale(1.05,.92)}78%{transform:translateY(-4px)}}
+.moon-glow{animation:glow 6s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
 #w21{animation:lamp 9s ease-in-out 0s infinite}
 #w23{animation:lamp 12s ease-in-out 1.3s infinite}
 #w55{animation:lamp 15s ease-in-out 2.6s infinite}
@@ -11,12 +28,29 @@
 #w75{animation:lamp 15s ease-in-out 7.800000000000001s infinite}
 #w76{animation:lamp 18s ease-in-out 9.1s infinite}
 #w77{animation:lamp 9s ease-in-out 10.4s infinite}
-@keyframes lamp{0%,40%,100%{opacity:1}55%,85%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.hop,#w21,#w23,#w55,#w64,#w69,#w71,#w75,#w76,#w77{animation:none}}
+#w27{animation:lamp 6s ease-in-out 0.7s infinite}
+#w38{animation:lamp 8s ease-in-out 1.6s infinite}
+#w52{animation:lamp 10s ease-in-out 2.5s infinite}
+#w90{animation:lamp 6s ease-in-out 3.4000000000000004s infinite}
+#w103{animation:lamp 8s ease-in-out 4.3s infinite}
+#w113{animation:lamp 10s ease-in-out 5.2s infinite}
+#w119{animation:lamp 6s ease-in-out 6.1000000000000005s infinite}
+#w126{animation:lamp 8s ease-in-out 7s infinite}
+#w26{animation:switchon 11s ease-in-out 1.5s infinite}
+#w44{animation:switchon 15s ease-in-out 3.6s infinite}
+#w56{animation:switchon 19s ease-in-out 5.7s infinite}
+#w67{animation:switchon 11s ease-in-out 7.800000000000001s infinite}
+#w87{animation:switchon 15s ease-in-out 9.9s infinite}
+#w100{animation:switchon 19s ease-in-out 12s infinite}
+@keyframes switchon{0%,55%,100%{fill:#57453a}60%,90%{fill:#f2c078}}
+@keyframes lamp{0%,40%,100%{opacity:1}50%,80%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.jump,.hop,.squash,.look,.blink,.moon-glow,#w21,#w23,#w55,#w64,#w69,#w71,#w75,#w76,#w77,#w27,#w38,#w52,#w90,#w103,#w113,#w119,#w126,#w26,#w44,#w56,#w67,#w87,#w100{animation:none}}
 </style>
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#382b25"/><stop offset="1" stop-color="#6f5849"/></linearGradient></defs>
 <rect width="1600" height="800" fill="url(#sky)"/>
-<circle cx="1330" cy="150" r="44" fill="#f4e9dc" opacity="0.92"/>
+<defs><mask id="moon-cut"><rect x="1240" y="60" width="180" height="180" fill="#fff"/><circle cx="1352" cy="136" r="38" fill="#000"/></mask><filter id="moon-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+<g class="moon-glow" filter="url(#moon-soft)"><circle cx="1330" cy="150" r="120" fill="#f4e9dc" opacity="0.06"/><circle cx="1330" cy="150" r="86" fill="#f4e9dc" opacity="0.1"/><circle cx="1330" cy="150" r="62" fill="#f4e9dc" opacity="0.16"/></g>
+<circle cx="1330" cy="150" r="44" fill="#f4e9dc" opacity="0.95" mask="url(#moon-cut)"/>
 <circle cx="1067" cy="42.1" r="1.8" fill="#f4e9dc" opacity="0.6"/>
 <circle cx="722.7" cy="112.8" r="1.8" fill="#f4e9dc" opacity="0.4"/>
 <circle cx="657.7" cy="150.4" r="1" fill="#f4e9dc" opacity="0.6"/>
@@ -310,15 +344,6 @@
 <rect x="1273.5" y="770.2" width="150.9" height="29.8" fill="#2c221c"/>
 <rect x="1422.4" y="759.8" width="122.7" height="40.2" fill="#2c221c"/>
 <rect x="1543.1" y="760.2" width="151.2" height="39.8" fill="#2c221c"/>
-<g id="bird" transform="translate(783.9 227) scale(2)"><g class="hop"><path d="M177.379 42.4793C187.4 37.3382 193.941 36.1486 197.003 38.9106C195.63 42.7987 190.207 46.0642 180.731 48.7071L177.379 42.4793Z" fill="#4A68A8"/>
-<path d="M162.525 52.9778C172.045 55.0557 181.118 50.5325 182.789 42.875C184.461 35.2174 178.098 27.3252 168.578 25.2473C159.057 23.1694 149.985 27.6925 148.313 35.3501C146.642 43.0077 153.005 50.8999 162.525 52.9778Z" fill="#5B7BC0"/>
-<path d="M152.728 36.7064C158.316 37.926 163.835 34.3848 165.055 28.7968C166.274 23.2089 162.733 17.6902 157.145 16.4706C151.557 15.2509 146.039 18.7921 144.819 24.3801C143.599 29.9681 147.141 35.4867 152.728 36.7064Z" fill="#5B7BC0"/>
-<path d="M157.639 50.3398C162.885 51.6781 167.897 49.7863 168.834 46.1145C169.77 42.4426 166.277 38.3811 161.032 37.0428C155.786 35.7045 150.775 37.5963 149.838 41.2681C148.901 44.94 152.394 49.0015 157.639 50.3398Z" fill="#A9C0E6"/>
-<path d="M165.034 34.2884C174.573 33.7532 179.328 37.1467 179.301 44.4689C172.541 46.6578 167.786 43.2643 165.034 34.2884Z" fill="#4A68A8"/>
-<path d="M151.694 27.0586C153.142 27.3748 154.573 26.4567 154.889 25.008C155.206 23.5593 154.287 22.1285 152.839 21.8123C151.39 21.4961 149.959 22.4142 149.643 23.8629C149.327 25.3116 150.245 26.7424 151.694 27.0586Z" fill="#1E1E1E"/>
-<path d="M153.195 24.6769C153.733 24.7944 154.264 24.4534 154.382 23.9153C154.499 23.3772 154.158 22.8457 153.62 22.7283C153.082 22.6108 152.551 22.9518 152.433 23.4899C152.316 24.028 152.657 24.5595 153.195 24.6769Z" fill="white"/>
-<path opacity="0.8" d="M147.673 31.0882C149.122 31.4044 150.461 30.9058 150.665 29.9745C150.868 29.0431 149.858 28.0318 148.409 27.7156C146.961 27.3994 145.622 27.8981 145.418 28.8294C145.215 29.7607 146.225 30.772 147.673 31.0882Z" fill="#F2A7A0"/>
-<path d="M145.732 23.7943L139.702 24.4411L144.914 27.5416L145.732 23.7943Z" fill="#E8A65A"/>
-<path d="M156.025 50.3814L154.458 53.9651M164.269 52.1808L163.451 55.9281" stroke-width="1.91779" stroke-linecap="round" stroke="#E8A65A"/>
-<path d="M151.46 53.311L157.456 54.6197M160.454 55.274L166.449 56.5827" stroke-width="1.72601" stroke-linecap="round" stroke="#E8A65A"/></g></g>
+<g id="hop-a"/><g id="hop-b"/>
+<g id="bird" transform="translate(783.9 227) scale(2)"><g class="jump"><g class="hop"><g class="feet"><path d="M156.025 50.3814L154.458 53.9651M164.269 52.1808L163.451 55.9281" stroke-width="1.91779" stroke-linecap="round" stroke="#E8A65A"/><path d="M151.46 53.311L157.456 54.6197M160.454 55.274L166.449 56.5827" stroke-width="1.72601" stroke-linecap="round" stroke="#E8A65A"/></g><g class="squash"><g class="breathe"><g class="look"><path d="M177.379 42.4793C187.4 37.3382 193.941 36.1486 197.003 38.9106C195.63 42.7987 190.207 46.0642 180.731 48.7071L177.379 42.4793Z" fill="#4A68A8"/><path d="M162.525 52.9778C172.045 55.0557 181.118 50.5325 182.789 42.875C184.461 35.2174 178.098 27.3252 168.578 25.2473C159.057 23.1694 149.985 27.6925 148.313 35.3501C146.642 43.0077 153.005 50.8999 162.525 52.9778Z" fill="#5B7BC0"/><path d="M152.728 36.7064C158.316 37.926 163.835 34.3848 165.055 28.7968C166.274 23.2089 162.733 17.6902 157.145 16.4706C151.557 15.2509 146.039 18.7921 144.819 24.3801C143.599 29.9681 147.141 35.4867 152.728 36.7064Z" fill="#5B7BC0"/><path d="M157.639 50.3398C162.885 51.6781 167.897 49.7863 168.834 46.1145C169.77 42.4426 166.277 38.3811 161.032 37.0428C155.786 35.7045 150.775 37.5963 149.838 41.2681C148.901 44.94 152.394 49.0015 157.639 50.3398Z" fill="#A9C0E6"/><path d="M165.034 34.2884C174.573 33.7532 179.328 37.1467 179.301 44.4689C172.541 46.6578 167.786 43.2643 165.034 34.2884Z" fill="#4A68A8"/><path opacity="0.8" d="M147.673 31.0882C149.122 31.4044 150.461 30.9058 150.665 29.9745C150.868 29.0431 149.858 28.0318 148.409 27.7156C146.961 27.3994 145.622 27.8981 145.418 28.8294C145.215 29.7607 146.225 30.772 147.673 31.0882Z" fill="#F2A7A0"/><path d="M145.732 23.7943L139.702 24.4411L144.914 27.5416L145.732 23.7943Z" fill="#E8A65A"/><g class="blink"><path d="M151.694 27.0586C153.142 27.3748 154.573 26.4567 154.889 25.008C155.206 23.5593 154.287 22.1285 152.839 21.8123C151.39 21.4961 149.959 22.4142 149.643 23.8629C149.327 25.3116 150.245 26.7424 151.694 27.0586Z" fill="#1E1E1E"/><path d="M153.195 24.6769C153.733 24.7944 154.264 24.4534 154.382 23.9153C154.499 23.3772 154.158 22.8457 153.62 22.7283C153.082 22.6108 152.551 22.9518 152.433 23.4899C152.316 24.028 152.657 24.5595 153.195 24.6769Z" fill="white"/></g></g></g></g></g></g></g>
 </svg>

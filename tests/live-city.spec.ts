@@ -24,15 +24,18 @@ async function mockLive(page: Page, mocks: Mocks = {}) {
   await page.route("https://api.weather.gov/**", (route) =>
     weather === "down"
       ? route.fulfill({ status: 503, body: "down" })
-      : route.fulfill(
+      : // Dec 7 evening: the app reads the list of recent reports (?limit=13), newest first.
+        route.fulfill(
           json({
-            properties: {
-              timestamp: "2026-11-09T19:20:00+00:00",
-              textDescription: weather.text,
-              temperature: { value: weather.temperature ?? 3, unitCode: "wmoUnit:degC" },
-              windGust: { value: weather.gust ?? null, unitCode: "wmoUnit:km_h-1" },
-              visibility: { value: weather.visibility ?? 16000, unitCode: "wmoUnit:m" },
-            },
+            features: [{
+              properties: {
+                timestamp: "2026-11-09T19:20:00+00:00",
+                textDescription: weather.text,
+                temperature: { value: weather.temperature ?? 3, unitCode: "wmoUnit:degC" },
+                windGust: { value: weather.gust ?? null, unitCode: "wmoUnit:km_h-1" },
+                visibility: { value: weather.visibility ?? 16000, unitCode: "wmoUnit:m" },
+              },
+            }],
           }),
         ),
   );

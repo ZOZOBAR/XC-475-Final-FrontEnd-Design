@@ -59,9 +59,7 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
     context.navigate("property");
   };
   const fair = home.evidence?.fairRent.deltaPct;
-  const building = [matchedAddress(home.evidence), fair === null || fair === undefined ? null : fairRentText(fair)]
-    .filter(Boolean)
-    .join(" · ");
+  const address = matchedAddress(home.evidence);
   return (
     <article
       className={"home-card" + (context.home.id === home.id ? " is-selected" : "")}
@@ -77,17 +75,21 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
         <h3 className="home-card-price">
           {money(home.rent)} <span>/ mo</span>
         </h3>
+        {/* Syntax: one meta line, then an optional chip. `fair` is HUD's fair-rent delta in percent.
+            Logic (Dec 7, Siyu: one idea per line, nothing cut off): line = size · matched address
+              (the area when there is no verified match; Explore already filters by area). The rent
+              fact moved out of that line into a chip: blue + down arrow when under HUD fair rent,
+              warm + up arrow when over; the arrow and words carry it, not colour alone.
+            Connection: matchedAddress / fairRentText in src/data/evidenceText.ts; .rent-chip in
+              src/styles/redesign.css; full HUD wording stays on the home page. */}
         <p className="home-card-meta">
-          {bedsLabel(home.beds)} · {home.area}
+          {bedsLabel(home.beds)} · {address ?? home.area}
         </p>
-        {/* Syntax: `filter(Boolean).join` builds one line from the parts that exist; the line is
-            rendered only when there is something to say.
-            Logic: the building this ad was matched to (City record address, verified matches only)
-            and the rent against HUD's fair rent for the ZIP and bedroom count. Scores and flags stay
-            on the home's page: v4 cards carry one line of facts, no chips.
-            Connection: home.evidence from attachEvidence() (src/data/demo.ts); wording in
-            src/data/evidenceText.ts; data from scripts/refresh-listing-evidence.mjs. */}
-        {building && <p className="home-card-meta">{building}</p>}
+        {fair !== null && fair !== undefined && (
+          <p className={"rent-chip " + (fair < 0 ? "is-under" : fair > 0 ? "is-over" : "")} title={fairRentText(fair)}>
+            {fair < 0 ? "↓ " + Math.abs(fair) + "% under fair rent" : fair > 0 ? "↑ " + fair + "% over fair rent" : "At fair rent"}
+          </p>
+        )}
         <button className="text-link" onClick={open}>
           View details →
         </button>
