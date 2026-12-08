@@ -61,6 +61,9 @@ test("step 5 waits, shows what was understood, and applies only what the visitor
   const items = flow(page).locator(".persona-items li");
   await expect(items.filter({ hasText: "Budget: up to $2,800 a month" })).toBeVisible();
   await expect(items.filter({ hasText: "Size: 2 bedrooms" })).toBeVisible();
+  // Nothing on this screen reaches past the right edge (at 375px the Remove buttons used to).
+  const past = await flow(page).locator(".flow-words, .flow-words button, .flow-words h2").evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1).map((el) => el.textContent));
+  expect(past).toEqual([]);
   expect((await persona(page)).paragraph ?? null).toBeNull();
   // "Edit my words" returns to the box with the text intact.
   await flow(page).getByRole("button", { name: "Edit my words" }).click();
