@@ -14,10 +14,14 @@ import { useSyncExternalStore } from "react";
  * Connection: src/components/AiBox.tsx calls digDeeper(); src/AiHelper.tsx reads useAssistant()
  *   and calls setAssistantOpen(); src/data/chat.ts useChat().dig() stores the exchange.
  */
+export type BoxKind = "review" | "tour" | "compare" | "area";
 export type DigSeed = {
-  /** The kind of box, as the server knows it: "review" for a listing's review. */
-  kind: "review";
-  listingId: string;
+  /** The kind of box, as the server knows it: "review" for a listing's review; since PR 3 also
+   *  "tour" (listing), "compare" (listingIds) and "area" (area). */
+  kind: BoxKind;
+  listingId?: string;
+  listingIds?: string[];
+  area?: string;
   /** What the box showed as its full answer, shown at once while the server confirms it. */
   text: string;
   /** A question typed into the box, sent right after the answer is in place. */

@@ -39,7 +39,11 @@ export function numbersIn(text) {
 // "n't" is matched on its own: `\b` never falls between the "s" and the "n" of "doesn't", so
 // inside the group it could not match and "It doesn't say who manages the building" was taken
 // back as a claim about responsibility (found by the chat eval, December 7).
-const HEDGED = /\b(not|never|whether|unknown|unclear|no record|cannot|ask|may|might)\b|n't\b/i;
+// A question claims nothing either (brief 13 PR 3): "Who manages the building day to day?" is
+// what the tour box exists to ask, and the box eval refused 16 of 30 tour answers for it. So a
+// sentence that ends with "?" counts as hedged for the repair and responsibility checks only;
+// safety verdicts, advice, scores and numbers are checked in questions as everywhere else.
+const HEDGED = /\b(not|never|whether|unknown|unclear|no record|cannot|ask|may|might)\b|n't\b|\?["')\]]*\s*$/i;
 const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
 
 const ADVICE = /\b(you should (?:rent|sign|take|apply|avoid|skip|pass)|i(?:'d| would)? recommend|worth renting|(?:don'?t|do not|shouldn'?t|should not) (?:rent|sign|take)|(?:good|great|bad|terrible|excellent) (?:deal|choice|option|pick|value)|go for it|steer clear|a steal)\b/i;

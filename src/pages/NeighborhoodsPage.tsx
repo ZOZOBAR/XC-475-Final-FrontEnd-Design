@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
-import { recordEvent } from "../data/persona";
+import { recordEvent, usePersona } from "../data/persona";
+import { getInterfaceHomes } from "../data/demo";
+import { areaPoints } from "../data/boxRules";
+import { PageAiBox } from "../components/PageAiBox";
 import type { DemoContext } from "../screens";
 import { guideFor, allBostonAreas, type Guide } from "../data/neighborhoodGuides";
 import { interfaceAreas, interfaceAreaNames, isInterfaceArea } from "../data/pilotAreas";
@@ -136,6 +139,8 @@ const dayIcons = ["sunrise_3d.png", "sun_3d.png", "sunset_3d.png", "night_with_s
  */
 function GuideSections({ guide, context }: { guide: Guide; context: DemoContext }) {
   const mapReady = useAfterFirstPaint();
+  // Brief 13 PR 3: the area box's rule-written points follow the persona (budget, bedrooms, areas).
+  const persona = usePersona();
   const seeHomes = () => {
     context.setAreaFilter(guide.area === "Brookline" ? "Brookline" : guide.area);
     context.navigate("explore");
@@ -196,6 +201,26 @@ function GuideSections({ guide, context }: { guide: Guide; context: DemoContext 
       <Reveal>
         <section className="content-section">
           <h2 className="section-title">Is {guide.area} for you?</h2>
+          {/* Section: the Neighborhoods AI box (brief 13 PR 3; NEW SURFACE, needs Siyu).
+              Syntax: drawn for the five offered areas only (the server has records for those);
+                `key` re-creates the box when the tab changes.
+              Logic: full width, directly under the heading; the cards move below it. Three
+                points: the area in general, how it fits this visitor (general when they said
+                nothing), and how many homes NestQ shows here and their rents, filtered by their
+                budget and bedrooms. No police figures here: the safety card has them, with limits.
+              Connection: PageAiBox.tsx; areaPoints() in src/data/boxRules.ts; server
+                boxInputs() kind "area" in backend/ai-boxes.mjs. */}
+          {isInterfaceArea(guide.area) && (
+            <PageAiBox
+              key={guide.area}
+              id="area"
+              title={"What NestQ sees in " + guide.area}
+              subject={{ kind: "area", area: guide.area }}
+              rulesPoints={areaPoints(guide.area, guide.love, guide.think, getInterfaceHomes(), persona)}
+              askLabel={"Ask about " + guide.area}
+              placeholder="Is it quiet at night?"
+            />
+          )}
           {/* Syntax: one sentence, reworded on Dec 6. Logic: the old line said "Not a score or a
               safety rating", which can no longer sit beside the police-report rank in the last card
               (Ved's decision 7). It now says which part is hand-written and which part is computed.

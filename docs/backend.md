@@ -537,13 +537,31 @@ Since brief 13 the model returns one structured reply (`output_config.format` wi
 
 Body `{ visitorId, conversationId, kind: "review", listingId, persona?, guesses? }` → `{ text, source }`. "Dig deeper" on an AI box: the server finds the full answer behind the box itself (the same `ai_boxes` row the review route uses, else the pre-written summary, else the rule-written text) and stores it in `chat_messages` as the conversation's next exchange ("Tell me more about this home." and the answer), so the chat's next answer sees it in its history and its numbers count as allowed. No model call. The browser never sends the text. At most 200 a day per visitor (`DIG_PER_DAY`).
 
+Since brief 13 PR 3 the body may also be `kind: "tour" | "compare" | "area"` with `listingId`, `listingIds` (2 to 4) or `area` instead; the server finds that box by the key it was stored under (`boxInputs()` in `backend/ai-boxes.mjs`), or uses the rule-written text. The first chat row is "What should I ask before touring this home?", "How do these homes compare?" or "Is this area a fit for me?".
+
+### `POST /api/ai/box` (brief 13 PR 3): tour questions, Compare, Neighborhoods
+
+Body `{ visitorId, kind, listingId | listingIds | area, persona?, guesses? }` → `{ source, points, text, model, cached, generatedAt, reason }`; `points` and `text` are null when no box could be written (`reason`: `ai_off`, a cap, `wait`, `budget`, `model_unavailable`, `check_failed`), and the page keeps the points it wrote from its own records. Written, checked, stored and capped by the same `generateBox()` as the review (table `ai_boxes`, kind `tour`, `compare` or `area`).
+
+| Box | Page | Subject | Shared or personal | Packet (all read from D1) |
+|---|---|---|---|---|
+| `tour` | Listing, "Before you tour, ask" | one listing | always shared (written once per listing; the persona is not sent) | the review's packet for an empty persona; open building-code violations must be asked about (`extraCheck`, refusal `check:tour_violations`) |
+| `compare` | Compare, after "How each home scores" | 2 to 4 listing ids, in the order chosen | personal when the visitor said anything | each home's review packet (without its questions); a fact one home lacks must be called unknown, and no differences may be written |
+| `area` | Neighborhoods, under "Is <Area> for you?" | one of the five offered areas | personal when the visitor said anything | the chat's `get_area` facts without police figures, census percentages rounded to whole numbers by code, and `homes` / `homesForYou` (count, lowest, middle and highest asking rent, filtered by budget and bedrooms) counted by code. Written answer first (`ANSWER_FIRST_SCHEMA`) |
+
+Rules first: each page shows points written from its own records at once (`src/data/boxRules.ts`; the tour list is `tourQuestions()` in `backend/persona.mjs`, shared with the server) and swaps in Claude's when they arrive, unless the box has been in view for 3 seconds, in which case a "Show the new version" button offers them. Sample homes keep the fixed tour card; Compare draws its box only for two or more real listings; Neighborhoods only for the five offered areas.
+
+Cost per page view (eval, December 8, Haiku 5.5, 900 output tokens): tour $0.00024 a call, Compare $0.00044, area $0.00030, review about $0.0003. A general box is paid for once and then shared, so a visitor who has said nothing costs nothing after the first view of each listing and area. A visitor with a persona: listing page about $0.0003 (review; the tour box stays shared), Compare $0.00044, Neighborhoods $0.0003 per area. About 3,000 personal page views fit in $1.
+
+Eval (`node --env-file=.dev.vars scripts/eval-boxes.mjs --n 40`, December 8): tour 40/40 kept, Compare 20/20, area 10/10, $0.021 in all. The first run kept 47%, 93% and 60%: tour questions such as "Who manages the building day to day?" were refused as responsibility claims (a question now counts as hedged; see Guardrails), area answers rounded census percentages (now whole numbers in the packet) and broke down after the points when asked for points first (now answer first), and Compare answers gave rent differences (now forbidden in the prompt). Review and chat evals rerun after the guard change: review 12/12 kept, chat 7/8 (one `visitor_number`, unrelated).
+
 ### `POST /api/ai/paragraph`
 
 Body `{ visitorId, text }` (1 to 1,000 characters) → `{ source: "ai" | "rules", reason, answers }`. The model returns JSON; `cleanAnswers()` keeps only known fields with values in range, and rejects the whole reading if it contains a number the visitor did not write. Rejected, off, capped or failing: the existing rules (`parseFreeText`) read the text. The text is sent to the model and nowhere else; this route does not log or store it.
 
 ### Guardrails (`checkAnswer`)
 
-An answer is discarded, and the rule-written review shown, when it: contains a number that is not in the packet; says whether to rent or calls the home a good or bad deal; gives an overall score; says a reported problem was fixed; says who is responsible for or manages the building; mentions police or safety figures without both "provisional" and "not verified", or calls a place safe or dangerous; omits "approximate" or "not verified" when the building match is approximate or missing; is empty or longer than 1,600 characters. A refusal or a cut-off answer is also a fallback. Visitor text is data: the instructions are fixed text and say so, the persona is cleaned before use, and tests send "ignore your instructions" through both routes.
+An answer is discarded, and the rule-written review shown, when it: contains a number that is not in the packet; says whether to rent or calls the home a good or bad deal; gives an overall score; says a reported problem was fixed; says who is responsible for or manages the building (a sentence ending in "?" asks rather than says, so it is allowed, since brief 13 PR 3: the tour box asks "Who manages the building day to day?"); mentions police or safety figures without both "provisional" and "not verified", or calls a place safe or dangerous; omits "approximate" or "not verified" when the building match is approximate or missing; is empty or longer than 1,600 characters. A refusal or a cut-off answer is also a fallback. Visitor text is data: the instructions are fixed text and say so, the persona is cleaned before use, and tests send "ignore your instructions" through both routes.
 
 ### Caps and budget (the open wallet)
 
@@ -837,6 +855,8 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 | Per visitor | AI reviews a day | 40 | `CAPS.review.visitor` | `backend/ai-review.mjs` |
 | Per visitor | Time between two new personal reviews | 10 seconds (was 60, brief 13) | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
 | Per visitor | "Dig deeper" a day (no model call) | 200 | `DIG_PER_DAY` | `backend/ai-chat.mjs` |
+| Per visitor | Tour, Compare and Neighborhoods boxes a day, each kind (brief 13 PR 3) | 40 | `CAPS.tour.visitor`, `CAPS.compare.visitor`, `CAPS.area.visitor` | `backend/ai-review.mjs` |
+| Per address | Tour, Compare and Neighborhoods boxes a day, each kind | 200 | `CAPS.tour.ip`, `CAPS.compare.ip`, `CAPS.area.ip` | `backend/ai-review.mjs` |
 | Per visitor | Readings of "in your own words" a day | 5 | `CAPS.parse.visitor` | `backend/ai-review.mjs` |
 | Per visitor | Chat questions a day | 30 | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
 | Per visitor | Activity events saved a day | 2,000 (40 per request) | `MAX_EVENTS_PER_VISITOR_PER_DAY`, `MAX_EVENTS_PER_REQUEST` | `backend/ai-routes.mjs` |

@@ -46,6 +46,10 @@ test("a report is not a repair status; an owner of record is not responsibility"
   bad("The owner manages the building.", "responsibility");
   ok("City records show 3 reports. The file does not say whether each was fixed.");
   ok("The owner of record is not always who manages the building; ask who handles repairs.");
+  // Brief 13 PR 3: a question claims nothing, so the tour box may ask it.
+  ok("Who manages the building day to day, and how do tenants report a repair?");
+  ok("Were the 3 reports fixed?");
+  bad("Is it safe? The area is safe.", "safety");
 });
 
 test("safety figures must stay provisional and not verified, with no verdict", () => {

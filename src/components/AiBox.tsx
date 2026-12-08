@@ -34,6 +34,7 @@ export function AiBox({
   askLabel,
   onDig,
   notice,
+  placeholder = "Is heat included?",
   children,
 }: {
   id: string;
@@ -45,6 +46,8 @@ export function AiBox({
   askLabel: string;
   onDig: (question?: string) => void;
   notice?: ReactNode;
+  /** Brief 13 PR 3: an example question for this box (each page has its own). */
+  placeholder?: string;
   children?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
@@ -116,7 +119,7 @@ export function AiBox({
               type="text"
               maxLength={500}
               value={draft}
-              placeholder="Is heat included?"
+              placeholder={placeholder}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? id + "-ask-error" : undefined}
               onChange={(e) => {

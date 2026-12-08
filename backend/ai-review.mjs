@@ -30,7 +30,9 @@ import { callModel, costMicroUsd } from "./ai-model.mjs";
 // minGapSeconds was 60: with a review and tour questions on one listing page (brief 13), a minute
 // between personal boxes would leave every second box on rules. 10 s still stops a script from
 // asking for a new personal box on every keystroke; the daily caps are unchanged.
-export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, chat: { visitor: 30, ip: 300 }, minGapSeconds: 10 });
+// Brief 13 PR 3: the tour, Compare and Neighborhoods boxes get their own counters, the same size
+// as the review's. A general box is written once and shared, so most views cost no call at all.
+export const CAPS = Object.freeze({ review: { visitor: 40, ip: 200 }, tour: { visitor: 40, ip: 200 }, compare: { visitor: 40, ip: 200 }, area: { visitor: 40, ip: 200 }, parse: { visitor: 5, ip: 40 }, chat: { visitor: 30, ip: 300 }, minGapSeconds: 10 });
 
 /* The instructions never change between requests (so they can be cached) and contain nothing
    from the visitor. Everything that varies travels in the user message as JSON data. */
@@ -165,15 +167,18 @@ export async function generateBox(env, ctx, spec) {
   const refused = await reserveCall(env, { kind: spec.kind, visitorId: spec.visitorId, ip: ctx.ip, now, minGap: spec.personal });
   if (refused) return { reason: refused };
   const day = today(now);
-  const result = await callModel(env, { system: spec.system, user: JSON.stringify(spec.packet), schema: BOX_SCHEMA });
+  const result = await callModel(env, { system: spec.system, user: JSON.stringify(spec.packet), schema: spec.schema ?? BOX_SCHEMA });
   if (result.usage) await recordCost(env, spec.kind, now, result.usage);
   if (!result.ok) {
     await countOutcome(env, day, spec.kind, result.outcome);
     return { reason: "model_unavailable" };
   }
   const check = checkBox(result.text, spec.packet);
-  if (!check.ok) {
-    await countOutcome(env, day, spec.kind, "check:" + check.reason);
+  // Brief 13 PR 3: a kind may add its own rule (`spec.extraCheck(points)` returns a reason or
+  // null), such as "a listing with open violations gets a question about them".
+  const extra = check.ok ? spec.extraCheck?.(check.points) ?? null : null;
+  if (!check.ok || extra) {
+    await countOutcome(env, day, spec.kind, "check:" + (extra ?? check.reason));
     return { reason: "check_failed" };
   }
   await env.DB.batch([
@@ -192,6 +197,24 @@ export async function generateBox(env, ctx, spec) {
  * Connection: reviewRoute() below and digRoute() in backend/ai-chat.mjs (which must find the
  *   very box the page showed, without calling the model).
  */
+/**
+ * @summary The persona as a box sees it: cleaned, and reduced to a key for storage.
+ * Syntax: async because the key is a SHA-256 hash. Logic: a visitor who has said nothing and has
+ *   no guesses gets "none", which means the shared general box. The paragraph, the event list,
+ *   the signal log and dismissed guesses are not part of the key (they do not change the facts
+ *   a box is written from). Connection: reviewInputs() below and boxInputs() in ai-boxes.mjs.
+ */
+export async function personaInputs(body) {
+  const persona = cleanPersona(body.persona);
+  const guesses = cleanGuesses(body.guesses);
+  const hasPersona = describePersona(persona).length > 0 || Object.values(guesses).some((v) => v !== null);
+  const { paragraph: _paragraph, events: _events, signals: _signals, dismissed: _dismissed, ...stated } = persona;
+  void _paragraph, void _events, void _signals, void _dismissed;
+  const personaHash = hasPersona ? await hash16(JSON.stringify([stated, guesses])) : "none";
+  return { persona, guesses, hasPersona, personaHash };
+}
+export { hash16 };
+
 export async function reviewInputs(body, env, extraFields = []) {
   if (!env?.DB) return { error: { status: 503, body: { error: "Storage unavailable" } } };
   if (Object.keys(body).some((k) => !["visitorId", "listingId", "persona", "guesses", ...extraFields].includes(k))) return { error: { status: 400, body: { error: "Unknown field" } } };
@@ -200,13 +223,8 @@ export async function reviewInputs(body, env, extraFields = []) {
   const row = await env.DB.prepare("SELECT facts_json, facts_hash FROM listings WHERE id = ? AND in_scope = 1").bind(body.listingId).first();
   if (!row) return { error: { status: 404, body: { error: "Listing not found" } } };
   const facts = JSON.parse(row.facts_json);
-  const persona = cleanPersona(body.persona);
-  const guesses = cleanGuesses(body.guesses);
+  const { persona, guesses, hasPersona, personaHash } = await personaInputs(body);
   const { packet, fallback } = reviewPacket(persona, guesses, facts);
-  const hasPersona = describePersona(persona).length > 0 || Object.values(guesses).some((v) => v !== null);
-  const { paragraph: _paragraph, events: _events, signals: _signals, dismissed: _dismissed, ...stated } = persona;
-  void _paragraph, void _events, void _signals, void _dismissed;
-  const personaHash = hasPersona ? await hash16(JSON.stringify([stated, guesses])) : "none";
   return { row, facts, persona, guesses, packet, fallback, hasPersona, personaHash };
 }
 

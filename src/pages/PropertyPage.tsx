@@ -6,6 +6,8 @@ import { WalkCircle } from "../components/WalkCircle";
 import { Emoji } from "../components/BrandUi";
 import { StatusLabel } from "../components/StatusLabel";
 import { ListingReviewCard } from "../components/ListingReviewCard";
+import { PageAiBox } from "../components/PageAiBox";
+import { tourPoints } from "../data/boxRules";
 import { evidenceMeta, statusOf, type Rating } from "../data/listingEvidence";
 import { useFullEvidence, useIsdViolations } from "../data/useListingEvidence";
 import { bedLabel, fairRentText, flagLabel, matchedAddress, plainBasis, reportLabel, scoreText } from "../data/evidenceText";
@@ -267,12 +269,29 @@ export function PropertyPage(context: DemoContext) {
             Records now run full width with rows in two columns; the questions sit under them as one
             strip of three. Connection: styles in src/styles/redesign-pages.css section 26/Dec 7. */}
       <div className="property-pair-v41">
-        <article className="bento-card">
-          <h3><Emoji name="speech_balloon" size={28} />Before you tour, ask</h3>
-          <ul className="dot-list">
-            {landlordQuestions.map((q) => <li key={q}>{q}</li>)}
-          </ul>
-        </article>
+        {/* Syntax: a real listing gets the AI box; a sample home keeps the fixed card.
+            Logic (brief 13 PR 3): three questions from this listing's own records, open
+              building-code violations first, written by rules at once and by Claude when ready
+              (one shared box per listing). Same box behaviour as the review: Dig deeper and a
+              question box that continue in Ask NestQ.
+            Connection: PageAiBox.tsx; tourPoints() in src/data/boxRules.ts; isd above. */}
+        {ev && typeof ev.rent === "number" ? (
+          <PageAiBox
+            id="tour"
+            title="Before you tour, ask"
+            subject={{ kind: "tour", listingId: ev.listingId }}
+            rulesPoints={tourPoints(ev, isd?.open ?? 0)}
+            askLabel="Ask about touring this home"
+            placeholder="What should I check on a visit?"
+          />
+        ) : (
+          <article className="bento-card">
+            <h3><Emoji name="speech_balloon" size={28} />Before you tour, ask</h3>
+            <ul className="dot-list">
+              {landlordQuestions.map((q) => <li key={q}>{q}</li>)}
+            </ul>
+          </article>
+        )}
         {/*
           Syntax: one card, two versions chosen by `address` (a verified building match or not).
           Logic (brief 11): with a verified match the card shows the City's records for that

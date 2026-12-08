@@ -86,7 +86,7 @@ export function useChat(page: ChatPage) {
     setUnavailable("");
     setMessages((old) => [...old, { id: answerId, role: "assistant", text: seed.text, state: "done", listings: [] }]);
     const persona = getPersona();
-    const stored = await postDig({ conversationId: conversation.current, kind: seed.kind, listingId: seed.listingId, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses });
+    const stored = await postDig({ conversationId: conversation.current, kind: seed.kind, listingId: seed.listingId, listingIds: seed.listingIds, area: seed.area, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses });
     if (stored) setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, text: stored.text } : m)));
     if (seed.question) await ask(seed.question);
   }

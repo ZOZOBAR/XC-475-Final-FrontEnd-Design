@@ -2,6 +2,7 @@ import { cleanPersona, describePersona, plainDates } from "./persona.mjs";
 import { streamModel } from "./ai-model.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
 import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId, reviewInputs } from "./ai-review.mjs";
+import { boxInputs } from "./ai-boxes.mjs";
 
 /**
  * @summary POST /api/ai/chat: the Ask NestQ chat (brief 12, part D).
@@ -408,8 +409,9 @@ export async function chatRoute(body, env, ctx = {}) {
 
 /**
  * @summary POST /api/ai/dig: "Dig deeper" puts a box's full answer into the chat (brief 13).
- * Syntax: body `{ visitorId, conversationId, kind: "review", listingId, persona?, guesses? }`;
- *   answer `{ text, source }` (200), or an error object (400, 404, 429, 503).
+ * Syntax: body `{ visitorId, conversationId, kind, listingId | listingIds | area, persona?, guesses? }`;
+ *   kind is "review", or (brief 13 PR 3) "tour", "compare" or "area", whose keys come from
+ *   boxInputs() in ai-boxes.mjs. Answer `{ text, source }` (200), or an error (400, 404, 429, 503).
  * Logic: no model is called. The route finds the very answer the page's box was built from,
  *   by the same key the box used (reviewInputs(): listing, persona fingerprint, facts): the
  *   stored AI box, else the pre-written summary for a visitor with no persona, else the
@@ -422,24 +424,35 @@ export async function chatRoute(body, env, ctx = {}) {
  *   the visitor presses "Dig deeper" or types in a box; table chat_messages (migration 0004).
  */
 export const DIG_PER_DAY = 200;
-export const DIG_QUESTIONS = Object.freeze({ review: "Tell me more about this home." });
+export const DIG_QUESTIONS = Object.freeze({ review: "Tell me more about this home.", tour: "What should I ask before touring this home?", compare: "How do these homes compare?", area: "Is this area a fit for me?" });
 export async function digRoute(body, env, ctx = {}) {
   const now = ctx.now ?? new Date().toISOString();
   const { conversationId, kind, ...rest } = body ?? {};
   if (typeof conversationId !== "string" || !/^[a-z0-9-]{16,64}$/.test(conversationId)) return { status: 400, body: { error: "Invalid conversation id" } };
   if (!Object.hasOwn(DIG_QUESTIONS, kind)) return { status: 400, body: { error: "Unknown kind" } };
-  const input = await reviewInputs(rest, env);
-  if (input.error) return input.error;
-  const { row, fallback, hasPersona, personaHash } = input;
+  const model = env.AI_MODEL || "claude-haiku-5-5";
+  const stored = (subject, personaHash, factsHash) => env.DB.prepare("SELECT answer FROM ai_boxes WHERE kind = ? AND subject = ? AND persona_hash = ? AND facts_hash = ? AND model = ?").bind(kind, subject, personaHash, factsHash, model).first();
+  let text, source;
+  if (kind === "review") {
+    const input = await reviewInputs(rest, env);
+    if (input.error) return input.error;
+    const { row, fallback, hasPersona, personaHash } = input;
+    const box = await stored(rest.listingId, personaHash, row.facts_hash);
+    const summary = box || hasPersona ? null : await env.DB.prepare("SELECT text FROM summaries WHERE listing_id = ? AND facts_hash = ?").bind(rest.listingId, row.facts_hash).first();
+    // The rules version: the headline, one sentence per thing the visitor asked for, and what is unknown.
+    const rules = [fallback.headline, ...fallback.fits.map((f) => f.text), fallback.unknowns.length ? "Not known: " + fallback.unknowns.join(" ") : ""].filter(Boolean).join(" ");
+    text = box?.answer ?? summary?.text ?? rules;
+    source = box ? (hasPersona ? "ai" : "summary") : summary ? "summary" : "rules";
+  } else {
+    // Brief 13 PR 3: the tour, Compare and Neighborhoods boxes, found by the key they were stored under.
+    const input = await boxInputs({ ...rest, kind }, env);
+    if (input.error) return input.error;
+    const box = await stored(input.subject, input.personaHash, input.factsHash);
+    text = box?.answer ?? input.rulesText;
+    source = box ? (input.personal ? "ai" : "summary") : "rules";
+  }
   const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE visitor_id = ? AND created_at >= ?").bind(rest.visitorId, now.slice(0, 10)).first("n");
   if (today >= DIG_PER_DAY) return { status: 429, body: { error: "Daily limit reached" } };
-  const model = env.AI_MODEL || "claude-haiku-5-5";
-  const box = await env.DB.prepare("SELECT answer FROM ai_boxes WHERE kind = ? AND subject = ? AND persona_hash = ? AND facts_hash = ? AND model = ?").bind(kind, rest.listingId, personaHash, row.facts_hash, model).first();
-  const summary = box || hasPersona ? null : await env.DB.prepare("SELECT text FROM summaries WHERE listing_id = ? AND facts_hash = ?").bind(rest.listingId, row.facts_hash).first();
-  // The rules version: the headline, one sentence per thing the visitor asked for, and what is unknown.
-  const rules = [fallback.headline, ...fallback.fits.map((f) => f.text), fallback.unknowns.length ? "Not known: " + fallback.unknowns.join(" ") : ""].filter(Boolean).join(" ");
-  const text = box?.answer ?? summary?.text ?? rules;
-  const source = box ? (hasPersona ? "ai" : "summary") : summary ? "summary" : "rules";
   await env.DB.batch([
     env.DB.prepare("INSERT INTO visitors (id, created_at, last_seen_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET last_seen_at = excluded.last_seen_at").bind(rest.visitorId, now, now),
     env.DB.prepare("INSERT INTO chat_messages (visitor_id, conversation_id, role, text, created_at) VALUES (?, ?, 'user', ?, ?)").bind(rest.visitorId, conversationId, DIG_QUESTIONS[kind], now),
