@@ -12,7 +12,7 @@ import AxeBuilder from "@axe-core/playwright";
  *   is what the code does. The link is big enough to tap and nothing overflows.
  * Connection: src/components/DataNotice.tsx; backend/saved-data.mjs (wording and its own test).
  */
-const SENTENCE = "NestQ saves your answers, what you click and your chat messages to improve its recommendations, with no name or email attached.";
+const SENTENCE = "NestQ saves your answers, what you do on the site, addresses you search and your chat messages to improve its recommendations, with no name or email attached.";
 const LOCAL = "Your answers and what you click are kept in this browser only.";
 const list = (page: Page) => page.locator("#what-nestq-saves");
 async function start(page: Page, on: boolean, hash = "#explore") {
@@ -37,8 +37,12 @@ test("AI on: the persona panel shows the sentence, and its link opens the full l
   await expect(list(page)).not.toHaveAttribute("open", "");
   await panel.getByRole("button", { name: "What NestQ saves" }).click();
   await expectListOpen(page);
-  // Eight things are listed, one per table the server keeps about a visitor.
-  await expect(list(page).locator("dt")).toHaveCount(8); // brief 13 added ai_boxes
+  // Eleven things are listed, one per table the server keeps about a visitor (brief 13 added ai_boxes).
+  await expect(list(page).locator("dt")).toHaveCount(11);
+  // Searched addresses are named plainly, and every action that can be saved is listed.
+  await expect(list(page).getByText("Addresses you type into the address search are saved as you typed them", { exact: false })).toBeVisible();
+  await list(page).getByText(/Every action that can be saved \(\d+\)/).click();
+  await expect(list(page).getByText("An address was searched: the address as typed", { exact: false })).toBeVisible();
   const sizes = await panel.evaluate((el) => ({
     link: (el.querySelector(".data-notice-link") as HTMLElement).offsetHeight,
     over: document.documentElement.scrollWidth > window.innerWidth || el.scrollWidth > el.clientWidth,
