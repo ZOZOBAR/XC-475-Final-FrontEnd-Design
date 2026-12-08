@@ -4,13 +4,14 @@ Brief: `prompts/13-ai-everywhere-sidebar.md`. Plan sent to Ved on 2026-12-08 (se
 
 | PR | Branch | Contains | Status |
 |---|---|---|---|
-| 1 | `feat/ai-box-review` | Shared `AiBox`; review returns 3 points + full answer in one structured reply (`ai_boxes`, migration 0006); `POST /api/ai/dig`; listing review card as a box; "Dig deeper" opens today's Ask NestQ panel; limits raised (900 tokens, 25 s, 10 s gap) | draft PR #53; review eval 98/100 kept, chat eval 46/47, 0 leaks |
-| 2 | `feat/ai-sidebar` (stacked on PR 1) | Docked, resizable sidebar replacing the pop-up, by Ved's Dec 8 rule (margins first, then reflow; centred; never under it). 320 to 560 px, page keeps 800 px, docks from 1,120 px, else full-width sheet. Measured by `tests/assistant-sidebar.spec.ts`; screenshots in `docs/images/brief13-sidebar/` | draft PR #54; waiting on Ved: the shell's `max-width: 1800px` (`src/App.css`) costs 8 px of column at 1920 with the widest panel; one-line fix offered, not made |
-| 3 | `feat/ai-boxes-more` | Tour questions, Compare box, Neighborhoods box | |
-| 4 | `feat/powered-by-claude` | "Powered by Claude" everywhere (text only: Anthropic's marks need approval), disclaimers out, data notice to survey step 1 + footer link | |
+| 1 | `feat/ai-box-review` | Shared `AiBox`; review returns 3 points + full answer in one structured reply (`ai_boxes`, migration 0006); `POST /api/ai/dig`; listing review card as a box; "Dig deeper" opens today's Ask NestQ panel; limits raised (900 tokens, 25 s, 10 s gap) | merged (#53, `a26870f`, Dec 8); review eval 98/100 kept, chat eval 46/47, 0 leaks |
+| 2 | `feat/ai-sidebar` (stacked on PR 1) | Docked, resizable sidebar replacing the pop-up, by Ved's Dec 8 rule (margins first, then reflow; centred; never under it). 320 to 560 px, page keeps 800 px, docks from 1,120 px, else full-width sheet. Measured by `tests/assistant-sidebar.spec.ts`; screenshots in `docs/images/brief13-sidebar/` | merged (#54, `77e21fd`, Dec 8), with Ved's Dec 8 changes (no notice lines, footer link, 280 ms slide, the bird, the 1800 px fix) |
+| 3 | `feat/ai-boxes-pages` | Tour questions, Compare box, Neighborhoods box: `POST /api/ai/box` (`backend/ai-boxes.mjs`), `PageAiBox`, rules-first points, the bird, no disclaimers | draft PR; box eval 70/70 kept ($0.021), backend 136/136, AI browser specs pass at both widths |
+| 4 | `feat/powered-by-claude` | "Powered by Claude" everywhere (text only: Anthropic's marks need approval). Disclaimers and the notice move were done in #54 (Ved's Dec 8 rule: footer link only, not the survey) | |
 | 5 | `feat/ai-web-search` | Web search in the sidebar, own switch `AI_WEB_SEARCH` off; $0.01 a search plus result tokens | last |
 
 Dec 8: PR #51 merged (`800c216`); `demo-day` merged into both brief-13 branches; `ai_boxes` added to `scripts/lib/clear-test-rows.mjs`. **Recording gate:** `src/main.tsx` starts activity recording only for a build with `VITE_ACTIVITY=on` (Ved: off until the per-page hooks exist). Ved's Dec 8 changes on #54: no notice/disclaimer lines (one footer link "What NestQ saves"), 280 ms one-motion slide, the NestQ bird on every AI feature, the 1800 px fix.
+**Live since Dec 8 (Ved's one-time authorisation):** migrations 0005 and 0006 applied to the live D1; Worker `ee53a54c` deployed from `77e21fd` (AI on, 900 tokens); nestq.org published from `77e21fd` with `VITE_AI_API=on`, no `VITE_ACTIVITY` (nothing records). Walk-through clean. Rules for everything after this: back to no merge, no deploy, no publish.
 Known before this brief: `tests/layout-baseline.spec.ts` fails on `demo-day` itself for explore@390 and decision (2 tests, same result on a clean `aef06b9`).
 
 # HANDOFF — brief 12 (AI review, learning persona, Ask NestQ chat)

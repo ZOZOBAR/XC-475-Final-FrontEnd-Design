@@ -102,3 +102,33 @@ Yes to the 1800 px fix. No notice or disclaimer text in the sidebar, AI boxes, p
 - `npm run test:backend`: 130 pass.
 - `npm run typecheck`, `npm run lint`, `npm run build`: pass.
 - Both widths: `data-notice`, `ask-nestq-chat`, `listing-review`, `assistant-sidebar` (6, incl. frame-by-frame), `survey-five-steps`, `persona-panel`, `activity`: all pass.
+
+## Update 04:20: merged, migrated, deployed, published, walked through; PR 3 started
+
+### Steps 4 to 8 (Ved's one-time authorisation)
+- #53 merged into `demo-day` as merge commit `a26870f`, #54 as `77e21fd`, both at the checked heads, after lint, build and the AI browser tests at desktop.
+- Live database: `wrangler d1 migrations apply nestq --remote` applied `0005_activity.sql` and `0006_ai_boxes.sql` (the facts reload was not needed: no data change).
+- Worker deployed from `77e21fd` (version `ee53a54c`), `AI_ENABLED = "true"`, 900 output tokens; `/api/ai/dig` answers.
+- Site published to nestq.org from `77e21fd` with `VITE_API_BASE_URL` = the Worker and `VITE_AI_API=on`, without `VITE_ACTIVITY`. `build-info.json` names the commit. The publish script runs only from a branch named `demo-day`, so the worktree's local `demo-day` was fast-forwarded to `origin/demo-day` first (it had no commits of its own).
+- Walk-through on nestq.org at 1440 (Playwright, a fresh browser): sidebar on Home, Explore, a listing and Neighborhoods; open and close (page and panel edges within 0.01 px on every frame, no sideways scroll); drag to 540 and 320; Dig deeper on a listing (194-word review in the chat) and a follow-up ("Is heat included…": "NestQ does not have that information…"); a question typed in the card ("How far is the nearest T stop?") answered in the same chat; the footer link opens the list; no request to `/api/ai/activity`; no console errors. Nothing broken.
+- Today's AI spend at the end: 11 model calls, all kept, $0.0029 (from the D1 `usage` table; `/api/ai/status` gives counts, not dollars).
+
+### PR 3 (branch `feat/ai-boxes-pages`)
+- `backend/ai-boxes.mjs` (new): `POST /api/ai/box` for the tour, Compare and Neighborhoods boxes; three prompts; `boxInputs()` reads every fact from D1; `tourRules()`; `ANSWER_FIRST_SCHEMA` for the area box.
+- `backend/ai-review.mjs`: caps for the three kinds; `personaInputs()` shared; `generateBox()` takes `spec.extraCheck` and `spec.schema`.
+- `backend/ai-chat.mjs`: `digRoute()` handles the three kinds.
+- `backend/ai-guard.mjs`: a sentence ending in "?" is hedged for the repair and responsibility checks only.
+- `backend/persona.mjs`: `tourQuestions()`, shared by the browser and the server.
+- `src/components/PageAiBox.tsx` (new), `src/data/boxRules.ts` (tour, Compare, area points), `src/data/aiApi.ts` (`fetchBox`, dig subjects), `src/data/assistant.ts`, `src/data/chat.ts`, `AiBox.tsx` (example question per box), the three pages, CSS.
+- `scripts/eval-boxes.mjs` (new): the live eval for the three kinds.
+- Tests: `backend/ai-boxes.test.mjs` (6), `backend/ai-guard.test.mjs` (questions), `tests/ai-boxes-pages.spec.ts` (4 at each width); `tests/home-graphs-bird.spec.ts` now expects the footer link (#54 changed the footer; this test was not in the set I ran before merging #54, so it failed on `demo-day` until now); `tests/layout-baseline.json` updated for the four Neighborhoods tabs only (a new h3 under "Is <Area> for you?").
+
+### What worked / what didn't
+- First box eval: tour 47%, Compare 93%, area 60%. Fixed by: questions count as hedged (tour 100%), whole-number percentages and answer-first output (area 100%), no differences in Compare (100%). One kept Compare answer still said "$200 under your budget", which passed only because 200 is also in the records; the number check cannot see that it is a difference.
+- Mistake: I merged #54 without running `home-graphs-bird.spec.ts`, which checks the footer holds only the name. It failed on `demo-day` from the merge until this PR. Nothing a visitor sees was wrong; the test was out of date.
+
+### Tests run
+- `npm run test:backend`: 136 pass. Lint, typecheck, build: pass.
+- Both widths: `ai-boxes-pages`, `listing-review`, `assistant-sidebar`, `ask-nestq-chat`, `data-notice`: 51 passed, 5 skipped (desktop-only).
+- Full desktop suite: 96 passed, 51 skipped, 7 failed before the fixes above; after: only `layout-baseline` explore and decision fail, as on plain `demo-day`.
+- Evals: boxes 70/70 kept ($0.021); review quick 12/12 ($0.005); chat quick 7/8 ($0.003).
