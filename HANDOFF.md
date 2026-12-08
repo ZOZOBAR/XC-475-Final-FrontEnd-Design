@@ -4,7 +4,7 @@ Brief: `prompts/13-ai-everywhere-sidebar.md`. Plan sent to Ved on 2026-12-08 (se
 
 | PR | Branch | Contains | Status |
 |---|---|---|---|
-| 1 | `feat/ai-box-review` | Shared `AiBox`; review returns 3 points + full answer in one structured reply (`ai_boxes`, migration 0006); `POST /api/ai/dig`; listing review card as a box; "Dig deeper" opens today's Ask NestQ panel; limits raised (900 tokens, 25 s, 10 s gap) | draft PR; review eval 98/100 kept, chat eval 46/47, 0 leaks |
+| 1 | `feat/ai-box-review` | Shared `AiBox`; review returns 3 points + full answer in one structured reply (`ai_boxes`, migration 0006); `POST /api/ai/dig`; listing review card as a box; "Dig deeper" opens today's Ask NestQ panel; limits raised (900 tokens, 25 s, 10 s gap) | draft PR #53; review eval 98/100 kept, chat eval 46/47, 0 leaks |
 | 2 | `feat/ai-sidebar` | Docked, resizable sidebar replacing the pop-up. Ved's Dec 8 rule: margins shrink first, the column keeps its width until they are used up, then reflows; centred in what is left, never under the panel; map redraws; smooth, no sideways scroll; check 1280/1440/1920 × default/min/max on Home, Explore, listing, Compare, Neighborhoods; screenshots at 1440. Name any page whose fixed max-widths get in the way before changing Siyu's rules | next |
 | 3 | `feat/ai-boxes-more` | Tour questions, Compare box, Neighborhoods box | |
 | 4 | `feat/powered-by-claude` | "Powered by Claude" everywhere (text only: Anthropic's marks need approval), disclaimers out, data notice to survey step 1 + footer link | |
