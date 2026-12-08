@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { formatMoney } from "./ai-guard.mjs";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
 import { AREA_SYSTEM, COMPARE_SYSTEM, TOUR_SYSTEM, tourRules } from "./ai-boxes.mjs";
 import { emptyPersona } from "./persona.mjs";
@@ -112,7 +113,9 @@ test("area: home counts and rents come from code, filtered by budget and bedroom
   assert.equal(general.homes.count, rents.length);
   assert.equal(general.homes.lowestRent, rents[0]);
   assert.equal(general.homes.highestRent, rents.at(-1));
-  assert.equal(general.homesForYou, null);
+  // Dec 8: the general note carries no renter fields at all, so it has nothing to call "unknown".
+  assert.equal("homesForYou" in general, false);
+  assert.equal("renterSaid" in general, false);
   assert.equal(general.area.safety, undefined, "police figures are left out of this box");
   assert.equal(t.calls[0].system, AREA_SYSTEM);
   // Another visitor: a personal box waits 10 seconds after the same visitor's last one of a kind.
@@ -151,4 +154,32 @@ test("dig deeper finds the tour, Compare and area boxes without a model call, or
   const cmp = await (await t.dig({ visitorId, conversationId, kind: "compare", listingIds: [a.id, b.id] })).json();
   assert.equal(cmp.source, "rules");
   assert.match(cmp.text, /Not known for any of them/);
+});
+
+test("area, general note: a point about the reader's budget or bedrooms is refused; money is written $1,650", async () => {
+  const t = await setup(json(["Your budget and bedrooms are unknown, so every home is listed", "Rents run 1650 to 7601 dollars", "Close to BU"], "Allston has many students."));
+  const r = await (await t.box({ visitorId, kind: "area", area: "allston" })).json();
+  assert.equal(r.reason, "check_failed");
+  assert.equal(r.points, null);
+  const listed = inScope.filter((l) => l.area_id === "allston").map((l) => l.rent).sort((x, y) => x - y);
+  const general = await setup(json(["Allston has " + listed.length + " homes listed", "Rents run " + listed[0] + " to " + listed.at(-1) + " dollars", "Many students live here"], "Allston has many students."));
+  const box = await (await general.box({ visitorId, kind: "area", area: "allston" })).json();
+  assert.equal(box.reason, null, JSON.stringify(box));
+  assert.equal(box.points[1], "Rents run $" + listed[0].toLocaleString("en-US") + " to $" + listed.at(-1).toLocaleString("en-US"));
+});
+
+test("formatMoney writes amounts one way and leaves years and counts alone", () => {
+  assert.equal(formatMoney("1650 to 7601 dollars"), "$1,650 to $7,601");
+  assert.equal(formatMoney("from $1650 to $7601 in 2026, 41 homes"), "from $1,650 to $7,601 in 2026, 41 homes");
+  assert.equal(formatMoney("$2,300 a month"), "$2,300 a month");
+  assert.equal(formatMoney("about 900 dollars"), "about $900");
+});
+
+test("area, general note: facts about bedrooms are fine; guesses about the reader are not", async () => {
+  const listed = inScope.filter((l) => l.area_id === "allston").map((l) => l.rent).sort((x, y) => x - y);
+  for (const [point, kept] of [["Two-bedroom homes are common here", true], ["You seem to be looking for a one-bedroom", false], ["Your budget is not known yet", false]]) {
+    const t = await setup(json(["Allston has " + listed.length + " homes listed", point, "Many students live here"], "Allston has many students."));
+    const r = await (await t.box({ visitorId, kind: "area", area: "allston" })).json();
+    assert.equal(r.reason === null, kept, point);
+  }
 });

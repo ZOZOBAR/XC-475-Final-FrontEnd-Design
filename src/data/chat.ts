@@ -18,9 +18,11 @@ export type ChatPage = { screen: string; listingId: string | null; shortlist: st
 const REMOVED: Record<string, string> = {
   check_failed: "NestQ couldn't confirm that answer from its records, so it isn't shown. Try asking about one home or one area.",
   model_unavailable: "That answer didn't finish, so it isn't shown. Ask again in a moment.",
+  // Dec 8: Anthropic's per-minute limit or an overload (backend/ai-model.mjs errorOutcome).
+  busy: "NestQ is busy right now. Try again in a moment.",
 };
 const UNAVAILABLE: Record<string, string> = {
-  visitor_cap: "You've reached today's limit of 30 questions. Chat will be back tomorrow.",
+  visitor_cap: "You've reached today's limit of 80 questions. Chat will be back tomorrow.",
   address_cap: "Chat has reached today's limit on this network. It will be back tomorrow.",
   bad_request: "That question couldn't be sent. Try a shorter one.",
 };

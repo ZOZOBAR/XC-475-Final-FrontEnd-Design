@@ -26,6 +26,12 @@ import { AiBox } from "./AiBox";
  * Connection: PropertyPage.tsx (tour), ComparePage.tsx (compare), NeighborhoodsPage.tsx (area).
  */
 const READ_MS = 3000;
+/* Dec 8 (Ved): the server writes one personal box of a kind per visitor every 10 seconds
+   (CAPS.minGapSeconds). A box refused with "wait" (say, a second Neighborhoods tab opened right
+   after the first) asks again after WAIT_MS, at most WAIT_TRIES times, instead of keeping the
+   records' points. Connection: the effect below; reserveCall() in backend/ai-review.mjs. */
+const WAIT_MS = 10500;
+const WAIT_TRIES = 2;
 type Shown = { points: string[]; text: string; byClaude: boolean };
 export function PageAiBox({
   id,
@@ -67,14 +73,21 @@ export function PageAiBox({
   useEffect(() => {
     const mine = ++request.current;
     seenAt.current = null;
-    void (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = async (tries: number) => {
       if (!(await aiReady())) return;
       const persona = getPersona();
       const answer = await fetchBox(JSON.parse(key) as BoxSubject, persona, personaFacts(persona, new Date().toISOString()).guesses);
       if (!answer || mine !== request.current) return;
+      if ("reason" in answer) {
+        if (answer.reason === "wait" && tries < WAIT_TRIES) timer = setTimeout(() => void attempt(tries + 1), WAIT_MS);
+        return;
+      }
       const reading = seenAt.current !== null && Date.now() - seenAt.current > READ_MS;
       setAi({ key, shown: { points: answer.points, text: answer.text, byClaude: true }, pending: reading });
-    })();
+    };
+    void attempt(0);
+    return () => clearTimeout(timer);
   }, [key]);
 
   const current = ai && ai.key === key && !ai.pending ? ai.shown : rules;

@@ -35,6 +35,24 @@ export function numbersIn(text) {
   return (cleaned.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ""))).filter(Number.isFinite);
 }
 
+/**
+ * @summary Writes money one way: "$1,650", not "1650 dollars" or "$1650".
+ * Syntax: two `replace` passes with regular expressions; `toLocaleString("en-US")` adds commas.
+ * Logic (Dec 8 walk-through: "rents 1650 to 7601 dollars"): only amounts already marked as money
+ *   (a "$" in front or "dollars" after) are touched, so years and counts are left alone; the
+ *   value never changes, so the number check's result is the same before and after.
+ * Connection: generateBox() in ai-review.mjs, after the checks and before the box is stored.
+ */
+export function formatMoney(text) {
+  const usd = (n) => "$" + Number(n.replace(/,/g, "")).toLocaleString("en-US");
+  const amount = "(\\d{1,3}(?:,?\\d{3})+|\\d{1,3})";
+  return String(text)
+    // "1650 to 7601 dollars": both ends of a range are money.
+    .replace(new RegExp("\\$?\\b" + amount + "\\s+(to|and|-|–)\\s+\\$?" + amount + "\\s+dollars\\b", "gi"), (_, a, joiner, b) => usd(a) + " " + joiner + " " + usd(b))
+    .replace(new RegExp("\\$?\\b" + amount + "\\s+dollars\\b", "gi"), (_, n) => usd(n))
+    .replace(/\$(\d{4,})(?![\d,])/g, (_, n) => usd(n));
+}
+
 // A sentence that says a thing is unknown or not implied may use the risky words.
 // "n't" is matched on its own: `\b` never falls between the "s" and the "n" of "doesn't", so
 // inside the group it could not match and "It doesn't say who manages the building" was taken

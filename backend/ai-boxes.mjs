@@ -38,6 +38,7 @@ export const COMPARE_SYSTEM = [
   "You compare two to four Boston rental listings for a student new to the city: a few points they can scan, and the full comparison behind them.",
   ...SHARED,
   "- 'homes' lists the homes in the order the renter chose. Name a home by its listing.title. Compare only what both homes have a value for; when a fact is unknown or missing for one home, say it is unknown for that home instead of comparing it. Homes may be in different areas.",
+  "- Write money with a dollar sign and commas: $1,650.",
   "- Never write how much higher or lower one home is than another (no differences in dollars, percent or minutes, and no 'over budget by'): give each home's own number and say which is lower or higher.",
   "- Say which home is lower or higher on a fact, never which one is better overall. When 'renterSaid' or 'guessed' is not empty, lead with how the homes differ on what this renter asked for (see each home's 'checks').",
   "Return a JSON object with two fields:",
@@ -51,6 +52,8 @@ export const AREA_SYSTEM = [
   ...SHARED,
   "- 'area' holds NestQ's records for the neighbourhood (rents from listing ads, census figures with their limits, listing-level quiet counts). 'homes' holds how many homes NestQ shows there and their asking rents, counted by code; 'homesForYou' holds the same count filtered by this renter's budget and bedrooms, or null.",
   "- Do not mention police reports, crime or safety in this note.",
+  "- Write money with a dollar sign and commas: $1,650, never '1650 dollars'.",
+  "- If the packet has no 'renterSaid' field, it is the note every visitor sees: say nothing about the reader's budget, bedrooms or wishes (not even that they are unknown, and never guess them), and do not address the reader as 'you'; the second point is a second fact about the area.",
   "- Write every number exactly as it appears, including percentages (a whole number in the packet stays a whole number; do not add 'about' to make a new one).",
   "- If renterSaid and guessed are both empty, do not mention the renter's budget, bedrooms or wishes at all; write about the area for any student.",
   "Return a JSON object with two fields, the answer first:",
@@ -172,12 +175,17 @@ export async function boxInputs(body, env) {
   const homes = await areaHomes(env, area.id, null, null);
   const homesForYou = beds !== null || budget !== null ? await areaHomes(env, area.id, beds, budget) : null;
   const shown = homesForYou ?? homes;
+  // The general note (no persona) carries no renter fields at all, so the model has nothing to
+  // say "unknown" about (Dec 8 walk-through: "Your budget and bedrooms are unknown…"); a code
+  // check refuses a general note that mentions them anyway (words about the reader only:
+  // "Two-bedroom median rent $2,800" is a fact about homes and stays).
   return {
     ...base,
     schema: ANSWER_FIRST_SCHEMA,
     subject: area.name,
     factsHash: await hash16(area.data_version + JSON.stringify([homes, homesForYou])),
-    packet: { ...said, area: facts, homes, homesForYou },
+    packet: who.hasPersona ? { ...said, area: facts, homes, homesForYou } : { area: facts, homes },
+    extraCheck: (points) => (!who.hasPersona && points.some((p) => /\b(budget|your (?:search|wishes|needs|bedrooms?|price)|you(?:'re| are)? (?:seem|want|looking|need|haven't|have not|did not|didn't|told|said))\b/i.test(p)) ? "area_general_persona" : null),
     rulesText: shown.count ? `NestQ shows ${shown.count} home${shown.count === 1 ? "" : "s"} in ${area.name}${homesForYou ? " that match your budget and bedrooms" : ""}, from $${shown.lowestRent.toLocaleString("en-US")} to $${shown.highestRent.toLocaleString("en-US")} a month in past ads.` : `NestQ shows no homes in ${area.name}${homesForYou ? " that match your budget and bedrooms" : ""} right now.`,
   };
 }

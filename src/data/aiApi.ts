@@ -255,13 +255,16 @@ export function postDig(input: { conversationId: string; kind: BoxKind; listingI
  * Connection: src/components/PageAiBox.tsx; route boxRoute() in backend/ai-boxes.mjs.
  */
 export type BoxSubject = { kind: "tour"; listingId: string } | { kind: "compare"; listingIds: string[] } | { kind: "area"; area: string };
-export async function fetchBox(subject: BoxSubject, current: Persona, guesses: PersonaFacts["guesses"]): Promise<{ points: string[]; text: string; source: string } | null> {
+export type BoxAnswer = { points: string[]; text: string; source: string } | { reason: string } | null;
+/** Dec 8: a refused box now says why (`{ reason }`), so the page can retry after "wait". */
+export async function fetchBox(subject: BoxSubject, current: Persona, guesses: PersonaFacts["guesses"]): Promise<BoxAnswer> {
   const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = current;
   void _events;
   void _signals;
   void _paragraph;
-  const answer = await postAi<{ points: string[] | null; text: string | null; source: string }>("/api/ai/box", { visitorId: visitorId(), ...subject, persona: stated, guesses });
-  return answer && Array.isArray(answer.points) && typeof answer.text === "string" ? { points: answer.points, text: answer.text, source: answer.source } : null;
+  const answer = await postAi<{ points: string[] | null; text: string | null; source: string; reason: string | null }>("/api/ai/box", { visitorId: visitorId(), ...subject, persona: stated, guesses });
+  if (answer && Array.isArray(answer.points) && typeof answer.text === "string") return { points: answer.points, text: answer.text, source: answer.source };
+  return answer && typeof answer.reason === "string" ? { reason: answer.reason } : null;
 }
 /** Syntax: returns checked answers or null. Logic: the server reads the words with a model and
  * checks the result; null means the browser's own rules read them instead. */

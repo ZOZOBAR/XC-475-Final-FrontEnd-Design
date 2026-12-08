@@ -383,7 +383,8 @@ export async function chatRoute(body, env, ctx = {}) {
         if (failed) {
           // Only the reason code is kept: the discarded text is neither stored nor logged.
           await countOutcome(env, day, "chat", failed);
-          send({ type: "discard", reason: failed.startsWith("check:") ? "check_failed" : "model_unavailable" });
+          // Anthropic's per-minute limit or an overload: "busy", so the visitor tries again shortly.
+          send({ type: "discard", reason: failed.startsWith("check:") ? "check_failed" : failed === "rate_limited" || failed === "overloaded" ? "busy" : "model_unavailable" });
         } else {
           await env.DB.batch([
             env.DB.prepare("INSERT INTO chat_messages (visitor_id, conversation_id, role, text, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(input.visitorId, input.conversationId, answer, now),

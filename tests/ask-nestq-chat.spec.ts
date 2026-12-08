@@ -140,7 +140,7 @@ test("chat unavailable: off, over the limit or unreachable shows a clear note an
   mode = "cap";
   await box(page).fill("Is Fenway quiet?");
   await box(page).press("Enter");
-  await expect(panel(page).getByText("You've reached today's limit of 30 questions. Chat will be back tomorrow.")).toBeVisible();
+  await expect(panel(page).getByText("You've reached today's limit of 80 questions. Chat will be back tomorrow.")).toBeVisible();
 
   mode = "down";
   await box(page).fill("Is Fenway quiet?");
