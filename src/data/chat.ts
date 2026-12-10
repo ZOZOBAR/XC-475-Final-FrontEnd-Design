@@ -12,7 +12,9 @@ import { getPersona } from "./persona";
  * Connection: called by src/AiHelper.tsx; talks to POST /api/ai/chat through askNestq().
  */
 export const CHAT_MAX = 500;
-export type ChatMessage = { id: number; role: "user" | "assistant"; text: string; state: "writing" | "done" | "removed"; listings: ChatListing[]; web?: WebSource[] | null };
+export type ChatMessage = { id: number; role: "user" | "assistant"; text: string; state: "writing" | "done" | "removed"; listings: ChatListing[]; web?: WebSource[] | null; /** A short line above the message saying what it is about (a conversation carried over from the map's roof card). */ label?: string };
+/** A conversation started somewhere else (the roof card's inline chat), handed to the sidebar. */
+export type ChatHandoff = { conversationId: string; messages: ChatMessage[]; /** The home the conversation is about. */ listingId?: string };
 export type ChatPage = { screen: string; listingId: string | null; shortlist: string[] };
 
 const REMOVED: Record<string, string> = {
@@ -61,8 +63,10 @@ export function useChat(page: ChatPage) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [unavailable, setUnavailable] = useState("");
-  const conversation = useRef(crypto.randomUUID());
+  const conversation = useRef<string>(crypto.randomUUID());
   const nextId = useRef(1);
+  // The home a carried-over conversation is about (brief 17 A4); null for an ordinary chat.
+  const carried = useRef<string | null>(null);
   const pageRef = useRef(page);
   useEffect(() => {
     pageRef.current = page;
@@ -80,7 +84,10 @@ export function useChat(page: ChatPage) {
     const persona = getPersona();
     const now = pageRef.current;
     const end = await askNestq(
-      { conversationId: conversation.current, message: question, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses, screen: now.screen, listingId: now.listingId, shortlist: now.shortlist, web: webSearchOn() },
+      { conversationId: conversation.current, message: question, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses, // A conversation carried over from a roof card is still about that home, although the
+      // page behind the sidebar (Neighborhoods) has no listing open: without this the model
+      // answers "no listing is open on this page". A listing page the visitor opens later wins.
+      screen: now.screen, listingId: now.listingId ?? carried.current, shortlist: now.shortlist, web: webSearchOn() },
       (event) => {
         if (event.type === "tool") setStatus(LOOKING[event.name] ?? "Looking that up…");
         else {
@@ -117,11 +124,31 @@ export function useChat(page: ChatPage) {
     if (stored) setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, text: stored.text } : m)));
     if (seed.question) await ask(seed.question);
   }
+  /**
+   * @summary Takes over a conversation that was started in a card (brief 17 A4).
+   * Syntax: replaces this chat's conversation id and message list in one step.
+   * Logic: the server keeps a conversation's history under its id, so using the card's id here
+   *   means the next question is answered with everything said in the card behind it: it is
+   *   the same conversation, not a copy. Whatever this chat showed before is replaced.
+   * Connection: src/AiHelper.tsx calls it when assistant.ts receives a handoff; the card's side
+   *   is ListingReviewCard.tsx (`chat="inline"`).
+   */
+  function adopt(handoff: ChatHandoff) {
+    if (busy) return;
+    conversation.current = handoff.conversationId;
+    carried.current = handoff.listingId ?? null;
+    nextId.current = handoff.messages.reduce((max, m) => Math.max(max, m.id), 0) + 1;
+    setMessages(handoff.messages.filter((m) => m.state !== "writing"));
+    setUnavailable("");
+  }
+  /** The id the server knows this conversation by (read when handing it to the sidebar). */
+  const conversationId = () => conversation.current;
   function reset() {
     if (busy) return;
     conversation.current = crypto.randomUUID();
+    carried.current = null;
     setMessages([]);
     setUnavailable("");
   }
-  return { messages, busy, status, unavailable, ask, dig, reset };
+  return { messages, busy, status, unavailable, ask, dig, reset, adopt, conversationId };
 }

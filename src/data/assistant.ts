@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { ChatHandoff } from "./chat";
 
 /**
  * @summary Whether Ask NestQ is open, and what an AI box asked it to show (brief 13).
@@ -43,7 +44,7 @@ export const clampWidth = (w: number) => Math.round(Math.min(SIDEBAR.max, Math.m
 export const defaultWidth = () => clampWidth((typeof window === "undefined" ? 1280 : window.innerWidth) * SIDEBAR.share);
 export const docks = () => typeof window !== "undefined" && window.innerWidth >= SIDEBAR.dockFrom;
 
-type State = { open: boolean; seq: number; seed: DigSeed | null; width: number | null };
+type State = { open: boolean; seq: number; seed: DigSeed | null; width: number | null; handSeq: number; handoff: ChatHandoff | null };
 /* Syntax: try/catch around localStorage (it throws in some private modes). Logic: the visitor's
    last width and whether the panel was open come back on the next visit; `width: null` means
    "never dragged", so the default follows the window. Connection: save() below. */
@@ -63,7 +64,7 @@ const save = () => {
     /* nothing to do: the panel still works, it just is not remembered */
   }
 };
-let state: State = { seq: 0, seed: null, ...load() };
+let state: State = { seq: 0, seed: null, handSeq: 0, handoff: null, ...load() };
 const listeners = new Set<() => void>();
 const set = (next: State) => {
   state = next;
@@ -82,6 +83,18 @@ export function setAssistantWidth(width: number, persist = true) {
 }
 export function digDeeper(seed: DigSeed) {
   set({ ...state, open: true, seq: state.seq + 1, seed });
+  save();
+}
+/**
+ * @summary "Continue in sidebar": opens Ask NestQ with a conversation that was started in a card.
+ * Syntax: like digDeeper(), a counter (`handSeq`) goes up so the panel sees each request once.
+ * Logic (brief 17 A4): the card's chat and the sidebar are far apart in the tree; the card
+ *   hands over its conversation id and its messages here, the panel adopts them
+ *   (useChat().adopt) and the visitor carries on in the same conversation.
+ * Connection: ListingReviewCard.tsx calls it; src/AiHelper.tsx reads `handoff`.
+ */
+export function continueInSidebar(handoff: ChatHandoff) {
+  set({ ...state, open: true, handSeq: state.handSeq + 1, handoff });
   save();
 }
 export function useAssistant(): State {
