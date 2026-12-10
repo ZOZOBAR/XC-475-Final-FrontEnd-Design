@@ -1638,15 +1638,17 @@ html.assistant-dragging {
    Connection: .assistant-sidebar in src/AiHelper.tsx; layout, widths and resize are unchanged.
    ========================================================================== */
 .assistant-sidebar.helper-panel {
+  /* Siyu picked option A (Dec 9, 22:33): both diagonal glows larger and stronger so the empty
+     lower half of the panel is not bare. */
   background:
-    radial-gradient(140% 62% at 0% 0%, #dcebe0 0%, rgba(227, 239, 230, 0.75) 40%, rgba(227, 239, 230, 0) 70%),
-    radial-gradient(110% 50% at 100% 100%, #f1e4cf 0%, rgba(241, 228, 207, 0.55) 35%, rgba(241, 228, 207, 0) 70%),
+    radial-gradient(170% 75% at 0% 0%, #d6e9db 0%, rgba(214, 233, 219, 0.8) 35%, rgba(214, 233, 219, 0) 72%),
+    radial-gradient(170% 75% at 100% 100%, #efdcc0 0%, rgba(239, 220, 192, 0.8) 35%, rgba(239, 220, 192, 0) 72%),
     #f7f3ee;
 }
 .assistant-sidebar.is-sheet {
   background:
-    radial-gradient(90% 35% at 0% 0%, rgba(227, 239, 230, 0.85) 0%, rgba(227, 239, 230, 0) 70%),
-    radial-gradient(90% 35% at 100% 100%, rgba(241, 228, 207, 0.8) 0%, rgba(241, 228, 207, 0) 70%),
+    radial-gradient(150% 55% at 0% 0%, rgba(214, 233, 219, 0.85) 0%, rgba(214, 233, 219, 0) 70%),
+    radial-gradient(150% 55% at 100% 100%, rgba(239, 220, 192, 0.85) 0%, rgba(239, 220, 192, 0) 70%),
     #f7f3ee;
 }
 /* The chat's text field and the question chips sit above the glow on white. */
