@@ -291,6 +291,15 @@ export default function MapNext(props: MapNextProps) {
       last = performance.now(),
       raf = 0;
     const tick = (now: number) => {
+      // The tour is a scripted flight that opens on the whole city, where MapLibre itself draws
+      // slowly for a few seconds. Those seconds are not counted: they used to switch the sun
+      // shadows off (or drop the lite picture to the simplified one) for the rest of the visit.
+      if (busy.current.touring) {
+        frames = 0;
+        last = now;
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       frames++;
       if (flags.fail === "slow") {
         // Test hook (?fail=slow): burn 45 ms every frame, in every tier, so the whole step-down chain can be watched.

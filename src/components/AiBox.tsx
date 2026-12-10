@@ -171,7 +171,7 @@ export function AiBox({
                 </button>
               </>
             ) : (
-              <button type="button" className="btn btn-secondary" onClick={thread.onContinue} aria-disabled={thread.busy || undefined}>
+              <button type="button" className="btn btn-secondary" onClick={() => !thread.busy && thread.onContinue()} aria-disabled={thread.busy || undefined}>
                 Continue in sidebar
               </button>
             )}
