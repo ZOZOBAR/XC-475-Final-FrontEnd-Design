@@ -118,21 +118,29 @@ function buildTrees() {
   }
   if (!spots.length) return;
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.7, 5, 5), new THREE.MeshLambertMaterial({ color: 0x7a5a44 }), spots.length);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4.6, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
+  // Game look (brief 17 B): round, soft crowns in brighter greens with a smaller second puff on
+  // top; otherwise the faceted crowns of brief 16.
+  const game = ctx.flags.layers.gameLook;
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4.6, game ? 2 : 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
+  const puffs = game ? new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.1, 2), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length) : null;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), colour = new THREE.Color();
   spots.forEach(([x, z, r], i) => {
     const size = 0.8 + r * 0.7;
     trunks.setMatrixAt(i, m.compose(v.set(x, 2.5 * size, z), q.identity(), sc.set(size, size, size)));
     q.setFromAxisAngle(v.set(0, 1, 0), r * 6.28);
     crowns.setMatrixAt(i, m.compose(v.set(x, 8.2 * size, z), q, sc.set(size, size * 1.25, size)));
-    crowns.setColorAt(i, colour.setHSL(0.29 + r * 0.06, 0.34, 0.33 + r * 0.1));
+    crowns.setColorAt(i, game ? colour.setHSL(0.27 + r * 0.07, 0.5, 0.4 + r * 0.1) : colour.setHSL(0.29 + r * 0.06, 0.34, 0.33 + r * 0.1));
+    if (puffs) {
+      puffs.setMatrixAt(i, m.compose(v.set(x + (r - 0.5) * 3 * size, 11.6 * size, z + (hash(i, 3) - 0.5) * 3 * size), q, sc.set(size, size, size)));
+      puffs.setColorAt(i, colour.setHSL(0.26 + r * 0.07, 0.52, 0.47 + r * 0.1));
+    }
   });
-  for (const mesh of [trunks, crowns]) {
+  for (const mesh of puffs ? [trunks, crowns, puffs] : [trunks, crowns]) {
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     root.add(mesh);
   }
-  trees = [trunks, crowns];
+  trees = puffs ? [trunks, crowns, puffs] : [trunks, crowns];
   ctx.log("trees:", spots.length);
   ctx.shadowsDirty();
   ctx.repaint();

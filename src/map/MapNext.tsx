@@ -14,6 +14,7 @@ import { DOCK_BELOW } from "./roofAnchor";
 import { planesNow, subscribePlanes } from "./livePlanes";
 import { createPicker, type Picker } from "./pick";
 import { lookOf } from "./gameLook";
+import { installGroundPaint } from "./groundPaint";
 import { noDataColour, type Paint } from "./colourModes";
 import { startTier, watchdogStart, watchdogStep, type WatchdogState } from "./tiers";
 import type { Host, WorldState } from "./three/types";
@@ -379,6 +380,16 @@ export default function MapNext(props: MapNextProps) {
      layer is drawing; when it stops (switched off, failed, lite) MapLibre's own query takes
      over again. Connection: pick.ts, gameLook.ts, blockPaint.ts. */
   const gameLookOn = activeLayers.includes("gameLook");
+  /* Section: the game look's ground. Logic: greener parks and sandier land while the stylised
+     buildings draw, by day in clear weather only; anything else keeps CityMap's own palette.
+     Connection: groundPaint.ts. */
+  const weatherNow = flags.weather ?? props.weather;
+  const gameGround = gameLookOn && props.phase === "day" && (weatherNow === "clear" || weatherNow === "cloudy") && !props.simplified;
+  useEffect(() => {
+    const ground = installGroundPaint(map);
+    ground.set(gameGround);
+    return () => ground.dispose();
+  }, [map, gameGround]);
   useEffect(() => {
     if (!index || !footprints) return;
     const mine = footprints.features.filter((f) => index.buildings.has(String(f.properties?.id)));

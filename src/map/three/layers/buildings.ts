@@ -522,9 +522,12 @@ const FRAGMENT_PAINT = /* glsl */ `
     float du = abs(u - (doorBay + 0.5) * cell);
     float door = (1.0 - smoothstep(0.55, 0.62, du)) * (1.0 - smoothstep(2.25, 2.32, v)) * step(4.0, len) * (1.0 - tower) * fade;
     col = mix(col, uAccent[accent], door * (1.0 - tinted * 0.7));
-    nxEmissive = mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.9, 0.66), fract(r * 7.0)) * step(r, uNight * 0.62) * win * fade * 0.9 * (1.0 - tinted * 0.6);
+    nxEmissive = mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.9, 0.66), fract(r * 7.0)) * step(r, uNight * 0.45) * win * fade * 0.9 * (1.0 - tinted * 0.6);
   } else if (part < 1.5) {
-    vec3 roof = mix(vec3(0.60, 0.56, 0.50), vec3(0.78, 0.73, 0.65), fract(seed * 13.0));
+    vec3 roof = mix(vec3(0.60, 0.56, 0.50), vec3(0.80, 0.75, 0.66), fract(seed * 13.0));
+    // A few roofs in painted tin: sage green or slate blue, as on Boston's older blocks.
+    float tin = step(0.78, fract(seed * 29.0));
+    roof = mix(roof, mix(vec3(0.42, 0.58, 0.50), vec3(0.45, 0.55, 0.66), step(0.5, fract(seed * 53.0))), tin * 0.75);
     // Row houses lean toward their own wall colour (tile and painted tin); big roofs stay pale gravel.
     roof = mix(roof, base * 0.82, mix(0.2, 0.5, 1.0 - step(0.5, kind))) * mix(0.97, 1.03, nxHash(floor(vWorldN.xz * 0.5)));
     col = mix(roof, base, tinted);

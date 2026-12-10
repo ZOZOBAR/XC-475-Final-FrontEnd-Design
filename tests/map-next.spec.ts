@@ -63,3 +63,44 @@ test("fallback: when three.js cannot load the map stays in the lite picture and 
   await page.evaluate((id) => (window as unknown as { __nestqMap: { openBuilding(id: string): void } }).__nestqMap.openBuilding(id), QUEENSBERRY);
   await expect(page.locator(".nx-roof-card")).toBeVisible();
 });
+
+/**
+ * Brief 17. Syntax: the same helpers as above, in the lite tier so no GPU is needed.
+ * Logic: 1) the card's grip resizes it by keyboard, the size is remembered, and "Reset size"
+ *   puts the default back; 2) "Colour by" offers its modes in groups, and every legend counts
+ *   the buildings with no data and names its source; "Clear" removes it; 3) with the feed
+ *   unable to answer, no aircraft line is shown (live or nothing).
+ * Connection: src/map/RoofCard.tsx, src/map/ColourBy.tsx, src/map/colourModes.ts, src/map/livePlanes.ts.
+ */
+test("brief 17: the card resizes by keyboard; colour modes have legends with a No data count; no aircraft without a feed", async ({ page }) => {
+  await page.route("**/api/live/planes", (route) => route.fulfill({ json: { status: "unavailable", planes: [], source: null } }));
+  const stage = await openFenway(page, "map=next&tier=lite");
+  await expect(stage).toHaveAttribute("data-nx-area", "fenway", { timeout: 30_000 });
+  await page.evaluate((id) => (window as unknown as { __nestqMap: { openBuilding(id: string): void } }).__nestqMap.openBuilding(id), QUEENSBERRY);
+  const card = page.locator(".nx-roof-card");
+  await expect(card).toBeVisible();
+  const before = (await card.boundingBox())!;
+  await card.locator(".nx-card-grip").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const after = (await card.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width + 40);
+  expect(await page.evaluate(() => sessionStorage.getItem("nestq-roof-card-size"))).toContain('"w"');
+  await card.getByRole("button", { name: "Reset size" }).click();
+  expect(Math.round((await card.boundingBox())!.width)).toBe(Math.round(before.width));
+  await card.focus();
+  await page.keyboard.press("Escape");
+
+  const pick = page.getByLabel("Colour by");
+  expect(await pick.locator("optgroup").count()).toBe(4);
+  expect(await pick.locator("option").count()).toBeGreaterThanOrEqual(13);
+  for (const mode of ["rentVsFair", "type", "tStop"]) {
+    await pick.selectOption(mode);
+    const legend = page.locator(".nx-legend");
+    await expect(legend).toContainText("No data");
+    await expect(legend).toContainText("Fenway buildings");
+  }
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.locator(".nx-legend")).toHaveCount(0);
+  await expect(page.locator(".nx-note-live")).toHaveCount(0);
+});
