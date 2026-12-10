@@ -231,6 +231,15 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<Record<string, "saving" | "error">>({});
   const [editing, setEditing] = useState(false);
   const [personaOpen, setPersonaOpen] = useState(false);
+  /* Syntax: a window event listener, added once. Logic (brief 16): the map's roof card embeds the
+     listing review, whose "See what NestQ thinks you want" link must open this same panel, but
+     the map has no access to this component's state. Connection: src/map/RoofCard.tsx dispatches
+     "nestq:open-persona". */
+  useEffect(() => {
+    const open = () => setPersonaOpen(true);
+    window.addEventListener("nestq:open-persona", open);
+    return () => window.removeEventListener("nestq:open-persona", open);
+  }, []);
   // Syntax: a flag beside personaOpen. Logic: true when the panel was opened through the site
   // footer's "What NestQ saves" link, so it opens at that list. Connection: PersonaPanel.tsx.
   const [personaSaves, setPersonaSaves] = useState(false);

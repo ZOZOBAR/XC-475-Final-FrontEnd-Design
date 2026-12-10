@@ -134,7 +134,8 @@ export function BuildingCheck({ query, onSearch }: { query: string; onSearch: (a
  *   are straight-line and rounded to 10 m, never turned into minutes.
  * Connection: BuildingCheck above; Building type from backend/address.mjs.
  */
-function BuildingCards({ building: b }: { building: Building }) {
+// Exported for src/map/RoofCard.tsx (brief 16) so the roof card shows these same three cards, word for word.
+export function BuildingCards({ building: b }: { building: Building }) {
   const [isd, setIsd] = useState<IsdViolations | undefined>(undefined);
   useEffect(() => {
     let active = true;

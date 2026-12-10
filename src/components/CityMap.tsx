@@ -1,5 +1,5 @@
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -46,8 +46,18 @@ import {
   relativeArrow,
   turnAngle,
 } from "./mapGame";
+import { nextFlags } from "../map/nextFlags";
 import "./GeographyMap.css";
 import "./CityMap.css";
+/**
+ * @summary The map upgrade (brief 16), loaded only when its master switch is on.
+ * Syntax: `lazy(() => import(...))` puts src/map/MapNext.tsx and everything it uses in its own
+ *   chunk; `nextFlags()` reads the owner config and Ved's URL overrides once.
+ * Logic: with the switch off (the default) nothing is fetched and this file behaves as before.
+ * Connection: src/map/nextConfig.ts (the switch), src/map/MapNext.tsx (the one mount point below).
+ */
+const mapNext = nextFlags();
+const MapNext = lazy(() => import("../map/MapNext"));
 import {
   bearing as bearingBetween,
   headingOf,
@@ -124,6 +134,7 @@ const textNode = (text: string) => {
   return element;
 };
 const noHomes: Home[] = [];
+const noVehicles: import("../live/mbta").Vehicle[] = [];
 const readStored = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -386,6 +397,10 @@ export function CityMap({
     [pulseData, setPulseData] = useState<ReportsPage | null | "failed">(null),
     [simplified, setSimplified] = useState(false),
     [view, setView] = useState<{ center: Coord; bearing: number; corners: Coord[] } | null>(null),
+    // Brief 16: true while the map upgrade's 3D weather layer is drawing, so the flat canvas rests.
+    [nextWeather, setNextWeather] = useState(false),
+    // Brief 16: the loaded map as state (a ref may not be read while rendering), set only when the upgrade is on.
+    [nextMap, setNextMap] = useState<MapLibreMap | null>(null),
     [full, setFull] = useState(false);
   /**
    * @summary Full-screen map (Dec 7 night, Siyu: "the whole screen becomes the map, nothing else").
@@ -660,6 +675,7 @@ export function CityMap({
     map.on("load", () => {
       if (!active) return;
       setReady(true);
+      if (mapNext.on) setNextMap(map);
       readView();
     });
     map.on("moveend", update);
@@ -900,7 +916,8 @@ export function CityMap({
           return;
         }
         // Street level: a click on an extruded block focuses that building (brief 04 §B10).
-        if (zoomRef.current >= STREET_ZOOM) {
+        // Brief 16: with the map upgrade on, a building click opens its roof card (src/map/focus.ts) instead.
+        if (zoomRef.current >= STREET_ZOOM && !(mapNext.on && mapNext.features.roofCard)) {
           const block = hit(e.point, "blocks");
           if (block?.id) {
             focusBuildingRef.current(String(block.id));
@@ -953,7 +970,9 @@ export function CityMap({
     const existing = map.getSource("footprints") as maplibregl.GeoJSONSource | undefined;
     if (existing) existing.setData(fc);
     else {
-      map.addSource("footprints", { type: "geojson", data: fc });
+      // promoteId (brief 16): each footprint's `id` property becomes its feature id, which
+      // setFeatureState needs to highlight one building without rebuilding this source.
+      map.addSource("footprints", { type: "geojson", data: fc, promoteId: "id" });
       ensureWindowImages(map, palette);
       map.addLayer(
         {
@@ -2233,7 +2252,7 @@ export function CityMap({
     () => homes.map((h) => ({ id: h.id, point: samplePosition(h) as Coord, selected: h.id === selectedHomeId })),
     [homes, selectedHomeId],
   );
-  const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
+  const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified && !nextWeather;
   return (
     <section
       ref={panel}
@@ -2350,6 +2369,33 @@ export function CityMap({
           aria-label="Stylized 3D map of real building footprints, parks, transit and sample listings"
         />
         {particles && <WeatherLayer preset={weather as "rain" | "snow"} windy={live.weather.data?.windy ?? false} />}
+        {/*
+          Syntax: rendered only when the master switch is on and the map has loaded; Suspense shows
+            nothing while the lazy chunk arrives. Logic: the whole map upgrade (roof card, colour by
+            data, tour, free walk, the three.js layers and their fallback) lives behind this one
+            component; CityMap only hands it the map and what it already knows.
+          Connection: src/map/MapNext.tsx; switch in src/map/nextConfig.ts (VITE_MAP_NEXT, ?map=next).
+        */}
+        {mapNext.on && ready && nextMap && (
+          <Suspense fallback={null}>
+            <MapNext
+              map={nextMap}
+              stage={stage}
+              selectedAreaId={id}
+              footprints={footprints}
+              phase={phase}
+              weather={weather}
+              windy={live.weather.data?.windy ?? false}
+              vehicles={vehicleList ?? noVehicles}
+              walking={walking}
+              simplified={simplified}
+              reduceMotion={reduceMotion}
+              onSimplify={() => setSimplified(true)}
+              onHomeOpen={onHomeOpen}
+              onOwnsWeather={setNextWeather}
+            />
+          </Suspense>
+        )}
         {/* Soft horizon haze in walk mode when the weather is not clear (§F18); decoration only. */}
         {walk && weather !== "clear" && <div className="walk-horizon" data-weather={weather} aria-hidden="true" />}
         {/*
@@ -2511,9 +2557,11 @@ export function CityMap({
               >
                 Walk this street
               </button>
-              <button className="city-chip nestq-interactive" onClick={inspectCentre}>
-                Inspect building
-              </button>
+              {!(mapNext.on && mapNext.features.roofCard) && (
+                <button className="city-chip nestq-interactive" onClick={inspectCentre}>
+                  Inspect building
+                </button>
+              )}
             </div>
           )}
           <div className="city-zoom" role="group" aria-label="Zoom">
