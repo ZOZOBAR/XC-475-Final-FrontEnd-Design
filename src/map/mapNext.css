@@ -406,9 +406,10 @@
 
 /* Section: tools (tour, colour by, walk) at the top left of the map, and small notes. */
 .nx-tools {
-  position: absolute;
-  top: 14px;
-  left: 14px;
+  /* In normal flow at the overlay's top left (not absolutely placed), so the walk bar and
+     heads-up card inside it can place themselves against the whole map. */
+  margin: 14px;
+  width: fit-content;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -447,5 +448,184 @@
   .nx-roof-tag,
   .nx-roof-card > * {
     animation: none;
+  }
+}
+
+/* Section: tool buttons, the colour-by control and its legend, the tour caption, the walk bar
+   and heads-up card. Logic: every panel here is one raised surface with one border and one soft
+   shadow; buttons press down 1px. Minimum hit height 36px on desktop (44px on coarse pointers). */
+.nx-tool {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  color: var(--color-ink, #2e2e2e);
+  font: 600 13px / 18px var(--font-system);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 4px 12px rgba(46, 46, 46, 0.14);
+  cursor: pointer;
+  transition: box-shadow 150ms, translate 100ms;
+}
+.nx-tool:hover:not(:disabled) {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 7px 16px rgba(46, 46, 46, 0.2);
+}
+.nx-tool:active:not(:disabled) {
+  translate: 0 1px;
+  box-shadow: inset 0 2px 4px rgba(110, 85, 70, 0.22);
+}
+.nx-tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.nx-tool:focus-visible,
+.nx-seg button:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: 2px;
+}
+.nx-tool kbd,
+.nx-walk-bar kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fff;
+  font: 600 11px / 16px var(--font-system);
+  text-align: center;
+}
+.nx-colour {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.nx-seg {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 4px 12px rgba(46, 46, 46, 0.14);
+}
+.nx-seg-label {
+  padding: 0 6px 0 10px;
+  font: 500 12px / 16px var(--font-system);
+  color: var(--color-muted, #686868);
+}
+.nx-seg button {
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: 600 12px / 16px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  cursor: pointer;
+}
+.nx-seg button:hover {
+  background: var(--color-tan, #f0e6df);
+}
+.nx-seg button[aria-pressed="true"] {
+  background: var(--color-brown, #6e5546);
+  color: #fff;
+}
+.nx-legend,
+.nx-tour,
+.nx-headsup {
+  width: 250px;
+  max-width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 8px 20px rgba(46, 46, 46, 0.14);
+  font: 400 12px / 17px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+}
+.nx-legend strong,
+.nx-tour strong,
+.nx-headsup strong {
+  display: block;
+  font: 600 13px / 18px var(--font-system);
+}
+.nx-legend ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.nx-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nx-legend i {
+  flex: none;
+  width: 22px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(46, 46, 46, 0.18);
+}
+.nx-legend p,
+.nx-tour p,
+.nx-headsup p {
+  margin: 4px 0 0;
+  color: var(--color-muted, #686868);
+}
+.nx-tour {
+  width: 290px;
+}
+.nx-tour-count {
+  margin: 0 0 2px !important;
+  font-size: 11px;
+}
+.nx-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.nx-walk-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 44px; /* clear of the map's own chips and the planes note on the bottom edge */
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 28px);
+  padding: 6px 6px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 8px 20px rgba(46, 46, 46, 0.16);
+  font: 400 12px / 17px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+}
+.nx-walk-bar p {
+  margin: 0;
+}
+.nx-headsup {
+  position: absolute;
+  left: 50%;
+  bottom: 100px;
+  translate: -50% 0;
+  text-align: center;
+}
+.nx-headsup > span {
+  font-size: 11px;
+  color: var(--color-muted, #686868);
+}
+.nx-headsup .nx-tool {
+  margin-top: 8px;
+}
+@media (pointer: coarse) {
+  .nx-tool,
+  .nx-seg button {
+    min-height: 44px;
   }
 }

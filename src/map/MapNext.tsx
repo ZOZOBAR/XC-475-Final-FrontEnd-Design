@@ -359,8 +359,7 @@ export default function MapNext(props: MapNextProps) {
             <FreeWalk
               map={map}
               index={index}
-              scene={scene}
-              stage={stage}
+              bounds={area.bounds}
               reduceMotion={reduceMotion}
               onRunning={setFreeWalking}
               openBuilding={(id: string) => openBuilding(id)}
