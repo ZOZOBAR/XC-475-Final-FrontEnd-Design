@@ -1,10 +1,20 @@
 import type { NextLayer } from "../types";
 import { focusGlowLayer } from "./focusGlow";
+import { modelsLayer } from "./models";
+import { nightLayer } from "./night";
+import { planesLayer } from "./planes";
 import { probeLayer } from "./probe";
+import { shadowsLayer } from "./shadows";
+import { skyLayer } from "./sky";
+import { trainsLayer } from "./trains";
+import { waterLayer } from "./water";
+import { weatherLayer } from "./weather";
 
 /**
- * @summary The list of three.js layers the host may attach, in draw order.
- * Syntax: an array of `NextLayer` objects. Logic: adding a layer = one new file and one line
- *   here, plus its on/off entry in nextConfig.ts. Connection: three/host.ts loops over it.
+ * @summary Every three.js layer of the map, in draw order (ground first, lights last).
+ * Syntax: a plain array of objects that all implement `NextLayer`.
+ * Logic: to add a layer, write one file here, add it to this list and add its switch to
+ *   `layers` in src/map/nextConfig.ts. Transparent layers come after solid ones.
+ * Connection: three/host.ts attaches the ones whose switch is on.
  */
-export const allLayers: NextLayer[] = [probeLayer, focusGlowLayer];
+export const allLayers: NextLayer[] = [waterLayer, skyLayer, shadowsLayer, modelsLayer, trainsLayer, planesLayer, probeLayer, nightLayer, focusGlowLayer, weatherLayer];

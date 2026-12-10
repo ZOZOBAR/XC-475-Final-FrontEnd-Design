@@ -38,7 +38,7 @@ export async function createHost(options: HostOptions): Promise<Host> {
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
   renderer.autoClear = false;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   let shaderBroken: string | null = null;
   renderer.debug.onShaderError = (_gl, _program, vertex, fragment) => {
@@ -76,13 +76,29 @@ export async function createHost(options: HostOptions): Promise<Host> {
   scene.add(ambient, light, light.target);
   const sun = { direction: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), up: true, light, ambient };
   let shadowsDirty = true;
+  /* Syntax: `phase` is the hour the map is showing (real, or the visitor's Day / Dusk / Night choice).
+     Logic: when the real sun agrees with that hour, the light uses the real sun, to the minute.
+     When the visitor has chosen an hour the real sky does not have (Day after sunset, say), the
+     sun is placed for THAT hour on today's date: 10:30 for day, low in the south-west for dusk.
+     At night there is no sun; the light keeps a low angle for shading only and casts nothing. */
+  let phase: WorldState["phase"] = "day";
   const aimSun = () => {
     const now = new Date();
-    const p = sunPosition(now, area.center[1], area.center[0]);
-    sun.up = p.altitude > 0.035;
-    // Below the horizon the light keeps a low evening angle (used for moonlit shading), without shadows.
-    const altitude = Math.max(p.altitude, 0.3);
+    let p = sunPosition(now, area.center[1], area.center[0]);
+    const realDay = p.altitude > 0.14, realDusk = p.altitude > -0.07 && !realDay;
+    if (phase === "day" && !realDay) {
+      // 15:30 UTC is 10:30 in Boston in winter and 11:30 in summer: mid-morning either way.
+      const morning = new Date(now);
+      morning.setUTCHours(15, 30, 0, 0);
+      p = sunPosition(morning, area.center[1], area.center[0]);
+    } else if (phase === "dusk" && !realDusk) p = { azimuth: (238 * Math.PI) / 180, altitude: 0.12 };
+    sun.up = phase !== "night" && p.altitude > 0.035;
+    const altitude = Math.max(p.altitude, phase === "night" ? 0.5 : 0.1);
     sun.direction.set(Math.sin(p.azimuth) * Math.cos(altitude), Math.sin(altitude), -Math.cos(p.azimuth) * Math.cos(altitude)).normalize();
+    // Dimmer, warmer light late in the day; a cool low light at night.
+    light.intensity = phase === "night" ? 0.5 : phase === "dusk" ? 1.5 : 2.2;
+    light.color.set(phase === "night" ? 0xaab4d8 : phase === "dusk" ? 0xffc9a0 : 0xfff1dc);
+    ambient.intensity = phase === "night" ? 0.55 : phase === "dusk" ? 0.9 : 1.15;
     light.position.copy(sun.direction).multiplyScalar(2500);
     light.target.position.set(0, 0, 0);
     light.target.updateMatrixWorld();
@@ -207,7 +223,8 @@ export async function createHost(options: HostOptions): Promise<Host> {
           });
         }
       }
-      if (canvas.width === 0 || canvas.height === 0) return animating;
+      // Far from the area (the citywide view panned away) nothing of the scene is in sight: draw nothing.
+      if (canvas.width === 0 || canvas.height === 0 || frame.target.length() > 9000) return false;
       renderer.resetState();
       renderer.setViewport(0, 0, canvas.width, canvas.height);
       camera.layers.set(slot === "ground" ? 1 : 0);
@@ -226,6 +243,10 @@ export async function createHost(options: HostOptions): Promise<Host> {
     },
     setWorld(next) {
       world = next;
+      if (next.phase !== phase) {
+        phase = next.phase;
+        aimSun();
+      }
       for (const [id, entry] of [...live]) if (entry.layer.world) guard(id, "an update", () => entry.layer.world!(next));
       shadowsDirty = true;
     },
