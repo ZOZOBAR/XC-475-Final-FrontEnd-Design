@@ -13,7 +13,8 @@
 export type Tier = "full" | "lite" | "simplified";
 export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk";
 export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow";
-export type ColourMode = "rent" | "violations" | "year";
+/** Every "Colour by" mode; each is defined, with its source and legend, in colourModes.ts. */
+export type ColourMode = "rent" | "rentVsFair" | "violations" | "openCode" | "housing" | "tickets" | "flag" | "type" | "condition" | "year" | "tStop" | "bu" | "noise" | "owner";
 
 /** One stop of a guided tour: where the camera goes and, optionally, which building opens. */
 export type TourStop = {
@@ -80,7 +81,7 @@ export const nextConfig: NextConfig = {
     water: true,
     sky: true,
   },
-  colourModes: ["rent", "violations", "year"],
+  colourModes: ["rent", "rentVsFair", "violations", "openCode", "housing", "tickets", "flag", "type", "condition", "year", "owner", "tStop", "bu", "noise"],
   planes: { source: "live", sampleLabel: "Sample flight paths near Logan, not live aircraft" },
   areas: [
     {

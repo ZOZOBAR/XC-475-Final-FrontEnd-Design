@@ -418,12 +418,15 @@ export default function MapNext(props: MapNextProps) {
         {/* The MBTA's licence asks for this exact credit wherever its data is shown. Logic: on
             while the 3D trains are drawing and the feed has answered with at least one train. */}
         {tier === "full" && activeLayers.includes("trains") && props.vehicles.length > 0 && (
-          <p className="nx-note">Live trains, faint where the line runs in a tunnel · {MBTA_ATTRIBUTION}</p>
+          <p className="nx-note">
+            <span className="nx-wide">Live trains, faint where the line runs in a tunnel · </span>
+            {MBTA_ATTRIBUTION}
+          </p>
         )}
         {tier === "full" && activeLayers.includes("planes") && flags.planes === "sample" && <p className="nx-note">{flags.config.planes.sampleLabel}</p>}
         {tier === "full" && activeLayers.includes("planes") && flags.planes === "live" && planes.status === "live" && planes.source && planes.planes.length > 0 && (
           <p className="nx-note nx-note-live">
-            {planes.planes.length} aircraft over Boston now, drawn large and lower than they fly ·{" "}
+            {planes.planes.length} aircraft<span className="nx-wide"> over Boston now, drawn large and lower than they fly</span> ·{" "}
             <a href={planes.source.url} target="_blank" rel="noreferrer">
               {planes.source.name}
             </a>

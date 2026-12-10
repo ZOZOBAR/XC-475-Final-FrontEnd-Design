@@ -511,6 +511,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+  max-width: 100%;
 }
 .nx-seg {
   display: flex;
@@ -825,4 +826,134 @@
 .nx-note-live a {
   color: var(--color-green, #1f6b45);
   text-decoration: underline;
+}
+
+/* Section: the "Colour by" picker (brief 17 C). Logic: one pill holding a label and a native
+   select, so fourteen modes take the room of one button and the control fits a 385 px map. */
+.nx-pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 4px 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 4px 12px rgba(46, 46, 46, 0.14);
+}
+.nx-pick label {
+  flex: none;
+  font: 500 12px / 16px var(--font-system);
+  color: var(--color-muted, #686868);
+}
+/* "#main-view select" is the site-wide select style (an id selector); the map's compact pill needs the same weight to apply. */
+#main-view .nx-pick select,
+.nx-overlay .nx-pick select {
+  width: auto;
+  margin: 0;
+  min-width: 0;
+  max-width: 230px;
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 28px 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: var(--color-tan, #f0e6df)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232e2e2e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  font: 600 12px / 16px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#main-view .nx-pick select[data-on="true"],
+.nx-pick select[data-on="true"] {
+  background-color: var(--color-brown, #6e5546);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  color: #fff;
+}
+.nx-pick select option,
+.nx-pick select optgroup {
+  background: #fff;
+  color: #2e2e2e;
+}
+.nx-pick select:focus-visible,
+.nx-pick-off:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: 2px;
+}
+.nx-pick-off {
+  flex: none;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: 600 12px / 16px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  cursor: pointer;
+}
+.nx-pick-off:hover {
+  background: var(--color-tan, #f0e6df);
+}
+.nx-legend li span {
+  flex: 1;
+}
+.nx-legend li b {
+  font-weight: 500;
+  color: var(--color-muted, #686868);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section: a narrow map (Ask NestQ open leaves about 385 px; brief 17 A6 and C).
+   Syntax: the overlay is a size container, so these rules follow the MAP's width, not the
+   window's. Logic: the legend becomes a compact strip of wrapping swatches as wide as the map,
+   the other tools step aside while a legend is open, and the credit lines keep only the
+   required words. */
+.nx-overlay {
+  container: nxmap / size;
+}
+@container nxmap (max-width: 560px) {
+  .nx-wide {
+    display: none;
+  }
+  .nx-credits {
+    max-width: calc(100% - 150px);
+  }
+  .nx-tools {
+    margin: 10px;
+    max-width: calc(100% - 66px);
+  }
+  .nx-tools:has(.nx-legend) > :not(.nx-colour) {
+    display: none;
+  }
+  .nx-overlay:has(.nx-legend) .nx-credits {
+    display: none;
+  }
+  .nx-legend {
+    width: auto;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .nx-legend strong {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .nx-legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin: 6px 0;
+  }
+  .nx-legend li {
+    gap: 5px;
+  }
+  .nx-legend i {
+    width: 12px;
+  }
+  .nx-legend p {
+    margin-top: 2px;
+  }
 }

@@ -2,7 +2,6 @@ import type { Building } from "../../backend/address.mjs";
 import type { Home } from "../data/demo";
 import type { ListingEvidence } from "../data/listingEvidence";
 import { footprintCentre, insideFootprint, metresToFootprint } from "../components/mapGame";
-import type { ColourMode } from "./nextConfig";
 
 /**
  * @summary Pure data shaping for the roof card: which City records and which listed homes belong
@@ -162,50 +161,4 @@ export function buildAreaIndex(
     if (b.homes.length) withHomes++;
   }
   return { areaId, buildings, byParcel, counts: { footprints: mine.length, withParcel, withHomes, homes: attached, nonHousingHomes: nonHousing } };
-}
-
-/**
- * @summary One number per building for a colour mode, or null when the data has none.
- * Syntax: a switch over the mode; `median` of the rents listed in the building.
- * Logic: rent = the middle asking rent of the homes listed in the building (Sept 2026 ads);
- *   violations = City reports on record since December 2021 (RentSmart), summed over the
- *   building's parcels; year = year built from the tax record (condominium 1999 removed).
- *   A building with no parcel record or no listing returns null and is drawn neutral.
- * Connection: colourBy.ts turns these into bins and paints them with feature state.
- */
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
-};
-export function colourValue(b: AreaBuilding, mode: ColourMode): number | null {
-  if (mode === "rent") return median(b.homes.map((h) => h.home.rent));
-  if (!b.parcels.length) return null;
-  if (mode === "violations") return b.parcels.reduce((n, p) => n + (p.building.records.rentsmart.total ?? 0), 0);
-  const years = b.parcels.map((p) => p.building.yearBuilt.value).filter((y): y is number => typeof y === "number" && y > 1600);
-  return years.length ? Math.min(...years) : null;
-}
-
-export type ColourScale = { mode: ColourMode; breaks: number[]; colours: string[]; withData: number; total: number };
-const ramps: Record<ColourMode, string[]> = {
-  // Light to dark single-hue ramps from the brand palette (sand to forest, sand to brick, deep brown to cream).
-  rent: ["#DCEBDD", "#A9CDB0", "#6FAE83", "#3F8A5E", "#1F6B45"],
-  violations: ["#F3E6DA", "#E8C4A6", "#D99A6C", "#B5583F", "#7A2E22"],
-  year: ["#5B4336", "#8A6B58", "#B79B86", "#DCC7B5", "#F3E9DF"],
-};
-export const noDataColour = "#CFCAC2";
-/** Syntax: quantile breaks (four cut points for five bins) over the values that exist.
- *  Logic: quantiles keep every colour in use even when a few buildings have very large counts. */
-export function colourScale(index: AreaIndex, mode: ColourMode): ColourScale {
-  const values = [...index.buildings.values()].map((b) => colourValue(b, mode)).filter((v): v is number => v !== null).sort((a, b) => a - b);
-  const at = (q: number) => values[Math.min(values.length - 1, Math.floor(q * values.length))] ?? 0;
-  const breaks = [...new Set([at(0.2), at(0.4), at(0.6), at(0.8)])];
-  return { mode, breaks, colours: ramps[mode], withData: values.length, total: index.buildings.size };
-}
-export function colourFor(scale: ColourScale, value: number | null): string {
-  if (value === null) return noDataColour;
-  let bin = 0;
-  while (bin < scale.breaks.length && value > scale.breaks[bin]) bin++;
-  // Fewer distinct breaks than four: spread the bins over the ramp so both ends are still used.
-  const step = scale.breaks.length ? (scale.colours.length - 1) / scale.breaks.length : 0;
-  return scale.colours[Math.round(bin * step)];
 }
