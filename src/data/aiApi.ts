@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Persona, PersonaEvent, PersonaFacts, Review } from "../../backend/persona.mjs";
+import type { BoxKind } from "./assistant";
 
 /**
  * @summary Sends the visitor's activity and persona to the NestQ API, when that API exists.
@@ -49,6 +50,8 @@ function localSwitch(): string | null {
 }
 const built = (): boolean => import.meta.env.VITE_AI_API === "on" || localSwitch() === "on" || localSwitch() === "server";
 let server: ServerState = "unknown";
+// Brief 13 D: whether the Worker offers web search (its switch AI_WEB_SEARCH), from the same status answer.
+let webOffered = false;
 let asking: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 function settle(next: ServerState): boolean {
@@ -62,10 +65,16 @@ function settle(next: ServerState): boolean {
 export function aiReady(): Promise<boolean> {
   if (!built()) return Promise.resolve(false);
   if (asking) return asking;
-  if (localSwitch() === "on") return (asking = Promise.resolve(settle("on")));
+  if (localSwitch() === "on") {
+    webOffered = true;
+    return (asking = Promise.resolve(settle("on")));
+  }
   asking = fetch((import.meta.env.VITE_API_BASE_URL || "") + "/api/ai/status", { signal: AbortSignal.timeout(8000) })
     .then((response) => (response.ok ? response.json() : null))
-    .then((status: { ai?: { enabled?: boolean } } | null) => settle(status?.ai?.enabled === true ? "on" : "off"))
+    .then((status: { ai?: { enabled?: boolean; webSearch?: boolean } } | null) => {
+      webOffered = status?.ai?.webSearch === true;
+      return settle(status?.ai?.enabled === true ? "on" : "off");
+    })
     .catch(() => settle("off"));
   return asking;
 }
@@ -85,6 +94,11 @@ function subscribeAi(listener: () => void) {
 /** Syntax: a hook; the component redraws when the server's answer arrives. */
 export function useAiApiOn(): boolean {
   return useSyncExternalStore(subscribeAi, aiApiOn, () => false);
+}
+/** Syntax: a hook like useAiApiOn(). Logic: true when the chat is on and the Worker offers web
+ * search; the sidebar shows its "Search the web" switch only then. Connection: HelperChat.tsx. */
+export function useWebSearchOffered(): boolean {
+  return useSyncExternalStore(subscribeAi, () => aiApiOn() && webOffered, () => false);
 }
 /**
  * @summary The same two switches as useAiApiOn(), with "not known yet" kept apart from "off".
@@ -196,6 +210,8 @@ export function queuePersona(next: Persona) {
 export type AiReview = {
   source: "ai" | "summary" | "rules";
   text: string | null;
+  /** Brief 13: 2 to 4 short points written with `text`; null when the text is the pre-written summary or rules. */
+  points: string[] | null;
   model: string | null;
   cached: boolean;
   reason: string | null;
@@ -227,6 +243,42 @@ export function fetchReview(listingId: string, current: Persona, guesses: Person
   void _paragraph;
   return postAi<AiReview>("/api/ai/review", { visitorId: visitorId(), listingId, persona: stated, guesses });
 }
+/**
+ * @summary "Dig deeper": asks the server to put a box's full answer into the chat (brief 13).
+ * Syntax: one POST; resolves with the text the server stored, or null on any failure.
+ * Logic: the server finds the answer itself from the ids and the persona (no model call), so
+ *   the browser never tells it what NestQ said. Null means the panel keeps the text the box
+ *   showed and the conversation simply starts without it on the server.
+ * Connection: src/data/chat.ts useChat().dig(); route digRoute() in backend/ai-chat.mjs.
+ */
+export function postDig(input: { conversationId: string; kind: BoxKind; listingId?: string; listingIds?: string[]; area?: string; persona: Persona; guesses: PersonaFacts["guesses"] }): Promise<{ text: string; source: string } | null> {
+  const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = input.persona;
+  void _events;
+  void _signals;
+  void _paragraph;
+  return postAi<{ text: string; source: string }>("/api/ai/dig", { visitorId: visitorId(), conversationId: input.conversationId, kind: input.kind, listingId: input.listingId, listingIds: input.listingIds, area: input.area, persona: stated, guesses: input.guesses });
+}
+/**
+ * @summary Asks for the tour, Compare or Neighborhoods box (brief 13 PR 3).
+ * Syntax: one POST to /api/ai/box with the kind, the subject (one listing id, 2 to 4 ids, or an
+ *   area name), the persona without its event log or paragraph, and NestQ's guesses.
+ * Logic: resolves with the box when the server has one (stored, or written and checked now);
+ *   null when AI is off, a limit was reached, a check failed or the network failed. Null means
+ *   the page keeps the points it wrote from its own records.
+ * Connection: src/components/PageAiBox.tsx; route boxRoute() in backend/ai-boxes.mjs.
+ */
+export type BoxSubject = { kind: "tour"; listingId: string } | { kind: "compare"; listingIds: string[] } | { kind: "area"; area: string };
+export type BoxAnswer = { points: string[]; text: string; source: string } | { reason: string } | null;
+/** Dec 8: a refused box now says why (`{ reason }`), so the page can retry after "wait". */
+export async function fetchBox(subject: BoxSubject, current: Persona, guesses: PersonaFacts["guesses"]): Promise<BoxAnswer> {
+  const { events: _events, signals: _signals, paragraph: _paragraph, ...stated } = current;
+  void _events;
+  void _signals;
+  void _paragraph;
+  const answer = await postAi<{ points: string[] | null; text: string | null; source: string; reason: string | null }>("/api/ai/box", { visitorId: visitorId(), ...subject, persona: stated, guesses });
+  if (answer && Array.isArray(answer.points) && typeof answer.text === "string") return { points: answer.points, text: answer.text, source: answer.source };
+  return answer && typeof answer.reason === "string" ? { reason: answer.reason } : null;
+}
 /** Syntax: returns checked answers or null. Logic: the server reads the words with a model and
  * checks the result; null means the browser's own rules read them instead. */
 export async function readParagraph(text: string): Promise<{ source: "ai" | "rules"; answers: Record<string, unknown> } | null> {
@@ -248,9 +300,16 @@ export async function readParagraph(text: string): Promise<{ source: "ai" | "rul
  */
 export type ChatListing = { id: string; area: string; rent: number; beds: number; address: string | null };
 export type ChatEvent = { type: "tool"; name: string } | { type: "sentence"; text: string };
-export type ChatEnd = { end: "done"; listings: ChatListing[] } | { end: "discarded"; reason: string } | { end: "unavailable"; reason: string };
+/** One page a web answer used (brief 13 D): shown as "Found on the web · site · date", linked. */
+export type WebSource = { url: string; title: string; site: string; date: string | null; cited?: boolean };
+export type ChatEnd = { end: "done"; listings: ChatListing[]; web: WebSource[] | null } | { end: "discarded"; reason: string } | { end: "unavailable"; reason: string };
+const cleanSources = (web: unknown): WebSource[] | null => {
+  const sources = (web as { sources?: unknown } | undefined)?.sources;
+  if (!Array.isArray(sources)) return null;
+  return sources.filter((s): s is WebSource => !!s && typeof s.url === "string" && /^https:\/\//.test(s.url) && typeof s.site === "string").slice(0, 3);
+};
 export async function askNestq(
-  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[] },
+  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[]; web: boolean },
   onEvent: (event: ChatEvent) => void,
 ): Promise<ChatEnd> {
   if (!(await aiReady())) return { end: "unavailable", reason: "ai_off" };
@@ -272,6 +331,7 @@ export async function askNestq(
         guesses: input.guesses,
         page: { screen: input.screen, ...(input.listingId ? { listingId: input.listingId } : {}) },
         shortlist: input.shortlist.slice(0, 8),
+        web: input.web,
       }),
       signal: AbortSignal.timeout(60000),
     });
@@ -292,11 +352,11 @@ export async function askNestq(
       pending = done ? "" : (lines.pop() ?? "");
       for (const line of lines) {
         if (!line.trim()) continue;
-        const event = JSON.parse(line) as { type: string; text?: string; name?: string; reason?: string; listings?: ChatListing[] };
+        const event = JSON.parse(line) as { type: string; text?: string; name?: string; reason?: string; listings?: ChatListing[]; web?: unknown };
         if (event.type === "sentence" && typeof event.text === "string") onEvent({ type: "sentence", text: event.text });
         else if (event.type === "tool" && typeof event.name === "string") onEvent({ type: "tool", name: event.name });
         else if (event.type === "discard") end = { end: "discarded", reason: event.reason ?? "check_failed" };
-        else if (event.type === "done") end = { end: "done", listings: Array.isArray(event.listings) ? event.listings : [] };
+        else if (event.type === "done") end = { end: "done", listings: Array.isArray(event.listings) ? event.listings : [], web: cleanSources(event.web) };
       }
       if (done) break;
     }

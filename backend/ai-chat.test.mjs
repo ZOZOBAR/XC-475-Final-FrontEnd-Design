@@ -1,7 +1,8 @@
 import test from "node:test";
+import { errorOutcome, costMicroUsd } from "./ai-model.mjs";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
-import { asksAboutSafety, CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences } from "./ai-chat.mjs";
+import { asksAboutSafety, CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences, webDate, webAnswerParts } from "./ai-chat.mjs";
 import { CAPS } from "./ai-review.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
 import { emptyPersona } from "./persona.mjs";
@@ -41,6 +42,8 @@ async function setup(turns, extraEnv = {}) {
     AI_DAILY_BUDGET_USD: "15",
     ANTHROPIC_API_KEY: "sk-ant-test-not-a-real-key",
     ALLOWED_ORIGINS: PAGES_ORIGIN,
+    // The tests written before web search (brief 13 D) run with it off; the web tests turn it on.
+    AI_WEB_SEARCH: "false",
     AI_MODEL_STREAM: async (request) => {
       requests.push(JSON.parse(JSON.stringify({ system: request.system, messages: request.messages, tools: request.tools })));
       const turn = turns[Math.min(requests.length - 1, turns.length - 1)];
@@ -333,3 +336,134 @@ test("a visitor's own number is never confirmed: the record's number is given an
   assert.match(CHAT_SYSTEM, /say plainly that it differs/);
 });
 
+
+test("Anthropic's rate limit or an overload ends as 'busy', so the visitor is told to try again in a moment", async () => {
+  for (const outcome of ["rate_limited", "overloaded"]) {
+    const t = await setup([async () => ({ ok: false, outcome, stopReason: null, content: [], usage: null, thinkingBlocks: 0 })]);
+    assert.deepEqual(await lines(await t.post(body())), [{ type: "discard", reason: "busy" }]);
+  }
+  assert.equal(errorOutcome(Object.assign(new Error("429"), { status: 429 })), "rate_limited");
+  assert.equal(errorOutcome(Object.assign(new Error("529"), { status: 529 })), "overloaded");
+  assert.equal(errorOutcome(new Error("socket")), "error");
+});
+
+/**
+ * @summary Web search in the chat (brief 13 D), with a faked search turn.
+ * Syntax: `webTurn` plays what the API sends: a filler sentence, a `server_tool_use`, a
+ *   `web_search_tool_result` with one page, then text blocks, one with a citation.
+ * Logic: the filler is dropped; the answer is checked with the cited passage's numbers; the
+ *   browser gets the source with its date; the answer is stored as 'web'; the search is counted
+ *   and priced; in the next question the web number is not one of NestQ's facts.
+ */
+const PAGE = { url: "https://www.example.org/boston-broker-fees", title: "Boston broker fees explained", cited_text: "The average broker fee is one month's rent, about $2,968." };
+const webTurn = (after = "According to example.org, a typical broker fee is about $2,968.") => async ({ onText, onServerTool }) => {
+  onText("I'll search the web for that. ");
+  onServerTool?.("web_search");
+  onText(after);
+  return {
+    ok: true,
+    stopReason: "end_turn",
+    content: [
+      { type: "text", text: "I'll search the web for that." },
+      { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "Boston broker fee" } },
+      { type: "web_search_tool_result", tool_use_id: "srvtoolu_1", content: [{ type: "web_search_result", url: PAGE.url, title: PAGE.title, page_age: "2 days ago", encrypted_content: "x" }] },
+      { type: "text", text: after, citations: [{ type: "web_search_result_location", url: PAGE.url, title: PAGE.title, cited_text: PAGE.cited_text, encrypted_index: "x" }] },
+    ],
+    usage: { ...usage, server_tool_use: { web_search_requests: 1 } },
+    thinkingBlocks: 0,
+  };
+};
+const ask = (message, extra = {}) => body({ message, ...extra });
+
+test("web search: on by default, at most 2 per answer, its answer marked with the source and date, stored as 'web'", async () => {
+  const t = await setup([webTurn()], { AI_WEB_SEARCH: "true" });
+  const events = await lines(await t.post(ask("What is a typical broker fee in Boston?")));
+  assert.deepEqual(events.map((e) => e.type), ["tool", "sentence", "done"]);
+  assert.equal(events[0].name, "web_search");
+  assert.equal(events[1].text, "According to example.org, a typical broker fee is about $2,968.");
+  assert.deepEqual(events[2].web.sources, [{ url: PAGE.url, title: PAGE.title, site: "example.org", date: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), cited: true }]);
+  const tool = t.requests[0].tools.find((x) => x.name === "web_search");
+  assert.equal(tool.type, "web_search_20250305");
+  assert.equal(tool.max_uses, CAPS.web.perAnswer);
+  assert.match(t.requests[0].system, /NestQ's record always wins/);
+  const row = await t.db.prepare("SELECT text, source FROM chat_messages WHERE role = 'assistant'").first();
+  assert.equal(row.source, "web");
+  assert.ok(!row.text.includes("I'll search"), "filler before the search is dropped");
+  const web = await t.db.prepare("SELECT calls FROM usage WHERE scope = 'all' AND kind = 'web'").first();
+  assert.equal(web.calls, 1);
+  const chat = await t.db.prepare("SELECT cost_micro_usd FROM usage WHERE scope = 'all' AND kind = 'chat'").first();
+  assert.equal(chat.cost_micro_usd, costMicroUsd(usage) + 10000, "one search adds $0.01");
+});
+
+test("web search: a number the cited pages do not have is taken back, and a web number is never a NestQ fact later", async () => {
+  const wrong = await setup([webTurn("According to example.org, a typical broker fee is about $3,500.")], { AI_WEB_SEARCH: "true" });
+  assert.deepEqual((await lines(await wrong.post(ask("What is a typical broker fee in Boston?")))).at(-1), { type: "discard", reason: "check_failed" });
+  const t = await setup([webTurn(), say("The broker fee is $2,968.")], { AI_WEB_SEARCH: "true" });
+  await lines(await t.post(ask("What is a typical broker fee in Boston?")));
+  const next = await lines(await t.post(ask("So what is the fee?", { web: false })));
+  assert.deepEqual(next.at(-1), { type: "discard", reason: "check_failed" }, "the web's $2,968 is not in the allowed numbers of a later turn");
+  assert.match(JSON.stringify(t.requests[1].messages), /Found on the web, not NestQ's records/);
+});
+
+test("web search: the visitor's switch, the Worker switch and the daily limit each take the tool away", async () => {
+  for (const [extraEnv, extra] of [[{ AI_WEB_SEARCH: "true" }, { web: false }], [{ AI_WEB_SEARCH: "false" }, {}]]) {
+    const t = await setup([say("NestQ does not have that.")], extraEnv);
+    await lines(await t.post(ask("What is a typical broker fee in Boston?", extra)));
+    assert.equal(t.requests[0].tools.some((x) => x.name === "web_search"), false);
+    assert.doesNotMatch(t.requests[0].system, /web_search/);
+  }
+  const t = await setup([say("NestQ does not have that.")], { AI_WEB_SEARCH: "true" });
+  const day = new Date().toISOString().slice(0, 10);
+  await t.db.prepare("INSERT INTO usage (day, scope, kind, calls) VALUES (?, ?, 'web', ?)").bind(day, "v:" + visitorId, CAPS.web.visitor).run();
+  await lines(await t.post(ask("What is a typical broker fee in Boston?")));
+  assert.equal(t.requests[0].tools.some((x) => x.name === "web_search"), false);
+  assert.equal((await t.post(ask("x", { web: "no" }))).status, 400);
+});
+
+test("webDate turns the search's page age into a date", () => {
+  assert.equal(webDate("2 days ago", "2026-12-08T10:00:00.000Z"), "2026-12-06");
+  assert.equal(webDate("1 year ago", "2026-12-08T10:00:00.000Z"), "2025-12-08");
+  assert.equal(webDate("November 17, 2026", "2026-12-08T10:00:00.000Z"), "2026-11-17");
+  assert.equal(webDate(null, "2026-12-08T10:00:00.000Z"), null);
+});
+
+test("webAnswerParts: with no citation, the pages shown stand in as 'searched', and give no numbers", () => {
+  const parts = webAnswerParts([
+    { type: "server_tool_use", id: "s", name: "web_search", input: {} },
+    { type: "web_search_tool_result", tool_use_id: "s", content: [{ type: "web_search_result", url: "https://a.example.com/x", title: "Rent $9,999", page_age: null }, { type: "web_search_result", url: "http://plain.example.com", title: "t" }] },
+    { type: "text", text: "Listings for this building say heat is included." },
+  ], "2026-12-08T10:00:00.000Z");
+  assert.deepEqual(parts.sources, [{ url: "https://a.example.com/x", title: "Rent $9,999", site: "a.example.com", date: null, cited: false }]);
+  assert.deepEqual(parts.numbers, []);
+});
+
+test("webAnswerParts: a site the answer names is added from the results, or flagged when the search never returned it", () => {
+  const blocks = (text) => [
+    { type: "server_tool_use", id: "s", name: "web_search", input: {} },
+    { type: "web_search_tool_result", tool_use_id: "s", content: [{ type: "web_search_result", url: "https://www.boston.gov/fees", title: "Fees", page_age: "1 day ago" }, { type: "web_search_result", url: "https://cited.example.org/", title: "Cited" }] },
+    { type: "text", text, citations: [{ type: "web_search_result_location", url: "https://cited.example.org/", title: "Cited", cited_text: "one month's rent" }] },
+  ];
+  const named = webAnswerParts(blocks("Boston.gov says the person who hired the broker pays."), "2026-12-08T10:00:00.000Z");
+  assert.equal(named.unknownSite, null);
+  assert.deepEqual(named.sources.map((x) => [x.site, x.cited]), [["cited.example.org", true], ["boston.gov", false]]);
+  assert.equal(webAnswerParts(blocks("Mass.gov says the fee follows the hirer."), "2026-12-08T10:00:00.000Z").unknownSite, "mass.gov");
+});
+
+test("live walk-through fixes (Dec 8): chat money reads $2,500, a page's age may be repeated, talk about checking online is dropped", async () => {
+  const t = await setup([say("The rent for this home is " + sample.rent + " dollars a month. Because NestQ has this rent, I did not check it online.")], { AI_WEB_SEARCH: "true" });
+  const rent = await lines(await t.post(ask("What is the rent?", { page: { screen: "property", listingId: sample.id } })));
+  assert.deepEqual(rent.filter((e) => e.type === "sentence").map((e) => e.text), ["The rent for this home is $" + sample.rent.toLocaleString("en-US") + " a month."]);
+  assert.equal(rent.at(-1).type, "done");
+  const parts = webAnswerParts([
+    { type: "server_tool_use", id: "s", name: "web_search", input: {} },
+    { type: "web_search_tool_result", tool_use_id: "s", content: [{ type: "web_search_result", url: "https://cited.example.org/", title: "Cited", page_age: "742 days ago" }] },
+    { type: "text", text: "That page is 742 days old.", citations: [{ type: "web_search_result_location", url: "https://cited.example.org/", title: "Cited", cited_text: "Tenant pays heat" }] },
+  ], "2026-12-08T10:00:00.000Z");
+  assert.ok(parts.numbers.includes(742));
+});
+
+test("talk about checking the web is dropped too (live, Dec 8: \"I won't check the web for this figure\")", async () => {
+  const t = await setup([say("NestQ does not have that. I won't check the web for this figure, since NestQ's record is the one to use.")], { AI_WEB_SEARCH: "true" });
+  const events = await lines(await t.post(ask("What is the rent?")));
+  assert.deepEqual(events.filter((e) => e.type === "sentence").map((e) => e.text), ["NestQ does not have that."]);
+});

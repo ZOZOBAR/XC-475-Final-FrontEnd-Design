@@ -1,6 +1,8 @@
 import { cleanEvent, cleanPersona } from "./persona.mjs";
 import { reviewRoute, paragraphRoute, todayCounts } from "./ai-review.mjs";
-import { chatRoute } from "./ai-chat.mjs";
+import { chatRoute, digRoute } from "./ai-chat.mjs";
+import { boxRoute } from "./ai-boxes.mjs";
+import { recordActivity } from "./activity.mjs";
 
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
@@ -78,6 +80,13 @@ export const POST_ROUTES = {
   "/api/ai/paragraph": (body, env, ctx) => paragraphRoute(body, env, ctx),
   // Returns `{ stream }` instead of `{ body }` when it answers: see backend/ai-chat.mjs.
   "/api/ai/chat": (body, env, ctx) => chatRoute(body, env, ctx),
+  // "Dig deeper" (brief 13): copies a box's full answer into the chat; no model call.
+  "/api/ai/dig": (body, env, ctx) => digRoute(body, env, ctx),
+  // Brief 13 PR 3: the tour, Compare and Neighborhoods boxes (backend/ai-boxes.mjs).
+  "/api/ai/box": (body, env, ctx) => boxRoute(body, env, ctx),
+  // Activity recording for analysis (Dec 8). Kept apart from /api/ai/events, which feeds
+  // persona points: its own tables, caps and daily ceiling. See backend/activity.mjs.
+  "/api/ai/activity": (body, env) => recordActivity(body, env),
 };
 
 /** Syntax: string settings compared with `===`. Logic: AI is on only when the switch says "true"
@@ -132,7 +141,7 @@ export async function aiRoute(request, url, env, { originAllowed }) {
   const path = url.pathname;
   if (request.method === "GET") {
     if (path !== "/api/ai/status" || url.search) return { status: path === "/api/ai/status" ? 400 : 404, body: { error: path === "/api/ai/status" ? "Unsupported query" : "Not found" } };
-    return { status: 200, body: { status: "ok", d1: await d1Status(env), ai: { enabled: aiEnabled(env), model: aiEnabled(env) ? (env.AI_MODEL ?? null) : null, today: await todayCounts(env) } } };
+    return { status: 200, body: { status: "ok", d1: await d1Status(env), ai: { enabled: aiEnabled(env), model: aiEnabled(env) ? (env.AI_MODEL ?? null) : null, webSearch: aiEnabled(env) && env.AI_WEB_SEARCH !== "false", today: await todayCounts(env) } } };
   }
   if (request.method !== "POST") return { status: 405, body: { error: "Method not allowed" }, headers: { Allow: "GET, POST, OPTIONS" } };
   // A browser always sends Origin on a cross-site POST. This stops other websites from spending

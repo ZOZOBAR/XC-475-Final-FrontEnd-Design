@@ -66,3 +66,11 @@ Brief 14 sections A–F: a calm Explore map, Jack's discoverability notes, fewer
 
 ## Notes
 - Run on Linux/Chromium headless at 1440×960 and 390×844 (the suite's two projects), not 1280/375 as the brief says.
+
+## Update 22:40 — merged the latest demo-day (08249bb)
+- Fetched `demo-day` read-only and merged it into this branch, so the branch now has the docked Ask NestQ sidebar, the bird launcher, the AI boxes and web search from PRs #51–#61. This is why the chat icon looked different from nestq.org.
+- Conflicts: `redesign-pages.css` (kept both blocks), `data-notice.spec.ts` (took demo-day's footer-link version, heart found by its new name), `CHANGES.md` (both histories).
+- PR #52's three fixes against the new demo-day: the data-notice spacing rule is kept but now only affects the "What NestQ saves" list, since the notice lives in the footer; the survey logo and phone heading fixes still apply. The helper-button overlap is gone: the launcher no longer covers the map controls.
+- New: with the sidebar open the Explore map card is narrow, so a container query (≤ 620 px card width) puts the search on its own row and the heart and "View home" on their own row in the home card.
+- Tests after the merge: map-calm, brief14-home-explore, data-notice, persona-panel, assistant-sidebar, ai-boxes-pages, layout-baseline — all pass (64, then 28 on the final build).
+- Still open: B2, B3, E (now possible, the sidebar code is here), C, B5 (Ved).

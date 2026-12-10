@@ -16,7 +16,7 @@ import { clearPlan, parseBound } from "../scripts/lib/clear-test-rows.mjs";
  */
 const T = "tester-0000-0000-0000", B = "both-0000-0000-00000", R = "real-0000-0000-00000";
 const D6 = "2026-12-06T15:00:00.000Z", D9 = "2026-12-09T15:00:00.000Z";
-const TABLES = ["events", "persona_snapshots", "chat_messages", "reviews", "visitors"];
+const TABLES = ["events", "persona_snapshots", "chat_messages", "reviews", "ai_boxes", "activity", "sessions", "visitors"];
 
 async function seeded() {
   const db = await migrate(openLocalD1());
@@ -27,9 +27,16 @@ async function seeded() {
     await run("INSERT INTO events (visitor_id, type, at, received_at) VALUES (?, 'open', ?, ?)", id, at, at);
     await run("INSERT INTO persona_snapshots (visitor_id, persona_hash, persona_json, created_at) VALUES (?, 'h', '{}', ?)", id, at);
     await run("INSERT INTO chat_messages (visitor_id, conversation_id, role, text, created_at) VALUES (?, 'c', 'user', 'q', ?)", id, at);
+    // One recorded action per visitor and day: an address search with its typed text.
+    await run("INSERT INTO activity (session_id, seq, visitor_id, event, at, received_at, search_text) VALUES (?, 1, ?, 'address_search', ?, ?, '12 Main St')", id + at, id, at, at);
+    await run("INSERT INTO sessions (id, visitor_id, started_at, received_at) VALUES (?, ?, ?, ?)", id + at, id, at, at);
     await run("INSERT INTO reviews (listing_id, persona_hash, facts_hash, model, text, visitor_id, created_at) VALUES (?, 'p', 'f', 'm', 't', ?, ?)", "l" + n++, id, at);
+    await run("INSERT INTO ai_boxes (kind, subject, persona_hash, facts_hash, model, points_json, answer, visitor_id, created_at) VALUES ('review', ?, 'p', 'f', 'm', '[]', 'a', ?, ?)", "b" + n, id, at);
   }
+  // A general box (shared, no visitor id) on the test day: never cleared.
+  await run("INSERT INTO ai_boxes (kind, subject, persona_hash, facts_hash, model, points_json, answer, visitor_id, created_at) VALUES ('review', 'shared', 'none', 'f', 'm', '[]', 'a', NULL, ?)", D6);
   await run("INSERT INTO usage (day, scope, kind, calls) VALUES ('2026-12-06', ?, 'chat', 3)", "v:" + T);
+  await run("INSERT INTO activity_counts (day, scope, n) VALUES ('2026-12-06', 'all', 2)");
   await run("INSERT INTO ai_checks (day, kind, outcome, n) VALUES ('2026-12-06', 'chat', 'ok', 3)");
   return db;
 }
@@ -48,7 +55,7 @@ test("by date range: only rows inside the range go; a visitor also seen outside 
   assert.deepEqual(plan.tables.map((t) => t.table), TABLES, "children before visitors");
   const { counted, removed } = await apply(db, plan);
   assert.deepEqual(counted, removed, "the dry-run counts are what the deletes remove");
-  assert.deepEqual(removed, { events: 2, persona_snapshots: 2, chat_messages: 2, reviews: 2, visitors: 1 });
+  assert.deepEqual(removed, { events: 2, persona_snapshots: 2, chat_messages: 2, reviews: 2, ai_boxes: 2, activity: 2, sessions: 2, visitors: 1 });
   for (const table of TABLES) {
     assert.equal(await left(db, table, T), 0, table + ": tester gone");
     assert.equal(await left(db, table, B), 1, table + ": the returning visitor keeps the later row");
@@ -56,12 +63,17 @@ test("by date range: only rows inside the range go; a visitor also seen outside 
   }
   assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM usage").first("n"), 1, "usage untouched");
   assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM ai_checks").first("n"), 1, "ai_checks untouched");
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM activity_counts").first("n"), 1, "activity_counts untouched");
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM ai_boxes WHERE visitor_id IS NULL").first("n"), 1, "the shared general box is kept");
+  // The searched addresses typed on the cleared day are gone; the later ones remain.
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM activity WHERE search_text IS NOT NULL AND received_at < '2026-12-07'").first("n"), 0);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM activity WHERE search_text IS NOT NULL").first("n"), 2);
 });
 
 test("by visitor id: every row of that id at any date, nobody else's", async () => {
   const db = await seeded();
   const { removed } = await apply(db, clearPlan({ visitors: [B] }));
-  assert.deepEqual(removed, { events: 2, persona_snapshots: 2, chat_messages: 2, reviews: 2, visitors: 1 });
+  assert.deepEqual(removed, { events: 2, persona_snapshots: 2, chat_messages: 2, reviews: 2, ai_boxes: 2, activity: 2, sessions: 2, visitors: 1 });
   for (const table of TABLES) {
     assert.equal(await left(db, table, T), 1);
     assert.equal(await left(db, table, R), 1);
@@ -71,7 +83,7 @@ test("by visitor id: every row of that id at any date, nobody else's", async () 
 test("id and range together: that id's rows inside the range only", async () => {
   const db = await seeded();
   const { removed } = await apply(db, clearPlan({ visitors: [B], from: "2026-12-09", to: "2026-12-09" }));
-  assert.deepEqual(removed, { events: 1, persona_snapshots: 1, chat_messages: 1, reviews: 1, visitors: 0 });
+  assert.deepEqual(removed, { events: 1, persona_snapshots: 1, chat_messages: 1, reviews: 1, ai_boxes: 1, activity: 1, sessions: 1, visitors: 0 });
   assert.equal(await left(db, "events", B), 1);
 });
 

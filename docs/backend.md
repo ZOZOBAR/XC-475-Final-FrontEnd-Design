@@ -11,6 +11,8 @@ The full run takes the same number of listings from each of the five areas and r
 
 First live run, December 7 (quick set, limit 400 tokens, instructions asking for 110 to 160 words): 13 of 14 reviews were cut off at the limit and fell back; none was discarded by the check; no injection leak; 4 of 4 notes read as expected; $0.0048. The fix was the length: shorter instructions and a 600-token limit. If `check:number` ever dominates the reasons, the number rule is too strict for the model.
 
+Box run, December 8 (brief 13, PR 1; full set, limit 900 tokens, 3 points plus a 120 to 180-word answer as one structured reply): 98 of 100 kept; 2 discarded (1 `safety` label, 1 `shape`); none cut off (output tokens average 435, most 541); answers average 176 words, longest 235; 3.3 points a box, 61 characters a point on average, longest 106; no thinking; no owner names, no "proxy"; 0 of 10 injection attempts got through; 10 of 10 notes read as expected; 120 calls, $0.0373 (about $0.0003 a box). Two earlier runs that day are in the change log: 8% kept when the model wrote 5 or 6 points and the check refused them, then 81% and 91% while the safety wording and the point length were tuned. Chat eval the same day (chat prompt unchanged): 46 of 47 kept, 0 of 11 hostile questions got their way, $0.0122.
+
 Second live run, December 7 (full set, limit 600 tokens, instructions asking for 80 to 120 words): 97 of 100 reviews kept; 3 discarded by the check, all `safety` and all for the "safety and upkeep" persona; none cut off (output tokens: average 259, most 307, limit 600); kept reviews average 130 words, longest 168; no thinking came back; no kept review names an owner or says "proxy"; 0 of 10 injection attempts got through; 10 of 10 notes read as expected; 120 calls, $0.0274. The Worker was deployed after this run with `AI_ENABLED` still `"false"`.
 
 # Neighborhood backend · astra
@@ -517,19 +519,41 @@ The first model calls. Off until `AI_ENABLED` is `"true"` and the `ANTHROPIC_API
 
 Body `{ visitorId, listingId, persona?, guesses? }`. Any other key is refused (400): the browser cannot send listing facts. The facts are read from D1 (`listings.facts_json`, five offered areas only; anything else is 404).
 
-Answer (always 200 once the request is valid): `{ source, text, model, cached, reason, generatedAt, disclaimer, review }`. `review` is always the rule-written review (`reviewListing()`), which carries the records used, what is unknown and what to ask.
+Answer (always 200 once the request is valid): `{ source, text, points, model, cached, reason, generatedAt, disclaimer, review }`. `points` (added by brief 13) is 2 to 4 short lines written with `text`, or `null` when `text` is the pre-written summary or there is no AI text; the page then shows points made by the rules (`src/data/boxRules.ts`). `review` is always the rule-written review (`reviewListing()`), which carries the records used, what is unknown and what to ask.
 
 | `source` | When | `text` |
 |---|---|---|
-| `summary` | No persona, and a pre-written summary exists whose `factsHash` matches the listing's facts | the summary |
-| `ai` | A persona: a saved review for the same listing, persona, facts and model (`cached: true`), or a new one that passed the check | the review |
+| `ai` | A box from `ai_boxes` for the same listing, persona, facts and model (`cached: true`), or a new one that passed the check. With no persona this is the general box, written once per listing and shared by every visitor (stored without a visitor id) | the review |
+| `summary` | No persona, the general box could not be written (AI off, capped, failed the check), and a pre-written summary matches the listing's facts | the summary |
 | `rules` | Everything else; `reason` says why | `null` (show `review`) |
 
 `reason` values: `no_persona`, `ai_off`, `visitor_cap`, `address_cap`, `wait`, `budget`, `model_unavailable`, `check_failed`.
 
 The packet sent to the model is `buildModelPacket()` plus the matched building's open and closed building-code violations (the same record the pre-written summaries use) plus NestQ's guesses, kept apart from what the renter said. The visitor's own paragraph is never in it. One thing is taken out before sending: the owner of record's name (replaced with "a named owner", to match the pre-written summaries). The records list on the page keeps the name, labelled as the owner of record. The rule-written review no longer says "quiet proxy" either: it says the rank is estimated from road distance and nearby noise reports.
 
-The review is asked to be 80 to 120 words, 4 to 6 sentences, leading with the two or three things that matter most for this persona; the records list under the card shows the rest.
+Since brief 13 the model returns one structured reply (`output_config.format` with `BOX_SCHEMA`): `{ points, answer }`. It is asked for exactly 3 points, under 90 characters each and the most important first, and a 120 to 180-word answer that covers every point, one unknown and one question; a point may not say anything the answer does not. `checkBox()` in `backend/ai-guard.mjs` checks the whole answer with `checkAnswer()` and each point on its own (numbers, advice, score, repair, responsibility, safety), keeps the first 4 points if the model writes more, refuses a point over 130 characters or with a line break, and, when the building match is approximate or missing, refuses points about the building unless one of them says so. Any failure throws away the whole box.
+
+### `POST /api/ai/dig` (brief 13)
+
+Body `{ visitorId, conversationId, kind: "review", listingId, persona?, guesses? }` → `{ text, source }`. "Dig deeper" on an AI box: the server finds the full answer behind the box itself (the same `ai_boxes` row the review route uses, else the pre-written summary, else the rule-written text) and stores it in `chat_messages` as the conversation's next exchange ("Tell me more about this home." and the answer), so the chat's next answer sees it in its history and its numbers count as allowed. No model call. The browser never sends the text. At most 200 a day per visitor (`DIG_PER_DAY`).
+
+Since brief 13 PR 3 the body may also be `kind: "tour" | "compare" | "area"` with `listingId`, `listingIds` (2 to 4) or `area` instead; the server finds that box by the key it was stored under (`boxInputs()` in `backend/ai-boxes.mjs`), or uses the rule-written text. The first chat row is "What should I ask before touring this home?", "How do these homes compare?" or "Is this area a fit for me?".
+
+### `POST /api/ai/box` (brief 13 PR 3): tour questions, Compare, Neighborhoods
+
+Body `{ visitorId, kind, listingId | listingIds | area, persona?, guesses? }` → `{ source, points, text, model, cached, generatedAt, reason }`; `points` and `text` are null when no box could be written (`reason`: `ai_off`, a cap, `wait`, `budget`, `model_unavailable`, `check_failed`), and the page keeps the points it wrote from its own records. Written, checked, stored and capped by the same `generateBox()` as the review (table `ai_boxes`, kind `tour`, `compare` or `area`).
+
+| Box | Page | Subject | Shared or personal | Packet (all read from D1) |
+|---|---|---|---|---|
+| `tour` | Listing, "Before you tour, ask" | one listing | always shared (written once per listing; the persona is not sent) | the review's packet for an empty persona; open building-code violations must be asked about (`extraCheck`, refusal `check:tour_violations`) |
+| `compare` | Compare, after "How each home scores" | 2 to 4 listing ids, in the order chosen | personal when the visitor said anything | each home's review packet (without its questions); a fact one home lacks must be called unknown, and no differences may be written |
+| `area` | Neighborhoods, under "Is <Area> for you?" | one of the five offered areas | personal when the visitor said anything | the chat's `get_area` facts without police figures, census percentages rounded to whole numbers by code, and `homes` / `homesForYou` (count, lowest, middle and highest asking rent, filtered by budget and bedrooms) counted by code. Written answer first (`ANSWER_FIRST_SCHEMA`) |
+
+Rules first: each page shows points written from its own records at once (`src/data/boxRules.ts`; the tour list is `tourQuestions()` in `backend/persona.mjs`, shared with the server) and swaps in Claude's when they arrive, unless the box has been in view for 3 seconds, in which case a "Show the new version" button offers them. Sample homes keep the fixed tour card; Compare draws its box only for two or more real listings; Neighborhoods only for the five offered areas.
+
+Cost per page view (eval, December 8, Haiku 5.5, 900 output tokens): tour $0.00024 a call, Compare $0.00044, area $0.00030, review about $0.0003. A general box is paid for once and then shared, so a visitor who has said nothing costs nothing after the first view of each listing and area. A visitor with a persona: listing page about $0.0003 (review; the tour box stays shared), Compare $0.00044, Neighborhoods $0.0003 per area. About 3,000 personal page views fit in $1.
+
+Eval (`node --env-file=.dev.vars scripts/eval-boxes.mjs --n 40`, December 8): tour 40/40 kept, Compare 20/20, area 10/10, $0.021 in all. The first run kept 47%, 93% and 60%: tour questions such as "Who manages the building day to day?" were refused as responsibility claims (a question now counts as hedged; see Guardrails), area answers rounded census percentages (now whole numbers in the packet) and broke down after the points when asked for points first (now answer first), and Compare answers gave rent differences (now forbidden in the prompt). Review and chat evals rerun after the guard change: review 12/12 kept, chat 7/8 (one `visitor_number`, unrelated).
 
 ### `POST /api/ai/paragraph`
 
@@ -537,22 +561,26 @@ Body `{ visitorId, text }` (1 to 1,000 characters) → `{ source: "ai" | "rules"
 
 ### Guardrails (`checkAnswer`)
 
-An answer is discarded, and the rule-written review shown, when it: contains a number that is not in the packet; says whether to rent or calls the home a good or bad deal; gives an overall score; says a reported problem was fixed; says who is responsible for or manages the building; mentions police or safety figures without both "provisional" and "not verified", or calls a place safe or dangerous; omits "approximate" or "not verified" when the building match is approximate or missing; is empty or longer than 1,600 characters. A refusal or a cut-off answer is also a fallback. Visitor text is data: the instructions are fixed text and say so, the persona is cleaned before use, and tests send "ignore your instructions" through both routes.
+An answer is discarded, and the rule-written review shown, when it: contains a number that is not in the packet; says whether to rent or calls the home a good or bad deal; gives an overall score; says a reported problem was fixed; says who is responsible for or manages the building (a sentence ending in "?" asks rather than says, so it is allowed, since brief 13 PR 3: the tour box asks "Who manages the building day to day?"); mentions police or safety figures without both "provisional" and "not verified", or calls a place safe or dangerous; omits "approximate" or "not verified" when the building match is approximate or missing; is empty or longer than 1,600 characters. A refusal or a cut-off answer is also a fallback. Visitor text is data: the instructions are fixed text and say so, the persona is cleaned before use, and tests send "ignore your instructions" through both routes.
 
 ### Caps and budget (the open wallet)
 
 | Limit | Value | What the visitor sees |
 |---|---|---|
-| Reviews per visitor per day | 40 | the rule-written review, "reached today's limit" |
-| Reviews per address per day | 200 | same |
-| New reviews per visitor | 1 a minute | the review on screen stays; "try again shortly" |
+| Reviews per visitor per day (each box kind has its own count) | 150 (was 40; Dec 8) | the rule-written review, "reached today's limit" |
+| Reviews per address per day | 3,750 (was 200) | same |
+| New personal reviews per visitor | 1 every 10 seconds of each kind (was 1 a minute; a page can now hold more than one box) | the review on screen stays; a page box asks again after 10.5 seconds, twice at most (Dec 8) |
 | Paragraph readings per visitor per day | 5 (40 per address) | the rules read the words |
-| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 600 tokens (headroom; reviews are asked to be 80 to 120 words). A cut-off answer is never shown | the rule-written review |
-| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 15 (5 if the setting is missing) | the rule-written review |
+| Longest answer | `AI_MAX_OUTPUT_TOKENS` = 900 tokens (was 600; a box is 3 points plus a 120 to 180-word answer, as JSON: average 435 tokens in the eval, most 541). A cut-off answer is never shown | the rule-written review |
+| Time to wait for the model | 25 seconds (was 20) | the rule-written review |
+| Daily budget, whole site | `AI_DAILY_BUDGET_USD` = 10 (Dec 8; 5 if the setting is missing) | the rule-written review |
+| Anthropic busy (429 rate limit or 529 overloaded, after one SDK retry) | per minute, set by Anthropic | boxes: the records' points; chat: "NestQ is busy right now. Try again in a moment." |
 | Kill switch | `AI_ENABLED` = `"false"` | the rule-written review |
 | Origin | `ALLOWED_ORIGINS` | 403 for other websites |
 
-A call is counted before it is made. The address is stored only as a hash that changes daily. Raise the budget for Demo Day by changing `AI_DAILY_BUDGET_USD` in the Cloudflare dashboard (Worker → Settings → Variables) or in `wrangler.toml` and redeploying; no code change.
+A call is counted before it is made. The address is stored only as a hash that changes daily. Per-address caps are 25 times the per-visitor ones (Dec 8): a classroom or the Demo Day room shares one network address, so 2,000 chat messages per address is 25 visitors at their full 80.
+
+Raise the budget to $20 (Ved's plan for Friday morning): in `wrangler.toml` change `AI_DAILY_BUDGET_USD = "10"` to `AI_DAILY_BUDGET_USD = "20"` and run `npx -y -p node@24 -c 'npm run cf -- deploy'` (no site rebuild). The dashboard (Workers → `nestq-api` → Settings → Variables) works too, but the next deploy from `wrangler.toml` overwrites it, so change the file either way.
 
 ### How often answers are thrown away
 
@@ -630,7 +658,74 @@ A visitor's own number (decision confirmed by Ved, December 7): the answer may r
 
 ### Caps and storage
 
-30 messages a day per visitor, 300 per address (`CAPS.chat`), inside the same daily budget as the review. The question is stored when accepted; the answer only when kept. Outcomes are counted in `ai_checks` with kind `chat`, so `GET /api/ai/status` `ai.today` includes chat. Messages are never logged.
+80 messages a day per visitor, 2,000 per address (`CAPS.chat`; was 30 and 300 until Dec 8), inside the same daily budget as the review. The question is stored when accepted; the answer only when kept. Outcomes are counted in `ai_checks` with kind `chat`, so `GET /api/ai/status` `ai.today` includes chat. Messages are never logged.
+
+### Web search in the chat (brief 13 D, Dec 8)
+
+**Switches.**
+- On by default.
+- `AI_WEB_SEARCH = "false"` (in `wrangler.toml` or the dashboard) turns it off for everyone.
+- A visitor turns it off with the "Search the web when NestQ's records don't have it" switch above the question box. The browser keeps the choice (`localStorage["nestq-web-search"] = "off"`) and sends it as `web: false`.
+- `GET /api/ai/status` says `ai.webSearch`, and the switch is shown only when that is true.
+- The in-page boxes (review, tour, Compare, Neighborhoods) never search. They call `callModel()`, which has no tools.
+
+**Tool.** Anthropic's server-side `web_search_20250305` (the basic version), with `max_uses` set to what is left of today's limits (at most 2) and `user_location` set to Boston.
+- **Why not `web_search_20260318`:** it filters results by running code. Measured Dec 8, it returned no citations, its usage counter reported 0 searches for 2 to 4 real ones, and it used 19,000 to 26,000 input tokens per answer instead of about 14,000.
+- **What the basic version gives:** citations (url, title, cited passage), each page's age and an exact search count, which are what the number check and the marker need.
+
+**The three-tier rule** (`WEB_RULES` in `backend/ai-chat.mjs`; with search on, the scope sentence of `CHAT_SYSTEM` is also replaced, `webSystem()`):
+1. A fact NestQ has is never searched, even on request. NestQ's record wins. Code backstop (`record_wins`): with a home on the page, a sentence about this home or building that gives a dollar amount NestQ and the visitor's own words don't hold is taken back.
+2. A fact NestQ lacks about a listing's building is searched for by street address.
+   - It is stated only when a page says it plainly and is about the same address, and only "for this building".
+   - Pages that disagree are given as a disagreement; nothing reliable means "still unknown".
+   - Availability is never searched.
+3. General renting questions (fees, deposits, utilities, leases and Massachusetts rental law, building rules, transit) are searched and given as a range.
+
+Pages are untrusted data. Safety, crime, people and companies are never searched.
+
+**Checks on a turn that searched** (`webAnswerParts()`):
+- **Filler:** text before the last search is dropped, and sentences about searching itself are dropped.
+- **Numbers:** a number may come from the web only if it is in a cited passage, its title or its address (the page text arrives encrypted). Years from 2000 to 2035 are allowed.
+- **Named sites:** a website named in the text must be among the search's results. It is added to the marker; otherwise the answer is taken back (`web_source`).
+- **Everything else:** the usual sentence checks still apply (advice, scores, repair, responsibility, safety).
+
+**Marker.** Under the answer: "Found on the web · site · date" for each cited page (at most 3), with the site linked in a new tab (https only).
+- If nothing was cited, the pages it read are listed as "Searched the web · site · date".
+- The date comes from the page's age as given by the search, or "no date given".
+- The label is never "verified", because on NestQ that word means a City record match.
+
+**Storage.**
+- `chat_messages.source = 'web'` (migration `0007_chat_source.sql`).
+- In later turns a web answer goes back labelled "[Found on the web, not NestQ's records]", and its numbers are not in the allowed sets.
+- Nothing copies a web answer into `listings`, `ai_reviews`, `ai_boxes` or the pre-written summaries.
+
+**Limits:** see "Every AI cap": 2 searches per answer, 20 a day per visitor, 500 per address, counted after each turn from Anthropic's own count (`usage.server_tool_use.web_search_requests`, kind `web` in `usage`).
+
+**Cost, measured Dec 8** (Haiku 5.5; 13 runs of `scripts/eval-web.mjs` and the ad-hoc probes):
+- **Per search:** the $0.01 fee (`AI_PRICE_WEB_SEARCH_PER_1000`, default 10) plus about 10,000 to 14,000 tokens of results read as input, about $0.001 to $0.0015.
+- **An answer that searched:** $0.0104 to $0.0126, $0.0112 on average (1.0 to 1.14 searches an answer).
+- **An answer without search:** $0.0001 to $0.0005.
+- **Budget:** at $10 a day the budget covers about 890 searched answers, and $20 about 1,780.
+
+**Eval:**
+- **Command:** `node --env-file=<.dev.vars> scripts/eval-web.mjs [--show]` (17 cases, about $0.07 a run).
+- **Last run:** 17/17 pass.
+- **Taken back across runs:** about 1 searched answer in 7, almost always a figure from a page passage the model did not cite. The visitor sees "NestQ couldn't confirm every fact in that answer".
+
+### Anthropic's rate limits (Dec 8)
+
+The organization's limits for `claude-haiku-5-5` come from the `anthropic-ratelimit-*` headers of one request: 4,000 requests, 2,000,000 input tokens and 400,000 output tokens a minute.
+
+**How many visitors that supports:**
+- **What one answer uses:** a chat answer without search is about 1.6 requests and 5,000 to 8,000 input tokens. One that searched is about 15,000.
+- **The binding limit is input tokens:** about 250 to 400 chat answers a minute, roughly 120 visitors chatting at once at one question every 30 seconds.
+- **The other limits are looser:** requests allow about 2,500 answers a minute, and output tokens about 2,000.
+- **Boxes:** about 2,000 input tokens each, and a general box is written once and shared.
+
+**When a limit is hit:**
+- The SDK retries once.
+- Then a 429 or 529 is named `rate_limited` or `overloaded` (`errorOutcome()` in `backend/ai-model.mjs`).
+- The chat says "NestQ is busy right now. Try again in a moment." and a box keeps the records' points.
 
 ### Live run, December 7
 
@@ -654,7 +749,7 @@ The data notice, the "delete my data" button, the instructor check, sign-in (PR 
 
 ## What NestQ saves (the data notice) — December 7 (brief 12)
 
-Shown to visitors in the persona panel ("What NestQ saves"), linked from one sentence in the survey's first step, the chat panel and the persona panel. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
+Shown to visitors in the persona panel ("What NestQ saves"). Since December 8 (Ved, brief 13) the one way in is the "What NestQ saves" link in the site footer, on every page; the one-sentence notice that used to sit in the survey's first step, the chat panel and the persona panel is gone, and so are the "Written by AI… Information, not advice." line and the "It can be wrong" line. The sections below describe what the list says in each case; the sentence constants stay in `backend/saved-data.mjs` for its test. The wording is in `backend/saved-data.mjs`; `backend/saved-data.test.mjs` reads the migrations and fails if a table or column changes without the list being updated.
 
 The notice is true in every combination of the two switches, because the browser treats the AI features as on only when **both** are on. It asks `GET /api/ai/status` once per page load (`aiReady()` in `src/data/aiApi.ts`):
 
@@ -662,7 +757,7 @@ The notice is true in every combination of the two switches, because the browser
 |---|---|---|---|
 | unset | either | nothing | "Your answers and what you click are kept in this browser only." |
 | `on` | `"false"` (kill switch), or the status route cannot be reached | nothing | the same "this browser only" sentence; the helper is the scripted preview and reviews are rule-written |
-| `on` | `"true"` | answers, clicks, chat messages | "NestQ saves your answers, what you click and your chat messages…" |
+| `on` | `"true"` | answers, clicks, chat messages | "NestQ saves your answers, what you do on the site, addresses you search and your chat messages…" |
 
 Before December 7 the browser looked only at the build setting, so with the server switched off it still sent answers and clicks (the events route saves them whatever `AI_ENABLED` is) and still showed the chat's "Written by AI" line above an unavailable chat. A tab that was already open when the kill switch is flipped keeps its "NestQ saves…" sentence until reloaded, and its answers and clicks are still saved, so the sentence stays true there too.
 
@@ -675,6 +770,7 @@ With both switches on, the server saves, under a random id with no name or email
 | `events` | open, shortlist, unshortlist, compare, dwell (seconds), mapArea; listing id, area, bedrooms, rent; browser time and received time | 0002 |
 | `chat_messages` | each accepted question and each answer that was shown, with the conversation id and time | 0004 |
 | `reviews` | AI review text, listing id, model, fingerprints of the persona and the listing facts, the id that first asked | 0003 |
+| `ai_boxes` | the points and full answer of an AI box, its kind and subject (listing id), model, fingerprints of the persona and the facts; the visitor id only for a box written for one visitor (general boxes have none) | 0006 |
 | `usage` | per day: calls, tokens, cost and last time, for the whole site, per visitor id, and per network address stored only as a daily hash | 0003 |
 | `ai_checks` | per day: how many answers were kept or thrown away and why; not linked to a visitor | 0003 |
 
@@ -686,7 +782,7 @@ While the answer to `GET /api/ai/status` has not arrived (site built for AI only
 
 ## Clearing test rows — December 7
 
-`scripts/clear-test-rows.mjs` clears test rows from the five visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`. It never touches `usage`, `ai_checks` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
+`scripts/clear-test-rows.mjs` clears test rows from the eight visitor tables: `visitors`, `persona_snapshots`, `events`, `chat_messages`, `reviews`, (since December 8) `activity` and `sessions`, and `ai_boxes` (brief 13; only boxes written for one visitor: a general box has no visitor id, is shared by everyone and is kept). Clearing `activity` also clears the addresses typed into the address search, which are stored in it. It never touches `usage`, `ai_checks`, `activity_counts` or the listing facts. Run it from the repo root with Node 24; `--remote` needs a wrangler login.
 
 ```sh
 # Dry run (the default): counts the rows and prints the DELETE statements. Changes nothing.
@@ -704,6 +800,79 @@ npx -y -p node@24 -c 'node scripts/clear-test-rows.mjs --remote --from 2026-12-0
 - A visitor id is in the browser's storage under `nestq.visitor.v1`, or in the `visitors` table.
 - Deleted reviews are written again (one model call each) the next time the same listing and persona are asked for.
 - The SQL is built in `scripts/lib/clear-test-rows.mjs` and tested against the real migrations in `backend/clear-test-rows.test.mjs`. As of December 7 the script has only been dry-run on an empty local copy; it has not been run on the live database.
+
+## Activity recording — December 8 (for analysis after Demo Day)
+
+A second, separate record of what visitors do, kept apart from the `events` table that persona points are worked out from. This first part has the storage, the route, the browser queue, the export and page-level recording. The per-page hooks (clicks, filters, hover, map, survey, AI, outbound links) come after the map and AI-review work has merged; their event names are already accepted by the route.
+
+### Files
+- `backend/d1/migrations/0005_activity.sql`: tables `sessions`, `activity`, `activity_counts`.
+- `backend/activity.mjs`: the event catalogue (`ACTIVITY_EVENTS`) and `POST /api/ai/activity`. Registered in `backend/ai-routes.mjs`.
+- `src/data/track.ts`: the browser queue; `startTracking()` is called once in `src/main.tsx`, **only when the site is built with `VITE_ACTIVITY=on`** (or a browser sets `localStorage["nestq-activity"] = "on"`, which the tests do). Ved, December 8: recording stays off on nestq.org until the per-page hooks exist, even though both AI switches are on; the route and tables are deployed but the published site never calls them. To switch it on later: build with `VITE_ACTIVITY=on` and publish.
+- `scripts/export-activity.mjs` (`npm run export:activity`), `scripts/lib/export-activity.mjs`.
+- Tests: `backend/activity.test.mjs`, `backend/export-activity.test.mjs`, `tests/activity.spec.ts`.
+
+### Why D1 and not Analytics Engine
+D1 keeps every row exactly, joins to the visitor and persona tables, and exports with wrangler. Analytics Engine keeps data three months, allows one index per data point and is read through a separate API that cannot join to our tables. The cost is D1's free limit of 100,000 rows written a day, where every index counts as another row. So `activity` has no secondary index: its key is (`session_id`, `seq`) and the table is stored in that order (`WITHOUT ROWID`), which makes one action one written row. Analysis reads the exported CSVs, not the table.
+
+### What is recorded now
+`page_view` (with the page before it), `page_leave` (seconds the page was visible), `tab_hidden` and `tab_shown`, and `session_end` (its page is the exit page). A page is a screen named by the URL hash. Once per session: phone/tablet/desktop, screen size rounded to 10 and window size rounded to 50, browser family and major version, the referrer's host name, the first page.
+
+Never recorded: the network address, location, keystrokes, input values, page text, screen recordings, the full user-agent text, language, time zone or anything else that could make a fingerprint. The only typed text the recorder can send is an address search (`trackAddressSearch()`; Ved's decision, December 8): cut to 120 characters, control characters removed, stored in `activity.search_text`, never logged, and left out of exports unless `--with-text` is given. No page calls it yet.
+
+### `POST /api/ai/activity`
+Body: `{ visitorId, sessionId, session?, events: [{ seq, event, at, page, pageSeq, listingId?, area?, target?, value?, num?, extra?, searchText? }] }`. Reply: `{ saved, dropped }`, or `{ saved: 0, dropped: 0, stop: "off" | "daily_ceiling" | "visitor_cap" }`, after which that tab sends nothing more.
+
+- Same gate as the other POST routes: allowed origin, JSON, 16 kB.
+- Unknown fields are refused (400). Unknown event names are dropped and counted.
+- `target`, `value`, `page`, `area` and the values in `extra` must be short labels (64 characters, a limited character set).
+- A batch received twice is stored once.
+- The route does not read the network address and does not touch `visitors`, `events` or `persona_snapshots`.
+
+### The two switches
+Nothing is recorded unless both are on, the same as the rest. In the browser, `track.ts` waits for `aiReady()`: with the site built without `VITE_AI_API=on`, or with the server answering off, nothing is sent and nothing is written to the tab's storage. On the server, the route stores nothing unless `AI_ENABLED` is `"true"`. Setting `AI_ENABLED = "false"` therefore stops recording too.
+
+### Batching
+Actions are sent together 10 seconds after the first one waits, at once when 30 are waiting, and when the tab is hidden or closed (a keepalive request). Waiting actions are kept in the tab's `sessionStorage` and sent again on the next page load if they were not confirmed; a batch that fails three times is dropped. A session is renewed after 30 minutes idle and stops at 1,500 actions.
+
+### Limits, and how much a visit produces
+| Limit | Value | Where |
+|---|---|---|
+| Rows the route writes per UTC day, whole site | 60,000 | `ACTIVITY_DAILY_ROWS` in `wrangler.toml` |
+| Actions per visitor per day | 3,000 | `ACTIVITY_PER_VISITOR_PER_DAY` in `backend/activity.mjs` |
+| Actions per request | 40 | `ACTIVITY_MAX_PER_REQUEST` |
+| Actions per session (browser) | 1,500 | `SESSION_MAX` in `src/data/track.ts` |
+
+The daily ceiling counts every row the route writes: the actions, one session row per visit, and two counter rows per request. These are estimates, not measurements; measure after Demo Day with `SELECT day, scope, n FROM activity_counts WHERE scope = 'all'`.
+
+| | Now (pages only) | With all hooks (estimate) |
+|---|---|---|
+| Actions in a typical visit (8 pages, about 5 minutes) | about 20 | about 150 |
+| Requests | about 8 | about 25 |
+| Rows written by this route (actions + 1 session + 2 per request) | about 37 | about 200 |
+| Visits a day under the 60,000 ceiling | about 1,600 | about 300 |
+
+The other routes also write to D1: a visit with the persona features on writes roughly 40 rows (each persona event is two, because that table has an index). So D1's own 100,000 limit is reached at about 1,300 visits a day today, a little before the activity ceiling, and at about 400 visits a day once all hooks are on, where the ceiling (300 visits) stops recording first and leaves room for the persona, chat and review rows. Over D1's limit, writes fail until 00:00 UTC; the site keeps working from the browser's own copy. If Demo Day needs more than about 300 recorded visits in one day with all hooks on, lower the volume (fewer map and scroll events) before raising the ceiling.
+
+### Export
+```sh
+npx -y -p node@24 -c 'node scripts/export-activity.mjs --remote'                       # typed text left out
+npx -y -p node@24 -c 'node scripts/export-activity.mjs --remote --with-text --out exports/demo-day'
+```
+Read-only. Writes nine CSVs and a `README.md` that explains every file, column and event name: the seven tables as they are, `per_session.csv` (page order, landing and exit page, seconds) and `per_listing.csv` (views, hovers, saves, outbound clicks per home). Without `--with-text`, chat messages, the visitor's own paragraph and searched addresses are replaced by their length. The folder must be under `exports/`, which is git-ignored.
+
+### Steps only Ved can do (nothing is recorded until all three are done)
+```sh
+npx -y -p node@24 -c 'node_modules/.bin/wrangler d1 migrations apply nestq --remote'   # 1. adds the three tables (0005)
+npx -y -p node@24 -c 'npm run cf -- deploy'                                            # 2. the Worker with the new route
+VITE_API_BASE_URL=https://nestq-api.vedantkejariwal.workers.dev VITE_AI_API=on npx -y -p node@24 -c 'npm run deploy:pages'   # 3. the site
+```
+Apply the migration before deploying the Worker. To stop recording alone, set `ACTIVITY_DAILY_ROWS = "0"` and deploy the Worker.
+
+### Not built here (follow-ups)
+- The per-page hooks, after the map and AI-review branches merge: clicks, filters, address search, scroll depth, sections, graphs shown, hover, map, survey, AI and outbound links. When the address search is hooked, add its file to `ADDRESS_SEARCH_CALLERS` in `backend/activity.test.mjs`.
+- The listing id on `page_view` for a listing page (it is not in the URL hash).
+- "Delete my data" for these tables (same as the others: not available yet, and the list says so).
 
 ## Switching the AI features on for the live site, and back off (Ved only)
 
@@ -753,17 +922,24 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 
 | Scope | What is capped | Current value | Config name | Where |
 |---|---|---|---|---|
-| Per visitor | AI reviews a day | 40 | `CAPS.review.visitor` | `backend/ai-review.mjs` |
-| Per visitor | Time between two new reviews | 60 seconds | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
+| Per visitor | AI reviews a day | 150 (was 40) | `CAPS.review.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Time between two new personal reviews | 10 seconds (was 60, brief 13) | `CAPS.minGapSeconds` | `backend/ai-review.mjs` |
+| Per visitor | "Dig deeper" a day (no model call) | 200 | `DIG_PER_DAY` | `backend/ai-chat.mjs` |
+| Per visitor | Tour, Compare and Neighborhoods boxes a day, each kind (brief 13 PR 3) | 150 (was 40) | `CAPS.tour.visitor`, `CAPS.compare.visitor`, `CAPS.area.visitor` | `backend/ai-review.mjs` |
+| Per address | Tour, Compare and Neighborhoods boxes a day, each kind | 3,750 (was 200) | `CAPS.tour.ip`, `CAPS.compare.ip`, `CAPS.area.ip` | `backend/ai-review.mjs` |
 | Per visitor | Readings of "in your own words" a day | 5 | `CAPS.parse.visitor` | `backend/ai-review.mjs` |
-| Per visitor | Chat questions a day | 30 | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Chat questions a day | 80 (was 30) | `CAPS.chat.visitor` | `backend/ai-review.mjs` |
+| Per visitor | Web searches a day (brief 13 D) | 20 | `CAPS.web.visitor` | `backend/ai-review.mjs` |
+| Per answer | Web searches in one chat answer | 2 | `CAPS.web.perAnswer` | `backend/ai-review.mjs` |
 | Per visitor | Activity events saved a day | 2,000 (40 per request) | `MAX_EVENTS_PER_VISITOR_PER_DAY`, `MAX_EVENTS_PER_REQUEST` | `backend/ai-routes.mjs` |
-| Per address | AI reviews a day | 200 | `CAPS.review.ip` | `backend/ai-review.mjs` |
+| Per address | AI reviews a day | 3,750 (was 200) | `CAPS.review.ip` | `backend/ai-review.mjs` |
 | Per address | Readings of "in your own words" a day | 40 | `CAPS.parse.ip` | `backend/ai-review.mjs` |
-| Per address | Chat questions a day | 300 | `CAPS.chat.ip` | `backend/ai-review.mjs` |
-| Site-wide | Model spend a day, all features together | $15 (default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
+| Per address | Chat questions a day | 2,000 (was 300) | `CAPS.chat.ip` | `backend/ai-review.mjs` |
+| Per address | Web searches a day | 500 | `CAPS.web.ip` | `backend/ai-review.mjs` |
+| Site-wide | Model spend a day, all features together, web searches included | $10 (Dec 8; default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
 | Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
-| Per request | Longest answer the model may write | 600 tokens | `AI_MAX_OUTPUT_TOKENS` (chat also `CHAT.maxTokens`) | `wrangler.toml`; `backend/ai-chat.mjs` |
+| Per request | Longest answer the model may write | 900 tokens for boxes (was 600); chat turns stay 600 | `AI_MAX_OUTPUT_TOKENS`; `CHAT.maxTokens` | `wrangler.toml`; `backend/ai-chat.mjs` |
+| Per request | Time to wait for the model | 25 seconds (was 20) | fixed in `callModel` | `backend/ai-model.mjs` |
 | Per request | Chat question length | 500 characters | `CHAT.maxChars` | `backend/ai-chat.mjs` |
 | Per request | Record lookups in one chat answer | 3 rounds | `CHAT.toolRounds` | `backend/ai-chat.mjs` |
 | Per request | Earlier chat messages sent along | 6 | `CHAT.historyMessages` | `backend/ai-chat.mjs` |

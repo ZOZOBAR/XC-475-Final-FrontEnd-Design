@@ -5,15 +5,16 @@ import { parseArgs } from "node:util";
 import { clearPlan } from "./lib/clear-test-rows.mjs";
 
 /**
- * @summary Clears test rows from the visitor, persona, event, chat and review tables in D1.
+ * @summary Clears test rows from the visitor, persona, event, chat, review and activity tables in D1
+ *   (activity includes the addresses typed into the address search).
  * Syntax: `parseArgs` (node:util) reads the flags; `execFileSync("node_modules/.bin/wrangler", [...])`
  *   runs this repo's wrangler without a shell (run the script from the repo root), so no value is ever re-read as a command; `--json` makes
  *   wrangler print rows as JSON.
  * Logic: DRY RUN IS THE DEFAULT. Without `--apply` the script only counts: it prints how many
  *   rows each table would lose and the exact DELETE statements, and changes nothing. With
- *   `--apply` it counts, deletes (all five tables in one file, children before visitors), and
+ *   `--apply` it counts, deletes (all eight tables in one file, children before visitors), and
  *   counts again to show zero. `--local` or `--remote` must be given, so the live database is
- *   never the silent default. `usage` and `ai_checks` are not touched.
+ *   never the silent default. `usage`, `ai_checks` and `activity_counts` are not touched.
  *     node scripts/clear-test-rows.mjs --remote --from 2026-12-06 --to 2026-12-07
  *     node scripts/clear-test-rows.mjs --remote --visitor <id> [--visitor <id>]
  *     node scripts/clear-test-rows.mjs --remote --from 2026-12-07T05:00:00Z --to 2026-12-07T23:00:00Z --apply
@@ -89,7 +90,7 @@ if (!values.apply) {
   console.log("\nNothing was changed. Add --apply to delete these rows.");
 } else {
   /* Syntax: the statements go in one .sql file passed with --file. Logic: one wrangler call for
-     all five deletes, children first. Connection: .cf-build/ is git-ignored build output. */
+     all eight deletes, children first. Connection: .cf-build/ is git-ignored build output. */
   mkdirSync(".cf-build", { recursive: true });
   const file = ".cf-build/clear-test-rows.sql";
   writeFileSync(file, plan.tables.map((t) => t.remove + ";").join("\n") + "\n");

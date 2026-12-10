@@ -7,6 +7,8 @@ import { areaPhoto, areaPhotoAlt, postedLabel } from "./HomeCard";
 import { Emoji, StatusCard } from "../components/BrandUi";
 import { fairRentText, matchedAddress, statusPhraseFor } from "../data/evidenceText";
 import { ScoreProfileCard } from "../components/HomeCharts";
+import { PageAiBox } from "../components/PageAiBox";
+import { comparePoints } from "../data/boxRules";
 
 /**
  * @summary Compare page (Figma 05 · Compare, node 677:298).
@@ -187,6 +189,28 @@ export function ComparePage(context: DemoContext) {
               <ScoreProfileCard key={h.id} home={h} other={chosen.find((x) => x !== h)} />
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Section: the Compare AI box (brief 13 PR 3; NEW SURFACE, needs Siyu).
+          Syntax: drawn when at least two compared homes are real listings (sample homes have no
+            records on the server). `key` re-creates the box when the set of homes changes.
+          Logic: the homes weighed against each other, from their records, in the order chosen;
+            personal when the visitor told NestQ anything. A fact one home lacks is called unknown
+            for that home, not compared. Rules' points at once, Claude's when ready.
+          Connection: PageAiBox.tsx; comparePoints() in src/data/boxRules.ts; server
+            boxInputs() kind "compare" in backend/ai-boxes.mjs. */}
+      {chosen.filter((h) => h.listing).length >= 2 && (
+        <section className="content-section compare-ai" aria-label="How these homes compare">
+          <PageAiBox
+            key={chosen.filter((h) => h.listing).map((h) => h.id).join(",")}
+            id="compare"
+            title="How these homes compare"
+            subject={{ kind: "compare", listingIds: chosen.filter((h) => h.listing).slice(0, 4).map((h) => h.id) }}
+            rulesPoints={comparePoints(chosen.filter((h) => h.listing).slice(0, 4))}
+            askLabel="Ask about these homes"
+            placeholder="Which one is closer to the T?"
+          />
         </section>
       )}
 

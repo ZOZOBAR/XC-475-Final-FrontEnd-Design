@@ -47,12 +47,22 @@ migrations_dir = "backend/d1/migrations"
 ALLOWED_ORIGINS = "https://vedantkejariwal.github.io,https://nestq.org,https://www.nestq.org"
 AI_ENABLED = "true"
 AI_MODEL = "claude-haiku-5-5"
-AI_DAILY_BUDGET_USD = "15"
+AI_DAILY_BUDGET_USD = "10"
+# Brief 13 D: web search in the Ask NestQ chat. On by default (Ved, Dec 8); "false" turns it off
+#   for everyone without a deploy of the site. Each visitor can also turn it off in the sidebar.
+AI_WEB_SEARCH = "true"
 # Syntax: a whole number as a string. Logic: the longest answer the model may write, in tokens
-#   (headroom: reviews are asked to be 80 to 120 words). Connection: backend/ai-model.mjs. Prices can be overridden the same way
+#   (headroom: an AI box is 2 to 4 points plus a 120 to 180-word answer, as JSON; was 600 before
+#   brief 13). Connection: backend/ai-model.mjs. Prices can be overridden the same way
 #   with AI_PRICE_INPUT_PER_MTOK, AI_PRICE_OUTPUT_PER_MTOK, AI_PRICE_CACHE_WRITE_PER_MTOK and
 #   AI_PRICE_CACHE_READ_PER_MTOK if Anthropic changes them (defaults are in that file).
-AI_MAX_OUTPUT_TOKENS = "600"
+AI_MAX_OUTPUT_TOKENS = "900"
+# Syntax: a whole number as text. Logic: the most rows POST /api/ai/activity writes in one UTC
+#   day for the whole site (actions, session rows and its own counter rows); after that it
+#   stores nothing until the next day. D1's free plan allows 100,000 written rows a day, shared
+#   with persona events, chat and reviews.
+# Connection: dailyCeiling() in backend/activity.mjs; docs/backend.md "Activity recording".
+ACTIVITY_DAILY_ROWS = "60000"
 
 # Logic: keeps request logs (status, CPU time) in the Cloudflare dashboard so the 10 ms CPU limit
 #   can be checked on real requests. Nothing a visitor types is logged by our code.

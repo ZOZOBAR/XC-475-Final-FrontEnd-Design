@@ -65,10 +65,12 @@ test("Home: one NestQ banner, the name, five areas, the buildings tile and a nam
   await expect(tiles.nth(2)).toContainText("Allston · Brighton · Fenway · Back Bay · Mission Hill");
   await expect(tiles.nth(3)).toContainText("Oct 14");
 
-  // Footer: the name and tagline only. Photo credits stay reachable behind the ⓘ (CC BY photos).
+  // Footer: the name and tagline, and (Ved, Dec 8, brief 13) one "What NestQ saves" link, the
+  // only way in to the data list. Photo credits stay reachable behind the ⓘ (CC BY photos).
   const footer = page.locator(".site-footer");
-  await expect(footer).toHaveText(/^\s*NestQ · Where is your nest\?\s*$/);
-  await expect(footer.locator("a, button")).toHaveCount(0);
+  await expect(footer).toHaveText(/^\s*NestQ · Where is your nest\?\s*What NestQ saves\s*$/);
+  await expect(footer.locator("a, button")).toHaveCount(1);
+  await expect(footer.getByRole("button", { name: "What NestQ saves" })).toBeVisible();
   await page.getByLabel("About this data").click();
   const credits = page.getByRole("link", { name: /Photo credits/ });
   await expect(credits).toHaveAttribute("href", /civue\/photos\/credits\.html$/);

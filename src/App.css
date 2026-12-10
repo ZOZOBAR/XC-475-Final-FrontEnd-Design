@@ -163,7 +163,9 @@ hr {
   text-decoration: underline;
 }
 .app-shell {
-  max-width: 1800px;
+  /* Brief 13 (Ved, Dec 8): plus Ask NestQ's width when it is docked, so the page keeps up to
+     1800px beside the panel; 0px when closed, so exactly 1800px as before. */
+  max-width: calc(1800px + var(--assistant-w, 0px));
   margin: auto;
 }
 .top-nav {

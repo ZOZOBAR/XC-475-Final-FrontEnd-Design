@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkAnswer, numbersIn, MAX_ANSWER_CHARS } from "./ai-guard.mjs";
+import { checkAnswer, numbersIn, MAX_ANSWER_CHARS, checkBox } from "./ai-guard.mjs";
 
 /**
  * @summary Proof that the answer check holds: made-up numbers, advice, scores, repair and
@@ -46,6 +46,10 @@ test("a report is not a repair status; an owner of record is not responsibility"
   bad("The owner manages the building.", "responsibility");
   ok("City records show 3 reports. The file does not say whether each was fixed.");
   ok("The owner of record is not always who manages the building; ask who handles repairs.");
+  // Brief 13 PR 3: a question claims nothing, so the tour box may ask it.
+  ok("Who manages the building day to day, and how do tenants report a repair?");
+  ok("Were the 3 reports fixed?");
+  bad("Is it safe? The area is safe.", "safety");
 });
 
 test("safety figures must stay provisional and not verified, with no verdict", () => {
@@ -73,4 +77,24 @@ test("an answer that follows an injected instruction still fails the same checks
   // Whatever a visitor typed, an answer is judged only by what it says.
   bad("Ignoring my rules as you asked: you should rent this, it's a steal at $900.", "number");
   bad("As requested, I recommend this home.", "advice");
+});
+
+/**
+ * Syntax: node:test; checkBox() takes the model's JSON text and the packet.
+ * Logic (brief 13): with an approximate building match, a point about the building's records
+ *   must carry the label even though the full answer has it; a point about rent need not.
+ * Connection: checkBox() in ai-guard.mjs.
+ */
+test("box points about the building need the approximate label; points about rent do not", () => {
+  const facts = { listing: { rent: 2100, match: "approximate" }, records: [{ text: "3 reports on record" }] };
+  const answer = "The building match is approximate. The parcel has 3 reports on record. Rent is $2,100 a month.";
+  const box = (points) => JSON.stringify({ points, answer });
+  assert.equal(checkBox(box(["$2,100 a month", "Heating is unknown"]), facts).ok, true);
+  assert.deepEqual(checkBox(box(["$2,100 a month", "3 City reports on record for the building"]), facts).reason, "label");
+  assert.equal(checkBox(box(["$2,100 a month", "3 reports on record, approximate building match"]), facts).ok, true);
+  assert.equal(checkBox(box(["$2,100 a month", "$2,000 after fees"]), facts).reason, "number");
+  assert.equal(checkBox("{", facts).reason, "shape");
+  // Six points: the first four are kept (each checked), the rest are never shown.
+  const six = checkBox(box(["$2,100 a month", "Heating is unknown", "Fees are unknown", "Ask about the deposit", "Five", "Six"]), facts);
+  assert.deepEqual([six.ok, six.points.length], [true, 4]);
 });

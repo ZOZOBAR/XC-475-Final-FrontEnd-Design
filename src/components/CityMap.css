@@ -986,3 +986,17 @@ button.city-chip.is-brand {
   #main-view .explore-split .map-column .city-panel > .city-stage { flex: none; height: 320px; }
   #main-view .city-panel .map-search { margin-left: 0; }
 }
+
+/* Brief 14, after merging demo-day's docked sidebar: when Ask NestQ is open the map card is narrow.
+   Syntax: a container query on .city-panel (container-type is set in redesign-pages.css, Dec 8).
+   Logic: below 620 px of card width the search takes the full row, and the home card puts its
+     heart and "View home" on their own row so the price, address and facts keep the width.
+   Connection: CityMap.tsx .map-search, .map-home-preview, .map-home-actions. */
+@container (max-width: 620px) {
+  #main-view .city-panel .map-search { flex-basis: 100%; max-width: none; margin-left: 0; }
+  #main-view .city-panel .map-home-preview { grid-template-columns: 56px minmax(0, 1fr); }
+  #main-view .city-panel .map-home-preview img { width: 56px; height: 48px; }
+  #main-view .city-panel .map-home-preview > .map-home-actions { grid-column: 1 / -1; justify-content: space-between; }
+  #main-view .city-panel .map-home-preview > .map-home-actions .btn { flex: 1; }
+  #main-view .city-panel .map-home-preview .save-heart-tip { top: auto; right: auto; bottom: calc(100% + 6px); left: 0; transform: none; }
+}

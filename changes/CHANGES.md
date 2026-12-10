@@ -218,6 +218,34 @@ Detail: [CHANGES_LOG_dec7-big-merge_2026-12-07_2120.md](CHANGES_LOG_dec7-big-mer
 PR #48 (Siyu's design pass) merged into `demo-day` as `b764397` at Ved's request; backend 111/111, typecheck, lint and build passed. Checking the AI features at 1280 and 375 px found one break, which is also on the live site from before #48: at phone width the "understood" screen was 400 px wide, hiding the Remove buttons. Fixed in CSS with a test. Survey, persona panel and notice browser tests pass. Not published: waiting for Ved.
 Detail: [CHANGES_LOG_understood-phone-width_2026-12-08_0014.md](CHANGES_LOG_understood-phone-width_2026-12-08_0014.md)
 
+## 2026-12-08 00:56 | activity recording, part 1 (Ved's request; draft PR, not merged, not deployed)
+Asked: record more for analysis after Demo Day, building only the parts that do not touch page files. Changed: three new tables (migration 0005); `POST /api/ai/activity` with a per-visitor cap and a 60,000-row daily ceiling set in `wrangler.toml`; a browser queue that records page views, time on page, page order and the exit page, only when both switches are on, and resends what a closed tab did not deliver; the new notice sentence and a list of every action that can be saved; typed addresses accepted in one field of one event, capped and cleaned; an export to CSV with a README (typed text only with `--with-text`); clear-test-rows covers the new tables. Recording is separate from persona points and a test proves it. Tests: backend 126/126, lint, typecheck, build, 41 desktop browser tests passed; full verify not run. Nothing is recorded until the migration is applied, the Worker deployed and the site published.
+Detail: [CHANGES_LOG_activity-recording-core_2026-12-08_0056.md](CHANGES_LOG_activity-recording-core_2026-12-08_0056.md)
+
+## 2026-12-08 01:45 | 13-ai-everywhere-sidebar (PR 1: shared AI box, short listing review)
+Asked: the first of five PRs from brief 13: one shared AI box and the listing review as short points with "Dig deeper". Changed: the review now returns 3 points and a full answer in one structured reply, each point checked like the answer, cached in a new `ai_boxes` table (general boxes shared by everyone); `POST /api/ai/dig` puts the full answer into Ask NestQ's history; the review card shows the rules' points first and never swaps text under a reader; limits raised (900 tokens, 25 s, 10 s gap). Tests: lint, build, backend 115/115, affected browser tests at both widths; review eval 98/100 kept, chat eval 46/47, 0 injection leaks. Draft PR, not merged or deployed.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 02:24 | 13-ai-everywhere-sidebar (PR 2: docked sidebar)
+Asked: brief 13 part A with Ved's Dec 8 rule on how the page makes room. Changed: Ask NestQ docks on the right and the page shrinks its margins first, then reflows, centred, never under the panel; 320 to 560 px, a quarter of the window by default, drag or arrow keys, remembered; full-width sheet below 1,120 px; Home banner and top bar follow. Measured at 1280/1440/1920 × three panel widths on five pages; screenshots in docs/images/brief13-sidebar. One fixed max-width (1800 px shell) reported to Ved, not changed. Tests: lint, build, sidebar spec 5/5, AI specs both widths, full desktop 90 passed with the 2 known demo-day failures. Draft PR, not merged or deployed.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md) (Update 02:24)
+
+## 2026-12-08 04:20 | 13-ai-everywhere-sidebar.md (deploy; PR 3)
+Ved authorised merging #51, #53 and #54, migrating, deploying and publishing once. Done: recording stays off (new `VITE_ACTIVITY` gate), migrations 0005 and 0006 applied, Worker deployed, nestq.org republished with AI on, desktop walk-through clean, $0.0029 spent today. Then PR 3: the tour questions, Compare and Neighborhoods boxes (`POST /api/ai/box`), with rules-first points and the NestQ bird, no disclaimers. Backend 136/136, AI browser specs pass at both widths, box eval 70/70 kept.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 04:40 | 13-ai-everywhere-sidebar.md (PR 3 live; PR 4)
+Second authorised round: #55 merged, no migrations, Worker deployed, nestq.org republished, walk-through of the three boxes with and without a persona: nothing broken; $0.0070 spent today. PR 4 (draft): text-only "Powered by Claude" (the trademark guidelines need approval for the logo), the last "written by AI" string replaced, and a trial of the bird on a light launcher and a disc in "Dig deeper", with before/after screenshots. Tests pass at both widths.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 05:35 | 13-ai-everywhere-sidebar.md (third round: limits, web search)
+#56 merged. #57: Demo Day limits ($10 budget), "busy" on Anthropic limits, the Neighborhoods retry, area note wording, money format. Web search in Ask NestQ: on by default with a visitor switch, the three-tier rule, the "Found on the web" marker, $0.0112 per searched answer measured. Tier eval 17/17, chat eval with search on 44/47 with no leaks, backend 146/146, browser 93 passed.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
+## 2026-12-08 06:30 | 13-ai-everywhere-sidebar.md (all live)
+#57, #58, #59, #60 merged; migration 0007 applied; Worker d86d7572; nestq.org from 8ddfa76 (no VITE_ACTIVITY). The live walk-through led to #59 (page ages, chat money format, stale area boxes) and #60 (search talk). Live spend today $0.10; evals about $1.25.
+Detail: [CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md](CHANGES_LOG_13-ai-everywhere-sidebar_2026-12-08_0145.md)
+
 ## 2026-12-08 01:15 | dec8-design-review (Ved's notes on PR #48)
 Asked: four design points from Ved's review. Fixed: data notice and "Your words … Remove" line spacing (44 px targets kept), survey header shows the NestQ logo, phone question headings fit two lines (icon above), map "Full screen" stays on the toolbar row as an icon when narrow. Left for the docked sidebar: helper button over the review card. Tests: lint, build, 67 Playwright passed. Branch design/dec8-polish.
 Detail: [CHANGES_LOG_dec8-design-review_2026-12-08_0115.md](CHANGES_LOG_dec8-design-review_2026-12-08_0115.md)

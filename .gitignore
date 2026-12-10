@@ -58,3 +58,7 @@ backend/data/*.tmp
 !.dev.vars.example
 .wrangler/
 .cf-build/
+
+# Activity exports (scripts/export-activity.mjs). They can contain what visitors typed and
+# must never be committed.
+/exports/

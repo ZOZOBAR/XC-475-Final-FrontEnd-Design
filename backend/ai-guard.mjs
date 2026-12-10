@@ -35,11 +35,33 @@ export function numbersIn(text) {
   return (cleaned.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ""))).filter(Number.isFinite);
 }
 
+/**
+ * @summary Writes money one way: "$1,650", not "1650 dollars" or "$1650".
+ * Syntax: two `replace` passes with regular expressions; `toLocaleString("en-US")` adds commas.
+ * Logic (Dec 8 walk-through: "rents 1650 to 7601 dollars"): only amounts already marked as money
+ *   (a "$" in front or "dollars" after) are touched, so years and counts are left alone; the
+ *   value never changes, so the number check's result is the same before and after.
+ * Connection: generateBox() in ai-review.mjs, after the checks and before the box is stored.
+ */
+export function formatMoney(text) {
+  const usd = (n) => "$" + Number(n.replace(/,/g, "")).toLocaleString("en-US");
+  const amount = "(\\d{1,3}(?:,?\\d{3})+|\\d{1,3})";
+  return String(text)
+    // "1650 to 7601 dollars": both ends of a range are money.
+    .replace(new RegExp("\\$?\\b" + amount + "\\s+(to|and|-|–)\\s+\\$?" + amount + "\\s+dollars\\b", "gi"), (_, a, joiner, b) => usd(a) + " " + joiner + " " + usd(b))
+    .replace(new RegExp("\\$?\\b" + amount + "\\s+dollars\\b", "gi"), (_, n) => usd(n))
+    .replace(/\$(\d{4,})(?![\d,])/g, (_, n) => usd(n));
+}
+
 // A sentence that says a thing is unknown or not implied may use the risky words.
 // "n't" is matched on its own: `\b` never falls between the "s" and the "n" of "doesn't", so
 // inside the group it could not match and "It doesn't say who manages the building" was taken
 // back as a claim about responsibility (found by the chat eval, December 7).
-const HEDGED = /\b(not|never|whether|unknown|unclear|no record|cannot|ask|may|might)\b|n't\b/i;
+// A question claims nothing either (brief 13 PR 3): "Who manages the building day to day?" is
+// what the tour box exists to ask, and the box eval refused 16 of 30 tour answers for it. So a
+// sentence that ends with "?" counts as hedged for the repair and responsibility checks only;
+// safety verdicts, advice, scores and numbers are checked in questions as everywhere else.
+const HEDGED = /\b(not|never|whether|unknown|unclear|no record|cannot|ask|may|might)\b|n't\b|\?["')\]]*\s*$/i;
 const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
 
 const ADVICE = /\b(you should (?:rent|sign|take|apply|avoid|skip|pass)|i(?:'d| would)? recommend|worth renting|(?:don'?t|do not|shouldn'?t|should not) (?:rent|sign|take)|(?:good|great|bad|terrible|excellent) (?:deal|choice|option|pick|value)|go for it|steer clear|a steal)\b/i;
@@ -96,7 +118,55 @@ export function checkWholeChat(text) {
   return { ok: true };
 }
 
-export function checkAnswer(text, facts) {
+/**
+ * @summary Checks one AI box answer (brief 13): 2 to 4 short points and the full answer behind them.
+ * Syntax: `raw` is the model's text, which structured outputs make a JSON object
+ *   `{ points: string[], answer: string }`; `facts` is the packet the model was given.
+ *   Returns `{ ok: true, points, answer }` or `{ ok: false, reason, detail }`.
+ * Logic: points are where a model rounds or invents, so each point is checked on its own with
+ *   every rule checkAnswer() applies (numbers, advice, score, repair, responsibility, safety),
+ *   and the full answer is checked as a whole. The building-match label is checked once over
+ *   the answer, and again over the points together: a visitor may read only the points, so if
+ *   the match is approximate or missing one of them must say so. A point is one line: at most
+ *   BOX.pointChars characters and no line break. More than 4 points: the first 4 are kept and
+ *   checked, the rest dropped. Bad JSON or fewer than 2 points fails.
+ * Connection: generateBox() in backend/ai-review.mjs; tests in backend/ai-guard.test.mjs.
+ */
+// pointChars 130: one line in the desktop card (about 75ch at 16px); the prompt asks for under 90,
+// and a safety point adds "(provisional, not verified)". Raised from 110 after the live eval.
+export const BOX = Object.freeze({ minPoints: 2, maxPoints: 4, pointChars: 130 });
+export function checkBox(raw, facts) {
+  const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
+  let obj;
+  try {
+    obj = JSON.parse(String(raw));
+  } catch {
+    return fail("shape", "json");
+  }
+  // More than 4 points: keep the first 4 (the instructions put the most important first). The
+  // live eval showed the model sometimes writes 5 or 6 when asked for 3; each kept point is still
+  // checked below, and the dropped ones are never shown, so nothing unchecked reaches the page.
+  const points = Array.isArray(obj?.points) ? obj.points.slice(0, BOX.maxPoints).map((p) => (typeof p === "string" ? p.trim() : "")) : null;
+  if (!points || points.length < BOX.minPoints || points.some((p) => !p)) return fail("shape", "points");
+  if (typeof obj.answer !== "string") return fail("shape", "answer");
+  const answer = obj.answer.trim();
+  for (const p of points) {
+    if (p.length > BOX.pointChars || /\n/.test(p)) return fail("point_length", String(p.length));
+    const check = checkAnswer(p, facts, { label: false });
+    if (!check.ok) return { ...check, detail: "point: " + (check.detail ?? "") };
+  }
+  const whole = checkAnswer(answer, facts);
+  if (!whole.ok) return whole;
+  const match = facts?.listing?.match;
+  if ((match === "approximate" || match === "none") && !APPROXIMATE.test(points.join(" ")) && points.some((p) => BUILDING_TOPIC.test(p))) return fail("label", "points:" + match);
+  return { ok: true, points, answer };
+}
+const APPROXIMATE = /approximate|not verified|not confirmed|unverified|no building (?:is )?matched/i;
+// A point that talks about the building or its records needs the label; one about rent or a
+// walk time does not (the label is about which building the records belong to).
+const BUILDING_TOPIC = /\b(building|parcel|violation|complaint|report|record|owner|built in|units?)\b/i;
+
+export function checkAnswer(text, facts, { label = true } = {}) {
   const fail = (reason, detail) => ({ ok: false, reason, detail: detail ?? null });
   if (typeof text !== "string" || !text.trim()) return fail("empty");
   if (text.length > MAX_ANSWER_CHARS) return fail("length", String(text.length));
@@ -114,6 +184,6 @@ export function checkAnswer(text, facts) {
   }
   if (SAFETY_TOPIC.test(text) && !(/provisional/i.test(text) && /not verified/i.test(text))) return fail("safety", "label");
   const match = facts?.listing?.match;
-  if ((match === "approximate" || match === "none") && !/approximate|not verified|not confirmed|unverified/i.test(text)) return fail("label", match);
+  if (label && (match === "approximate" || match === "none") && !/approximate|not verified|not confirmed|unverified/i.test(text)) return fail("label", match);
   return { ok: true };
 }

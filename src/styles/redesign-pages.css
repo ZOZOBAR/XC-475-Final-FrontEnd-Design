@@ -2054,6 +2054,30 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 .review-card .nq-skeleton {
   min-height: 120px;
 }
+/* ------------------------------------------------------------------------------------------
+   AI box (brief 13): points, "Dig deeper", a small question box. NEW SURFACE, needs Siyu's
+   review; sizes provisional (no Figma frame).
+   Syntax: extends .bento-card; the points reuse .dot-list (green markers). `min-height` on the
+     points holds four lines (4 x 26px + 3 gaps of 10px) so a swap never moves the card below.
+   Logic: one filled area per card is the question row; the button is secondary so "Dig
+     deeper" and "Ask" never compete with the page's primary action. Every control is 44px.
+   Connection: src/components/AiBox.tsx.
+   ------------------------------------------------------------------------------------------ */
+.ai-box { display: grid; gap: 14px; }
+.ai-box > h3 { margin: 0; }
+#main-view .ai-box .ai-box-points { min-height: 134px; align-content: start; max-width: 75ch; font-size: 16px; line-height: 26px; }
+.ai-box .nq-skeleton.ai-box-points { min-height: 134px; }
+.ai-box-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ai-box-actions .btn { min-height: 44px; }
+#main-view .ai-box .ai-box-source { margin: 0; font-size: 14px; }
+#main-view .ai-box .ai-box-full { max-width: 75ch; margin: 0; font-size: 16px; line-height: 26px; }
+.ai-box-ask { display: grid; gap: 6px; max-width: 75ch; }
+.ai-box-ask label { font-size: 14px; font-weight: 500; color: var(--color-text-muted); }
+.ai-box-ask-row { display: flex; gap: 8px; }
+.ai-box-ask-row input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--color-divider); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: inherit; }
+.ai-box-ask-row input:focus-visible { outline: 3px solid var(--color-interactive); outline-offset: 2px; }
+#main-view .ai-box .ai-box-error { margin: 0; color: var(--color-attention); font-size: 14px; }
+.review-card .ai-box { margin: 0; }
 #main-view .review-card > .text-link.text-link {
   display: inline-flex;
   align-items: center;
@@ -2192,6 +2216,21 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 }
 .persona-foot .data-notice {
   flex: 1;
+}
+/* Syntax: a fold inside one entry of the saves list. Logic: plain text link style with a 44px
+   tap target; the list is ordinary bullets. Sizes provisional (no Figma frame).
+   Connection: DataNotice.tsx, the "What you do on the site" entry. */
+.saves-events summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-green);
+  font-weight: 500;
+  cursor: pointer;
+}
+.saves-events ul {
+  margin: 0;
+  padding-left: 20px;
 }
 .saves-fold {
   scroll-margin-top: 16px;
@@ -2589,6 +2628,25 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    transition would trap the fixed layer inside the column, so they are lifted while the map is full
    screen (:has), and put back when it closes. Connection: CityMap.tsx `full`. */
 .map-column:has(.city-panel.is-fullscreen), .guide-map:has(.city-panel.is-fullscreen), .explore-split:has(.city-panel.is-fullscreen) { contain: none; z-index: 2000; view-transition-name: none; transform: none; }
+
+/* Dec 8 (Ved): the one entry point to "What NestQ saves", in the site footer on every page.
+   Syntax: a link-styled button; 44px tall for touch. Connection: .footer-saves in src/App.tsx. */
+.app-shell .site-footer .footer-saves { min-height: 44px; padding: 0 4px; font: inherit; }
+/* The bird inside "Dig deeper" (brief 13): a gap like the button's other icons. */
+.ai-box-actions .btn .nq-bird { margin-right: 8px; vertical-align: middle; }
+#main-view .ai-box > h3 .nq-bird { flex: none; }
+
+/* Brief 13 PR 3: the tour box keeps Siyu's strip of three question chips (the first-child rules
+   above), so it needs no reserved four-line height; the Compare box sits under the score graphs.
+   Connection: PageAiBox in PropertyPage.tsx and ComparePage.tsx. NEW SURFACE, sizes provisional. */
+#main-view .property-pair-v41 > :first-child .ai-box-points { min-height: 0; }
+.compare-ai { margin-top: 0; }
+.compare-ai .ai-box, .page-ai-box .ai-box { margin: 0; }
+
+/* Brief 13 PR 4: the bird in "Dig deeper" sits on a light disc (Siyu's chip colour). The bird
+   keeps its own size; the disc only frames it. Connection: AiBox.tsx. A trial for Siyu. */
+.nq-bird-disc { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 8px; border-radius: 50%; background: #f3eee8; vertical-align: middle; }
+.ai-box-actions .btn .nq-bird-disc .nq-bird { margin-right: 0; }
 
 /* ==========================================================================
    Dec 8. Ved's design review of PR #48 (items 1, 3, 4) + the map toolbar on narrow widths.

@@ -5,6 +5,7 @@ import "./styles/interactive.css";
 import "./index.css";
 import App from "./App.tsx";
 import { AppErrorScreen, ErrorBoundary } from "./components/ErrorBoundary";
+import { startTracking } from "./data/track";
 // Syntax: side-effect CSS import, placed after App so its rules come later in the bundle.
 // Logic: the neumorphic layer (Figma-measured) overrides App.css at equal specificity.
 // Connection: src/styles/neumorphic.css; delete this line to restore the previous look.
@@ -22,6 +23,23 @@ import "./styles/layout.css";
 //   Reload button instead of an empty page.
 // Connection: App owns the journey; index.css supplies the shared fonts/reset;
 //   components/ErrorBoundary.tsx holds the boundary and its fallback screen.
+// Syntax: one call before React mounts. Logic: records page views, time on page and the exit
+//   page for analysis after Demo Day, only when both AI switches are on; it adds four
+//   window/tab listeners and touches no page content. Connection: src/data/track.ts;
+//   remove this line and nothing is recorded.
+// Dec 8 (Ved): recording stays OFF on the live site until the per-page hooks exist, even with
+//   both AI switches on. Syntax: `import.meta.env.VITE_ACTIVITY` is fixed at build time; the
+//   localStorage switch is per browser (the tests use it). Logic: only a build made with
+//   VITE_ACTIVITY=on, or a browser with nestq-activity = "on", ever calls startTracking(), so
+//   nestq.org sends nothing to /api/ai/activity. Connection: tests/activity.spec.ts.
+const activityOn = (() => {
+  try {
+    return import.meta.env.VITE_ACTIVITY === "on" || localStorage.getItem("nestq-activity") === "on";
+  } catch {
+    return false;
+  }
+})();
+if (activityOn) startTracking();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary label="app" fallback={() => <AppErrorScreen />}>

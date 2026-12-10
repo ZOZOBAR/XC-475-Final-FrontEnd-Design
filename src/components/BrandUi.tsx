@@ -25,6 +25,32 @@ export function Emoji({ name, size = 24, label = "", className }: { name: string
 }
 
 /**
+ * @summary The NestQ bird, the mark for every AI feature (Ved, Dec 8; brief 13).
+ * Syntax: an <img> of Siyu's file as supplied (public/brand/nestq-bird.svg, viewBox 64 x 46);
+ *   `size` is the width, the height keeps the drawing's own 64:46 shape. `alt=""` because it
+ *   always sits beside words that say what the control is.
+ * Logic: the same bird as the home banner and the save animation, never redrawn or recoloured,
+ *   replacing the sparkle on the launcher, the Ask NestQ header, AI box headings, "Dig deeper"
+ *   and the survey's AI reading.
+ * Connection: src/AiHelper.tsx, src/components/AiBox.tsx, src/HomeStory.tsx; the same file as
+ *   src/motion/BirdFlight.ts.
+ */
+export function NestqBird({ size = 24, className }: { size?: number; className?: string }) {
+  const height = Math.round((size * 46) / 64);
+  return (
+    <img
+      className={"nq-bird" + (className ? " " + className : "")}
+      src={import.meta.env.BASE_URL + "brand/nestq-bird.svg"}
+      alt=""
+      width={size}
+      height={height}
+      style={{ width: size, height }}
+      decoding="async"
+    />
+  );
+}
+
+/**
  * @summary Small print behind an ⓘ button (v4.1 rule: credits and caveats are never shown by default).
  * Syntax: a native <details>/<summary>, so it opens with a click, Enter or Space and needs no state.
  * Logic: the round ⓘ button sits next to the thing it explains; the note opens in a small white
