@@ -1,6 +1,5 @@
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import * as maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -373,8 +372,8 @@ export function CityMap({
     [groupKey, setGroupKey] = useState(""),
     // Brief 14 §A7: the id of the home whose card was closed (Esc or a click on empty map).
     [dismissedId, setDismissedId] = useState(""),
-    // Brief 14 §A2: the homes of the cluster badge that was clicked, and where its list is anchored.
-    [clusterList, setClusterList] = useState<{ ids: string[]; point: Coord } | null>(null),
+    // Brief 14 §A2: the homes of the cluster badge that was clicked (null = no list open).
+    [clusterList, setClusterList] = useState<string[] | null>(null),
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
       // v4.1: the map is always in the light day palette unless someone picked a time before.
@@ -475,8 +474,8 @@ export function CityMap({
    * Connection: `dismissedId` is set by Esc and by a click on empty map; read by .map-home-preview.
    */
   if (dismissedId && dismissedId !== (selectedHomeId ?? "")) setDismissedId("");
-  // Brief 14 §A2: the cluster list lives in a MapLibre popup; React draws into this node (portal).
-  const clusterNode = useMemo(() => document.createElement("div"), []);
+  // Brief 14 §A2: the cluster list panel, so focus can move to its first row when it opens.
+  const clusterPanel = useRef<HTMLDivElement>(null);
   // Pins in ascending price: the order used by number keys and the ‹ › buttons (§B9).
   const ordered = useMemo(() => [...homes].sort((a, b) => a.rent - b.rent), [homes]);
   useEffect(() => {
@@ -1379,7 +1378,7 @@ export function CityMap({
          * Logic (brief 14 §A2): a cluster click used to jump to street level with a tilt and a turn.
          *   Now it zooms in 1.75 levels toward the members in 320 ms (0 with reduced motion) and
          *   opens a short list of the homes in it, so the visitor chooses where to go next.
-         * Connection: `clusterList` renders .map-cluster-list in a MapLibre popup (see below).
+         * Connection: `clusterList` renders .map-cluster-list in the top-left corner of the map.
          */
         button.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -1390,7 +1389,7 @@ export function CityMap({
             duration: reduceMotion ? 0 : 320,
             easing: (t) => 1 - Math.pow(1 - t, 5),
           });
-          setClusterList({ ids: group.map((h) => h.id), point: [centre.lng, centre.lat] });
+          setClusterList(group.map((h) => h.id));
         });
         const marker = new maplibregl.Marker({ element: button, anchor: "center" }).setLngLat(bounds.getCenter()).addTo(map);
         markers.push({ marker, element: button, fan: 0, rent: from, id: group[0].id });
@@ -1413,30 +1412,15 @@ export function CityMap({
     };
   }, [homes, selectedHomeId, ready, level, groupKey, reduceMotion]);
   /**
-   * @summary The popup that holds the list of homes in a clicked cluster (brief 14 §A2).
-   * Syntax: a MapLibre Popup anchored at the cluster's centre; its content is `clusterNode`, which
-   *   the JSX fills through createPortal, so the rows are ordinary React buttons.
-   * Logic: opens when `clusterList` is set and follows the map as it zooms; removed when the list
-   *   closes (a row is picked, Esc, a click on the map, or another pin is chosen).
-   * Connection: cluster badge click in the pins effect; .map-cluster-popup in CityMap.css.
+   * @summary Moves keyboard focus into the cluster list when it opens (brief 14 §A2).
+   * Syntax: an effect keyed on the list; `querySelector("button")` is its first row.
+   * Logic: after a cluster click the badge is re-drawn by the zoom, so focus would be lost; putting
+   *   it on the first row lets a keyboard user pick a home or press Esc straight away.
+   * Connection: .map-cluster-list in the JSX below; `preventScroll` keeps the page from jumping.
    */
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !ready || !clusterList) return;
-    const popup = new maplibregl.Popup({
-      closeButton: false,
-      closeOnClick: false,
-      className: "map-cluster-popup",
-      offset: 22,
-      maxWidth: "280px",
-    })
-      .setLngLat(clusterList.point)
-      .setDOMContent(clusterNode)
-      .addTo(map);
-    return () => {
-      popup.remove();
-    };
-  }, [clusterList, ready, clusterNode]);
+    if (clusterList) clusterPanel.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [clusterList]);
   /**
    * @summary Search result chosen: select that home and ease to it (brief 14 §A6).
    * Syntax: easeTo with `center` and `zoom` only, so the tilt and bearing do not change.
@@ -2784,6 +2768,36 @@ export function CityMap({
             </a>
           </div>
         )}
+        {/* Syntax: a small panel fixed to the map's top-left corner; `clusterList` holds home ids.
+            Logic (brief 14 §A2): the homes of the clicked cluster, cheapest first: price · beds ·
+            street (the area when no verified address exists, never a guess). Six rows at most,
+            then "+N more". Picking a row selects that home exactly like a pin click. It sits in a
+            corner, not on the cluster, so it is never cut off by the map edge.
+            Connection: cluster badge click in the pins effect; .map-cluster-list in CityMap.css. */}
+        {clusterList && !walk && (
+          <div ref={clusterPanel} className="map-cluster-list" role="group" aria-label={clusterList.length + " homes here"}>
+            <p className="map-cluster-title">{clusterList.length} homes here</p>
+            {clusterList
+              .map((homeId) => homes.find((h) => h.id === homeId))
+              .filter((h): h is Home => !!h)
+              .sort((a, b) => a.rent - b.rent || a.id.localeCompare(b.id))
+              .slice(0, 6)
+              .map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  onClick={() => {
+                    setClusterList(null);
+                    setDismissedId("");
+                    onHomeSelect?.(h.id);
+                  }}
+                >
+                  <strong>{money(h.rent)}</strong> · {bedsLabel(h.beds)} · {matchedAddress(h.evidence) ?? h.area}
+                </button>
+              ))}
+            {clusterList.length > 6 && <p>+{clusterList.length - 6} more. Zoom in to see them.</p>}
+          </div>
+        )}
         <MiniMap
           outline={feature?.geometry ?? null}
           viewport={view?.corners ?? null}
@@ -2817,36 +2831,6 @@ export function CityMap({
       </div>
       {/* Syntax: one row card. Logic (v4.1): photo, price and size, two facts, one button; the
           old mono source line and "observed" text are gone. Connection: HomeFacts above, areaPhoto. */}
-      {/* Syntax: createPortal draws this list inside the MapLibre popup node (see the popup effect).
-          Logic (brief 14 §A2): the homes of the clicked cluster, cheapest first: price · beds ·
-          street (the area when no verified address exists, never a guess). Six rows at most, then
-          "+N more". Picking a row selects that home exactly like a pin click.
-          Connection: `clusterList` from the cluster badge; .map-cluster-list in CityMap.css. */}
-      {clusterList &&
-        createPortal(
-          <div className="map-cluster-list" role="group" aria-label={clusterList.ids.length + " homes here"}>
-            {clusterList.ids
-              .map((homeId) => homes.find((h) => h.id === homeId))
-              .filter((h): h is Home => !!h)
-              .sort((a, b) => a.rent - b.rent || a.id.localeCompare(b.id))
-              .slice(0, 6)
-              .map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  onClick={() => {
-                    setClusterList(null);
-                    setDismissedId("");
-                    onHomeSelect?.(h.id);
-                  }}
-                >
-                  <strong>{money(h.rent)}</strong> · {bedsLabel(h.beds)} · {matchedAddress(h.evidence) ?? h.area}
-                </button>
-              ))}
-            {clusterList.ids.length > 6 && <p>+{clusterList.ids.length - 6} more. Zoom in to see them.</p>}
-          </div>,
-          clusterNode,
-        )}
       {home && onHomeSelect && onHomeOpen && home.id !== dismissedId && (
         <article className="map-home-preview" aria-label="Selected map home">
           <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area} />
