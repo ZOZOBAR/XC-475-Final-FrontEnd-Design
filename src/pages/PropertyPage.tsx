@@ -137,6 +137,8 @@ export function PropertyPage(context: DemoContext) {
               <button
                 className="btn btn-primary"
                 aria-pressed={saved}
+                /* Brief 14 §B1: the same words as the heart's tooltip on the cards. */
+                title={saved ? "Saved to Shortlist" : "Add to Shortlist"}
                 data-bird=""
                 onClick={(e) => {
                   if (!saved) flyBirdToShortlist(e.currentTarget.querySelector("img") ?? e.currentTarget);

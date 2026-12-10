@@ -244,6 +244,20 @@ export function starterHomes(all: Home[], perBucket = 4): Home[] {
 export const getListingHomes = (): Home[] => starterHomes(getAllListingHomes());
 export const listingSnapshot = listings;
 /**
+ * @summary "Real Sept 2026 listings": the one-line statement that the homes are real (brief 14 §B4).
+ * Syntax: `period` in the listing manifest is "YYYY-MM"; split it and look the month up in a list.
+ * Logic: the month and year come from the manifest (src/data/listings-snapshot.json), not from
+ *   typed text, so a refreshed snapshot changes the line by itself. If the period is missing or
+ *   malformed the line drops the date instead of guessing one.
+ * Connection: the Explore count cards (ExplorePage.tsx and ServiceSummary in HomeStory.tsx);
+ *   `listingsSource` is the manifest's source name, shown as the line's tooltip.
+ */
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
+const periodParts = /^(\d{4})-(\d{2})$/.exec(String(listings.period ?? ""));
+const periodMonth = periodParts ? monthNames[Number(periodParts[2]) - 1] : undefined;
+export const realListingsLine = periodParts && periodMonth ? "Real " + periodMonth + " " + periodParts[1] + " listings" : "Real listings";
+export const listingsSource = String(listings.source ?? "");
+/**
  * @summary Commute text for a home card: "unknown" for real listings, labelled estimate for samples.
  * Syntax: arrow function with a ternary on `home.commute === null`.
  * Logic: never shows a routed time; sample minutes are marked "illustrative estimate".

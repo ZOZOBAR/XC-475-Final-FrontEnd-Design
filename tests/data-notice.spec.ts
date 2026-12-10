@@ -128,7 +128,7 @@ async function startWithServer(page: Page, enabled: boolean) {
 
 test("site built for AI, server switched off: nothing is sent and the list says so", async ({ page }) => {
   const posts = await startWithServer(page, false);
-  await page.locator(".home-card").first().getByRole("button", { name: /^Save / }).click();
+  await page.locator(".home-card").first().getByRole("button", { name: /^Add to Shortlist: / }).click();
   await footerLink(page).click();
   await expect(list(page).getByText("nothing about you is sent to NestQ's server")).toBeVisible();
   await expect(page.getByText(LOCAL)).toHaveCount(0);
@@ -149,7 +149,7 @@ test("site built for AI, server switched off: nothing is sent and the list says 
 test("site built for AI, server switched on: the list names the tables, and a saved home is sent", async ({ page }) => {
   const posts = await startWithServer(page, true);
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/ai/events") && request.method() === "POST");
-  await page.locator(".home-card").first().getByRole("button", { name: /^Save / }).click();
+  await page.locator(".home-card").first().getByRole("button", { name: /^Add to Shortlist: / }).click();
   await footerLink(page).click();
   await expect(list(page).locator("dt")).toHaveCount(11);
   const body = (await sent).postDataJSON() as { visitorId: string; events?: { type: string }[] };

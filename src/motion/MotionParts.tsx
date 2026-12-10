@@ -62,11 +62,16 @@ export function StaggerItem({ children }: { children: ReactNode }) {
  * Syntax: Motion's `animate(from, to, options)` drives a text node through a ref, so React does
  *   not re-render each frame. A non-numeric prefix/suffix (like "~" or " homes") is kept as is.
  * Logic: 0.8s, the shared curve; with reduced motion the final number shows at once.
- * Connection: Explore answers count, Landlords count tiles, Neighborhoods story stats.
+ *   Brief 14 §D: three optional props let a group of numbers roll as one. `start` replaces the
+ *   number's own "is it on screen" test, so every number in the group begins on the same frame;
+ *   `duration` sets a shared length; `easeOut` slows them into their final value together.
+ * Connection: Explore answers count, Landlords count tiles, Neighborhoods story stats; the
+ *   "What's real here" tiles on Home (FactTiles in HomeStory.tsx) pass the three new props.
  */
-export function CountUp({ value }: { value: string | number }) {
+export function CountUp({ value, start, duration = 0.8, easeOut = false }: { value: string | number; start?: boolean; duration?: number; easeOut?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
+  const seen = useInView(ref, { once: true });
+  const inView = start ?? seen;
   const text = String(value);
   const match = text.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/);
   useEffect(() => {
@@ -80,8 +85,8 @@ export function CountUp({ value }: { value: string | number }) {
       return;
     }
     const controls = animate(0, target, {
-      duration: 0.8,
-      ease,
+      duration,
+      ease: easeOut ? "easeOut" : ease,
       onUpdate: (v) => {
         el.textContent = pre + Math.round(v).toLocaleString("en-US") + post;
       },
