@@ -41,6 +41,8 @@ export function installBlockPaint(map: MapLibreMap) {
         ["boolean", state("focus"), false], FOCUS_COLOUR,
         ["==", ["typeof", state("tint")], "string"], ["to-color", state("tint")],
         ["boolean", state("hover"), false], HOVER_COLOUR,
+        // `skin` is the game look's wall colour (gameLook.ts), so the lite picture shares the 3D picture's palette.
+        ["==", ["typeof", state("skin")], "string"], ["to-color", state("skin")],
         current,
       ];
       wrappedJson = JSON.stringify(wrapped);

@@ -12,6 +12,9 @@ import { RoofCard, RoofTag } from "./RoofCard";
 import { SceneLayer } from "./sceneLayer";
 import { DOCK_BELOW } from "./roofAnchor";
 import { planesNow, subscribePlanes } from "./livePlanes";
+import { createPicker, type Picker } from "./pick";
+import { lookOf } from "./gameLook";
+import { noDataColour, type Paint } from "./colourModes";
 import { startTier, watchdogStart, watchdogStep, type WatchdogState } from "./tiers";
 import type { Host, WorldState } from "./three/types";
 import { ColourBy } from "./ColourBy";
@@ -88,6 +91,9 @@ export default function MapNext(props: MapNextProps) {
   // Ids of the 3D layers drawing now, as state so the UI and CityMap can react to a layer going away.
   const [activeLayers, setActiveLayers] = useState<string[]>([]);
   const planes = useSyncExternalStore(subscribePlanes, planesNow);
+  const picker = useRef<Picker | null>(null);
+  // The "Colour by" picture in force, so the three.js buildings take the same colours.
+  const [tint, setTint] = useState<Paint | null>(null);
   const [touring, setTouring] = useState(false);
   const [freeWalking, setFreeWalking] = useState(false);
   const byVisitor = useRef(true);
@@ -175,6 +181,12 @@ export default function MapNext(props: MapNextProps) {
       reducedMotion: reduceMotion,
       enabled: () => !busy.current.walking && !busy.current.touring,
       onCandidate: setCandidate,
+      pick: (point) => {
+        // Only while three.js draws the buildings; otherwise MapLibre's own query answers.
+        if (!picker.current) return undefined;
+        const ray = scene.ray(point.x, point.y);
+        return ray ? picker.current.pick(ray) : null;
+      },
       onOpen: (id) => {
         setOpen(id ? { id, byVisitor: byVisitor.current } : null);
         byVisitor.current = true;
@@ -187,7 +199,7 @@ export default function MapNext(props: MapNextProps) {
       setCandidate(null);
       setOpen(null);
     };
-  }, [map, index, area, flags, reduceMotion]);
+  }, [map, scene, index, area, flags, reduceMotion]);
   const closeCard = () => focus.current?.open(null);
   /** Opens a building's card by City parcel id or footprint id; `visitor` false keeps keyboard focus where it is (the tour). */
   const openBuilding = (id: string, visitor = true) => {
@@ -321,6 +333,15 @@ export default function MapNext(props: MapNextProps) {
   /* Section: world state for the 3D layers. Logic: plain values pushed to the host when they
      change (the hour, the weather, the trains, the focused building); the host never reads React. */
   const openBuildingData = open && index ? index.buildings.get(open.id) ?? null : null;
+  // footprint id → the City's building type, for the game look's choice of roof and ground floor.
+  const types = useMemo(() => {
+    const out = new Map<string, string>();
+    if (index) for (const b of index.buildings.values()) {
+      const type = b.parcels[0]?.building.buildingType.value;
+      if (type) out.set(b.footprintId, type);
+    }
+    return out;
+  }, [index]);
   const candidateData = candidate && index && candidate !== open?.id ? index.buildings.get(candidate) ?? null : null;
   useEffect(() => {
     const h = host.current;
@@ -333,13 +354,45 @@ export default function MapNext(props: MapNextProps) {
       footprints: footprints?.features ?? [],
       focus: openBuildingData ? { anchor: openBuildingData.anchor, height: openBuildingData.height, footprintId: openBuildingData.footprintId } : null,
       walking: props.walking || freeWalking,
+      types,
     };
     // Each layer's handler is guarded inside the host: one that throws is switched off by itself.
     h.setWorld(world);
     map.triggerRepaint();
     // `activeLayers` changes when the host arrives, so the first world state is pushed then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLayers.length > 0, props.phase, props.weather, props.windy, props.vehicles, footprints, openBuildingData, props.walking, freeWalking]);
+  }, [activeLayers.length > 0, props.phase, props.weather, props.windy, props.vehicles, footprints, openBuildingData, props.walking, freeWalking, types]);
+
+  /* Section: the game look's small, fast-changing state (brief 17 B).
+     Syntax: `host.setLook` reaches only the layer that draws the buildings. Logic: the hovered
+     building and the "Colour by" colours; kept apart from the world state so a pointer move
+     does not make every layer (or the shadow map) update. Connection: three/layers/buildings.ts. */
+  useEffect(() => {
+    host.current?.setLook({ hover: candidate, tint: tint?.colours ?? null, noData: noDataColour });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeLayers.length > 0, candidate, tint]);
+
+  /* Section: finding the building under the pointer while three.js draws them, and the same
+     wall colours in the lite picture.
+     Syntax: `picker` is a ref read by focus.ts on every pointer move; `skin` is a feature state
+     blockPaint.ts reads as the wall colour. Logic: the picker exists only while the game-look
+     layer is drawing; when it stops (switched off, failed, lite) MapLibre's own query takes
+     over again. Connection: pick.ts, gameLook.ts, blockPaint.ts. */
+  const gameLookOn = activeLayers.includes("gameLook");
+  useEffect(() => {
+    if (!index || !footprints) return;
+    const mine = footprints.features.filter((f) => index.buildings.has(String(f.properties?.id)));
+    picker.current = gameLookOn ? createPicker(mine, index.buildings) : null;
+    if (!flags.layers.gameLook) return;
+    for (const f of mine) {
+      const id = String(f.properties?.id);
+      map.setFeatureState({ source: "footprints", id }, { skin: lookOf(f, types.get(id)).colour });
+    }
+    return () => {
+      picker.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, gameLookOn, types]);
 
   /* Section: state for tests and for Ved's console, as data attributes on CityMap's stage. */
   useEffect(() => {
@@ -377,7 +430,7 @@ export default function MapNext(props: MapNextProps) {
               openBuilding={(parcel: string | null) => (parcel ? openBuilding(parcel, false) : closeCard())}
             />
           )}
-          {flags.features.colourBy && !touring && !freeWalking && <ColourBy map={map} index={index} area={area} paint={paint} modes={flags.config.colourModes} />}
+          {flags.features.colourBy && !touring && !freeWalking && <ColourBy map={map} index={index} area={area} paint={paint} modes={flags.config.colourModes} onPaint={setTint} />}
           {flags.features.freeWalk && !touring && (
             <FreeWalk
               map={map}

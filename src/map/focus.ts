@@ -27,6 +27,8 @@ export type FocusOptions = {
   enabled: () => boolean;
   onCandidate: (footprintId: string | null) => void;
   onOpen: (footprintId: string | null) => void;
+  /** Geometry picking for when three.js draws the buildings (pick.ts). Returns undefined when it is not in charge. */
+  pick?: (point: { x: number; y: number }) => string | null | undefined;
 };
 
 export function createFocus(map: MapLibreMap, index: AreaIndex, options: FocusOptions) {
@@ -48,6 +50,9 @@ export function createFocus(map: MapLibreMap, index: AreaIndex, options: FocusOp
     options.onCandidate(id);
   };
   const hit = (point: { x: number; y: number }): string | null => {
+    // With the game look on, MapLibre's blocks are flattened, so the building is found by geometry.
+    const picked = options.pick?.(point);
+    if (picked !== undefined) return picked;
     if (!map.getLayer("blocks")) return null;
     const f = map.queryRenderedFeatures([point.x, point.y], { layers: ["blocks"] })[0];
     const id = f ? String(f.properties?.id) : null;

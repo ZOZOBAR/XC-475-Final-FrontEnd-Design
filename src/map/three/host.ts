@@ -2,7 +2,7 @@ import * as THREE from "three";
 import * as maplibregl from "maplibre-gl";
 import { sunPosition } from "../sunPosition";
 import { allLayers } from "./layers";
-import type { FrameState, Host, HostOptions, LayerContext, NextLayer, WorldState } from "./types";
+import type { FrameState, Host, HostOptions, LayerContext, LookState, NextLayer, WorldState } from "./types";
 
 /**
  * @summary The one three.js renderer and scene of the map, drawn inside MapLibre's own WebGL
@@ -249,6 +249,12 @@ export async function createHost(options: HostOptions): Promise<Host> {
       }
       for (const [id, entry] of [...live]) if (entry.layer.world) guard(id, "an update", () => entry.layer.world!(next));
       shadowsDirty = true;
+    },
+    /* Syntax: like setWorld, for the small state that changes with every pointer move.
+       Logic: only layers that draw buildings listen; the shadow map is not redrawn for a hover. */
+    setLook(next: LookState) {
+      for (const [id, entry] of [...live]) if (entry.layer.look) guard(id, "a colour update", () => entry.layer.look!(next));
+      map.triggerRepaint();
     },
     dispose() {
       if (disposed) return;

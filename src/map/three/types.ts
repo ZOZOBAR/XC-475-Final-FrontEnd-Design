@@ -29,7 +29,11 @@ export type WorldState = {
   footprints: GeoJSON.Feature[];
   focus: { anchor: [number, number]; height: number; footprintId: string } | null;
   walking: boolean;
+  /** footprint id → the City's building type, for the game look's choice of roof and ground floor. */
+  types: Map<string, string>;
 };
+/** What the pointer and "Colour by" are doing to the buildings; pushed often, so it is kept apart from WorldState. */
+export type LookState = { hover: string | null; tint: Map<string, string> | null; noData: string };
 export type FrameState = {
   /** Seconds since the host started, and since the previous frame (capped). */
   time: number;
@@ -68,6 +72,8 @@ export type NextLayer = {
   update(frame: FrameState): boolean;
   /** Called when the city state changes. */
   world?(world: WorldState): void;
+  /** Called when the hovered building or the "Colour by" colours change. */
+  look?(look: LookState): void;
   /** Free anything the group disposal would miss (timers, listeners, render targets). */
   detach(): void;
 };
@@ -79,6 +85,7 @@ export type Host = SceneHost & {
   /** Switch one layer off for the rest of the visit. */
   disable(id: string): void;
   setWorld(world: WorldState): void;
+  setLook(look: LookState): void;
 };
 export type HostOptions = {
   map: MapLibreMap;

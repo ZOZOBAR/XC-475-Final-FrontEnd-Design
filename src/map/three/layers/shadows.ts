@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { LayerContext, NextLayer, WorldState } from "../types";
 import { featurePolygons, toPlan, triangulate } from "./shared";
+import { sceneFlags } from "./state";
 
 /**
  * @summary T5. Shadows from the real sun: every building in the area casts a shadow on the
@@ -100,6 +101,13 @@ export const shadowsLayer: NextLayer = {
     if (wallMaterial && groundMaterial) {
       wallMaterial.opacity = dusk ? 0.14 : 0.2;
       groundMaterial.opacity = dusk ? 0.18 : 0.26;
+    }
+    // While the game look draws (and casts for) the buildings, the plain blocks here step aside;
+    // the ground plane that receives the shadows stays.
+    const casters = group.children[0];
+    if (casters && casters.visible === sceneFlags.buildings3d) {
+      casters.visible = !sceneFlags.buildings3d;
+      ctx.shadowsDirty();
     }
     if (group.visible !== show) {
       group.visible = show;
