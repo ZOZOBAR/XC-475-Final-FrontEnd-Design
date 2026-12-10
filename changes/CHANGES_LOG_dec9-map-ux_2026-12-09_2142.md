@@ -74,3 +74,8 @@ Brief 14 sections A–F: a calm Explore map, Jack's discoverability notes, fewer
 - New: with the sidebar open the Explore map card is narrow, so a container query (≤ 620 px card width) puts the search on its own row and the heart and "View home" on their own row in the home card.
 - Tests after the merge: map-calm, brief14-home-explore, data-notice, persona-panel, assistant-sidebar, ai-boxes-pages, layout-baseline — all pass (64, then 28 on the final build).
 - Still open: B2, B3, E (now possible, the sidebar code is here), C, B5 (Ved).
+
+## Update 22:45 — E and C (Siyu: do E and C now, hand B2/B3 to the team)
+- **E** Ask NestQ sidebar glow. Colours measured from the Demo Day posters in Figma (layers `bg/green glow` 909:162, `bg/sand glow` 909:163; canvas #F7F3EE, green #E3EFE6, sand #F1E4CF; not stored as variables, so read from the rendered poster). Three options rendered (A larger diagonal glows, B centre bloom, C both); Siyu chose A. Two radial gradients over the canvas colour, no image, no injected style, no animation; bubbles, chips and the text field keep solid fills. Phone sheet uses a smaller version. Screenshots in `docs/images/brief14-chat-glow/`.
+- **C** List cards: the rent chip and "View details" now share one row and the arrow is gone (".ux-profile": no arrows on buttons). Card height 164 → 140 px at 1280, 326 → 300 px at 375; text lines 4 → 3. No data source credit removed. Screenshots in `docs/images/brief14-explore-cards/`.
+- **B2, B3** handed to the team, with findings in `docs/brief14-B2-B3-for-team.md` (quiet preference filters nothing today; the chat never writes page filters, the fix needs the backend).
