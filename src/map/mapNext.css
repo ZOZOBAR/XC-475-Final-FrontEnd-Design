@@ -434,10 +434,19 @@
   opacity: 0;
   pointer-events: none;
 }
-.nx-note {
+/* The credit lines (trains, aircraft) stack in the bottom-right corner, left of the "i" button. */
+.nx-credits {
   position: absolute;
   right: 46px;
   bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: calc(100% - 200px);
+  pointer-events: none;
+}
+.nx-note {
   margin: 0;
   padding: 3px 8px;
   border-radius: 8px;
@@ -654,7 +663,7 @@
 }
 /* While a docked card is open there is no room for the tools and notes: they step aside. */
 .nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-tools,
-.nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-note,
+.nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-credits,
 .nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-stem {
   display: none;
 }
@@ -812,7 +821,6 @@
 /* The live-aircraft credit holds a link, so unlike the plain note it takes clicks. */
 .nx-note-live {
   pointer-events: auto;
-  max-width: calc(100% - 190px);
 }
 .nx-note-live a {
   color: var(--color-green, #1f6b45);

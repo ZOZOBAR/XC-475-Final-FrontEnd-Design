@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { DayPhase } from "../live/sun";
-import type { Vehicle } from "../live/mbta";
+import { MBTA_ATTRIBUTION, type Vehicle } from "../live/mbta";
 import { loadArea } from "./areaData";
 import { installBlockPaint, type BlockPaint } from "./blockPaint";
 import type { AreaIndex } from "./buildings";
@@ -414,15 +414,22 @@ export default function MapNext(props: MapNextProps) {
           being drawn; it names the feed (its terms ask for a credit with a link) and says what
           is a drawing choice. Feed down or empty answer: no line, and no aircraft. The sample
           paths (tests only) keep their own plain label. */}
-      {tier === "full" && activeLayers.includes("planes") && flags.planes === "sample" && <p className="nx-note">{flags.config.planes.sampleLabel}</p>}
-      {tier === "full" && activeLayers.includes("planes") && flags.planes === "live" && planes.status === "live" && planes.source && planes.planes.length > 0 && (
-        <p className="nx-note nx-note-live">
-          {planes.planes.length} aircraft over Boston now, drawn large and lower than they fly ·{" "}
-          <a href={planes.source.url} target="_blank" rel="noreferrer">
-            {planes.source.name}
-          </a>
-        </p>
-      )}
+      <div className="nx-credits">
+        {/* The MBTA's licence asks for this exact credit wherever its data is shown. Logic: on
+            while the 3D trains are drawing and the feed has answered with at least one train. */}
+        {tier === "full" && activeLayers.includes("trains") && props.vehicles.length > 0 && (
+          <p className="nx-note">Live trains, faint where the line runs in a tunnel · {MBTA_ATTRIBUTION}</p>
+        )}
+        {tier === "full" && activeLayers.includes("planes") && flags.planes === "sample" && <p className="nx-note">{flags.config.planes.sampleLabel}</p>}
+        {tier === "full" && activeLayers.includes("planes") && flags.planes === "live" && planes.status === "live" && planes.source && planes.planes.length > 0 && (
+          <p className="nx-note nx-note-live">
+            {planes.planes.length} aircraft over Boston now, drawn large and lower than they fly ·{" "}
+            <a href={planes.source.url} target="_blank" rel="noreferrer">
+              {planes.source.name}
+            </a>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
