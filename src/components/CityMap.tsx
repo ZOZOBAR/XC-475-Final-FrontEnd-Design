@@ -1,5 +1,6 @@
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import * as maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -22,6 +23,9 @@ import { StatusLabel } from "./StatusLabel";
 import { MiniMap } from "./MiniMap";
 import { Emoji, InfoTip } from "./BrandUi";
 import { areaPhoto } from "../pages/HomeCard";
+import { matchedAddress } from "../data/evidenceText";
+import { SaveHeart } from "./SaveHeart";
+import { MapSearch } from "./MapSearch";
 import { WeatherLayer } from "./WeatherLayer";
 import { LiveStrip } from "./LiveStrip";
 import { applyAtmosphere, baseStyle, ensureWindowImages, phaseColor } from "./cityStyle";
@@ -318,6 +322,9 @@ export function CityMap({
   selectedHomeId,
   onHomeSelect,
   onHomeOpen,
+  areaClickChangesArea = true,
+  savedHomeIds,
+  onToggleSave,
 }: {
   area: string;
   onAreaChange?: (area: string) => void;
@@ -325,6 +332,17 @@ export function CityMap({
   selectedHomeId?: string;
   onHomeSelect?: (id: string) => void;
   onHomeOpen?: (id: string) => void;
+  /**
+   * Syntax: three optional props (brief 14 §A); `= true` keeps the old behaviour for every caller
+   *   that does not pass the first one.
+   * Logic: `areaClickChangesArea` false = a click on empty map never changes the area (Explore);
+   *   `savedHomeIds` + `onToggleSave` let the selected-home card show the same save heart as the
+   *   list card. Without them the card has no heart.
+   * Connection: ExplorePage passes all three; the Neighborhoods page passes none.
+   */
+  areaClickChangesArea?: boolean;
+  savedHomeIds?: string[];
+  onToggleSave?: (id: string, heart: HTMLElement) => void;
 }) {
   const node = useRef<HTMLDivElement>(null),
     panel = useRef<HTMLElement>(null),
@@ -333,7 +351,7 @@ export function CityMap({
     // When MapLibre's wheel/touch guard last blocked a gesture (ms clock); see liftGuard below.
     gestureBlockedAt = useRef(0),
     dataRef = useRef<MapData | null>(null),
-    actions = useRef({ onAreaChange, onHomeSelect });
+    actions = useRef({ onAreaChange, onHomeSelect, areaClick: areaClickChangesArea, selectedId: selectedHomeId ?? "" });
   const [data, setData] = useState<MapData | null>(null),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0),
@@ -353,6 +371,10 @@ export function CityMap({
     [legendOpen, setLegendOpen] = useState<{ auto: boolean; open: boolean } | null>(null),
     [moreOpen, setMoreOpen] = useState(false),
     [groupKey, setGroupKey] = useState(""),
+    // Brief 14 §A7: the id of the home whose card was closed (Esc or a click on empty map).
+    [dismissedId, setDismissedId] = useState(""),
+    // Brief 14 §A2: the homes of the cluster badge that was clicked, and where its list is anchored.
+    [clusterList, setClusterList] = useState<{ ids: string[]; point: Coord } | null>(null),
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
       // v4.1: the map is always in the light day palette unless someone picked a time before.
@@ -445,11 +467,21 @@ export function CityMap({
     feature = data?.neighborhoods.features.find((f) => f.properties.id === id),
     home = homes.find((h) => h.id === selectedHomeId),
     profile = areaProfile(area);
+  /*
+   * Syntax: setting state while rendering, guarded by a condition, is React's way to reset state
+   *   when a prop changes (no effect, no extra paint).
+   * Logic (brief 14 §A7): a closed card stays closed only for that home. As soon as another home
+   *   is selected (pin, list card, search or ‹ ›) the card shows again.
+   * Connection: `dismissedId` is set by Esc and by a click on empty map; read by .map-home-preview.
+   */
+  if (dismissedId && dismissedId !== (selectedHomeId ?? "")) setDismissedId("");
+  // Brief 14 §A2: the cluster list lives in a MapLibre popup; React draws into this node (portal).
+  const clusterNode = useMemo(() => document.createElement("div"), []);
   // Pins in ascending price: the order used by number keys and the ‹ › buttons (§B9).
   const ordered = useMemo(() => [...homes].sort((a, b) => a.rent - b.rent), [homes]);
   useEffect(() => {
-    actions.current = { onAreaChange, onHomeSelect };
-  }, [onAreaChange, onHomeSelect]);
+    actions.current = { onAreaChange, onHomeSelect, areaClick: areaClickChangesArea, selectedId: selectedHomeId ?? "" };
+  }, [onAreaChange, onHomeSelect, areaClickChangesArea, selectedHomeId]);
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
@@ -862,6 +894,7 @@ export function CityMap({
       map.on("mouseout", () => popup.remove());
       map.on("click", (e) => {
         if (walkRef.current) return;
+        setClusterList(null); // any click on the map itself closes an open cluster list (§A2)
         const record = hit(e.point, "records-circle");
         if (record?.id) {
           setSelected(String(record.id));
@@ -874,6 +907,17 @@ export function CityMap({
             focusBuildingRef.current(String(block.id));
             return;
           }
+        }
+        /*
+         * Syntax: `actions.current` holds the latest props, so this one-time listener never goes stale.
+         * Logic (brief 14 §A1, §A7): on Explore (`areaClick` false) a click on empty map only closes
+         *   the open home card; the area changes from the filter, never from a stray tap. Elsewhere
+         *   the click still picks the neighborhood under the pointer, as before.
+         * Connection: `areaClickChangesArea` prop; `dismissedId` hides .map-home-preview below.
+         */
+        if (!actions.current.areaClick) {
+          setDismissedId(actions.current.selectedId);
+          return;
         }
         const polygon = hit(e.point, "nb-fill");
         if (polygon?.name) actions.current.onAreaChange?.(String(polygon.name));
@@ -1208,6 +1252,8 @@ export function CityMap({
    * Logic: recomputed after every camera move at Level 1 for listing snapshots (the pins that
    *   piled into a blob on the live site). At Level 2 every home is its own pin (co-located pins
    *   fan out and stack in price rows instead). Sample homes are never clustered.
+   *   Brief 14 §A3: the grouping no longer depends on which home is selected (it used to pull the
+   *   selected home out of its cluster, which moved the badge and its neighbours).
    * Connection: the pins effect below reads `groupKey`.
    */
   useEffect(() => {
@@ -1228,7 +1274,7 @@ export function CityMap({
                   const p = map.project(samplePosition(h));
                   return { id: h.id, x: p.x, y: p.y, rent: h.rent };
                 }),
-                selectedHomeId,
+                undefined,
               ),
             ];
       setGroupKey(groups.map((g) => g.join(",")).join("|"));
@@ -1238,7 +1284,7 @@ export function CityMap({
     return () => {
       map.off("moveend", recluster);
     };
-  }, [homes, selectedHomeId, ready, level]);
+  }, [homes, ready, level]);
   /**
    * @summary "Places" layer toggle (v4.1 map).
    * Syntax: setLayoutProperty switches the MapLibre layer; the HTML landmark markers are hidden by
@@ -1261,32 +1307,19 @@ export function CityMap({
       .split("|")
       .map((g) => g.split(",").map((homeId) => byId.get(homeId)).filter((h): h is Home => !!h))
       .filter((g) => g.length);
-    const markers: { marker: maplibregl.Marker; element: HTMLElement; fan: number; rent: number; active: boolean }[] = [];
-    for (const group of groups) {
-      if (group.length > 1) {
-        // Cluster badge: "4 homes · from $2,275"; clicking zooms to the members' bounds.
-        const points = group.map(samplePosition);
-        const from = Math.min(...group.map((h) => h.rent));
-        const button = document.createElement("button");
-        button.className = "home-price-pin is-cluster nestq-interactive is-marker";
-        button.type = "button";
-        button.dataset.count = String(group.length);
-        // v4.1: a brown circle with the count; the price range stays in the label and tooltip.
-        button.append(textNode(String(group.length)));
-        button.title = group.length + " homes · from " + money(from);
-        button.setAttribute("aria-label", "Zoom to " + group.length + " homes from " + money(from));
-        const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
-        button.addEventListener("click", (event) => {
-          event.stopPropagation();
-          const spread = metres(bounds.getSouthWest().toArray() as Coord, bounds.getNorthEast().toArray() as Coord);
-          if (spread < 60) map.easeTo({ center: bounds.getCenter(), zoom: 16.6, pitch: pitchRef.current, bearing: -30, duration });
-          else frameBounds(map, bounds, 70, 17, duration, pitchRef.current);
-        });
-        const marker = new maplibregl.Marker({ element: button, anchor: "center" }).setLngLat(bounds.getCenter()).addTo(map);
-        markers.push({ marker, element: button, fan: 0, rent: from, active: false });
-        continue;
-      }
-      const h = group[0];
+    const markers: { marker: maplibregl.Marker; element: HTMLElement; fan: number; rent: number; id: string }[] = [];
+    // Pins drawn on top of a cluster badge (the selected home inside it); never part of the layout.
+    const overlays: maplibregl.Marker[] = [];
+    /**
+     * @summary Builds one price pin for a home.
+     * Syntax: a `<button>` handed to a MapLibre Marker; `overlay` true = the selected home shown
+     *   above the cluster badge that contains it.
+     * Logic: the same pin as before. A click selects the home and re-opens its card (§A5); it never
+     *   moves the camera by itself. An overlay pin sits 34 px above its point so the badge under it
+     *   stays readable and clickable, and it is left out of the row layout so nothing else moves.
+     * Connection: `markers` → layoutMarkers below; `overlays` are only removed on cleanup.
+     */
+    const addPin = (h: Home, overlay: boolean) => {
       const peers = homes.filter((item) =>
         h.listing && item.listing
           ? item.listing.latitude === h.listing.latitude &&
@@ -1297,6 +1330,7 @@ export function CityMap({
       const button = document.createElement("button");
       button.className = "home-price-pin nestq-interactive is-marker" + (active ? " is-active" : "");
       button.type = "button";
+      button.dataset.homeId = h.id;
       button.append(textNode(money(h.rent)));
       if (level === 2) {
         const street = streetToken(h);
@@ -1311,24 +1345,119 @@ export function CityMap({
       button.setAttribute("aria-pressed", String(active));
       button.addEventListener("click", (event) => {
         event.stopPropagation();
+        setClusterList(null);
+        setDismissedId("");
         actions.current.onHomeSelect?.(h.id);
       });
       // Co-located pins fan out sideways at street level; at overview listing pins are clustered
       // instead, while sample pins keep the fan they always had.
-      const fan = level === 2 || !h.listing ? (peers.findIndex((item) => item.id === h.id) - (peers.length - 1) / 2) * 92 : 0;
-      const marker = new maplibregl.Marker({ element: button, anchor: "center", offset: [fan, 0] })
+      const fan = overlay ? 0 : level === 2 || !h.listing ? (peers.findIndex((item) => item.id === h.id) - (peers.length - 1) / 2) * 92 : 0;
+      const marker = new maplibregl.Marker({ element: button, anchor: "center", offset: [fan, overlay ? -34 : 0] })
         .setLngLat(samplePosition(h))
         .addTo(map);
-      markers.push({ marker, element: button, fan, rent: h.rent, active });
+      if (overlay) overlays.push(marker);
+      else markers.push({ marker, element: button, fan, rent: h.rent, id: h.id });
+    };
+    for (const group of groups) {
+      if (group.length > 1) {
+        // Cluster badge: "4 homes · from $2,275"; clicking zooms to the members' bounds.
+        const points = group.map(samplePosition);
+        const from = Math.min(...group.map((h) => h.rent));
+        const button = document.createElement("button");
+        button.className = "home-price-pin is-cluster nestq-interactive is-marker";
+        button.type = "button";
+        button.dataset.count = String(group.length);
+        // v4.1: a brown circle with the count; the price range stays in the label and tooltip.
+        button.append(textNode(String(group.length)));
+        button.title = group.length + " homes · from " + money(from);
+        button.setAttribute("aria-label", "Show " + group.length + " homes from " + money(from));
+        button.setAttribute("aria-haspopup", "true");
+        const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
+        /*
+         * Syntax: easeTo with only `center` and `zoom`, so pitch and bearing stay as they are;
+         *   `easing` is easeOutQuint, the curve cubic-bezier(0.22, 1, 0.36, 1) describes.
+         * Logic (brief 14 §A2): a cluster click used to jump to street level with a tilt and a turn.
+         *   Now it zooms in 1.75 levels toward the members in 320 ms (0 with reduced motion) and
+         *   opens a short list of the homes in it, so the visitor chooses where to go next.
+         * Connection: `clusterList` renders .map-cluster-list in a MapLibre popup (see below).
+         */
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const centre = bounds.getCenter();
+          map.easeTo({
+            center: centre,
+            zoom: Math.min(map.getZoom() + 1.75, 17),
+            duration: reduceMotion ? 0 : 320,
+            easing: (t) => 1 - Math.pow(1 - t, 5),
+          });
+          setClusterList({ ids: group.map((h) => h.id), point: [centre.lng, centre.lat] });
+        });
+        const marker = new maplibregl.Marker({ element: button, anchor: "center" }).setLngLat(bounds.getCenter()).addTo(map);
+        markers.push({ marker, element: button, fan: 0, rent: from, id: group[0].id });
+        // The selected home stays visible as its own pin above the badge that holds it.
+        const chosen = group.find((h) => h.id === selectedHomeId);
+        if (chosen) addPin(chosen, true);
+        continue;
+      }
+      addPin(group[0], false);
     }
-    // Selected pin first so it is never pushed aside; the rest in ascending price (rows read cheapest first).
-    markers.sort((a, b) => Number(b.active) - Number(a.active) || a.rent - b.rent);
+    // Brief 14 §A3: a stable order (price, then id) that does not depend on the selection, so
+    // selecting a home never pushes its neighbours to another row. The selected pin is only drawn
+    // on top (z-index on .is-active in CityMap.css).
+    markers.sort((a, b) => a.rent - b.rent || a.id.localeCompare(b.id));
     const dispose = layoutMarkers(map, markers, "rows");
     return () => {
       dispose();
       markers.forEach((m) => m.marker.remove());
+      overlays.forEach((m) => m.remove());
     };
-  }, [homes, selectedHomeId, ready, level, groupKey, duration]);
+  }, [homes, selectedHomeId, ready, level, groupKey, reduceMotion]);
+  /**
+   * @summary The popup that holds the list of homes in a clicked cluster (brief 14 §A2).
+   * Syntax: a MapLibre Popup anchored at the cluster's centre; its content is `clusterNode`, which
+   *   the JSX fills through createPortal, so the rows are ordinary React buttons.
+   * Logic: opens when `clusterList` is set and follows the map as it zooms; removed when the list
+   *   closes (a row is picked, Esc, a click on the map, or another pin is chosen).
+   * Connection: cluster badge click in the pins effect; .map-cluster-popup in CityMap.css.
+   */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !clusterList) return;
+    const popup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      className: "map-cluster-popup",
+      offset: 22,
+      maxWidth: "280px",
+    })
+      .setLngLat(clusterList.point)
+      .setDOMContent(clusterNode)
+      .addTo(map);
+    return () => {
+      popup.remove();
+    };
+  }, [clusterList, ready, clusterNode]);
+  /**
+   * @summary Search result chosen: select that home and ease to it (brief 14 §A6).
+   * Syntax: easeTo with `center` and `zoom` only, so the tilt and bearing do not change.
+   * Logic: the home is selected like a pin click; the camera moves to it in 320 ms (0 with reduced
+   *   motion) and comes in to zoom 15.5 if it was further out, close enough to see the building.
+   * Connection: MapSearch.tsx `onPick` in the toolbar.
+   */
+  const pickSearched = (homeId: string) => {
+    const target = homes.find((h) => h.id === homeId),
+      map = mapRef.current;
+    if (!target) return;
+    setClusterList(null);
+    setDismissedId("");
+    actions.current.onHomeSelect?.(homeId);
+    map?.easeTo({
+      center: samplePosition(target),
+      zoom: Math.max(map.getZoom(), 15.5),
+      duration: reduceMotion ? 0 : 320,
+      easing: (t) => 1 - Math.pow(1 - t, 5),
+    });
+  };
   /** Camera retention: pan only when the selected home sits outside the padded view. */
   useEffect(() => {
     const map = mapRef.current;
@@ -1362,17 +1491,16 @@ export function CityMap({
    * Syntax: `ordered` is the price-sorted list; `jumpHome(offset)` moves relative to the current
    *   selection, `jumpTo(index)` goes to an absolute place (number keys 1–9).
    * Logic: select through the same `onHomeSelect` the cards use, so cards, pins and the preview
-   *   stay in sync. At street level the camera also centres on the home and orbits 30° so the
-   *   building is framed from a new side; the selected pin pulses via CSS.
+   *   stay in sync. Brief 14 §A4: stepping no longer centres or orbits the camera; the "camera
+   *   retention" effect above pans only when the next home is outside the padded view, and the
+   *   bearing never changes.
    * Connection: the ‹ › buttons and the stage's keydown handler call these.
    */
   const jumpTo = (index: number) => {
     const target = ordered[index];
-    const map = mapRef.current;
-    if (!target || !map) return;
+    if (!target) return;
+    setDismissedId("");
     actions.current.onHomeSelect?.(target.id);
-    if (map.getZoom() >= 16)
-      map.easeTo({ center: samplePosition(target), bearing: map.getBearing() + 30, duration: reduceMotion ? 0 : 700 });
   };
   const jumpHome = (offset: 1 | -1) => {
     if (!ordered.length) return;
@@ -2123,7 +2251,19 @@ export function CityMap({
   );
   const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
   return (
-    <section ref={panel} className={"geography-panel city-panel" + (full ? " is-fullscreen" : "")} aria-label="Real Boston neighborhood map">
+    <section
+      ref={panel}
+      className={"geography-panel city-panel" + (full ? " is-fullscreen" : "")}
+      aria-label="Real Boston neighborhood map"
+      /* Syntax: one keydown handler on the whole map panel. Logic (brief 14 §A7): Esc closes the
+         cluster list if one is open, otherwise the selected-home card; nothing else happens (walk
+         mode keeps its own Esc). Connection: `clusterList`, `dismissedId`. */
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || walk) return;
+        if (clusterList) setClusterList(null);
+        else if (selectedHomeId) setDismissedId(selectedHomeId);
+      }}
+    >
       {/*
         Syntax: a header row outside the canvas. Logic (v4.1, Dec 6): the area summary and the four
           layer switches sit above the map, so nothing covers it; the old floating area card is
@@ -2138,6 +2278,7 @@ export function CityMap({
             {minRent !== null && onHomeSelect ? " · from " + money(minRent) : ""}
           </span>
         </p>
+        {onHomeSelect && homes.length > 0 && <MapSearch homes={homes} onPick={pickSearched} />}
         <div className="map-layer-pills" role="group" aria-label="Map layers">
           <button aria-pressed={placesOn} onClick={() => setPlacesOn((v) => !v)}>
             <Emoji name="deciduous_tree" size={18} /> Places
@@ -2676,13 +2817,47 @@ export function CityMap({
       </div>
       {/* Syntax: one row card. Logic (v4.1): photo, price and size, two facts, one button; the
           old mono source line and "observed" text are gone. Connection: HomeFacts above, areaPhoto. */}
-      {home && onHomeSelect && onHomeOpen && (
+      {/* Syntax: createPortal draws this list inside the MapLibre popup node (see the popup effect).
+          Logic (brief 14 §A2): the homes of the clicked cluster, cheapest first: price · beds ·
+          street (the area when no verified address exists, never a guess). Six rows at most, then
+          "+N more". Picking a row selects that home exactly like a pin click.
+          Connection: `clusterList` from the cluster badge; .map-cluster-list in CityMap.css. */}
+      {clusterList &&
+        createPortal(
+          <div className="map-cluster-list" role="group" aria-label={clusterList.ids.length + " homes here"}>
+            {clusterList.ids
+              .map((homeId) => homes.find((h) => h.id === homeId))
+              .filter((h): h is Home => !!h)
+              .sort((a, b) => a.rent - b.rent || a.id.localeCompare(b.id))
+              .slice(0, 6)
+              .map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  onClick={() => {
+                    setClusterList(null);
+                    setDismissedId("");
+                    onHomeSelect?.(h.id);
+                  }}
+                >
+                  <strong>{money(h.rent)}</strong> · {bedsLabel(h.beds)} · {matchedAddress(h.evidence) ?? h.area}
+                </button>
+              ))}
+            {clusterList.ids.length > 6 && <p>+{clusterList.ids.length - 6} more. Zoom in to see them.</p>}
+          </div>,
+          clusterNode,
+        )}
+      {home && onHomeSelect && onHomeOpen && home.id !== dismissedId && (
         <article className="map-home-preview" aria-label="Selected map home">
           <img src={areaPhoto(home.area)} alt={"Area photo of " + home.area} />
           <div>
             <h3>
               {money(home.rent)} / mo · {bedsLabel(home.beds)}
             </h3>
+            {/* Syntax: `??` falls back to the area name. Logic (brief 14 §A5): the street address only
+                when the building match is verified; otherwise the area, never a guessed street.
+                Connection: matchedAddress() in src/data/evidenceText.ts, the same rule as HomeCard. */}
+            <p className="map-home-address">{matchedAddress(home.evidence) ?? home.area}</p>
             {data && <HomeFacts key={home.id} home={home} stations={data.amenities} destination={destination} />}
             {home.listing && (
               <a
@@ -2695,7 +2870,19 @@ export function CityMap({
               </a>
             )}
           </div>
-          <button className="btn btn-primary" onClick={() => onHomeOpen(home.id)}>View home</button>
+          {/* Syntax: SaveHeart only when the page passed the save props. Logic (brief 14 §A5): the
+              same heart and tooltip as the list card, so a home can be saved from the map.
+              Connection: ExplorePage `savedHomeIds` / `onToggleSave`; SaveHeart.tsx. */}
+          <div className="map-home-actions">
+            {onToggleSave && (
+              <SaveHeart
+                saved={!!savedHomeIds?.includes(home.id)}
+                title={home.title}
+                onToggle={(heart) => onToggleSave(home.id, heart)}
+              />
+            )}
+            <button className="btn btn-primary" onClick={() => onHomeOpen(home.id)}>View home</button>
+          </div>
         </article>
       )}
       {/*

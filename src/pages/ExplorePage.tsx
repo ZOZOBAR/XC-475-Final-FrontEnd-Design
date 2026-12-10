@@ -7,6 +7,7 @@ import { ServiceSummary, patchAnswers, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
 import { Emoji, InfoTip, StatusCard } from "../components/BrandUi";
 import { StaggerList, StaggerItem, useAfterFirstPaint } from "../motion/MotionParts";
+import { flyBirdToShortlist } from "../motion/BirdFlight";
 
 /**
  * @summary Explore / "Homes for you" (Figma 03 · Explore, node 675:231).
@@ -325,6 +326,16 @@ export function ExplorePage(context: DemoContext) {
             <NeighborhoodMap
               area={preferences.area}
               onAreaChange={context.setAreaFilter}
+              /* Syntax: three props added in brief 14 §A. Logic: on Explore a click on empty map
+                 never changes the area (the area is chosen in the filters), and the map's home card
+                 gets the same save heart as the list, bird flight included.
+                 Connection: CityMap.tsx props; context.saved / toggleSave from App.tsx. */
+              areaClickChangesArea={false}
+              savedHomeIds={context.saved}
+              onToggleSave={(id, heart) => {
+                if (!context.saved.includes(id)) flyBirdToShortlist(heart);
+                context.toggleSave(id);
+              }}
               homes={pins}
               selectedHomeId={context.home.id}
               onHomeSelect={(id) => {
