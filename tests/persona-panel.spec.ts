@@ -60,7 +60,7 @@ test("saving a home produces a labelled guess; reset asks first and clears every
   await page.goto("./#explore");
   const card = page.locator(".home-card").first();
   await expect(card).toBeVisible();
-  await card.getByRole("button", { name: /^Save / }).click();
+  await card.getByRole("button", { name: /^Add to Shortlist: / }).click();
   await page.getByRole("button", { name: "See what NestQ thinks you want" }).click();
   const guess = panel(page).locator(".persona-items li").filter({ hasText: /^Area: / });
   await expect(guess).toContainText("Guessed from 1 home you saved");
@@ -90,11 +90,11 @@ test("nothing is sent to /api/ai by default; with the Worker switch on, events g
   });
   await page.goto("./#explore");
   const card = page.locator(".home-card").first();
-  await card.getByRole("button", { name: /^Save / }).click();
+  await card.getByRole("button", { name: /^Add to Shortlist: / }).click();
   await page.waitForTimeout(5000);
   expect(calls).toBe(0);
   await page.evaluate(() => localStorage.setItem("nestq-ai-api", "on"));
-  await card.getByRole("button", { name: /^Remove / }).click();
+  await card.getByRole("button", { name: /^Saved to Shortlist: / }).click();
   await expect.poll(() => sent.length, { timeout: 8000 }).toBeGreaterThan(0);
   expect(sent[0].visitorId).toMatch(/^[a-z0-9-]{16,64}$/);
   expect(sent[0].events?.[0].type).toBe("unshortlist");

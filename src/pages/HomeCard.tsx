@@ -1,7 +1,7 @@
 import type { Home } from "../data/demo";
 import { money, bedsLabel } from "../data/demo";
 import type { DemoContext } from "../screens";
-import { Emoji } from "../components/BrandUi";
+import { SaveHeart } from "../components/SaveHeart";
 import { fairRentText, matchedAddress } from "../data/evidenceText";
 import { flyBirdToShortlist } from "../motion/BirdFlight";
 
@@ -94,22 +94,18 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
           View details →
         </button>
       </div>
-      <button
-        className={"save-heart" + (saved ? " is-saved" : "")}
-        aria-pressed={saved}
-        aria-label={(saved ? "Remove " : "Save ") + home.title}
-        /* Syntax: data-bird tells ClickSpark to skip this button; e.currentTarget is the heart.
-           Logic (Dhruv, Dec 7): saving sends the NestQ bird from this heart to Shortlist in the
-           nav; removing a home starts no flight. Connection: src/motion/BirdFlight.ts. */
-        data-bird=""
-        onClick={(e) => {
-          if (!saved) flyBirdToShortlist(e.currentTarget);
+      {/* Syntax: SaveHeart (src/components/SaveHeart.tsx) is the heart button plus its tooltip;
+          `heart` is the button element. Logic (Dhruv, Dec 7): saving sends the NestQ bird from
+          this heart to Shortlist in the nav; removing a home starts no flight. Brief 14 §B1: the
+          tooltip says "Add to Shortlist" / "Saved to Shortlist". Connection: src/motion/BirdFlight.ts. */}
+      <SaveHeart
+        saved={saved}
+        title={home.title}
+        onToggle={(heart) => {
+          if (!saved) flyBirdToShortlist(heart);
           context.toggleSave(home.id);
         }}
-      >
-        {/* Syntax: Fluent 3D hearts. Logic: white = not saved, red = saved (v4.1 icon rule). */}
-        <Emoji name={saved ? "red_heart" : "white_heart"} size={26} />
-      </button>
+      />
     </article>
   );
 }

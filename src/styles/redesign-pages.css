@@ -1329,6 +1329,15 @@ button.type-row[aria-pressed="true"] { background: #e8f1ea; }
 .save-heart .nq-emoji { transition: transform var(--duration-micro) var(--ease-out); }
 .save-heart:active .nq-emoji { transform: scale(0.9); }
 .save-heart.is-saved .nq-emoji { animation: heart-pop 420ms var(--ease-out); }
+/* Brief 14 §B1: the heart's tooltip ("Add to Shortlist" / "Saved to Shortlist").
+   Syntax: an absolutely placed span inside the button, to its left so a card's edge never clips
+     it; opacity only, so nothing shifts. `.is-open` is set for 1.6 s after a tap (touch has no hover).
+   Logic: shown on hover, on keyboard focus and after a tap; white on #2e2e2e passes AA.
+   Connection: SaveHeart.tsx; used on the list card and the map's home card. */
+.save-heart { position: relative; }
+.save-heart-tip { position: absolute; z-index: 20; top: 50%; right: calc(100% + 6px); padding: 6px 10px; border-radius: 8px; background: #2e2e2e; color: #fff; font: 500 12px / 16px var(--font-system); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-50%); transition: opacity var(--duration-micro) var(--ease-out); }
+.save-heart:hover .save-heart-tip, .save-heart:focus-visible .save-heart-tip, .save-heart-tip.is-open { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .save-heart-tip { transition: none; } }
 
 /* Compare */
 .compare-v41 .compare-table { box-shadow: none; }

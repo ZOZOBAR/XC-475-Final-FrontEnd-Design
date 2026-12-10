@@ -119,7 +119,7 @@ async function startWithServer(page: Page, enabled: boolean) {
 
 test("site built for AI, server switched off: nothing is sent and the notice says this browser only", async ({ page }) => {
   const posts = await startWithServer(page, false);
-  await page.locator(".home-card").first().getByRole("button", { name: /^Save / }).click();
+  await page.locator(".home-card").first().getByRole("button", { name: /^Add to Shortlist: / }).click();
   await page.getByRole("button", { name: "See what NestQ thinks you want" }).first().click();
   const panel = page.locator("dialog.persona-panel");
   await expect(panel.locator(".data-notice")).toContainText(LOCAL);
@@ -141,7 +141,7 @@ test("site built for AI, server switched off: nothing is sent and the notice say
 test("site built for AI, server switched on: the notice says NestQ saves, and a saved home is sent", async ({ page }) => {
   const posts = await startWithServer(page, true);
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/ai/events") && request.method() === "POST");
-  await page.locator(".home-card").first().getByRole("button", { name: /^Save / }).click();
+  await page.locator(".home-card").first().getByRole("button", { name: /^Add to Shortlist: / }).click();
   await page.getByRole("button", { name: "See what NestQ thinks you want" }).first().click();
   await expect(page.locator("dialog.persona-panel .data-notice")).toContainText(SENTENCE);
   const body = (await sent).postDataJSON() as { visitorId: string; events?: { type: string }[] };
