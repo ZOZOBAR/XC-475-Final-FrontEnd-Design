@@ -1780,6 +1780,9 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 #main-view .home-card .home-card-body { min-width: 0; }
 #main-view .home-card .home-card-price, #main-view .home-card .home-card-meta, #main-view .home-card .text-link { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #main-view .home-card .text-link { display: inline-block; }
+/* Brief 14 §C: rent chip and "View details" share one row; the chip wraps above only when there is no room. */
+#main-view .home-card .home-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; }
+#main-view .home-card .home-card-row > * { margin: 0; }
 #main-view .home-card .home-card-photo { height: 112px; }
 @container (max-width: 420px) {
   #main-view .home-card { grid-template-columns: 1fr; padding: 10px 10px 14px; }

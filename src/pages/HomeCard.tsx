@@ -85,14 +85,21 @@ export function HomeCard({ home, context }: { home: Home; context: DemoContext }
         <p className="home-card-meta">
           {bedsLabel(home.beds)} · {address ?? home.area}
         </p>
-        {fair !== null && fair !== undefined && (
-          <p className={"rent-chip " + (fair < 0 ? "is-under" : fair > 0 ? "is-over" : "")} title={fairRentText(fair)}>
-            {fair < 0 ? "↓ " + Math.abs(fair) + "% under fair rent" : fair > 0 ? "↑ " + fair + "% over fair rent" : "At fair rent"}
-          </p>
-        )}
-        <button className="text-link" onClick={open}>
-          View details →
-        </button>
+        {/* Syntax: one flex row (.home-card-row) holds the optional rent chip and the button.
+            Logic (brief 14 §C, Dec 9): the chip and "View details" used to take a line each; side by
+            side the card has three lines of text instead of four. The arrow is gone (".ux-profile":
+            no arrows on button labels). Nothing else moved off the card; the rest is on Property.
+            Connection: .home-card-row in src/styles/redesign-pages.css; fairRentText in evidenceText.ts. */}
+        <div className="home-card-row">
+          {fair !== null && fair !== undefined && (
+            <p className={"rent-chip " + (fair < 0 ? "is-under" : fair > 0 ? "is-over" : "")} title={fairRentText(fair)}>
+              {fair < 0 ? "↓ " + Math.abs(fair) + "% under fair rent" : fair > 0 ? "↑ " + fair + "% over fair rent" : "At fair rent"}
+            </p>
+          )}
+          <button className="text-link" onClick={open}>
+            View details
+          </button>
+        </div>
       </div>
       {/* Syntax: SaveHeart (src/components/SaveHeart.tsx) is the heart button plus its tooltip;
           `heart` is the button element. Logic (Dhruv, Dec 7): saving sends the NestQ bird from
