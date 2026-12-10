@@ -446,6 +446,14 @@
   max-width: calc(100% - 200px);
   pointer-events: none;
 }
+/* While walking the walk bar owns the bottom edge; the credits sit under the top left tools' row instead. */
+.nx-credits-walk {
+  right: auto;
+  left: 12px;
+  bottom: auto;
+  top: 12px;
+  align-items: flex-start;
+}
 .nx-note {
   margin: 0;
   padding: 3px 8px;

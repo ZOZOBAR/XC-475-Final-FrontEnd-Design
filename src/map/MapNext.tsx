@@ -487,7 +487,10 @@ export default function MapNext(props: MapNextProps) {
           being drawn; it names the feed (its terms ask for a credit with a link) and says what
           is a drawing choice. Feed down or empty answer: no line, and no aircraft. The sample
           paths (tests only) keep their own plain label. */}
-      <div className="nx-credits">
+      {/* Syntax: a second class while walking. Logic: the credits move to the top right corner's
+          free space so they never cover the walk bar's "Leave walk" button; they stay visible
+          because the MBTA credit is required. Connection: .nx-credits-walk in mapNext.css. */}
+      <div className={freeWalking ? "nx-credits nx-credits-walk" : "nx-credits"}>
         {/* The MBTA's licence asks for this exact credit wherever its data is shown. Logic: on
             while the 3D trains are drawing and the feed has answered with at least one train. */}
         {tier === "full" && activeLayers.includes("trains") && props.vehicles.length > 0 && (
