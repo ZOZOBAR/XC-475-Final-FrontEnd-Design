@@ -253,3 +253,7 @@ Detail: [CHANGES_LOG_dec8-design-review_2026-12-08_0115.md](CHANGES_LOG_dec8-des
 ## 2026-12-09 21:42 | brief 14 dec9-map-ux (partial, on PR #52's branch)
 Asked: brief 14 (map UX, Jack's notes, cards, Home roll, sidebar glow). Done: A1–A7 (the Explore map moves only when asked: no area change on empty click, gentle cluster zoom with a list, stable pins, no orbit on stepping, card with address and heart, search, Esc), B1 heart tooltip, B4 "Real Sept 2026 listings", D Home number roll, plus a phone map-column fix. Not done: B2, B3, E (need demo-day's sidebar code, not fetched), B5 (Ved), C. Backend, lint, build and Playwright pass. Commits 592f3b6 … (this one).
 Detail: [CHANGES_LOG_dec9-map-ux_2026-12-09_2142.md](CHANGES_LOG_dec9-map-ux_2026-12-09_2142.md)
+
+## 2026-12-10 17:58 | 17-map-ai-card-game-look.md (part D: live planes route)
+Asked for one small read-only route with real aircraft positions for the map. Added `GET /api/live/planes` to the Cloudflare Worker: a fixed box around Boston, two open feeds asked server-side (adsb.lol, then adsb.fi), six fields per aircraft, a 15-second cache, and an empty list instead of an error when the feeds are down. It runs before the snapshot and D1 and shares nothing with the AI routes. Backend tests pass (152), the Worker build check passes.
+Detail: [CHANGES_LOG_17-live-planes-route_2026-12-10_1758.md](CHANGES_LOG_17-live-planes-route_2026-12-10_1758.md)
