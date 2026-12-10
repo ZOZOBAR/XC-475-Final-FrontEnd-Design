@@ -975,3 +975,9 @@ The first live test with AI on found two faults and several rough edges. What ch
 
 The database must be reloaded (`npm run d1:remote`) for the summaries and the quiet counts to reach the Worker.
 
+## Live aircraft for the map — December 10 (brief 17)
+
+- `GET /api/live/planes` (Cloudflare Worker only; `backend/live-planes.mjs`, called from `backend/cf-handler.mjs`): aircraft in the air over a fixed box around Boston and Logan, for the map's planes layer. It takes no parameters, reads no database and never loads the snapshot. Each aircraft has six fields only: `lat`, `lon`, `headingDeg`, `altitudeFt`, `speedKt`, `callsign` (unknown = `null`). No hex code or registration is passed on.
+- Sources, asked server-side in this order: adsb.lol (`api.adsb.lol`, Open Database License) then adsb.fi (`opendata.adsb.fi`, non-commercial use with a credit, at most one request a second). The answer names the feed used in `source`; the map shows that credit.
+- The answer is remembered for 15 seconds per Worker instance and sent with `Cache-Control: public, max-age=15`. When both feeds fail the route still answers 200 with `status: "unavailable"` and an empty list, and the map hides its planes.
+- Tests: `backend/live-planes.test.mjs`. The local Node server (`backend/server.mjs`) and the first Worker do not have this route.

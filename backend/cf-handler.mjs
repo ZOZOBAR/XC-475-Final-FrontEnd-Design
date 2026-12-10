@@ -1,5 +1,6 @@
 import { route, InputError, SECURITY_HEADERS } from "./api.mjs";
 import { aiRoute, aiEnabled, d1Status } from "./ai-routes.mjs";
+import { livePlanes, PLANES_PATH, PLANES_CACHE_SECONDS } from "./live-planes.mjs";
 
 /**
  * @summary The request handler for the Worker on Ved's Cloudflare account (brief 12).
@@ -68,6 +69,11 @@ export function createHandler({ loadSnapshot }) {
           return json(out.body, out.status, { "Cache-Control": "no-store", ...(out.headers ?? {}) });
         }
         if (request.method !== "GET") return json({ error: "Read-only API" }, 405, { Allow: "GET, OPTIONS" });
+        // Syntax: an exact path match, answered before the snapshot is loaded. Logic (brief 17):
+        // live aircraft over Boston for the map. It takes no parameters, reads no database and
+        // never fails loudly: with the feeds down it answers 200 with an empty list. A short
+        // cache time, because positions go stale in seconds. Connection: backend/live-planes.mjs.
+        if (url.pathname === PLANES_PATH) return json(await livePlanes(env.PLANES_FETCH ?? fetch), 200, { "Cache-Control": "public, max-age=" + PLANES_CACHE_SECONDS });
         // `??=` loads the snapshot once per isolate. A failed load is forgotten so the next
         // request tries again instead of failing forever.
         snapshot ??= Promise.resolve().then(loadSnapshot).catch((error) => {
