@@ -256,6 +256,11 @@ export default function MapNext(props: MapNextProps) {
       raf = 0;
     const tick = (now: number) => {
       frames++;
+      if (flags.fail === "slow") {
+        // Test hook (?fail=slow): burn 45 ms every frame, in every tier, so the whole step-down chain can be watched.
+        const until = performance.now() + 45;
+        while (performance.now() < until) void 0;
+      }
       if (now - last >= 1000) {
         const fps = (frames * 1000) / (now - last);
         frames = 0;

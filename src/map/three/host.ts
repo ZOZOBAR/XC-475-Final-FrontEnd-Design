@@ -199,12 +199,6 @@ export async function createHost(options: HostOptions): Promise<Host> {
         if (Math.abs(eye.w) > 1e-12) frame.camera.set(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
         const c = map.getCenter();
         toScene(c.lng, c.lat, 0, frame.target);
-        if (flags.fail === "slow") {
-          const until = performance.now() + 45;
-          while (performance.now() < until) {
-            /* test hook: burn 45 ms a frame so the watchdog has something to catch */
-          }
-        }
         for (const [id, entry] of [...live]) {
           guard(id, "drawing", () => {
             entry.frames++;
