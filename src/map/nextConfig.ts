@@ -1,0 +1,107 @@
+/**
+ * @summary The owner's one config file for the map upgrade ("map next", brief 16).
+ * Syntax: plain typed constants; `as const` is avoided so Ved can edit values freely. Nothing
+ *   here imports MapLibre, three.js or React.
+ * Logic: Ved sets everything a visitor gets in this file: the master switch, the highest tier
+ *   allowed, each feature and each three.js layer on or off, and one entry per area. Adding an
+ *   area is one more entry in `areas` (copy the Fenway one, change the ids and the tour).
+ *   Visitors have no control over any of this. For Ved's own testing the URL can override it for
+ *   one visit (see nextFlags.ts): ?map=next, ?tier=full|lite, ?layers=planes,-shadows.
+ * Connection: read only by src/map/nextFlags.ts; every other module receives the resolved flags.
+ *   No other file names a neighbourhood.
+ */
+export type Tier = "full" | "lite" | "simplified";
+export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk";
+export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow";
+export type ColourMode = "rent" | "violations" | "year";
+
+/** One stop of a guided tour: where the camera goes and, optionally, which building opens. */
+export type TourStop = {
+  title: string;
+  /** One short sentence shown while the camera is there (and in the reduced-motion list). */
+  line: string;
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
+  /** Seconds to fly there, then seconds to stay. */
+  fly: number;
+  hold: number;
+  /** City parcel id of the building whose roof card opens at this stop, if any. */
+  openParcel?: string;
+};
+
+export type AreaConfig = {
+  /** The footprint file's area id (backend/data/footprints/<id>.geojson) and /api/map id. */
+  id: string;
+  /** The name the site uses for the area (evidence file key, listing `area`). */
+  name: string;
+  enabled: boolean;
+  /** Scene origin and the box in which the area's data and 3D layers are live. [west, south, east, north] */
+  center: [number, number];
+  bounds: [number, number, number, number];
+  /** Building-index ZIP files that hold this area's parcels (public/buildings/<zip>.json). */
+  zips: string[];
+  /** Zoom at which the building nearest the pointer or the centre starts to react. */
+  focusZoom: number;
+  /** Footprint id of a landmark that gets the code-built stadium model, or null. */
+  landmarkFootprint: string | null;
+  tour: TourStop[];
+};
+
+export type NextConfig = {
+  /** Master switch. Off = the site is exactly as before. VITE_MAP_NEXT=on turns it on at build time. */
+  enabled: boolean;
+  /** The highest tier any visitor may get. */
+  maxTier: Tier;
+  features: Record<FeatureId, boolean>;
+  layers: Record<LayerId, boolean>;
+  /** Which data the "Colour by" control offers, in order. */
+  colourModes: ColourMode[];
+  /** Aircraft: "sample" flies labelled sample paths; a URL template would be a live feed (none works keyless from a browser today). */
+  planes: { source: "sample" | "off"; label: string };
+  areas: AreaConfig[];
+};
+
+export const nextConfig: NextConfig = {
+  enabled: import.meta.env.VITE_MAP_NEXT === "on",
+  maxTier: "full",
+  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true },
+  layers: {
+    probe: false, // T0 test beacon: on only with ?layers=probe
+    focusGlow: true,
+    planes: true,
+    models: true,
+    trains: true,
+    weather: true,
+    night: true,
+    shadows: true,
+    water: true,
+    sky: true,
+  },
+  colourModes: ["rent", "violations", "year"],
+  planes: { source: "sample", label: "Sample flight paths near Logan, not live aircraft" },
+  areas: [
+    {
+      id: "fenway",
+      name: "Fenway",
+      enabled: true,
+      center: [-71.0975, 42.3445],
+      bounds: [-71.1125, 42.3355, -71.0835, 42.3525],
+      zips: ["02215", "02115"],
+      focusZoom: 16.6,
+      landmarkFootprint: "233183_899571",
+      tour: [
+        { title: "Boston", line: "The whole city first: every block is a real footprint.", center: [-71.0935, 42.3475], zoom: 13.6, pitch: 50, bearing: -30, fly: 0.1, hold: 2.5 },
+        { title: "Into Fenway", line: "Down into Fenway, between the ballpark and the Fens.", center: [-71.0972, 42.3455], zoom: 15.6, pitch: 60, bearing: -52, fly: 5, hold: 1.5 },
+        { title: "58 Queensberry St", line: "Close to a building, its roof card opens: many City reports on record here.", center: [-71.097529, 42.342362], zoom: 17.5, pitch: 62, bearing: -18, fly: 5, hold: 5.5, openParcel: "0504285000" },
+        { title: "231 Park Dr", line: "A second building for contrast: one report on record. Same sources, same dates.", center: [-71.101542, 42.34246], zoom: 17.5, pitch: 62, bearing: -62, fly: 5, hold: 5.5, openParcel: "2100029000" },
+        { title: "Back out", line: "Back out over the Fens. Zoom into any building to open its card.", center: [-71.0965, 42.3438], zoom: 14.9, pitch: 55, bearing: -30, fly: 4.5, hold: 0.5 },
+      ],
+    },
+    // To add an area: copy the entry above, set enabled: true, and write its tour stops.
+    { id: "allston", name: "Allston", enabled: false, center: [-71.131, 42.3539], bounds: [-71.148, 42.343, -71.11, 42.368], zips: ["02134"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "brighton", name: "Brighton", enabled: false, center: [-71.1562, 42.3464], bounds: [-71.175, 42.33, -71.135, 42.362], zips: ["02135"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "mission-hill", name: "Mission Hill", enabled: false, center: [-71.1035, 42.3318], bounds: [-71.116, 42.324, -71.092, 42.339], zips: ["02120", "02115"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+  ],
+};
