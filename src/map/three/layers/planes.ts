@@ -109,7 +109,10 @@ export const planesLayer: NextLayer = {
       take(now.planes, frame.time);
     }
     if (live.size === 0) return false;
+    // Zoomed out, a true-size aircraft would be a speck: grow the model so it stays a readable marker.
+    const size = SCALE * Math.max(1, Math.pow(2, 15.5 - frame.zoom));
     for (const p of live.values()) {
+      p.group.scale.setScalar(size);
       const t = ctx.reduceMotion ? 0 : frame.time - p.at;
       // The gap to the new report halves about every 0.7 s.
       const k = Math.exp(-t * 1.0);
