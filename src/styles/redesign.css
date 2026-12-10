@@ -1624,3 +1624,30 @@ html.assistant-dragging {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Brief 14 §E (Dec 9): a soft glow behind the Ask NestQ sidebar.
+   Syntax: three layers in one `background`: two radial gradients over the canvas colour. No
+     image, no canvas, no injected <style> (the site's CSP stays as it is).
+   Logic: the colours are measured from the Demo Day posters in Siyu's Figma (file
+     8or8MacZe9zexbX5asF8x1, layers "bg/green glow" 909:162 and "bg/sand glow" 909:163): canvas
+     #F7F3EE, green glow #E3EFE6 at the top left, sand glow #F1E4CF at the bottom right. Both fade
+     to transparent, so text sits on near-canvas colour and keeps its contrast; bubbles and the
+     input keep their own solid fills. The phone sheet gets the same glow, smaller and paler.
+     No drift animation: the panel slides with the page and a moving layer would cost frames.
+   Connection: .assistant-sidebar in src/AiHelper.tsx; layout, widths and resize are unchanged.
+   ========================================================================== */
+.assistant-sidebar.helper-panel {
+  background:
+    radial-gradient(140% 62% at 0% 0%, #dcebe0 0%, rgba(227, 239, 230, 0.75) 40%, rgba(227, 239, 230, 0) 70%),
+    radial-gradient(110% 50% at 100% 100%, #f1e4cf 0%, rgba(241, 228, 207, 0.55) 35%, rgba(241, 228, 207, 0) 70%),
+    #f7f3ee;
+}
+.assistant-sidebar.is-sheet {
+  background:
+    radial-gradient(90% 35% at 0% 0%, rgba(227, 239, 230, 0.85) 0%, rgba(227, 239, 230, 0) 70%),
+    radial-gradient(90% 35% at 100% 100%, rgba(241, 228, 207, 0.8) 0%, rgba(241, 228, 207, 0) 70%),
+    #f7f3ee;
+}
+/* The chat's text field and the question chips sit above the glow on white. */
+.assistant-sidebar :is(textarea, input[type="text"], input:not([type])) { background: #fff; }
