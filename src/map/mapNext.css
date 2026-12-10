@@ -11,7 +11,8 @@
 .nx-overlay {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  /* Above CityMap's own chips and zoom buttons (z-index 5), so an open card is never under them. */
+  z-index: 7;
   pointer-events: none;
   overflow: hidden;
   border-radius: inherit;
@@ -85,8 +86,11 @@
   top: 0;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100% - 16px));
+  /* --nx-w / --nx-h are set when the visitor resizes the card (RoofCard.tsx); unset = default size. */
+  width: min(var(--nx-w, 380px), calc(100% - 16px));
+  height: var(--nx-h, auto);
   max-height: min(488px, calc(100% - 16px));
+  container: nxcard / inline-size;
   border-radius: 20px;
   border: 1px solid var(--color-line, #e8e1da);
   background: #fffdfa;
@@ -628,4 +632,179 @@
   .nx-seg button {
     min-height: 44px;
   }
+}
+
+/* Section: the resizable, movable, dockable card (brief 17 A2 and A6).
+   Syntax: CSS variables carry the size; `container` lets the content reflow by the CARD's
+   width (container queries), not the window's. `touch-action: none` keeps a touch drag on the
+   grip from scrolling the page.
+   Logic: once resized, the height limit is the map itself. On a narrow map (Ask NestQ open)
+   the card is a sheet docked to the bottom edge, as wide as the map, and its grip is a bar on
+   the top edge. */
+.nx-roof-card[style*="--nx-h"] {
+  max-height: calc(100% - 16px);
+}
+.nx-roof-card[data-docked="true"] {
+  width: calc(100% - 16px);
+  height: var(--nx-dock-h, auto);
+  /* At least 300 px tall when the map allows: Explore's map is only about 280 px tall beside the
+     sidebar, and there the card fills it ("Expand map" gives the map back). */
+  max-height: min(max(var(--nx-dock-h, 58%), 300px), calc(100% - 16px));
+  border-radius: 18px;
+}
+/* While a docked card is open there is no room for the tools and notes: they step aside. */
+.nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-tools,
+.nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-note,
+.nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-stem {
+  display: none;
+}
+.nx-roof-card {
+  z-index: 3;
+}
+.nx-roof-card.is-dragging {
+  user-select: none;
+}
+.nx-card-head {
+  cursor: grab;
+  touch-action: none;
+}
+.nx-roof-card[data-docked="true"] .nx-card-head {
+  cursor: default;
+  padding-top: 20px;
+}
+.nx-card-head h3,
+.nx-card-head p {
+  cursor: text;
+}
+.nx-card-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 20px 0;
+  background:
+    linear-gradient(135deg, transparent 0 58%, var(--color-brown, #6e5546) 58% 64%, transparent 64% 72%, var(--color-brown, #6e5546) 72% 78%, transparent 78% 86%, var(--color-brown, #6e5546) 86% 92%, transparent 92%);
+  opacity: 0.55;
+  cursor: nwse-resize;
+  touch-action: none;
+  animation: none !important;
+}
+.nx-card-grip:hover,
+.nx-card-grip:focus-visible {
+  opacity: 1;
+}
+.nx-card-grip:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: -3px;
+}
+.nx-roof-card[data-docked="true"] .nx-card-grip {
+  left: 50%;
+  right: auto;
+  top: 0;
+  bottom: auto;
+  translate: -50% 0;
+  width: 72px;
+  height: 20px;
+  border-radius: 0;
+  background: radial-gradient(closest-side, transparent, transparent) , linear-gradient(var(--color-brown, #6e5546), var(--color-brown, #6e5546)) center 8px / 40px 4px no-repeat;
+  cursor: ns-resize;
+}
+.nx-card-reset {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fff;
+  font: 500 12px / 16px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  cursor: pointer;
+}
+.nx-card-reset:hover {
+  background: var(--color-tan, #f0e6df);
+}
+/* A wide card puts its cards and facts side by side; a narrow one stacks them. */
+@container nxcard (min-width: 600px) {
+  .nx-card-summary {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
+  .nx-embed .nq-bento,
+  .nx-embed .nq-bento-3,
+  .nx-embed .evidence-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nx-card-body {
+    font-size: 15px;
+  }
+}
+@container nxcard (min-width: 900px) {
+  .nx-embed .nq-bento,
+  .nx-embed .nq-bento-3,
+  .nx-embed .evidence-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Section: the conversation inside the AI box (chat="inline", AiBox.tsx). Logic: the bubbles are
+   the sidebar's own (.helper-chat-you / .helper-chat-answer); this only lays them out in a
+   column that grows with the card. It has no scroll of its own: the card body scrolls. */
+.ai-box-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-box-thread p {
+  margin: 0;
+}
+.ai-box-thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.ai-box-unavailable {
+  color: var(--color-muted, #686868);
+}
+.nx-embed .ai-box-ask-row .btn,
+.nx-embed .ai-box-actions .btn,
+.nx-embed .ai-box-thread-actions .btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fff;
+  font: 600 13px / 18px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  cursor: pointer;
+}
+.nx-embed .ai-box-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.nx-embed .ai-box-points {
+  min-height: 0 !important;
+}
+/* A docked card can be short (Explore's map beside the sidebar is about 280 px tall), so the whole
+   card scrolls as ONE region under its header instead of squeezing the tab body to nothing. */
+.nx-roof-card[data-docked="true"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nx-roof-card[data-docked="true"] .nx-card-body {
+  overflow: visible;
+  flex: none;
+}
+.nx-roof-card[data-docked="true"] .nx-card-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fffdfa;
+  border-radius: 18px 18px 0 0;
 }

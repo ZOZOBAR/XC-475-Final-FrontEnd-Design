@@ -14,7 +14,7 @@ import { isdFor, isdWindow } from "../data/isdViolations";
 import { evidenceMeta } from "../data/listingEvidence";
 import { postedLabel } from "../pages/HomeCard";
 import type { AreaBuilding, AttachedHome } from "./buildings";
-import { pinToRoof } from "./roofAnchor";
+import { pinToRoof, type CardFrame } from "./roofAnchor";
 import type { SceneLayer } from "./sceneLayer";
 
 /**
@@ -29,12 +29,42 @@ function useRoofAnchor(
   stem: RefObject<HTMLElement | null>,
   anchor: [number, number],
   altitude: number,
+  frame?: RefObject<CardFrame>,
 ) {
   useEffect(() => {
     if (!box.current || !stage.current) return;
-    return pinToRoof(scene, stage.current, box.current, stem.current, anchor, altitude);
-  }, [scene, stage, box, stem, anchor, altitude]);
+    return pinToRoof(scene, stage.current, box.current, stem.current, anchor, altitude, frame?.current);
+  }, [scene, stage, box, stem, anchor, altitude, frame]);
 }
+
+/**
+ * @summary The size the visitor gave the roof card, remembered for the visit (brief 17 A2).
+ * Syntax: sessionStorage keeps a small JSON object until the tab closes; `try` because storage
+ *   can be blocked. `w`/`h` are the floating card's size, `dockH` the docked card's height.
+ * Logic: the next building's card opens at the size the visitor chose; "Reset" forgets it.
+ * Connection: RoofCard below; the CSS variables --nx-w, --nx-h and --nx-dock-h in mapNext.css.
+ */
+type CardSize = { w?: number; h?: number; dockH?: number };
+const SIZE_KEY = "nestq-roof-card-size";
+const MIN_W = 300, MIN_H = 240, STEP = 24;
+function loadSize(): CardSize {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SIZE_KEY) ?? "{}") as CardSize;
+    const n = (v: unknown) => (typeof v === "number" && v >= 200 && v <= 4000 ? Math.round(v) : undefined);
+    return { w: n(saved.w), h: n(saved.h), dockH: n(saved.dockH) };
+  } catch {
+    return {};
+  }
+}
+function saveSize(size: CardSize) {
+  try {
+    if (size.w || size.h || size.dockH) sessionStorage.setItem(SIZE_KEY, JSON.stringify(size));
+    else sessionStorage.removeItem(SIZE_KEY);
+  } catch {
+    /* storage blocked: the size lasts until this card closes */
+  }
+}
+const clamp = (v: number, lo: number, hi: number) => Math.round(Math.max(lo, Math.min(Math.max(lo, hi), v)));
 
 const rentRange = (homes: AttachedHome[]) => {
   const rents = homes.map((h) => h.home.rent);
@@ -115,7 +145,102 @@ export function RoofCard({
 }) {
   const box = useRef<HTMLElement>(null),
     stem = useRef<HTMLDivElement>(null);
-  useRoofAnchor(scene, stage, box, stem, building.anchor, building.height + 4);
+  const frame = useRef<CardFrame>({ free: null });
+  useRoofAnchor(scene, stage, box, stem, building.anchor, building.height + 4, frame);
+  const [size, setSize] = useState<CardSize>(loadSize);
+  const [moved, setMoved] = useState(false);
+  const custom = moved || Boolean(size.w || size.h || size.dockH);
+  /** Syntax: writes the size as CSS variables on the card (mapNext.css reads them).
+   *  Logic: used on every pointer move while dragging, so no React state changes per move. */
+  const paint = (el: HTMLElement, next: CardSize) => {
+    const put = (name: string, v: number | undefined) => (v ? el.style.setProperty(name, v + "px") : el.style.removeProperty(name));
+    put("--nx-w", next.w);
+    put("--nx-h", next.h);
+    put("--nx-dock-h", next.dockH);
+  };
+  const commit = (next: CardSize) => {
+    setSize(next);
+    saveSize(next);
+  };
+  /**
+   * @summary Dragging the card: by its grip to resize it, by its header to move it.
+   * Syntax: pointer capture keeps the drag going when the pointer leaves the handle;
+   *   `stopPropagation` + `preventDefault` keep the drag from reaching the map, so the map
+   *   never moves underneath. Sizes are written straight to the element while dragging and put
+   *   in React state once, on release.
+   * Logic: floating card: the top-left corner stays where it is and the bottom-right corner
+   *   follows the pointer; from then on the card stays where the visitor left it, still tied to
+   *   its roof by the stem. Docked card (narrow map): only the height changes, from the top
+   *   edge. Limits: never smaller than 300 by 240, never larger than the map.
+   * Connection: roofAnchor.ts places the card (`frame.free`); the grip and header below.
+   */
+  const drag = (e: React.PointerEvent<HTMLElement>, kind: "resize" | "move") => {
+    const el = box.current,
+      host = stage.current;
+    if (!el || !host || e.button !== 0) return;
+    if (kind === "move" && (e.target as HTMLElement).closest("button, a, input")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const hostBox = host.getBoundingClientRect(),
+      r = el.getBoundingClientRect();
+    const docked = el.dataset.docked === "true";
+    if (docked && kind === "move") return;
+    const start = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, left: r.left - hostBox.left, top: r.top - hostBox.top };
+    let next: CardSize = { ...size };
+    if (!docked) frame.current.free = { left: start.left, top: start.top };
+    el.classList.add("is-dragging");
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - start.x,
+        dy = ev.clientY - start.y;
+      if (kind === "move") frame.current.free = { left: start.left + dx, top: start.top + dy };
+      else if (docked) next = { ...next, dockH: clamp(start.h - dy, MIN_H, host.clientHeight - 16) };
+      else next = { ...next, w: clamp(start.w + dx, MIN_W, host.clientWidth - 8 - start.left), h: clamp(start.h + dy, MIN_H, host.clientHeight - 8 - start.top) };
+      paint(el, next);
+      frame.current.place?.();
+    };
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      el.classList.remove("is-dragging");
+      if (kind === "resize") commit(next);
+      if (!docked) setMoved(true);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  };
+  /** Syntax: arrow keys on the grip. Logic: the keyboard way to resize: 24 px a press; Home resets. */
+  const keyResize = (e: React.KeyboardEvent<HTMLElement>) => {
+    const el = box.current,
+      host = stage.current;
+    if (!el || !host) return;
+    if (e.key === "Home") {
+      e.preventDefault();
+      return resetFrame();
+    }
+    const d: Record<string, [number, number]> = { ArrowRight: [STEP, 0], ArrowLeft: [-STEP, 0], ArrowDown: [0, STEP], ArrowUp: [0, -STEP] };
+    if (!(e.key in d)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const [dw, dh] = d[e.key];
+    const next: CardSize =
+      el.dataset.docked === "true"
+        ? { ...size, dockH: clamp(r.height - dh, MIN_H, host.clientHeight - 16) }
+        : { ...size, w: clamp(r.width + dw, MIN_W, host.clientWidth - 16), h: clamp(r.height + dh, MIN_H, host.clientHeight - 16) };
+    paint(el, next);
+    commit(next);
+  };
+  const resetFrame = () => {
+    frame.current.free = null;
+    if (box.current) paint(box.current, {});
+    commit({});
+    setMoved(false);
+    frame.current.place?.();
+  };
   const [tab, setTab] = useState<TabId>(building.homes.length ? "homes" : "records");
   const [expanded, setExpanded] = useState<{ id: string; kind: "review" | "evidence" } | null>(null);
   const [parcel, setParcel] = useState(0);
@@ -166,6 +291,8 @@ export function RoofCard({
         aria-label={"Building card: " + title}
         tabIndex={-1}
         data-footprint={building.footprintId}
+        data-custom={custom || undefined}
+        style={{ "--nx-w": size.w ? size.w + "px" : undefined, "--nx-h": size.h ? size.h + "px" : undefined, "--nx-dock-h": size.dockH ? size.dockH + "px" : undefined } as React.CSSProperties}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.stopPropagation();
@@ -173,13 +300,29 @@ export function RoofCard({
           }
         }}
       >
-        <header className="nx-card-head">
+        {/* Section: the grip. Syntax: a real button, so it is reachable by keyboard; pointer
+            events resize, arrow keys resize, double-click or Home returns to the default.
+            Logic: bottom-right corner on a floating card, a bar on the top edge when docked. */}
+        <button
+          type="button"
+          className="nx-card-grip"
+          aria-label="Resize card. Drag, or use the arrow keys; Home or a double-click returns to the default size"
+          onPointerDown={(e) => drag(e, "resize")}
+          onKeyDown={keyResize}
+          onDoubleClick={resetFrame}
+        />
+        <header className="nx-card-head" onPointerDown={(e) => drag(e, "move")}>
           <div>
             <h3>{title}</h3>
             <p className="supporting-text">
               {[areaName, b?.buildingType.value, b?.yearBuilt.value ? "built " + b.yearBuilt.value : null].filter(Boolean).join(" · ")}
             </p>
           </div>
+          {custom && (
+            <button type="button" className="nx-card-reset nestq-interactive" onClick={resetFrame}>
+              Reset size
+            </button>
+          )}
           <button type="button" className="nx-card-close nestq-interactive" aria-label="Close building card" onClick={onClose}>
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
           </button>
@@ -260,7 +403,12 @@ export function RoofCard({
                         {open === "review" && (
                           evidence && typeof evidence.rent === "number" ? (
                             <div className="nx-embed">
-                              <ListingReviewCard evidence={evidence} openPersona={() => window.dispatchEvent(new CustomEvent("nestq:open-persona"))} />
+                              <ListingReviewCard
+                                evidence={evidence}
+                                chat="inline"
+                                subject={"From the map · " + title + " · " + money(home.rent) + " · " + (home.beds === 0 ? "Studio" : bedsLabel(home.beds))}
+                                openPersona={() => window.dispatchEvent(new CustomEvent("nestq:open-persona"))}
+                              />
                             </div>
                           ) : (
                             <p className="supporting-text">The review needs this home's full records, which have not loaded. Open the home's page to read it.</p>

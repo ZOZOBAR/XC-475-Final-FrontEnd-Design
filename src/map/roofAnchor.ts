@@ -14,6 +14,15 @@ import type { SceneLayer } from "./sceneLayer";
  */
 const STEM = 26;
 const EDGE = 8;
+/** Below this map width (the Ask NestQ sidebar open at 1440 px leaves about 385 px) a card docks to the bottom of the map. */
+export const DOCK_BELOW = 560;
+/**
+ * Syntax: a small mutable object shared between the card's drag handlers and this module.
+ * Logic (brief 17 A2): `free` is where the visitor left the card after dragging or resizing it
+ *   (top-left corner, in map pixels); null means "follow the roof". `place` is filled in here so
+ *   a handler can ask for the card to be placed again at once.
+ */
+export type CardFrame = { free: { left: number; top: number } | null; place?: () => void };
 export function pinToRoof(
   scene: SceneLayer,
   stage: HTMLElement,
@@ -21,6 +30,7 @@ export function pinToRoof(
   stem: HTMLElement | null,
   anchor: [number, number],
   altitude: number,
+  frame?: CardFrame,
 ): () => void {
   const place = () => {
     const p = scene.project(anchor[0], anchor[1], altitude);
@@ -34,7 +44,16 @@ export function pinToRoof(
       w = box.offsetWidth,
       h = box.offsetHeight;
     let left: number, top: number;
-    if (p.y - STEM - h >= EDGE) {
+    // Three placements: docked to the bottom of a narrow map, where the visitor left it, or above the roof.
+    const docked = frame !== undefined && W < DOCK_BELOW;
+    if (frame && box.dataset.docked !== String(docked)) box.dataset.docked = String(docked);
+    if (docked) {
+      left = EDGE;
+      top = H - h - EDGE;
+    } else if (frame?.free) {
+      left = frame.free.left;
+      top = frame.free.top;
+    } else if (p.y - STEM - h >= EDGE) {
       left = p.x - w / 2;
       top = p.y - STEM - h;
     } else {
@@ -58,12 +77,14 @@ export function pinToRoof(
       stem.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${Math.atan2(dy, dx)}rad)`;
     }
   };
+  if (frame) frame.place = place;
   const stop = scene.onFrame(place);
   const observer = new ResizeObserver(place);
   observer.observe(box);
   observer.observe(stage);
   place();
   return () => {
+    if (frame) frame.place = undefined;
     stop();
     observer.disconnect();
   };

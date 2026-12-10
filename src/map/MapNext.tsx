@@ -10,6 +10,7 @@ import { areaAt, nextFlags } from "./nextFlags";
 import type { AreaConfig, Tier } from "./nextConfig";
 import { RoofCard, RoofTag } from "./RoofCard";
 import { SceneLayer } from "./sceneLayer";
+import { DOCK_BELOW } from "./roofAnchor";
 import { startTier, watchdogStart, watchdogStep, type WatchdogState } from "./tiers";
 import type { Host, WorldState } from "./three/types";
 import { ColourBy } from "./ColourBy";
@@ -105,7 +106,23 @@ export default function MapNext(props: MapNextProps) {
     };
     map.on("styledata", raise);
     raise();
+    /* Syntax: the canvas fires "webglcontextrestored" after the browser gives the GPU context
+       back. Logic: MapLibre rebuilds its own layers but drops custom ones, and without ours the
+       roof card loses its camera matrix. Put it back once the map has settled.
+       Connection: sceneLayer.ts attach() is safe to call twice. */
+    const canvas = map.getCanvas();
+    const restore = () =>
+      window.setTimeout(() => {
+        try {
+          scene.attach(map);
+          raise();
+        } catch {
+          map.once("idle", () => scene.attach(map));
+        }
+      }, 0);
+    canvas.addEventListener("webglcontextrestored", restore);
     return () => {
+      canvas.removeEventListener("webglcontextrestored", restore);
       map.off("styledata", raise);
       paint.current?.dispose();
       paint.current = null;
@@ -175,6 +192,10 @@ export default function MapNext(props: MapNextProps) {
     const footprintId = index?.byParcel.get(id) ?? id;
     byVisitor.current = visitor;
     focus.current?.open(footprintId);
+    // Narrow map (Ask NestQ open): the card docks to the bottom, so bring the building into the part above it.
+    const el = stage.current,
+      b = index?.buildings.get(footprintId);
+    if (visitor && el && b && el.clientWidth < DOCK_BELOW) map.easeTo({ center: b.anchor, offset: [0, -el.clientHeight * 0.26], duration: reduceMotion ? 0 : 500 });
   };
 
   /* Section: Esc closes the card while focus is on the map. Syntax: capture phase, so this runs
