@@ -50,3 +50,10 @@ Backend (arrived by merging `demo-day`, PR #63): `backend/live-planes.mjs`, its 
 ## Notes
 - The Worker was deployed once in this brief, for the planes route only (see the part D report).
 - `VITE_MAP_NEXT` is still off in every published build.
+
+## Update 18:52
+- `src/map/MapNext.tsx`: the watchdog does not count frames while the tour plays. The tour opens on the whole city, where MapLibre itself draws at about 30 fps for four seconds (the same with the game look off); that used to switch the sun shadows off for the rest of the visit. Measured after: no layer switched off, shadows still on when the tour ends, 60 fps from second 12.
+- `src/components/AiBox.tsx`: "Continue in sidebar" does nothing while an answer is still streaming (it only looked disabled before).
+- `src/map/MapNext.tsx`, `src/map/mapNext.css`: while walking, the credit lines sit at the top so they never cover "Leave walk".
+- Checked: free walk inside the game look (60 fps), the whole path by a real click on a roof (card, drag bigger, review, question, hand-over).
+- Tests: lint pass, build pass, desktop specs map-next, map-calm, assistant-sidebar, listing-review, ask-nestq-chat: 26 passed.
