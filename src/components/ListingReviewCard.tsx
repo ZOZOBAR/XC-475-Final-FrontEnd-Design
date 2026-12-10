@@ -4,7 +4,8 @@ import type { ListingEvidence } from "../data/listingEvidence";
 import { getPersona, usePersona } from "../data/persona";
 import { aiReady, fetchReview, useAiApiOn } from "../data/aiApi";
 import { reviewPoints } from "../data/boxRules";
-import { digDeeper } from "../data/assistant";
+import { continueInSidebar, digDeeper } from "../data/assistant";
+import { useChat } from "../data/chat";
 import { AiBox } from "./AiBox";
 
 /**
@@ -40,7 +41,22 @@ const READ_MS = 3000;
  *  same text for "Dig deeper" (digRoute in backend/ai-chat.mjs). */
 const rulesText = (r: Review) => [r.headline, ...r.fits.map((f) => f.text), r.unknowns.length ? "Not known: " + r.unknowns.join(" ") : ""].filter(Boolean).join(" ");
 
-export function ListingReviewCard({ evidence, openPersona }: { evidence: ListingEvidence; openPersona: () => void }) {
+/**
+ * Brief 17 A3 and A4 (roof card): two optional props.
+ * Syntax: `chat` is passed straight to AiBox; `subject` is one short line naming the home.
+ * Logic: with `chat="inline"` the conversation happens inside this box. It is a real Ask NestQ
+ *   conversation with its own id on the server (useChat): the first "Dig deeper" or question
+ *   stores the full review as NestQ's first message (the same /api/ai/dig call the sidebar
+ *   makes), then questions go to /api/ai/chat with this listing as the page. Same endpoints,
+ *   caps and checker as the sidebar. "Continue in sidebar" gives that conversation's id and
+ *   messages to the sidebar, labelled with `subject`, so it carries on there. Without the prop
+ *   (the listing page) nothing changes: useChat() is created but never sends anything.
+ * Connection: src/map/RoofCard.tsx passes both; AiBox.tsx draws the thread; assistant.ts
+ *   continueInSidebar(); src/AiHelper.tsx adopts it.
+ */
+export function ListingReviewCard({ evidence, openPersona, chat = "sidebar", subject }: { evidence: ListingEvidence; openPersona: () => void; chat?: "sidebar" | "inline"; subject?: string }) {
+  const talk = useChat({ screen: "neighborhoods", listingId: evidence.listingId, shortlist: [] });
+  const [moved, setMoved] = useState(false);
   const persona = usePersona();
   const live = useAiApiOn();
   /* Syntax: lazy initial state (the function runs once). Logic: the rules' version is ready
@@ -134,7 +150,31 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
         live={live}
         fullText={shown.text}
         askLabel="Ask about this home"
-        onDig={(question) => digDeeper({ kind: "review", listingId: evidence.listingId, text: shown.text, question })}
+        chat={chat}
+        thread={{
+          messages: talk.messages,
+          busy: talk.busy,
+          status: talk.status,
+          unavailable: talk.unavailable,
+          moved,
+          onContinue: () => {
+            if (talk.busy) return;
+            // The first message says which home this is, so the sidebar never reads as a new chat.
+            continueInSidebar({ conversationId: talk.conversationId(), listingId: evidence.listingId, messages: talk.messages.map((m, i) => (i === 0 && subject ? { ...m, label: subject } : m)) });
+            setMoved(true);
+          },
+          onRestart: () => {
+            talk.reset();
+            setMoved(false);
+          },
+        }}
+        onDig={(question) => {
+          const seed = { kind: "review" as const, listingId: evidence.listingId, text: shown.text, question };
+          if (chat !== "inline" || !live) return digDeeper(seed);
+          // Inline: the first step puts the full review into the conversation; later questions just ask.
+          if (talk.messages.length === 0) void talk.dig(seed);
+          else if (question) void talk.ask(question);
+        }}
         notice={
           <>
             {/* Section: a personal version that arrived while the visitor was reading. */}

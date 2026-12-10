@@ -1,5 +1,24 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NestqBird } from "./BrandUi";
+import { ChatMessages } from "./HelperChat";
+import type { ChatMessage } from "../data/chat";
+
+/**
+ * @summary What an AI box needs to hold a conversation inside itself (brief 17 A3).
+ * Syntax: plain data and callbacks; the box that owns the conversation (useChat) passes them.
+ * Logic: `moved` is true after "Continue in sidebar": the conversation is then in Ask NestQ,
+ *   so the box stops taking questions and says where it went. `onRestart` starts a new one here.
+ * Connection: built by ListingReviewCard.tsx from src/data/chat.ts useChat().
+ */
+export type AiBoxThread = {
+  messages: ChatMessage[];
+  busy: boolean;
+  status: string;
+  unavailable: string;
+  moved: boolean;
+  onContinue: () => void;
+  onRestart: () => void;
+};
 
 /**
  * @summary The shared AI box (brief 13): a few short points, "Dig deeper", and a small question box.
@@ -20,6 +39,11 @@ import { NestqBird } from "./BrandUi";
  *   points for the AI's never moves what is below.
  *   The source line is "Powered by Claude" when Claude wrote the points, and "From NestQ's
  *   records" when the rules did. No disclaimer lines (Ved, brief 13 part E).
+ *   Brief 17 (roof card only, today): `chat="inline"` keeps the conversation INSIDE the box.
+ *   "Dig deeper" and a typed question are answered in a small log under the points, the
+ *   visitor can keep asking there, and "Continue in sidebar" carries the whole conversation
+ *   into Ask NestQ. The default, `chat="sidebar"`, is the behaviour above, unchanged; a page
+ *   adopts the inline chat with this one prop plus a `thread`.
  *   NEW SURFACE: no Figma frame; sizes provisional; reuses .bento-card, .dot-list, .btn. Needs Siyu.
  * Connection: src/components/ListingReviewCard.tsx (and, next, the tour, Compare and
  *   Neighborhoods boxes). Styles: .ai-box in src/styles/redesign-pages.css.
@@ -35,6 +59,8 @@ export function AiBox({
   onDig,
   notice,
   placeholder = "Is heat included?",
+  chat = "sidebar",
+  thread,
   children,
 }: {
   id: string;
@@ -48,11 +74,25 @@ export function AiBox({
   notice?: ReactNode;
   /** Brief 13 PR 3: an example question for this box (each page has its own). */
   placeholder?: string;
+  /** Where a conversation happens: in the Ask NestQ sidebar (default) or inside this box. */
+  chat?: "sidebar" | "inline";
+  /** The conversation to draw when `chat` is "inline". */
+  thread?: AiBoxThread;
   children?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [inline, setInline] = useState(false);
+  const inBox = chat === "inline" && live && thread !== undefined;
+  const started = inBox && thread.messages.length > 0;
+  /* Syntax: effect on the message list. Logic: keep the newest sentence in view.
+     Connection: .ai-box-thread. */
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The box never scrolls by itself (no scroll area inside a scroll area): the page or card
+    // that holds it brings the newest message into view.
+    log.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [thread?.messages, thread?.status]);
   /** Syntax: a form submit handler. Logic: an empty question says so instead of doing nothing.
    *  Connection: onDig() with the question; the panel sends it after the full answer. */
   const ask = () => {
@@ -61,6 +101,7 @@ export function AiBox({
       setError("Type a question first.");
       return;
     }
+    if (inBox && thread.busy) return; // one question at a time, as in the sidebar
     setError("");
     setDraft("");
     onDig(q.slice(0, 500));
@@ -93,7 +134,7 @@ export function AiBox({
           className="btn btn-secondary"
           aria-expanded={live ? undefined : inline}
           onClick={() => (live ? onDig() : setInline(!inline))}
-          disabled={points === null}
+          disabled={points === null || started}
         >
           {/* Syntax: a span holding Siyu's bird, unchanged. Logic (Ved, Dec 8, PR 4): a light disc
               behind the 22 px bird so it reads as a mark, not a speck; a trial for Siyu.
@@ -108,9 +149,38 @@ export function AiBox({
         <span className="supporting-text ai-box-source">{byClaude ? "Powered by Claude" : "From NestQ's records"}</span>
       </div>
       {!live && inline && fullText && <p className="ai-box-full">{fullText}</p>}
+      {/* Section: the conversation inside the box (chat="inline"). Syntax: role="log" announces
+          new messages politely; the same bubbles as the sidebar (ChatMessages). Logic: drawn once
+          something was asked. A withheld answer is the same soft note the sidebar shows.
+          "Continue in sidebar" hands the conversation over; after that this box says where it is. */}
+      {started && (
+        <>
+          <div className="ai-box-thread" ref={log} role="log" aria-live="polite" aria-label="Conversation about this home">
+            <ChatMessages messages={thread.messages} />
+            {thread.unavailable && <p className="ai-box-unavailable" role="status">{thread.unavailable}</p>}
+          </div>
+          <p className="helper-chat-status" role="status" aria-live="polite">
+            {thread.status}
+          </p>
+          <div className="ai-box-thread-actions">
+            {thread.moved ? (
+              <>
+                <span className="supporting-text">This conversation is open in Ask NestQ.</span>
+                <button type="button" className="text-link" onClick={thread.onRestart}>
+                  Start a new one here
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-secondary" onClick={thread.onContinue} aria-disabled={thread.busy || undefined}>
+                Continue in sidebar
+              </button>
+            )}
+          </div>
+        </>
+      )}
       {/* Section: the question box. Syntax: a real form with a visible label; Enter submits.
           Logic: drawn only when the chat can take the question. Connection: ask() above. */}
-      {live && (
+      {live && !(inBox && thread.moved) && (
         <form
           className="ai-box-ask"
           noValidate
@@ -134,8 +204,8 @@ export function AiBox({
                 if (error) setError("");
               }}
             />
-            <button type="submit" className="btn btn-secondary">
-              Ask
+            <button type="submit" className="btn btn-secondary" aria-disabled={(inBox && thread.busy) || undefined}>
+              {inBox && thread.busy ? "Answering…" : "Ask"}
             </button>
           </div>
           {error && (
