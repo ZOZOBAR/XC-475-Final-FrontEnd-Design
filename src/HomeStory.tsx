@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { DemoContext } from "./screens";
 import { areaProfile } from "./data/evidence";
 import { interfaceAreaNames } from "./data/pilotAreas";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useInView } from "motion/react";
 import { step as stepMotion, layoutSoft } from "./motion/presets";
 import { Reveal, CountUp } from "./motion/MotionParts";
 import { Emoji, InfoTip } from "./components/BrandUi";
 import { DataNotice } from "./components/DataNotice";
 import { HomeFeatures } from "./components/HomeFeatures";
-import { countTail } from "./data/demo";
+import { countTail, listingsSource, realListingsLine } from "./data/demo";
 import { applySignal, emptyPersona, personaItems, removeItem, type Persona } from "../backend/persona.mjs";
 import { getPersona, recordSignal, removePersonaItem, understandWords, WORDS_MAX } from "./data/persona";
 import brand from "./data/brand.json" with { type: "json" };
@@ -255,21 +255,14 @@ export function HomeStory({ context }: { context: DemoContext }) {
             <a href={publicAsset("civue/photos/credits.html")} target="_blank" rel="noopener noreferrer">Photo credits ↗</a>
           </InfoTip>
         </div>
-        <ul className="fact-tiles">
-          {([
+        <FactTiles
+          tiles={[
             ["house", String(context.homes.filter((h) => h.listing).length), "real listings", "MAPC · Sept 2026"],
             ["office_building", siteFacts.buildings.residential.toLocaleString("en-US"), "Boston buildings to look up", "City of Boston · records to " + recordsThrough],
             ["station", String(interfaceAreaNames.length), "areas covered", interfaceAreaNames.join(" · ")],
             ["clipboard", "Oct 14", "city records updated", "City of Boston RentSmart"],
-          ] as const).map(([icon, n, label, src]) => (
-            <li key={label} className="bento-card">
-              <Emoji name={icon} size={28} />
-              <strong className="big-number">{n}</strong>
-              <span>{label}</span>
-              <span className="source-line">{src}</span>
-            </li>
-          ))}
-        </ul>
+          ]}
+        />
       </section>
 </Reveal>
 
@@ -286,6 +279,46 @@ export function HomeStory({ context }: { context: DemoContext }) {
 
       {open && <ServiceFlow context={context} onClose={() => setOpen(false)} />}
     </main>
+  );
+}
+
+/**
+ * @summary The four "What's real here" tiles; their numbers roll up together (brief 14 §D).
+ * Syntax: `useInView(ref, { once: true })` turns true the first time the list is on screen;
+ *   that one flag is handed to every CountUp as `start`. `/^[\d,]+$/` tests for a plain number.
+ * Logic: all plain numbers start on the same frame and share one 1.2 s ease-out, so they also
+ *   end together: the big number visibly runs faster than the small one. A value that is not a
+ *   plain number (the date "Oct 14") does not roll. With reduced motion CountUp shows the final
+ *   value at once. Screen readers get only the final value: the rolling digits are aria-hidden
+ *   and the real number sits beside them in a visually hidden span.
+ * Connection: rendered once in HomeStory's "What's real here" section; values are the same data
+ *   the tiles showed before. CountUp is in src/motion/MotionParts.tsx; .fact-tiles in CSS.
+ */
+function FactTiles({ tiles }: { tiles: (readonly [icon: string, n: string, label: string, src: string])[] }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.3 });
+  return (
+    <ul className="fact-tiles" ref={ref}>
+      {tiles.map(([icon, n, label, src]) => (
+        <li key={label} className="bento-card">
+          <Emoji name={icon} size={28} />
+          <strong className="big-number">
+            {/^[\d,]+$/.test(n) ? (
+              <>
+                <span aria-hidden="true">
+                  <CountUp value={n} start={inView} duration={1.2} easeOut />
+                </span>
+                <span className="sr-only">{n}</span>
+              </>
+            ) : (
+              n
+            )}
+          </strong>
+          <span>{label}</span>
+          <span className="source-line">{src}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -727,6 +760,13 @@ export function ServiceSummary({ context }: { context: DemoContext }) {
             <CountUp value={context.visible.length} />
             {countTail(context.homes, context.preferences)}
           </h2>
+          {/* Logic (brief 14 §B4): the same "these are real, and from when" line as the Explore
+              count card; never shown for sample homes. Connection: realListingsLine in demo.ts. */}
+          {!context.examples && (
+            <p className="supporting-text">
+              <strong className="real-note" title={listingsSource || undefined}>{realListingsLine}</strong>
+            </p>
+          )}
           {chips.length > 0 && (
             <ul className="answer-chips">
               <AnimatePresence initial={false}>

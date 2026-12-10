@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { DemoContext } from "../screens";
-import { countTail, demoAreas, listingQuality, money } from "../data/demo";
+import { countTail, demoAreas, listingQuality, listingsSource, money, realListingsLine } from "../data/demo";
 import { NeighborhoodMap } from "../components/NeighborhoodMap";
 import { ServiceSummary, patchAnswers, readAnswers } from "../HomeStory";
 import { HomeCard } from "./HomeCard";
@@ -150,7 +150,19 @@ export function ExplorePage(context: DemoContext) {
              Connection: countTail() in src/data/demo.ts; context.homes is every home offered. */
           title={visible.length + countTail(context.homes, preferences)}
         >
-          <p className="supporting-text">Use the filters to narrow it down.</p>
+          {/* Syntax: one sentence; `title` gives the source on hover. Logic (brief 14 §B4, Jack): say
+              up front that these are real listings and from when; sample homes never get this
+              line. The full note stays behind the ⓘ in the toolbar below.
+              Connection: realListingsLine / listingsSource in src/data/demo.ts (listing manifest). */}
+          <p className="supporting-text">
+            {!context.examples && (
+              <>
+                <strong className="real-note" title={listingsSource || undefined}>{realListingsLine}</strong>
+                {" · "}
+              </>
+            )}
+            Use the filters to narrow it down.
+          </p>
           {/* Logic (brief 12): the persona panel is reachable without answering the questions.
               Connection: context.openPersona → src/components/PersonaPanel.tsx. */}
           <button className="text-link" onClick={context.openPersona}>See what NestQ thinks you want</button>

@@ -1400,7 +1400,9 @@ button.type-row[aria-pressed="true"] { background: #e8f1ea; }
 /* Dec 7: four tiles (a buildings tile was added). Four across on wide screens, two by two on
    tablets and phones-in-landscape, one column on phones (rules further down). */
 .fact-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
-#main-view .fact-tiles .big-number { font-size: 44px; }
+#main-view .fact-tiles .big-number { font-size: 44px; font-variant-numeric: tabular-nums; } /* brief 14 §D: equal-width digits, so rolling numbers do not jitter */
+#main-view .fact-tiles .big-number span { font: inherit; color: inherit; letter-spacing: inherit; } /* brief 14 §D: the rolling digits sit in spans; the tile's own span rule (16 px caption) must not shrink them */
+.real-note { font-weight: 600; color: var(--color-green); } /* brief 14 §B4: "Real Sept 2026 listings" on the Explore count card */
 .fact-tiles .bento-card { gap: 6px; }
 
 .property-v41 .back-link { margin-bottom: 8px; }
