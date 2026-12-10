@@ -48,7 +48,8 @@ export function installBlockPaint(map: MapLibreMap) {
     }
     if (!heightSet) {
       heightSet = true;
-      map.setPaintProperty(LAYER, "fill-extrusion-height", ["+", ["get", "height"], ["coalesce", state("lift"), 0]] as never);
+      // `sunk` flattens a block that a 3D model replaces (the ballpark, three/layers/models.ts).
+      map.setPaintProperty(LAYER, "fill-extrusion-height", ["case", ["boolean", state("sunk"), false], 0.1, ["+", ["get", "height"], ["coalesce", state("lift"), 0]]] as never);
     }
     const pattern = map.getPaintProperty(LAYER, "fill-extrusion-pattern") as unknown;
     if (tinting && pattern !== undefined) {
