@@ -221,3 +221,7 @@ Detail: [CHANGES_LOG_understood-phone-width_2026-12-08_0014.md](CHANGES_LOG_unde
 ## 2026-12-08 01:15 | dec8-design-review (Ved's notes on PR #48)
 Asked: four design points from Ved's review. Fixed: data notice and "Your words … Remove" line spacing (44 px targets kept), survey header shows the NestQ logo, phone question headings fit two lines (icon above), map "Full screen" stays on the toolbar row as an icon when narrow. Left for the docked sidebar: helper button over the review card. Tests: lint, build, 67 Playwright passed. Branch design/dec8-polish.
 Detail: [CHANGES_LOG_dec8-design-review_2026-12-08_0115.md](CHANGES_LOG_dec8-design-review_2026-12-08_0115.md)
+
+## 2026-12-09 21:42 | brief 14 dec9-map-ux (partial, on PR #52's branch)
+Asked: brief 14 (map UX, Jack's notes, cards, Home roll, sidebar glow). Done: A1–A7 (the Explore map moves only when asked: no area change on empty click, gentle cluster zoom with a list, stable pins, no orbit on stepping, card with address and heart, search, Esc), B1 heart tooltip, B4 "Real Sept 2026 listings", D Home number roll, plus a phone map-column fix. Not done: B2, B3, E (need demo-day's sidebar code, not fetched), B5 (Ved), C. Backend, lint, build and Playwright pass. Commits 592f3b6 … (this one).
+Detail: [CHANGES_LOG_dec9-map-ux_2026-12-09_2142.md](CHANGES_LOG_dec9-map-ux_2026-12-09_2142.md)
