@@ -19,6 +19,8 @@ export type NextFlags = {
   layers: Record<LayerId, boolean>;
   /** Test-only weather override for the 3D weather and sky layers. */
   weather: "snow" | "rain" | "fog" | "cloudy" | null;
+  /** Where aircraft come from: the live route, nothing, or (tests only, ?planes=sample) fixed sample paths. */
+  planes: "live" | "sample" | "off";
   /** Test-only failure to force: a layer id, "chunk", "context" or "slow". */
   fail: string | null;
   areas: AreaConfig[];
@@ -45,6 +47,7 @@ export function resolveFlags(config: NextConfig, search: string): NextFlags {
     features: { ...config.features },
     layers,
     weather: wx === "snow" || wx === "rain" || wx === "fog" || wx === "cloudy" ? wx : null,
+    planes: q.get("planes") === "sample" ? "sample" : q.get("planes") === "off" ? "off" : config.planes.source,
     fail: q.get("fail"),
     areas: config.areas.filter((a) => a.enabled),
     config,

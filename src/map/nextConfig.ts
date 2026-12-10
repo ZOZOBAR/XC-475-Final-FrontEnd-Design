@@ -59,7 +59,8 @@ export type NextConfig = {
   /** Which data the "Colour by" control offers, in order. */
   colourModes: ColourMode[];
   /** Aircraft: "sample" flies labelled sample paths; a URL template would be a live feed (none works keyless from a browser today). */
-  planes: { source: "sample" | "off"; label: string };
+  /** "live" = real aircraft from /api/live/planes, hidden when the feed is down. Sample paths exist only for tests (?planes=sample). */
+  planes: { source: "live" | "off"; sampleLabel: string };
   areas: AreaConfig[];
 };
 
@@ -80,7 +81,7 @@ export const nextConfig: NextConfig = {
     sky: true,
   },
   colourModes: ["rent", "violations", "year"],
-  planes: { source: "sample", label: "Sample flight paths near Logan, not live aircraft" },
+  planes: { source: "live", sampleLabel: "Sample flight paths near Logan, not live aircraft" },
   areas: [
     {
       id: "fenway",

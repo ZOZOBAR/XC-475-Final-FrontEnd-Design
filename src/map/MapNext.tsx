@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { DayPhase } from "../live/sun";
 import type { Vehicle } from "../live/mbta";
@@ -11,6 +11,7 @@ import type { AreaConfig, Tier } from "./nextConfig";
 import { RoofCard, RoofTag } from "./RoofCard";
 import { SceneLayer } from "./sceneLayer";
 import { DOCK_BELOW } from "./roofAnchor";
+import { planesNow, subscribePlanes } from "./livePlanes";
 import { startTier, watchdogStart, watchdogStep, type WatchdogState } from "./tiers";
 import type { Host, WorldState } from "./three/types";
 import { ColourBy } from "./ColourBy";
@@ -86,6 +87,7 @@ export default function MapNext(props: MapNextProps) {
   const tier: Tier = props.simplified ? "simplified" : ownTier;
   // Ids of the 3D layers drawing now, as state so the UI and CityMap can react to a layer going away.
   const [activeLayers, setActiveLayers] = useState<string[]>([]);
+  const planes = useSyncExternalStore(subscribePlanes, planesNow);
   const [touring, setTouring] = useState(false);
   const [freeWalking, setFreeWalking] = useState(false);
   const byVisitor = useRef(true);
@@ -407,8 +409,19 @@ export default function MapNext(props: MapNextProps) {
           onHomeOpen={props.onHomeOpen}
         />
       )}
-      {tier === "full" && activeLayers.includes("planes") && flags.config.planes.source === "sample" && (
-        <p className="nx-note">{flags.config.planes.label}</p>
+      {/* Section: the aircraft credit. Syntax: `planes` comes from the small store in
+          livePlanes.ts through useSyncExternalStore. Logic: shown only while real aircraft are
+          being drawn; it names the feed (its terms ask for a credit with a link) and says what
+          is a drawing choice. Feed down or empty answer: no line, and no aircraft. The sample
+          paths (tests only) keep their own plain label. */}
+      {tier === "full" && activeLayers.includes("planes") && flags.planes === "sample" && <p className="nx-note">{flags.config.planes.sampleLabel}</p>}
+      {tier === "full" && activeLayers.includes("planes") && flags.planes === "live" && planes.status === "live" && planes.source && planes.planes.length > 0 && (
+        <p className="nx-note nx-note-live">
+          {planes.planes.length} aircraft over Boston now, drawn large and lower than they fly ·{" "}
+          <a href={planes.source.url} target="_blank" rel="noreferrer">
+            {planes.source.name}
+          </a>
+        </p>
       )}
     </div>
   );

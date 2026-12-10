@@ -808,3 +808,13 @@
   background: #fffdfa;
   border-radius: 18px 18px 0 0;
 }
+
+/* The live-aircraft credit holds a link, so unlike the plain note it takes clicks. */
+.nx-note-live {
+  pointer-events: auto;
+  max-width: calc(100% - 190px);
+}
+.nx-note-live a {
+  color: var(--color-green, #1f6b45);
+  text-decoration: underline;
+}
