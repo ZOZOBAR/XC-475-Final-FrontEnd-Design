@@ -245,7 +245,7 @@ function birdGeometry(T: typeof THREE): THREE.BufferGeometry {
 }
 
 /* Scratch numbers for steer(): module-level so a frame creates no objects. */
-let unit = 1, size = 1, speed = 1, clear = 0, tx = 0, tz = 0, flying = 0, perched = 0, nearX = 0, nearZ = 0, slant = 0;
+let unit = 1, size = 1, speed = 1, clear = 0, tx = 0, tz = 0, flying = 0, nearX = 0, nearZ = 0, slant = 0;
 
 /**
  * @summary Moves bird i by one frame: decide, steer, land, rest, take off.
@@ -268,7 +268,6 @@ function steer(i: number, dt: number) {
     if ((timer[i] <= 0 && flying < maxFlying) || far || crowded) {
       state[i] = FLY;
       flying++;
-      perched--;
       timer[i] = far || crowded ? 1.5 : 14 + Math.random() * 22;
       burst[i] = 1.6;
       const a = yaw[i];
@@ -352,7 +351,7 @@ function steer(i: number, dt: number) {
     dy = (roof + 3 + size * (0.8 + lift[i] * 1.6) - Y[i]) * 0.9;
     small[i] = Math.max(0, small[i] - dt * 0.8);
     /* Decide to land: at once when too many are flying (night, rain, snow), otherwise now and then. */
-    const wantsDown = flying > maxFlying || (timer[i] <= 0 && perched < 2 && !tucked);
+    const wantsDown = flying > maxFlying || (timer[i] <= 0 && COUNT - flying < 2 && !tucked);
     if (wantsDown && ring.length > 0 && away < 6 * unit) {
       if (findPerch(i, tx, tz, (2.6 + tries[i]) * unit, clear)) {
         state[i] = LANDING;
@@ -379,7 +378,6 @@ function steer(i: number, dt: number) {
     const blocked = focusOn && Math.hypot(px[i] - focusX, pz[i] - focusZ) < clear;
     if (left < Math.max(0.6, speed * dt * 2)) {
       state[i] = PERCHED;
-      perched++;
       X[i] = px[i];
       Y[i] = feet;
       Z[i] = pz[i];
@@ -512,7 +510,7 @@ export const birdsLayer: NextLayer = {
     scale = new THREE.Vector3();
     for (let i = 0; i < COUNT; i++) {
       phase[i] = (i * 0.618) % 1;
-      orbit[i] = 0.9 + ((i * 0.37) % 1) * 1.9;
+      orbit[i] = 1.2 + ((i * 0.37) % 1) * 1.9;
       angle[i] = i * 2.4;
       lift[i] = (i * 0.29) % 1;
     }
@@ -570,7 +568,7 @@ export const birdsLayer: NextLayer = {
     // About PIXELS long at zoom 17; the power makes birds a little smaller on screen when very close.
     const raw = PIXELS * Z17 * Math.pow(metresPerPixel / Z17, 1.25);
     size = MAX_SIZE * Math.tanh(Math.hypot(raw, MIN_SIZE) / MAX_SIZE);
-    speed = size * 3.1 * calm;
+    speed = size * 2.6 * calm;
     clear = Math.max(30, unit * 2.2);
     tx = frame.target.x;
     tz = frame.target.z;
@@ -602,10 +600,9 @@ export const birdsLayer: NextLayer = {
         timer[i] = 8 + i * 5;
       }
     }
-    flying = perched = 0;
+    flying = 0;
     for (let i = 0; i < COUNT; i++) {
       if (state[i] === FLY) flying++;
-      else if (state[i] === PERCHED) perched++;
     }
     const dt = frame.dt;
     scatter = Math.max(0, scatter - dt * 0.7);
