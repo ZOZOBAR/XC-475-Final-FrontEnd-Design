@@ -21,7 +21,7 @@ import { featurePolygons } from "./shared";
  *     steered out, nobody perches there, and the birds scatter for a moment when a card opens.
  *   - Night: two flying, the rest perched, everything slower. Rain or snow: all perched with
  *     wings closed, and once every bird is tucked in the layer asks for no more frames.
- *   - Size follows the zoom (about 18 px long, softly clamped between 1.2 m and 13 m: drawn
+ *   - Size follows the zoom (about 18 px long at zoom 17, softly clamped between 1.2 m and 13 m: drawn
  *     larger than life, like the aircraft); a perched bird is drawn smaller so it does not dwarf
  *     its roof. Hidden below zoom 14 and when the camera leaves the area.
  *   - Reduced motion: nothing is built (see attach).
@@ -36,6 +36,8 @@ const FEET = 0.47;
 /** Size on screen and its limits in metres. */
 const PIXELS = 18;
 const MIN_SIZE = 1.2;
+/** Metres per screen pixel at zoom 17 in Boston, the zoom the size is tuned at. */
+const Z17 = 0.4415;
 const MAX_SIZE = 13;
 const CELL = 30;
 const FLY = 0, LANDING = 1, PERCHED = 2;
@@ -72,7 +74,7 @@ let gx0 = 0, gz0 = 0, gw = 0, gh = 0;
 let calm = 1; // 1 by day, lower at night: scales speed and flapping
 let maxFlying = COUNT;
 let tucked = false;
-let focusOn = false, focusX = 0, focusZ = 0;
+let focusOn = false, focusX = 0, focusZ = 0, anchorX = 0, anchorZ = 0;
 let scatter = 0;
 
 /**
@@ -255,7 +257,7 @@ let unit = 1, size = 1, speed = 1, clear = 0, tx = 0, tz = 0, flying = 0, perche
  *   turns toward it gradually, which is what makes the flight smooth.
  * Connection: update() calls it for each bird, then writes the matrices.
  */
-function steer(i: number, dt: number, time: number) {
+function steer(i: number, dt: number) {
   timer[i] -= dt;
   if (state[i] === PERCHED) {
     fold[i] = Math.min(1, fold[i] + dt * 3);
@@ -280,7 +282,7 @@ function steer(i: number, dt: number, time: number) {
   angle[i] += (dt * speed) / (orbit[i] * unit);
   // A bird in the air is drawn "behind" the ground point under it on a tilted map: pull its circle
   // toward the camera by part of that, so the flock stays around the middle of the view.
-  const pull = Math.min(1.2 * unit, Y[i] * slant * 0.6);
+  const pull = Math.min(1.2 * unit, Y[i] * slant * 0.4);
   ox[i] += (tx + nearX * pull - ox[i]) * Math.min(1, dt * 0.8);
   oz[i] += (tz + nearZ * pull - oz[i]) * Math.min(1, dt * 0.8);
   let wx = ox[i] + Math.cos(angle[i]) * orbit[i] * unit, wz = oz[i] + Math.sin(angle[i]) * orbit[i] * unit;
@@ -292,7 +294,7 @@ function steer(i: number, dt: number, time: number) {
     }
   }
   let cruise = speed;
-  let dx = wx - X[i], dz = wz - Z[i], dy = 0;
+  let dx = wx - X[i], dz = wz - Z[i], dy: number;
   const away = Math.hypot(X[i] - tx, Z[i] - tz);
   if (state[i] === FLY) {
     // Far outside the view (the camera jumped): come back in from just off screen, and hurry while far.
@@ -310,10 +312,10 @@ function steer(i: number, dt: number, time: number) {
     for (let j = 0; j < COUNT; j++) {
       if (j === i || state[j] === PERCHED) continue;
       const sx = X[i] - X[j], sz = Z[i] - Z[j], gap = Math.hypot(sx, sz) || 0.01;
-      const near = size * 3.2;
+      const near = size * 4.2;
       if (gap < near) {
-        dx += (sx / gap) * (1 - gap / near) * 1.6;
-        dz += (sz / gap) * (1 - gap / near) * 1.6;
+        dx += (sx / gap) * (1 - gap / near) * 2.2;
+        dz += (sz / gap) * (1 - gap / near) * 2.2;
       }
       cx += X[j];
       cz += Z[j];
@@ -417,9 +419,25 @@ function steer(i: number, dt: number, time: number) {
   if (burst[i] < -(1.2 + 2.2 * phase[i]) / calm) burst[i] = 0.7 + Math.random() * 0.9;
   const working = burst[i] > 0 || VY[i] > cruise * 0.18 || state[i] === LANDING || scatter > 0.2;
   flap[i] += ((working ? 0.72 : 0.07) - flap[i]) * Math.min(1, dt * 5);
-  void time;
 }
 const perchSize = () => Math.min(size, 2.6 + size * 0.3);
+
+/**
+ * @summary How many birds are flying, landing and perched right now, for check scripts.
+ * Syntax: a plain exported function; nothing in the app imports it, so the build drops it.
+ * Logic: a dev-server script can `import("/src/map/three/layers/birds.ts")` in the page and
+ *   read numbers instead of judging pixels.
+ * Connection: none in the app.
+ */
+export function birdCounts() {
+  const counts = { built: mesh !== null, visible: mesh?.visible ?? false, flying: 0, landing: 0, perched: 0, size: Math.round(size * 10) / 10 };
+  for (let i = 0; i < COUNT; i++) {
+    if (state[i] === FLY) counts.flying++;
+    else if (state[i] === LANDING) counts.landing++;
+    else counts.perched++;
+  }
+  return counts;
+}
 
 export const birdsLayer: NextLayer = {
   id: "birds",
@@ -524,8 +542,8 @@ export const birdsLayer: NextLayer = {
     focusOn = world.focus !== null;
     if (world.focus && place) {
       ctx.toScene(world.focus.anchor[0], world.focus.anchor[1], 0, place);
-      focusX = place.x;
-      focusZ = place.z;
+      anchorX = focusX = place.x;
+      anchorZ = focusZ = place.z;
       if (!had) scatter = 1;
     }
     ctx.repaint();
@@ -549,9 +567,11 @@ export const birdsLayer: NextLayer = {
     }
     const metresPerPixel = (78271.517 * Math.cos((ctx.area.center[1] * Math.PI) / 180)) / Math.pow(2, frame.zoom);
     unit = Math.max(12, metresPerPixel * 100);
-    size = MAX_SIZE * Math.tanh(Math.hypot(PIXELS * metresPerPixel, MIN_SIZE) / MAX_SIZE);
+    // About PIXELS long at zoom 17; the power makes birds a little smaller on screen when very close.
+    const raw = PIXELS * Z17 * Math.pow(metresPerPixel / Z17, 1.25);
+    size = MAX_SIZE * Math.tanh(Math.hypot(raw, MIN_SIZE) / MAX_SIZE);
     speed = size * 3.1 * calm;
-    clear = Math.max(30, unit * 1.25);
+    clear = Math.max(30, unit * 2.2);
     tx = frame.target.x;
     tz = frame.target.z;
     // The horizontal direction from the looked-at point back to the camera, and how tilted the view is.
@@ -559,6 +579,9 @@ export const birdsLayer: NextLayer = {
     nearX = back > 1 ? (frame.camera.x - tx) / back : 0;
     nearZ = back > 1 ? (frame.camera.z - tz) / back : 0;
     slant = Math.tan((Math.min(75, frame.pitch) * Math.PI) / 180);
+    // The card floats above its building, which on a tilted map is "behind" it: centre the clear circle there.
+    focusX = anchorX - nearX * unit * 1.2;
+    focusZ = anchorZ - nearZ * unit * 1.2;
     if (!seeded) {
       // First sight (or back in view): start every bird in the air on its own circle.
       seeded = true;
@@ -590,7 +613,7 @@ export const birdsLayer: NextLayer = {
     const settle = perchSize();
     let moving = false;
     for (let i = 0; i < COUNT; i++) {
-      steer(i, dt, frame.time);
+      steer(i, dt);
       const sitting = state[i] === PERCHED;
       if (!sitting || fold[i] < 1) moving = true;
       const s = (size + (settle - size) * small[i]) * show;
