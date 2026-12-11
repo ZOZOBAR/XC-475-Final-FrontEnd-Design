@@ -1,0 +1,11 @@
+/* Brief 18 item 6: the source of each violations figure, on the roof card's summary.
+   Syntax: display:block puts the caption on its own line under the figure it belongs to.
+   Logic: small and muted; it explains why the card's two counts, and the AI's words about
+   them, are different numbers (two City datasets). Text, never colour alone.
+   Connection: imported by src/map/RoofCard.tsx (.nx-card-summary). Provisional: no Figma frame. */
+.nx-src {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-muted, #686868);
+}

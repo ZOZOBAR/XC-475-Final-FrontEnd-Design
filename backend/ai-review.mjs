@@ -1,6 +1,7 @@
 import { buildModelPacket, plainDates, cleanPersona, describePersona, parseFreeText, DESTINATIONS, PRIORITIES, DISCLAIMER } from "./persona.mjs";
 import { checkBox, numbersIn, BOX, formatMoney } from "./ai-guard.mjs";
 import { callModel, costMicroUsd } from "./ai-model.mjs";
+import { isOwnerVisitor, budgetMicroUsd, burstLimit, minuteKind, webBurstLimit, webSiteLimit } from "./ai-limits.mjs";
 
 /**
  * @summary POST /api/ai/review: the review of one listing, personal when a persona is sent.
@@ -100,20 +101,32 @@ export const countOutcome = (env, day, kind, outcome) => env.DB.prepare("INSERT 
  *   cost for the whole site with AI_DAILY_BUDGET_USD (default 5). When allowed, the three
  *   counters (site, visitor, address) go up by one in a single batch before the call is made.
  * Connection: reviewRoute() and parseRoute(); tested with tiny budgets in backend/ai-review.test.mjs.
+ * Brief 20 (security): three additions, all from backend/ai-limits.mjs, and no cap lowered.
+ *   Syntax: `owner` is true for a visitor id in the secret AI_OWNER_VISITORS; `burstKind` is the
+ *     counter name for this address in this minute ("minute:21:05"), read in the same query.
+ *   Logic: 1) a short-burst limit: at most burstLimit(env) model calls a minute from one address,
+ *     all kinds together; over it the answer is "wait" (the page keeps its rule-written text and
+ *     a box asks again shortly). 2) an owner skips the per-address cap and the burst limit, so a
+ *     script that used up the room's share cannot switch off the presenter's laptop. 3) with an
+ *     owner list set, everyone else stops at the budget less a reserve (budgetMicroUsd).
+ *   Connection: tests in backend/ai-limits.test.mjs; steps for Ved in docs/security-review.md.
  */
 export async function reserveCall(env, { kind, visitorId, ip, now, minGap = false }) {
   const day = today(now);
   const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
-  const rows = (await env.DB.prepare("SELECT scope, kind, calls, cost_micro_usd, last_at FROM usage WHERE day = ? AND (scope = 'all' OR ((scope = ? OR scope = ?) AND kind = ?))").bind(day, "v:" + visitorId, ipScope, kind).all()).results;
+  const owner = isOwnerVisitor(env, visitorId);
+  const burstKind = minuteKind(now);
+  const rows = (await env.DB.prepare("SELECT scope, kind, calls, cost_micro_usd, last_at FROM usage WHERE day = ? AND (scope = 'all' OR ((scope = ? OR scope = ?) AND kind = ?) OR (scope = ? AND kind = ?))").bind(day, "v:" + visitorId, ipScope, kind, ipScope, burstKind).all()).results;
   const of = (scope) => rows.find((r) => r.scope === scope && r.kind === kind);
   const visitor = of("v:" + visitorId);
   if ((visitor?.calls ?? 0) >= CAPS[kind].visitor) return "visitor_cap";
-  if ((of(ipScope)?.calls ?? 0) >= CAPS[kind].ip) return "address_cap";
+  if (!owner && (of(ipScope)?.calls ?? 0) >= CAPS[kind].ip) return "address_cap";
   if (minGap && visitor?.last_at && Date.parse(now) - Date.parse(visitor.last_at) < CAPS.minGapSeconds * 1000) return "wait";
-  const budget = Number(env.AI_DAILY_BUDGET_USD);
+  if (!owner && (rows.find((r) => r.scope === ipScope && r.kind === burstKind)?.calls ?? 0) >= burstLimit(env)) return "wait";
   const spent = rows.filter((r) => r.scope === "all").reduce((sum, r) => sum + r.cost_micro_usd, 0);
-  if (spent >= (Number.isFinite(budget) && budget >= 0 ? budget : 5) * 1e6) return "budget";
-  await env.DB.batch([bump(env, day, "all", kind, now, { calls: 1 }), bump(env, day, "v:" + visitorId, kind, now, { calls: 1 }), bump(env, day, ipScope, kind, now, { calls: 1 })]);
+  if (spent >= budgetMicroUsd(env, owner)) return "budget";
+  // An owner's calls are not added to the room's per-minute counter: they must not use up its share.
+  await env.DB.batch([bump(env, day, "all", kind, now, { calls: 1 }), bump(env, day, "v:" + visitorId, kind, now, { calls: 1 }), bump(env, day, ipScope, kind, now, { calls: 1 }), ...(owner ? [] : [bump(env, day, ipScope, burstKind, now, { calls: 1 })])]);
   return null;
 }
 /**
@@ -137,6 +150,44 @@ export async function recordWebSearches(env, { visitorId, ip, now, n }) {
   const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
   await env.DB.batch([bump(env, day, "all", "web", now, { calls: n }), bump(env, day, "v:" + visitorId, "web", now, { calls: n }), bump(env, day, ipScope, "web", now, { calls: n })]);
 }
+/**
+ * @summary Sets aside the web searches one chat answer may use, before the answer is written (brief 20).
+ * Syntax: returns how many searches this answer may make (0 to CAPS.web.perAnswer) and adds that
+ *   many to the counters in the same step. settleWebSearches() later corrects the counters to
+ *   what was really used (`used - reserved`, usually a minus number: `calls = calls + (-1)`).
+ * Logic: before this, the limits were read at the start of an answer and the searches counted
+ *   only after it, so many answers started in the same second all saw room and could together
+ *   go far past a limit. Now the room is taken first and what was not used is given back.
+ *   Limits: the three from PR #57, unchanged (per answer, per visitor a day, per address a day),
+ *   and two new ones from backend/ai-limits.mjs: per address per minute, and a share of the
+ *   day's budget for the whole site. An owner (AI_OWNER_VISITORS) keeps only the per-answer and
+ *   per-visitor limits. If the Worker stops mid-answer the searches stay counted, which errs on
+ *   the side of spending less.
+ * Connection: chatRoute() in backend/ai-chat.mjs calls both. webSearchesLeft() and
+ *   recordWebSearches() above are kept for scripts that read the counters.
+ */
+export async function reserveWebSearches(env, { visitorId, ip, now }) {
+  const day = today(now);
+  const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
+  const owner = isOwnerVisitor(env, visitorId);
+  const minute = "web" + minuteKind(now);
+  const rows = (await env.DB.prepare("SELECT scope, kind, calls FROM usage WHERE day = ? AND ((kind = 'web' AND (scope = 'all' OR scope = ? OR scope = ?)) OR (scope = ? AND kind = ?))").bind(day, "v:" + visitorId, ipScope, ipScope, minute).all()).results;
+  const used = (scope, kind = "web") => rows.find((r) => r.scope === scope && r.kind === kind)?.calls ?? 0;
+  let left = Math.min(CAPS.web.perAnswer, CAPS.web.visitor - used("v:" + visitorId));
+  if (!owner) left = Math.min(left, CAPS.web.ip - used(ipScope), webBurstLimit(env) - used(ipScope, minute), webSiteLimit(env) - used("all"));
+  left = Math.max(0, left);
+  if (left > 0) await env.DB.batch(webBumps(env, { day, visitorId, ipScope, owner, minute, now, n: left }));
+  return left;
+}
+export async function settleWebSearches(env, { visitorId, ip, now, reserved, used }) {
+  if (used === reserved) return;
+  const day = today(now);
+  const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
+  await env.DB.batch(webBumps(env, { day, visitorId, ipScope, owner: isOwnerVisitor(env, visitorId), minute: "web" + minuteKind(now), now, n: used - reserved }));
+}
+/** Syntax: the list of upserts that add `n` (which may be negative) to every web-search counter.
+ * Logic: an owner's searches are not added to the room's per-minute counter. Connection: the two functions above. */
+const webBumps = (env, { day, visitorId, ipScope, owner, minute, now, n }) => [bump(env, day, "all", "web", now, { calls: n }), bump(env, day, "v:" + visitorId, "web", now, { calls: n }), bump(env, day, ipScope, "web", now, { calls: n }), ...(owner ? [] : [bump(env, day, ipScope, minute, now, { calls: n })])];
 /** Syntax: adds tokens and cost to the site-wide counter after a call. Connection: reserveCall(). */
 export const recordCost = (env, kind, now, usage) => bump(env, today(now), "all", kind, now, { input: (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.cache_read_input_tokens ?? 0), output: usage?.output_tokens ?? 0, cost: costMicroUsd(usage, env) }).run();
 

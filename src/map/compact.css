@@ -1,0 +1,212 @@
+/*
+  The compact map: the upgrade's controls on a SMALL map (brief 20 §2, and the lead's note on
+  Explore's map at desktop width).
+  Syntax: every rule starts from an attribute that MapNext.tsx keeps on CityMap's stage with a
+    ResizeObserver: `data-nx-compact` is "narrow" (stage under 420 px wide) or "wide" (any other
+    small stage: under 700 px wide or under 420 px tall) and is absent on a large stage;
+    `data-nx-short` is present when the stage is under 420 px tall. `:has()` reads the state of
+    a child without script. No rule here looks at the window's width, except two that follow
+    CityMap's own phone layout (its compass sits bottom left under 600 px).
+  Logic: on a phone (about 290 x 460 px) and on Explore's map at desktop width (about 550 x 280
+    px) the six tools, the first-visit hint and the chips covered nearly the whole map, and the
+    walk bar collapsed into a circle under its own arrow pad. In compact mode: the tools fold
+    behind one "Map tools" button (everything stays one tap away); each corner holds one thing;
+    while walking, the bar is a strip along the bottom edge with the arrows above it on the
+    right, the ways out of a junction on the left and the "Ahead" card along the top; on a short
+    stage the first-visit hint waits for a bigger map. The full-screen button makes the stage
+    large, the attributes go away and the full tools return.
+  Connection: imported LAST by MapNext.tsx so these rules win at equal weight over mapNext.css,
+    walk.css, places.css and liveLegend.css. The Neighborhoods map at 1280 and 1440 px is about
+    1150 x 520 px: never compact, unchanged. Deleting this file gives every map the full layout.
+*/
+
+/* The fold button is in the markup on every map; only a compact map shows it. */
+.nx-tools-toggle {
+  display: none;
+}
+
+/* Section: the tools fold. Logic: folded, only the button shows. Two things stay visible even
+   when folded because hiding them would hide a fact: an open "Colour by" legend (it explains
+   the colours on the map) and the "preview" note of the time and weather picker. */
+.city-stage[data-nx-compact] .nx-tools-toggle {
+  display: inline-block;
+}
+.city-stage[data-nx-compact] .nx-tools {
+  margin: 10px;
+}
+.city-stage[data-nx-compact] .nx-tools[data-open="false"] > :not(.nx-tools-toggle):not(:has(.nx-legend)):not(:has(.nx-tw-note)) {
+  display: none;
+}
+/* Unfolded, the tools own a compact map: the chips they would reach wait until they fold again.
+   The fold button is only in the markup while neither the tour nor a walk runs, so `:has()` on
+   it is exact. */
+.city-stage[data-nx-compact]:has(.nx-tools[data-open="true"] .nx-tools-toggle) :is(.nxp-legend, .nx-live, .nx-hint, .city-legend-wrap, .city-compass, .city-jump) {
+  display: none;
+}
+
+/* An open legend needs the room. The "Colour by" legend keeps only its own row of tools (the
+   large layout already does this under 560 px; a compact map can be wider than that), and the
+   map's own Legend list, which opens upward from the bottom left, sends the tools away while
+   it is open so it never lies across the fold button. */
+.city-stage[data-nx-compact] .nx-tools:has(.nx-legend) > :not(.nx-colour) {
+  display: none;
+}
+.city-stage[data-nx-compact]:has(.city-legend-toggle[aria-expanded="true"]) .nx-tools {
+  display: none;
+}
+
+/* Section: the first-visit hint. Logic: on a short map it would cover everything, so it waits for
+   a bigger one (it is not marked as seen). On a tall narrow map (a phone) it lies along the
+   bottom edge and the chips there wait behind it for the one time it shows. */
+.city-stage[data-nx-short] .nx-hint {
+  display: none;
+}
+.city-stage[data-nx-compact]:not([data-nx-short]):has(.nx-hint) :is(.nxp-legend, .city-legend-wrap, .city-compass, .city-jump) {
+  display: none;
+}
+
+/* Section: the bottom left corner. Logic: from the bottom edge up: Legend, then Places. Under
+   600 px CityMap puts its compass between them, so Places goes one row higher there. */
+.city-stage[data-nx-compact] .nxp-legend {
+  left: 10px;
+  bottom: 58px;
+}
+@media (max-width: 600px) {
+  .city-stage[data-nx-compact] .nxp-legend {
+    bottom: 100px;
+  }
+}
+/* The Places list, open: it takes the map from the bottom edge up, two kinds to a row, so the
+   first rows no longer leave the top of the map. The chips it would cover step aside; a map
+   too short for it scrolls the list instead of cutting it. */
+.city-stage[data-nx-compact] .nxp-legend:has(.nxp-legend-panel) {
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+}
+.city-stage[data-nx-compact] .nxp-legend-panel {
+  min-height: 0;
+  overflow-y: auto;
+}
+.city-stage[data-nx-compact] .nxp-legend-panel ul {
+  grid-template-columns: 1fr 1fr;
+}
+.city-stage[data-nx-compact]:has(.nxp-legend-panel) :is(.city-legend-wrap, .city-compass, .city-jump, .nx-tools, .nx-live) {
+  display: none;
+}
+/* A building's card is a sheet on a narrow map; the Places chip must not sit on top of it. */
+.city-stage[data-nx-compact]:has(.nx-roof-card[data-docked="true"]) .nxp-legend {
+  display: none;
+}
+
+/* Section: the credit lines (MBTA, aircraft). Logic: on a small map the bottom edge is taken by
+   Legend, the compass and the home pager, and the credit lay across the pager's "next" button;
+   it sits one row up, at the right edge, where nothing else is. While walking it keeps its own
+   place at the top left (.nx-credits-walk in mapNext.css). */
+.city-stage[data-nx-compact] .nx-credits:not(.nx-credits-walk) {
+  right: 12px;
+  bottom: 50px;
+  max-width: calc(100% - 24px);
+}
+
+/* Section: the tour. Logic: its caption card takes the top of the map; the "Walk this street"
+   chip that appears close to the ground slid half under it, so it waits until the tour ends. */
+.city-stage[data-nx-compact]:has(.nx-tour-count) .city-street-actions {
+  display: none;
+}
+
+/* Section: walking. Syntax: `translate: none` undoes the centring of the large layout.
+   Logic: the bar is a strip along the bottom edge: north dial, where you are, the street /
+   freely switch and "Leave walk" (always visible, always the same place). The map's own chips
+   along that edge step aside, and the credits button moves up so the sources stay one tap away. */
+.city-stage[data-nx-compact] .nx-walk-bar {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  translate: none;
+  max-width: none;
+  justify-content: flex-start;
+  gap: 6px 8px;
+  padding: 8px;
+  border-radius: 18px;
+}
+.city-stage[data-nx-compact] .nx-walk-where {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  text-align: left;
+}
+.city-stage[data-nx-compact][data-nx-walking] :is(.city-legend-wrap, .city-compass, .city-jump) {
+  display: none;
+}
+/* The id matches the weight of the page rule that places the credits (redesign-pages.css). */
+#main-view .city-stage[data-nx-compact][data-nx-walking] .city-credit {
+  bottom: 76px;
+}
+/* The arrows (touch screens only, see walk.css): right edge, above the bar and the credits. */
+.city-stage[data-nx-compact] .nx-walk-pad {
+  right: 8px;
+  bottom: 118px;
+}
+/* The ways out of a junction: a column on the left, beside the arrows, never under them. */
+.city-stage[data-nx-compact] .nx-walk-ways {
+  left: 8px;
+  bottom: 76px;
+  translate: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: auto;
+  max-width: calc(100% - 132px);
+}
+.city-stage[data-nx-compact] .nx-walk-ways > span {
+  flex-basis: auto;
+  text-align: left;
+}
+.city-stage[data-nx-compact] .nx-walk-ways .nx-tool {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The "Ahead" card: along the top edge, clear of the zoom buttons on the right. */
+.city-stage[data-nx-compact] .nx-walk-bar ~ .nx-headsup {
+  left: 8px;
+  right: 60px;
+  top: 8px;
+  bottom: auto;
+  translate: none;
+  width: auto;
+  text-align: left;
+}
+/* Narrow (a phone): the bar has no room for the switch on its first row. Syntax: `order` and a
+   full `flex-basis` send it to a second row, which makes the bar 116 px tall; everything that
+   sits above the bar moves up by the same amount. */
+.city-stage[data-nx-compact="narrow"] .nx-walk-bar {
+  flex-wrap: wrap;
+}
+.city-stage[data-nx-compact="narrow"] .nx-walk-switch {
+  order: 3;
+  flex-basis: 100%;
+}
+.city-stage[data-nx-compact="narrow"] .nx-walk-switch button {
+  flex: 1;
+  min-height: 44px;
+}
+#main-view .city-stage[data-nx-compact="narrow"][data-nx-walking] .city-credit {
+  bottom: 124px;
+}
+.city-stage[data-nx-compact="narrow"] .nx-walk-pad {
+  bottom: 166px;
+}
+.city-stage[data-nx-compact="narrow"] .nx-walk-ways {
+  bottom: 124px;
+}
+
+/* Section: the Places chip on a LARGE map. Logic: the chip's bottom edge sat 6 px onto the Legend
+   chip under it (measured at 1280 and 1440 px, and more on touch, where the chip is 44 px
+   tall); it moves up 12 px so the two are clear of each other. Nothing else moves.
+   Connection: .nxp-legend in places.css (bottom: 44px there). */
+.city-stage:not([data-nx-compact]) .nxp-legend {
+  bottom: 56px;
+}

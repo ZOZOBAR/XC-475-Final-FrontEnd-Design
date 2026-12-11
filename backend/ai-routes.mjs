@@ -3,6 +3,7 @@ import { reviewRoute, paragraphRoute, todayCounts } from "./ai-review.mjs";
 import { chatRoute, digRoute } from "./ai-chat.mjs";
 import { boxRoute } from "./ai-boxes.mjs";
 import { recordActivity } from "./activity.mjs";
+import { reserveWrites, readCappedText } from "./ai-limits.mjs";
 
 /**
  * @summary The /api/ai/* routes: the only part of the API that reads D1 and accepts POST.
@@ -42,8 +43,14 @@ async function hash16(text) {
  *   visitor typed is logged. No model is called and no points are stored.
  * Connection: POST_ROUTES below; tables in backend/d1/migrations/0002_visitors_events.sql; sent
  *   by src/data/aiApi.ts.
+ * Brief 20 (security): Syntax: `ip` is the caller's address, used only as a daily hash.
+ *   Logic: 5) the rows of one request (its events, one for the visitor, plus 10 for a new persona
+ *   snapshot, which is the larger row) are counted against a ceiling per address and one for the whole site
+ *   (reserveWrites), because a script that sends a new visitor id each time is not held by the
+ *   per-visitor limit and could otherwise fill the database. Over a ceiling the answer is the
+ *   same 429 as the per-visitor limit. Connection: backend/ai-limits.mjs WRITE_CAPS.events.
  */
-export async function saveActivity(body, env, now = new Date().toISOString()) {
+export async function saveActivity(body, env, now = new Date().toISOString(), ip = null) {
   if (!env?.DB) return { status: 503, body: { error: "Storage unavailable" } };
   if (Object.keys(body).some((k) => !["visitorId", "events", "persona"].includes(k))) return { status: 400, body: { error: "Unknown field" } };
   const visitorId = body.visitorId;
@@ -68,6 +75,7 @@ export async function saveActivity(body, env, now = new Date().toISOString()) {
       personaSaved = true;
     }
   }
+  if (await reserveWrites(env, { kind: "events", ip, now, rows: events.length + (personaSaved ? 10 : 0) + 1 })) return { status: 429, body: { error: "Daily limit reached" } };
   await env.DB.batch(statements);
   return { status: 200, body: { saved: events.length, dropped: (body.events ?? []).length - events.length, personaSaved } };
 }
@@ -75,7 +83,7 @@ export async function saveActivity(body, env, now = new Date().toISOString()) {
 /** Syntax: a map of path → async (body, env, ctx) => result; ctx carries the caller's address. Logic: an unknown path is 404.
  * Connection: readJsonBody() below runs before any entry here is called. */
 export const POST_ROUTES = {
-  "/api/ai/events": (body, env) => saveActivity(body, env),
+  "/api/ai/events": (body, env, ctx) => saveActivity(body, env, undefined, ctx?.ip ?? null),
   "/api/ai/review": (body, env, ctx) => reviewRoute(body, env, ctx),
   "/api/ai/paragraph": (body, env, ctx) => paragraphRoute(body, env, ctx),
   // Returns `{ stream }` instead of `{ body }` when it answers: see backend/ai-chat.mjs.
@@ -118,16 +126,18 @@ export async function d1Status(env) {
  * Syntax: returns `{ body }` or `{ error: { status, body } }`. `request.text()` reads the whole
  *   body; the Content-Length check refuses an oversized one before reading it, and the length
  *   check after reading covers a missing or wrong header.
- * Logic: only `application/json`, at most 8 kB, and only a plain object (not an array, string or
- *   null). The error text never repeats what was sent.
+ * Logic: only `application/json`, at most MAX_BODY_BYTES (16 kB), and only a plain object (not
+ *   an array, string or null). The error text never repeats what was sent. Brief 20 (security):
+ *   the body is read in pieces and dropped as soon as it passes the limit (readCappedText), so a
+ *   huge body sent without a Content-Length header is never held in memory.
  * Connection: aiRoute() below; every future POST route receives the parsed object.
  */
 export async function readJsonBody(request) {
   const refuse = (status, error) => ({ error: { status, body: { error } } });
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return refuse(415, "Send JSON");
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return refuse(413, "Request too large");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return refuse(413, "Request too large");
+  const text = await readCappedText(request, MAX_BODY_BYTES);
+  if (text === null) return refuse(413, "Request too large");
   try {
     const body = JSON.parse(text);
     if (!body || typeof body !== "object" || Array.isArray(body)) return refuse(400, "Send a JSON object");

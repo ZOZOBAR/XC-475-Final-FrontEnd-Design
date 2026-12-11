@@ -273,5 +273,115 @@
     "sha256": "eec74ab4f6462aaf9aad0574532d1b32f3f7430513074a6beedbd17e96634de8",
     "bytes": 961705,
     "rows": 7758
+  },
+  "places-osm-fenway": {
+    "label": "Named shops, food, drink, hotels and venues in Fenway (OpenStreetMap)",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+    "retrievedAt": "2026-12-11T01:17:07.073Z",
+    "observedAt": "2026-12-11T01:15:57Z",
+    "file": "backend/data/places/fenway.osm.json",
+    "rows": 472,
+    "sha256": "fbcb7548b381267bbd4ed01ac16d07f176dc82fb2224f2df7b50eb843ecf393d",
+    "bytes": 179085
+  },
+  "places-cards-fenway": {
+    "label": "Place cards for Fenway: OpenStreetMap places with facts and descriptions written by AI from cited web pages",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Descriptions are NestQ's own wording, written by claude-haiku-5-5 from the cited pages.",
+    "retrievedAt": "2026-12-11T01:46:26.111Z",
+    "observedAt": "OpenStreetMap 2026-12-11T01:17:07.073Z; web pages on each place's written date",
+    "file": "public/places/fenway.json",
+    "rows": 472,
+    "sha256": "8ce29bca8a1c306d873e44e509dec83415fdcd3385f6e8547b84846bf4b0bd5e",
+    "bytes": 619079
+  },
+  "places-osm-allston": {
+    "label": "Named shops, food, drink, hotels and venues in Allston (OpenStreetMap)",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+    "retrievedAt": "2026-12-11T03:24:15.105Z",
+    "observedAt": "2026-12-11T03:23:30Z",
+    "file": "backend/data/places/allston.osm.json",
+    "rows": 476,
+    "sha256": "4c9aa5e4e57b2bb0ec1d9e80411617a87320e83df5f3af4712b45dad55dffb53",
+    "bytes": 178282
+  },
+  "places-osm-brighton": {
+    "label": "Named shops, food, drink, hotels and venues in Brighton (OpenStreetMap)",
+    "sourceUrl": "https://overpass.kumi.systems/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+    "retrievedAt": "2026-12-11T03:25:10.461Z",
+    "observedAt": "2026-07-24T11:04:51Z",
+    "file": "backend/data/places/brighton.osm.json",
+    "rows": 250,
+    "sha256": "ffe934f60d6a1d6fde54fefe27ac1cd40270886bc7c71e65cf947c0265eeed0f",
+    "bytes": 93549
+  },
+  "places-osm-mission-hill": {
+    "label": "Named shops, food, drink, hotels and venues in Mission Hill (OpenStreetMap)",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+    "retrievedAt": "2026-12-11T03:25:20.213Z",
+    "observedAt": "2026-12-11T03:24:30Z",
+    "file": "backend/data/places/mission-hill.osm.json",
+    "rows": 59,
+    "sha256": "bb0e430aeeda2a882a79fb90306172f3a1440e931867acf06dc20a0741cf3ab7",
+    "bytes": 23029
+  },
+  "places-osm-back-bay": {
+    "label": "Named shops, food, drink, hotels and venues in Back Bay (OpenStreetMap)",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+    "retrievedAt": "2026-12-11T03:25:59.499Z",
+    "observedAt": "2026-12-11T03:25:33Z",
+    "file": "backend/data/places/back-bay.osm.json",
+    "rows": 695,
+    "sha256": "68976e5814dee72c36ca269efabfb71d7138a86eef42f4ab2028c0e1523d78ec",
+    "bytes": 271962
+  },
+  "places-cards-mission-hill": {
+    "label": "Place cards for Mission Hill: OpenStreetMap places with facts and descriptions written by AI from cited web pages",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Descriptions are NestQ's own wording, written by claude-haiku-5-5 from the cited pages.",
+    "retrievedAt": "2026-12-11T03:35:23.992Z",
+    "observedAt": "OpenStreetMap 2026-12-11T03:25:20.213Z; web pages on each place's written date",
+    "file": "public/places/mission-hill.json",
+    "rows": 59,
+    "sha256": "84b61ced7ec8d3b7766b1dce1c3be99f1896ee26498d2c549350e62f10c7e021",
+    "bytes": 82283
+  },
+  "places-cards-allston": {
+    "label": "Place cards for Allston: OpenStreetMap places with facts and descriptions written by AI from cited web pages",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Descriptions are NestQ's own wording, written by claude-haiku-5-5 from the cited pages.",
+    "retrievedAt": "2026-12-11T03:37:30.998Z",
+    "observedAt": "OpenStreetMap 2026-12-11T03:24:15.105Z; web pages on each place's written date",
+    "file": "public/places/allston.json",
+    "rows": 476,
+    "sha256": "1e25b329846d03ce4eaf54cd1ec3f67478eaaa7bbb340abe1f249928ce71a5c8",
+    "bytes": 471722
+  },
+  "places-cards-brighton": {
+    "label": "Place cards for Brighton: OpenStreetMap places with facts and descriptions written by AI from cited web pages",
+    "sourceUrl": "https://overpass.kumi.systems/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Descriptions are NestQ's own wording, written by claude-haiku-5-5 from the cited pages.",
+    "retrievedAt": "2026-12-11T03:37:04.123Z",
+    "observedAt": "OpenStreetMap 2026-12-11T03:25:10.461Z; web pages on each place's written date",
+    "file": "public/places/brighton.json",
+    "rows": 250,
+    "sha256": "82da6ef442c1fa9cf7271fb6f1b1f7d5d43d35ffa6e0eaa349127f0628e23c82",
+    "bytes": 338245
+  },
+  "places-cards-back-bay": {
+    "label": "Place cards for Back Bay: OpenStreetMap places with facts and descriptions written by AI from cited web pages",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Descriptions are NestQ's own wording, written by claude-haiku-5-5 from the cited pages.",
+    "retrievedAt": "2026-12-11T03:37:18.626Z",
+    "observedAt": "OpenStreetMap 2026-12-11T03:25:59.499Z; web pages on each place's written date",
+    "file": "public/places/back-bay.json",
+    "rows": 695,
+    "sha256": "044a4171d9313597d61ac7aadce542900670e62ed1486d4925b4c40201d65b96",
+    "bytes": 707779
   }
 }

@@ -59,7 +59,7 @@ export function AiHelper({ navigate, page, openHome }: { navigate: (s: Screen) =
   /* Syntax: open/closed lives in src/data/assistant.ts, not in local state. Logic (brief 13):
      an AI box anywhere on the page can open this panel with its full answer ("Dig deeper").
      Connection: digDeeper() in src/data/assistant.ts; AiBox.tsx. */
-  const { open, seq, seed, width } = useAssistant();
+  const { open, seq, seed, width, handSeq, handoff } = useAssistant();
   const setOpen = setAssistantOpen;
   /* Syntax: the window width as state, updated on resize. Logic: decides docked or sheet, the
      default width (a quarter of the window) and the widest the panel may be: it leaves at least
@@ -131,6 +131,15 @@ export function AiHelper({ navigate, page, openHome }: { navigate: (s: Screen) =
     handled.current = seq;
     void chat.dig(seed);
   }, [live, seq, seed, chat]);
+  /* Syntax: the same pattern as the effect above, keyed on `handSeq`. Logic (brief 17 A4): a
+     conversation started in the map's roof card arrives here whole; the chat adopts its id and
+     messages, so it continues instead of starting again. Connection: continueInSidebar(). */
+  const adopted = useRef(0);
+  useEffect(() => {
+    if (!live || !handoff || handSeq === adopted.current) return;
+    adopted.current = handSeq;
+    chat.adopt(handoff);
+  }, [live, handSeq, handoff, chat]);
   /* Syntax: effect with cleanup. Logic: Esc closes the panel. Docked, the page beside it stays
      usable, so Esc closes it only when focus is inside it; as a phone sheet it covers the page,
      so Esc anywhere closes it. Connection: window keydown. */

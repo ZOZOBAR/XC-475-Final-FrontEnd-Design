@@ -292,7 +292,7 @@ export async function readParagraph(text: string): Promise<{ source: "ai" | "rul
  *   into text; each complete line is one JSON object (see backend/ai-chat.mjs). `onEvent` is
  *   called for every line. The promise resolves with how the exchange ended.
  * Logic: the browser sends ids, the persona and the question, never listing facts or earlier
- *   messages (the server keeps those). The result is "done" (a full, checked answer),
+ *   messages (the server keeps those). On the Compare page the ids of the compared homes go too. The result is "done" (a full, checked answer),
  *   "discarded" (the answer failed a check and must be taken back) or "unavailable" with a
  *   reason (switched off, a limit, the network). It never throws, so the panel always has a
  *   state to show.
@@ -309,7 +309,7 @@ const cleanSources = (web: unknown): WebSource[] | null => {
   return sources.filter((s): s is WebSource => !!s && typeof s.url === "string" && /^https:\/\//.test(s.url) && typeof s.site === "string").slice(0, 3);
 };
 export async function askNestq(
-  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[]; web: boolean },
+  input: { conversationId: string; message: string; persona: Persona; guesses: PersonaFacts["guesses"]; screen: string; listingId: string | null; shortlist: string[]; compared?: string[]; web: boolean },
   onEvent: (event: ChatEvent) => void,
 ): Promise<ChatEnd> {
   if (!(await aiReady())) return { end: "unavailable", reason: "ai_off" };
@@ -329,7 +329,11 @@ export async function askNestq(
         message: input.message,
         persona: stated,
         guesses: input.guesses,
-        page: { screen: input.screen, ...(input.listingId ? { listingId: input.listingId } : {}) },
+        // Brief 20 (chat context). Syntax: a conditional spread; the key is absent unless two or
+        // more homes are being compared. Logic: ids only, inside `page` (a Worker from before
+        // this change ignores unknown keys there, where a new top-level key would be a 400).
+        // Connection: cleanChatBody() in backend/ai-chat.mjs reads it on the Compare page only.
+        page: { screen: input.screen, ...(input.listingId ? { listingId: input.listingId } : {}), ...(input.compared && input.compared.length >= 2 ? { compared: input.compared.slice(0, 4) } : {}) },
         shortlist: input.shortlist.slice(0, 8),
         web: input.web,
       }),

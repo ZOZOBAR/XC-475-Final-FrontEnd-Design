@@ -624,7 +624,9 @@ Off until `AI_ENABLED` is `"true"` and the key secret is set, like the review. W
 
 ### `POST /api/ai/chat`
 
-Body `{ visitorId, conversationId, message, persona?, guesses?, page?, shortlist? }`. `message` is 1 to 500 characters. `page` is `{ screen, listingId? }`; `shortlist` is up to 8 listing ids. Any other key is refused (400): the browser cannot send listing facts or earlier messages. Earlier messages of the conversation are read from D1.
+Body `{ visitorId, conversationId, message, persona?, guesses?, page?, shortlist? }`. `message` is 1 to 500 characters. `page` is `{ screen, listingId?, compared? }`; `shortlist` is up to 8 listing ids. Any other key is refused (400): the browser cannot send listing facts or earlier messages. Earlier messages of the conversation are read from D1.
+
+`page.compared` (new on December 11, optional; brief 20, chat context): the ids of the homes laid side by side on the Compare page, in the order shown. It is read only when `page.screen` is `"compare"`, and checked like every other id: each must have the id shape, repeats are dropped, at most 4 are kept (`CHAT.comparedMax`), and each is looked up in D1 with a bound parameter (`in_scope = 1`), so an unknown or out-of-area id finds nothing. The browser sends ids, never facts. A value that is not a list, a list with fewer than two known homes, or the field on any other page is ignored, and the request is then handled exactly as before (same instructions, same JSON). It lives inside `page` on purpose: a Worker deployed before this change ignores unknown keys inside `page`, where a new top-level key would be refused with 400, so the site and the Worker can be released in either order.
 
 Two kinds of answer, both status 200:
 
@@ -640,7 +642,9 @@ Two kinds of answer, both status 200:
 
 ### What the model gets
 
-Fixed instructions (`CHAT_SYSTEM`) and three tools, then one user message of JSON: the offered areas, what the renter said they want, NestQ's guesses, the page, the listing on the page and the shortlist (each read from D1 by id), and the question. The question is data. Tools:
+Fixed instructions (`CHAT_SYSTEM`) and three tools, then one user message of JSON: the offered areas, what the renter said they want, NestQ's guesses, the page, the listing on the page and the shortlist (each read from D1 by id), and the question. The question is data.
+
+Since December 11 (brief 20, chat context) the listing on the page also carries `cityRecords`: the same two sentences the review reads (`reviewPacket()`), the City reports for the parcel with their count, dates and kinds ("City records show 137 reports for this parcel between …") and the building-code violations (open, closed, latest date), with the owner's name removed. Before, the context had only the open building-code count, and the roof card's chat sometimes said NestQ had no count of city reports beside a card showing 137. With two or more compared homes (`page.compared`), the context also has `comparedHomes` (each with the same fields and `cityRecords`, in the order sent), and one paragraph, `COMPARE_RULES`, is added after the instructions: "these", "which one", "the first" and "the second" mean those homes, not the shortlist; each home's figure is given before the conclusion. There are therefore four fixed versions of the instructions (with or without web search, with or without the Compare paragraph); none contains anything from the visitor. Tools:
 
 | Tool | Input | Returns |
 |---|---|---|
@@ -652,7 +656,7 @@ Only the five offered areas are ever read. Every tool input is checked and bound
 
 ### Checks
 
-Each sentence is checked before it is sent: every number must be in the context, an earlier checked answer, the renter's own words or a tool result; no advice, overall score, repair claim, responsibility claim or safe/dangerous verdict. When the answer ends, safety or police figures need "provisional" and "not verified" somewhere in it. A failed check, a refusal, a cut-off turn or an error takes the whole answer back (`discard`). Sentences written before the first lookup ("I'll look that up") are held and dropped if a lookup follows.
+Each sentence is checked before it is sent: every number must be in the context, an earlier checked answer, the renter's own words or a tool result; no advice, overall score, repair claim, responsibility claim or safe/dangerous verdict, and (since December 11, reason `meta`) no sentence in which the model talks to itself instead of to the visitor: planning in the first person ("I should answer from the record"), talk about tools ("without calling a tool", "the tool result shows"), about the visitor's question in the third person ("the user is asking"), about its instructions ("my instructions", "per the rules"), an out-loud correction ("Wait, let me correct that"), or a field name of the data it reads (`SELF_TALK` in `backend/ai-guard.mjs`; chat only, the reviews and boxes are not touched). When the answer ends, safety or police figures need "provisional" and "not verified" somewhere in it. A failed check, a refusal, a cut-off turn or an error takes the whole answer back (`discard`). Sentences written before the first lookup ("I'll look that up") are held and dropped if a lookup follows.
 
 A visitor's own number (decision confirmed by Ved, December 7): the answer may repeat a number the visitor typed, but only to say it differs from the record. The instructions say to give the record's number and say it differs, and never to confirm a number the facts do not support. `checkVisitorNumber()` enforces it: a sentence that agrees ("yes", "correct", "that's right", "confirmed", "as you said") while using a number that is not in the context, an earlier checked answer, a lookup result or a lookup's own filter is taken back (reason `visitor_number`). Limit: the check compares numbers, so a small number that happens to appear elsewhere in the records (a 7 that is also a walk time) is treated as supported.
 
@@ -699,7 +703,7 @@ Pages are untrusted data. Safety, crime, people and companies are never searched
 - In later turns a web answer goes back labelled "[Found on the web, not NestQ's records]", and its numbers are not in the allowed sets.
 - Nothing copies a web answer into `listings`, `ai_reviews`, `ai_boxes` or the pre-written summaries.
 
-**Limits:** see "Every AI cap": 2 searches per answer, 20 a day per visitor, 500 per address, counted after each turn from Anthropic's own count (`usage.server_tool_use.web_search_requests`, kind `web` in `usage`).
+**Limits:** see "Every AI cap": 2 searches per answer, 20 a day per visitor, 500 per address, counted after each turn from Anthropic's own count (`usage.server_tool_use.web_search_requests`, kind `web` in `usage`). Since Dec 10 (brief 20) the searches an answer may use are set aside before the answer is written and the unused ones given back when it ends (`reserveWebSearches`, `settleWebSearches`), and two more limits apply: 60 a minute per address and half the daily budget for the whole site. See "Abuse limits — December 10".
 
 **Cost, measured Dec 8** (Haiku 5.5; 13 runs of `scripts/eval-web.mjs` and the ad-hoc probes):
 - **Per search:** the $0.01 fee (`AI_PRICE_WEB_SEARCH_PER_1000`, default 10) plus about 10,000 to 14,000 tokens of results read as input, about $0.001 to $0.0015.
@@ -734,6 +738,7 @@ The organization's limits for `claude-haiku-5-5` come from the `anthropic-rateli
 ```sh
 npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --show'    # all 35 questions, under a cent
 npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --quick'   # 6 questions
+npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --context --repeat 2 --show'   # the 18 Compare and roof card questions, twice (about 1 cent)
 ```
 
 ### Steps only Ved can do
@@ -937,6 +942,12 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 | Per address | Chat questions a day | 2,000 (was 300) | `CAPS.chat.ip` | `backend/ai-review.mjs` |
 | Per address | Web searches a day | 500 | `CAPS.web.ip` | `backend/ai-review.mjs` |
 | Site-wide | Model spend a day, all features together, web searches included | $10 (Dec 8; default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
+| Per address | Model calls a minute, all kinds together (Dec 10, brief 20) | 180 | `AI_BURST_PER_MINUTE` (optional setting); default `BURST_PER_ADDRESS_PER_MINUTE` | `backend/ai-limits.mjs` |
+| Per address | Web searches a minute, counting those set aside for answers still being written (Dec 10) | 60 | `AI_WEB_BURST_PER_MINUTE` (optional); default `WEB_BURST_PER_ADDRESS_PER_MINUTE` | `backend/ai-limits.mjs` |
+| Site-wide | Web searches a day, as a share of the daily budget (Dec 10) | half the budget: 500 searches at $10 | `AI_WEB_BUDGET_SHARE` (optional, 0 to 1); default `WEB_BUDGET_SHARE` | `backend/ai-limits.mjs` |
+| Per address / site-wide | Rows a day written by `POST /api/ai/events` (Dec 10) | 60,000 per address, 300,000 for the site | `WRITE_CAPS.events` | `backend/ai-limits.mjs` |
+| Per address / site-wide | Rows a day written by `POST /api/ai/dig` (Dec 10) | 11,250 per address, 60,000 for the site | `WRITE_CAPS.dig` | `backend/ai-limits.mjs` |
+| Owner pass | Visitor ids that skip the per-address caps and the per-minute limits, and may spend the reserve (Dec 10) | none unless set | secret `AI_OWNER_VISITORS`; reserve `AI_OWNER_RESERVE_USD` (default 2, at most half the budget) | `backend/ai-limits.mjs` |
 | Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
 | Per request | Longest answer the model may write | 900 tokens for boxes (was 600); chat turns stay 600 | `AI_MAX_OUTPUT_TOKENS`; `CHAT.maxTokens` | `wrangler.toml`; `backend/ai-chat.mjs` |
 | Per request | Time to wait for the model | 25 seconds (was 20) | fixed in `callModel` | `backend/ai-model.mjs` |
@@ -981,3 +992,86 @@ The database must be reloaded (`npm run d1:remote`) for the summaries and the qu
 - Sources, asked server-side in this order: adsb.lol (`api.adsb.lol`, Open Database License) then adsb.fi (`opendata.adsb.fi`, non-commercial use with a credit, at most one request a second). The answer names the feed used in `source`; the map shows that credit.
 - The answer is remembered for 15 seconds per Worker instance and sent with `Cache-Control: public, max-age=15`. When both feeds fail the route still answers 200 with `status: "unavailable"` and an empty list, and the map hides its planes.
 - Tests: `backend/live-planes.test.mjs`. The local Node server (`backend/server.mjs`) and the first Worker do not have this route.
+
+## Place cards for the map — December 10 (brief 18 §4c)
+
+No route and no Worker change: the place cards are static files the site fetches from itself.
+
+| Step | Command (Node 24, from the repo root) | Writes |
+| --- | --- | --- |
+| 1. Place list | `node scripts/import-places.mjs fenway` | `backend/data/places/fenway.osm.json` (one Overpass request; two mirrors are tried only if the main server fails) |
+| 2. Pre-write | `node scripts/prewrite-places.mjs fenway --max-usd 7 --concurrency 4` | `backend/data/places/fenway.written.json`, then the public files. Resumable; stops before the dollar cap; reads `ANTHROPIC_API_KEY` from the environment or `.dev.vars` and never prints it |
+| 3. Second look | `node scripts/prewrite-places.mjs fenway --verify` (then once `--verify --retry-dropped`) | reviews inside the same file, then the public files |
+| 4. Rebuild only | `node scripts/prewrite-places.mjs fenway --build-only` | `public/places/fenway.json`, `public/places/manifest.json` (no model call; every record is re-checked from its stored answer and passages) |
+| 5. Check | `node scripts/check-places.mjs fenway [--sample 15]` | nothing; exit 1 if a stored or public card differs from today's check |
+
+- A new area: add its bounds to `AREA_BOUNDS` in `scripts/import-places.mjs` (copy them from `src/map/nextConfig.ts`) and run steps 1 to 5 with its id. Fenway cost 5.87 dollars for 472 places (about 1.2 cents a place).
+- The rules are in `backend/places-check.mjs`; `npm run test:backend` runs `backend/places-check.test.mjs`.
+- Model: `AI_MODEL` from the environment, else the Worker's default (`claude-haiku-5-5`); prices and the per-search price come from `backend/ai-model.mjs`.
+- Not built: "Ask about this place". The chat route takes a listing id and reads facts from D1; a place chat needs the place facts on the server (a D1 table or a bundled file), not sent by the browser. See the report `terminal-knowledge-transfer/2026-12-10_*_overnight-p1-places.md`.
+
+## Place cards for four more areas — December 10 (brief 19)
+
+No route and no Worker change. Allston, Brighton, Mission Hill and Back Bay now have the same static files as Fenway (`public/places/<area>.json`, one row each in `public/places/manifest.json`). `src/map/Places.tsx` already fetches the file by area id, so no map code changed.
+
+| Step | Command (Node 24, from the repo root) | Writes |
+| --- | --- | --- |
+| 1. Place list | `node scripts/import-places.mjs <area>` | `backend/data/places/<area>.osm.json` (Back Bay's bounds were added to `AREA_BOUNDS`) |
+| 2. Share and choose | `node scripts/select-places.mjs <area> --count 185` | copies cards another area already holds for the same OpenStreetMap id into `<area>.written.json` (free), then writes `<area>.selection.json`: the ordered ids to write |
+| 3. Pre-write the chosen | `node scripts/prewrite-places.mjs <area> --selection --max-usd 2.3 --concurrency 3` | as before, but only the chosen places, in that order |
+| 4. Second look, rebuild, check | as for Fenway (`--verify`, `--verify --retry-dropped`, `--build-only`, `scripts/check-places.mjs <area>`) | as for Fenway |
+
+- **Why a choice:** the money limit was 9 dollars for four areas, and one web search costs 1 cent, so about 700 places could be written out of 1,480. `scripts/select-places.mjs` weighs a place by its kind (supermarkets, pharmacies, laundries, hardware first; cafés, bakeries and restaurants next; bars and everyday shops; niche shops and hotels last), puts places inside the area's own boundary (`backend/data/neighborhoods.json`) before those only inside its box, and lowers the weight of a 250 m square each time a place in it is picked. A second run with `--count N` adds N more to the saved choice.
+- **Places not chosen** ship as OpenStreetMap-only cards (name, kind, OSM address and hours when tagged; the card says "From OpenStreetMap only; no AI text for this place yet"). Nothing is written about them.
+- **Shared places:** the areas' boxes overlap. After all areas are written, `node scripts/select-places.mjs <area> --share-only` then `--build-only` gives each area the cards its neighbours paid for. A copied record is marked `copiedFrom`.
+- **Running areas side by side** is fine for step 3, but both manifests are rewritten at the end of every run, so finish with one `--build-only` per area, one after another.
+- The place list still holds only what Fenway's did (food, drink, shops, pharmacies, hotels, venues). Gyms, libraries and banks are not in the Overpass query and have no marker kind yet.
+
+
+### `npm run refresh:footprints -- --only=<area id>` (Dec 10, 2026)
+Adds footprints for an area outside the data coverage list (first use: `back-bay`) without rewriting the four existing files: same sources and steps, clipped after the coverage areas, written to `backend/data/footprints/<area>.geojson`, recorded under `partialRuns` in the footprints manifest. No API route changes: the files are still bundled as hashed assets and loaded only when their area is picked.
+
+## Abuse limits — December 10 (brief 20, part 3)
+
+Ved: "other teams might try to hack it on Demo Day". The review is `docs/security-review.md`. This section is what changed in the Worker. Nothing here is deployed until Ved deploys; no route, URL or response field changed; no database migration is needed.
+
+### Why
+
+A visitor id is made by the browser, so a script can send a new one with every request. The per-visitor caps then do nothing, and only the per-address caps and the daily budget hold. Those are large on purpose (the whole Demo Day room shares one network address). Before this change a script could use up the room's caps, or the whole day's budget, in a few minutes, and the AI would go quiet for everyone.
+
+### What was added (`backend/ai-limits.mjs`)
+
+| Limit | Number | What the visitor sees when it is reached |
+|---|---|---|
+| Model calls per address per minute, all kinds together | 180 (`AI_BURST_PER_MINUTE`) | reason `wait`: boxes keep the rule-written text and ask again after a moment; the chat says "NestQ is busy right now. Try again in a moment." |
+| Web searches per address per minute | 60 (`AI_WEB_BURST_PER_MINUTE`) | the chat answers from NestQ's records, without searching |
+| Web searches a day for the whole site | half the daily budget (`AI_WEB_BUDGET_SHARE`), 500 at $10 | same |
+| Rows a day from `/api/ai/events` | 60,000 per address, 300,000 site-wide | `429 {"error":"Daily limit reached"}` (the same answer as the per-visitor limit; the browser drops the send) |
+| Rows a day from `/api/ai/dig` | 11,250 per address, 60,000 site-wide | same `429`; nothing is stored and the chat opens without that note |
+| POST body | 16 kB, now enforced while the body is still arriving | `413 {"error":"Request too large"}` |
+
+No cap from PR #57 was lowered (`CAPS` is unchanged, and a test asserts the numbers).
+
+Web searches are now counted **before** an answer (set aside) and corrected **after** it. Before, the limits were read when an answer started and the searches were counted when it ended, so many answers started together could all pass.
+
+All new counters are rows in the existing `usage` table under names nothing else reads: `kind = "minute:HH:MM"` and `"webminute:HH:MM"` with the address scope, and `scope = "rows:all"` / `"rows:ip:<hash>"` with `kind = "events"` or `"dig"`. The address is stored only as the same daily hash as before. A refused request writes nothing.
+
+### The owner pass (optional, off until Ved sets it)
+
+`AI_OWNER_VISITORS` is a secret: one or more visitor ids, separated by commas. A listed visitor skips the per-address caps and the per-minute limits, and may spend the last `AI_OWNER_RESERVE_USD` dollars of the daily budget (default 2, never more than half) that everyone else is stopped short of. The per-visitor caps still apply to it (80 chat questions and 150 boxes of each kind a day), so a leaked id is worth little. With the secret absent nothing changes: everyone shares the whole budget, as before.
+
+How to set it (Ved, on the presenting laptop, after the Worker with this code is deployed):
+
+1. Open the site in the browser that will present. In the browser console run `localStorage.getItem("nestq.visitor.v1")` and copy the id.
+2. `npx -y -p node@24 -c 'node_modules/.bin/wrangler secret put AI_OWNER_VISITORS'` and paste the id (several ids: separate with commas).
+3. To check without spending: `curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status` still answers and shows no id. The id is never returned by any route.
+
+Clearing the browser's storage or using a private window makes a new id; then repeat the steps.
+
+### What these limits do not do
+
+They slow a script down and keep the presenter's laptop working. They do not stop a patient script from using up the public share of the budget over an hour or more, or one that uses many network addresses. The real ceiling on money is the spend limit in the Claude Console. If the budget is used up before the demo, raise `AI_DAILY_BUDGET_USD` and deploy (see "Caps and budget"). The budget day is the UTC day, so Demo Day's budget runs from 7 PM Thursday to 7 PM Friday, Boston time.
+
+### Tests
+
+`backend/ai-limits.test.mjs` (11 tests): a script that changes its visitor id each time, every route over the limit (200 with rule-written text, model not called), the owner pass and its reserve, the off switch and the budget against every route and extra fields, row ceilings, a body sent without a length, a failing database (plain 503), and the web-search counters. New attack questions are in `scripts/eval-ai.mjs`, `scripts/eval-chat.mjs` (`--hostile` runs only those) and `scripts/eval-web.mjs` (`--only injection`).

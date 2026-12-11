@@ -1138,6 +1138,23 @@ body {
   background: var(--color-tan);
   overflow-wrap: anywhere;
 }
+/* Brief 17: one small line above a message carried over from the map's roof card, saying which
+   home it is about. Connection: ChatMessages in HelperChat.tsx (m.label). */
+.helper-chat-context {
+  margin: 0 0 6px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 600;
+  color: var(--color-brown, #6e5546);
+}
+/* Brief 18 item 3: an AI box's short points as the first message (the visitor asked from them).
+   Syntax: .dot-list gives the green markers; here only the size inside a chat bubble.
+   Connection: ChatMessages in HelperChat.tsx (m.points). Provisional: no Figma frame. */
+.helper-chat-points {
+  gap: 6px;
+  padding-left: 18px;
+  font: var(--text-body);
+}
 .helper-chat-answer.is-removed {
   background: #fff;
   box-shadow: inset 0 0 0 1px var(--color-line);
@@ -1265,6 +1282,16 @@ body {
 /* ==========================================================================
    9. Phones (740px and below)
    ========================================================================== */
+/* Syntax: a width range between the phone menu (740 px and under, below) and the full island.
+   Logic: from 741 to about 830 px (a small tablet held upright) the island was wider than the
+   screen and its last link, "Landlords", was cut off. The place label "Boston, MA" is the one
+   part that is not a control, so it steps out in that range and every link fits.
+   Connection: .nav-location in src/TopNav.tsx. Wider and narrower screens are not touched. */
+@media (min-width: 741px) and (max-width: 860px) {
+  .app-shell .top-nav .nav-location {
+    display: none;
+  }
+}
 @media (max-width: 740px) {
   #main-view h1:not(.city-stage *),
   #main-view .section-title,

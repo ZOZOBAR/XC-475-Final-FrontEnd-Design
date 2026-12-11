@@ -1,5 +1,5 @@
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -46,8 +46,20 @@ import {
   relativeArrow,
   turnAngle,
 } from "./mapGame";
+import { nextFlags } from "../map/nextFlags";
+import { act, isWalkMove } from "../map/actions";
+import { remoteState, startRemoteSwitch, subscribeRemote } from "../map/remoteSwitch";
 import "./GeographyMap.css";
 import "./CityMap.css";
+/**
+ * @summary The map upgrade (brief 16), loaded only when its master switch is on.
+ * Syntax: `lazy(() => import(...))` puts src/map/MapNext.tsx and everything it uses in its own
+ *   chunk; `nextFlags()` reads the owner config and Ved's URL overrides once.
+ * Logic: with the switch off (the default) nothing is fetched and this file behaves as before.
+ * Connection: src/map/nextConfig.ts (the switch), src/map/MapNext.tsx (the one mount point below).
+ */
+const mapNext = nextFlags();
+const MapNext = lazy(() => import("../map/MapNext"));
 import {
   bearing as bearingBetween,
   headingOf,
@@ -124,6 +136,7 @@ const textNode = (text: string) => {
   return element;
 };
 const noHomes: Home[] = [];
+const noVehicles: import("../live/mbta").Vehicle[] = [];
 const readStored = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -212,7 +225,8 @@ function layoutMarkers(
   items: { marker: maplibregl.Marker; element: HTMLElement; fan: number }[],
   mode: "rows" | "hide",
 ) {
-  const layout = () => {
+  const layout = (e?: unknown) => {
+    if (isWalkMove(e)) return; // skip the walk engine's per-frame moves (src/map/actions.ts)
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     for (const { marker, element, fan } of items) {
       const p = map.project(marker.getLngLat());
@@ -376,9 +390,16 @@ export function CityMap({
     [clusterList, setClusterList] = useState<string[] | null>(null),
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
+      // Brief 18 §4.1 (map upgrade only): ?time= wins for one visit, and "Auto" (Boston's clock) is the default.
+      if (mapNext.on && mapNext.time) return mapNext.time;
       // v4.1: the map is always in the light day palette unless someone picked a time before.
-      return stored && timeModes.includes(stored) ? stored : "day";
+      return stored && timeModes.includes(stored) ? stored : mapNext.on && mapNext.features.timeWeather ? "auto" : "day";
     }),
+    /* Syntax: null means "Live". Logic (brief 18 §4.1, map upgrade only): a weather PREVIEW picked
+       in the map's Time / Weather filter, or ?wx= for one visit; it replaces the live preset for
+       the map's look only, and the filter labels it as a preview.
+       Connection: src/map/TimeWeather.tsx through MapNext's props. */
+    [weatherPreview, setWeatherPreview] = useState<"clear" | "cloudy" | "rain" | "snow" | "fog" | null>(() => (mapNext.on ? mapNext.weather : null)),
     [clock, setClock] = useState(() => new Date()),
     [building, setBuilding] = useState<BuildingFocus | null>(null),
     [evaluation, setEvaluation] = useState<Evaluation | null | "failed">(null),
@@ -386,6 +407,10 @@ export function CityMap({
     [pulseData, setPulseData] = useState<ReportsPage | null | "failed">(null),
     [simplified, setSimplified] = useState(false),
     [view, setView] = useState<{ center: Coord; bearing: number; corners: Coord[] } | null>(null),
+    // Brief 16: true while the map upgrade's 3D weather layer is drawing, so the flat canvas rests.
+    [nextWeather, setNextWeather] = useState(false),
+    // Brief 16: the loaded map as state (a ref may not be read while rendering), set only when the upgrade is on.
+    [nextMap, setNextMap] = useState<MapLibreMap | null>(null),
     [full, setFull] = useState(false);
   /**
    * @summary Full-screen map (Dec 7 night, Siyu: "the whole screen becomes the map, nothing else").
@@ -402,7 +427,11 @@ export function CityMap({
     type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
     type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
     const doc = document as FsDoc;
-    const el = panel.current as FsEl | null;
+    /* Brief 18 §4.4 (map upgrade only): the Ask NestQ sidebar and its launcher live outside the
+       map card, and a browser shows nothing but the full-screen element. So with the upgrade on,
+       the PAGE goes full screen and the card fills it by CSS (.is-fullscreen), which lets the
+       sidebar open beside the map (rules in src/map/walk.css). With the upgrade off: the card, as before. */
+    const el = (mapNext.on ? document.documentElement : panel.current) as FsEl | null;
     try {
       const go = el?.requestFullscreen?.bind(el) ?? el?.webkitRequestFullscreen?.bind(el);
       const result = go?.();
@@ -643,8 +672,9 @@ export function CityMap({
         corners: [corner(0, h * 0.12), corner(w, h * 0.12), corner(w, h), corner(0, h)],
       });
     };
-    const update = () => {
-      if (!active) return;
+    // `isWalkMove`: the walk engine's per-frame moves are skipped; it fires one plain "moveend" when the walker stops (src/map/actions.ts).
+    const update = (e?: unknown) => {
+      if (!active || isWalkMove(e)) return;
       setZoom(map.getZoom());
       readView();
       const current = dataRef.current;
@@ -660,19 +690,20 @@ export function CityMap({
     map.on("load", () => {
       if (!active) return;
       setReady(true);
+      if (mapNext.on) setNextMap(map);
       readView();
     });
     map.on("moveend", update);
     // Compass and minimap follow the camera while it moves, at most ten times a second.
-    map.on("move", () => {
+    map.on("move", (e) => {
       const now = performance.now();
-      if (active && now - viewAt > 100) {
+      if (active && now - viewAt > 100 && !isWalkMove(e)) {
         viewAt = now;
         readView();
       }
     });
-    map.on("zoom", () => {
-      if (active) {
+    map.on("zoom", (e) => {
+      if (active && !isWalkMove(e)) {
         zoomRef.current = map.getZoom();
         setZoom(map.getZoom());
       }
@@ -771,8 +802,10 @@ export function CityMap({
     const pilot = data.coverage;
     const polygons: GeoJSON.FeatureCollection = {
       type: "FeatureCollection",
+      // Brief 19: an area that has the map upgrade but is not in the data coverage list (Back Bay)
+      // still needs its outline here, for its colour when zoomed out and for the click that picks it.
       features: data.neighborhoods.features.filter((f) =>
-        pilot.includes(f.properties.id) || f.properties.id === id,
+        pilot.includes(f.properties.id) || f.properties.id === id || (mapNext.on && mapNext.areas.some((a) => a.id === f.properties.id)),
       ),
     };
     const stationPoints: GeoJSON.FeatureCollection = {
@@ -887,7 +920,12 @@ export function CityMap({
         map.getLayer(layer) ? (map.queryRenderedFeatures(point, { layers: [layer] })[0]?.properties ?? null) : null;
       map.on("mousemove", (e) => {
         const props = hit(e.point, "nb-fill");
-        if (props) popup.setLngLat(e.lngLat).setDOMContent(textNode(String(props.name ?? ""))).addTo(map);
+        /* Syntax: `mapNext.on && map.getZoom() >= 14` is true only when the upgrade draws this map close in.
+           Logic: close in, the upgraded map shows buildings, places and its own cards, and the visitor already
+             chose the area, so an area name trailing the pointer is noise. Zoomed out it still names each area.
+           Connection: the classic map (upgrade off) is unchanged; the names when zoomed out come from
+             src/map/areaTints.ts as well. */
+        if (props && !(mapNext.on && map.getZoom() >= 14)) popup.setLngLat(e.lngLat).setDOMContent(textNode(String(props.name ?? ""))).addTo(map);
         else popup.remove();
       });
       map.on("mouseout", () => popup.remove());
@@ -900,7 +938,8 @@ export function CityMap({
           return;
         }
         // Street level: a click on an extruded block focuses that building (brief 04 §B10).
-        if (zoomRef.current >= STREET_ZOOM) {
+        // Brief 16: with the map upgrade on, a building click opens its roof card (src/map/focus.ts) instead.
+        if (zoomRef.current >= STREET_ZOOM && !(mapNext.on && mapNext.features.roofCard)) {
           const block = hit(e.point, "blocks");
           if (block?.id) {
             focusBuildingRef.current(String(block.id));
@@ -953,7 +992,9 @@ export function CityMap({
     const existing = map.getSource("footprints") as maplibregl.GeoJSONSource | undefined;
     if (existing) existing.setData(fc);
     else {
-      map.addSource("footprints", { type: "geojson", data: fc });
+      // promoteId (brief 16): each footprint's `id` property becomes its feature id, which
+      // setFeatureState needs to highlight one building without rebuilding this source.
+      map.addSource("footprints", { type: "geojson", data: fc, promoteId: "id" });
       ensureWindowImages(map, palette);
       map.addLayer(
         {
@@ -1009,7 +1050,16 @@ export function CityMap({
     useMemo(() => areaStations.slice(0, 25).map((s) => s.id), [areaStations]),
     centreStop?.place.id ?? null,
   );
-  const weather = live.weather.data?.preset ?? "clear";
+  /* Syntax: `useSyncExternalStore` re-renders when the small store in remoteSwitch.ts changes.
+     Logic: the owner's no-rebuild off switch for the map upgrade (public/site-flags.json). The
+     check starts only when the upgrade is on in this build; "off" unmounts the upgrade below.
+     Connection: src/map/remoteSwitch.ts; RELEASE-KIT.md tells Ved how to flip it. */
+  const remoteSwitch = useSyncExternalStore(subscribeRemote, remoteState);
+  useEffect(() => {
+    if (mapNext.on && !mapNext.forced) startRemoteSwitch();
+  }, []);
+  const liveWeather = live.weather.data?.preset ?? "clear";
+  const weather = weatherPreview ?? liveWeather;
   const blocksReady = Boolean(footprints);
   useEffect(() => {
     const map = mapRef.current;
@@ -1258,7 +1308,8 @@ export function CityMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const recluster = () => {
+    const recluster = (e?: unknown) => {
+      if (isWalkMove(e)) return; // skip the walk engine's per-frame moves (src/map/actions.ts)
       // Only real listing records cluster. The five illustrative sample homes keep their own
       // pins (stacked when they overlap), as before, so every sample pin stays directly clickable.
       const listed = homes.filter((h) => h.listing),
@@ -1745,7 +1796,8 @@ export function CityMap({
       );
     }
     if (phase !== "night" || level !== 2 || simplified) return;
-    const compute = () => {
+    const compute = (e?: unknown) => {
+      if (isWalkMove(e)) return; // skip the walk engine's per-frame moves (src/map/actions.ts)
       const counts = new Map<string, number>();
       for (const line of toLines(map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" })))
         for (const end of [line.coords[0], line.coords[line.coords.length - 1]]) {
@@ -1909,6 +1961,22 @@ export function CityMap({
   const enterWalk = (point: Coord) => {
     const map = mapRef.current;
     if (!map || walkRef.current) return;
+    /* Syntax: `act` returns true when a listener took the request. Logic (brief 18 §1): with the
+       map upgrade on, "Walk this street" is the rebuilt walk in src/map/Walk.tsx (smooth, on the
+       shared engine); it also gets this map's "what lies that way" lines. When the upgrade is
+       off, or that area has no upgrade, nothing answers and the older walk below runs as before.
+       Connection: src/map/actions.ts. */
+    if (
+      mapNext.on &&
+      act("streetWalk", {
+        point,
+        facts: (at: Coord, heading: number) =>
+          directionFacts(at, heading, { stations: dataRef.current?.amenities ?? [], destination, parks: roads.current.parks, homes: homesRef.current.map(samplePosition) }),
+      })
+    ) {
+      setWalkNotice("");
+      return;
+    }
     readRoads(map);
     const pos = findStart(point);
     if (!pos) {
@@ -2120,12 +2188,34 @@ export function CityMap({
   const property = data?.properties.find(
     (p) => p.id === selected && (area === "All areas" || p.neighborhoodId === id),
   );
-  const properties =
-    data?.properties.filter(
-      (p) =>
-        (area === "All areas" || p.neighborhoodId === id) &&
-        (!inView || inView.includes(p.id)),
-    ) ?? [];
+  /*
+   * Syntax: `useMemo` keeps the list (and the <option> elements made from it) between renders
+   *   until the data, the area or the set of addresses in view changes; `new Set` makes the
+   *   "is it in view" test one lookup instead of a scan.
+   * Logic (brief 19 §2): the same result as before. Brighton has thousands of recorded addresses;
+   *   filtering them with `inView.includes` and rebuilding thousands of <option>s on EVERY render
+   *   of this component was the freeze when switching to Brighton (profiled Dec 10).
+   * Connection: the "Recorded addresses in this map view" select below.
+   */
+  const properties = useMemo(() => {
+    const seen = inView ? new Set(inView) : null;
+    return (
+      data?.properties.filter(
+        (p) =>
+          (area === "All areas" || p.neighborhoodId === id) &&
+          (!seen || seen.has(p.id)),
+      ) ?? []
+    );
+  }, [data, area, id, inView]);
+  const propertyOptions = useMemo(
+    () =>
+      properties.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.address}
+        </option>
+      )),
+    [properties],
+  );
   // No planning polygon (Brookline) means the MBTA join never ran there: unknown, not zero.
   const stationCount = data
     ? area === "All areas"
@@ -2233,7 +2323,7 @@ export function CityMap({
     () => homes.map((h) => ({ id: h.id, point: samplePosition(h) as Coord, selected: h.id === selectedHomeId })),
     [homes, selectedHomeId],
   );
-  const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified;
+  const particles = (weather === "rain" || weather === "snow") && !reduceMotion && !simplified && !nextWeather;
   return (
     <section
       ref={panel}
@@ -2350,6 +2440,46 @@ export function CityMap({
           aria-label="Stylized 3D map of real building footprints, parks, transit and sample listings"
         />
         {particles && <WeatherLayer preset={weather as "rain" | "snow"} windy={live.weather.data?.windy ?? false} />}
+        {/*
+          Syntax: rendered only when the master switch is on and the map has loaded; Suspense shows
+            nothing while the lazy chunk arrives. Logic: the whole map upgrade (roof card, colour by
+            data, tour, free walk, the three.js layers and their fallback) lives behind this one
+            component; CityMap only hands it the map and what it already knows.
+          Connection: src/map/MapNext.tsx; switch in src/map/nextConfig.ts (VITE_MAP_NEXT, ?map=next).
+        */}
+        {mapNext.on && ready && nextMap && (mapNext.forced || remoteSwitch === "on") && (
+          <Suspense fallback={null}>
+            <MapNext
+              map={nextMap}
+              stage={stage}
+              selectedAreaId={id}
+              arrival={areaClickChangesArea}
+              footprints={footprints}
+              phase={phase}
+              weather={weather}
+              windy={live.weather.data?.windy ?? false}
+              vehicles={vehicleList ?? noVehicles}
+              walking={walking}
+              simplified={simplified}
+              reduceMotion={reduceMotion}
+              onSimplify={() => setSimplified(true)}
+              onHomeOpen={onHomeOpen}
+              onOwnsWeather={setNextWeather}
+              timeMode={timeMode}
+              weatherPreview={weatherPreview}
+              liveWeather={liveWeather}
+              onTimeMode={(next) => {
+                setTimeMode(next);
+                try {
+                  localStorage.setItem("nestq-map-time", next);
+                } catch {
+                  /* Optional storage: the choice still applies for this page view. */
+                }
+              }}
+              onWeatherPreview={setWeatherPreview}
+            />
+          </Suspense>
+        )}
         {/* Soft horizon haze in walk mode when the weather is not clear (§F18); decoration only. */}
         {walk && weather !== "clear" && <div className="walk-horizon" data-weather={weather} aria-hidden="true" />}
         {/*
@@ -2511,9 +2641,11 @@ export function CityMap({
               >
                 Walk this street
               </button>
-              <button className="city-chip nestq-interactive" onClick={inspectCentre}>
-                Inspect building
-              </button>
+              {!(mapNext.on && mapNext.features.roofCard) && (
+                <button className="city-chip nestq-interactive" onClick={inspectCentre}>
+                  Inspect building
+                </button>
+              )}
             </div>
           )}
           <div className="city-zoom" role="group" aria-label="Zoom">
@@ -2902,11 +3034,7 @@ export function CityMap({
                   onChange={(e) => setSelected(e.target.value)}
                 >
                   <option value="">Select a public-record address</option>
-                  {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.address}
-                    </option>
-                  ))}
+                  {propertyOptions}
                 </select>
               </label>
               {property && (

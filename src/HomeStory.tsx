@@ -373,11 +373,24 @@ function ServiceFlow({ context, onClose }: { context: DemoContext; onClose: () =
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (pause.current !== null) window.clearTimeout(pause.current);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  /**
+   * Syntax: an effect with an empty dependency list; the function it returns runs once, when
+   *   the survey closes. `pause.current` is the id of the 300 ms timer set by pick().
+   * Logic: the timer used to be cleared in the Escape-key effect above, whose dependency
+   *   `onClose` is a new function on every render of the home page. Any re-render of the home
+   *   page inside the 300 ms (a live feed, the listings arriving) therefore cancelled the step:
+   *   the card stayed selected and the survey did not move on (seen in the Dec 11 site walk at
+   *   1280 px, question 1). The timer is now cleared only when the survey itself goes away.
+   * Connection: pick() and go() below own the timer; HomeStory passes `onClose` inline.
+   */
+  useEffect(
+    () => () => {
+      if (pause.current !== null) window.clearTimeout(pause.current);
+    },
+    [],
+  );
   const go = (d: number) => {
     if (pause.current !== null) window.clearTimeout(pause.current);
     pause.current = null;

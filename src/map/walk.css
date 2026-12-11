@@ -1,0 +1,293 @@
+/*
+  Syntax: plain CSS for the walk bar's new parts; the bar itself (.nx-walk-bar), the heads-up
+    card and .nx-tool are in mapNext.css. `[aria-pressed="true"]` styles the chosen half of the
+    street / freely switch; `[data-chosen="true"]` the way the walker will take.
+  Logic: one bar at the bottom centre: where you are, the keys, the switch, Leave. The ways out
+    of a junction sit above it as buttons. On a narrow map the key hints go first, then the
+    switch labels shrink. The arrow pad exists only for touch screens.
+  Connection: Walk.tsx. Colours are the site's tokens with their fallbacks.
+*/
+.nx-walk-where {
+  font: 600 13px / 18px var(--font-system);
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nx-walk-keys {
+  white-space: nowrap;
+  color: var(--color-muted, #686868);
+}
+.nx-walk-switch {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #f1ebe4;
+}
+.nx-walk-switch button {
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted, #686868);
+  font: 600 12px / 16px var(--font-system);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nx-walk-switch button[aria-pressed="true"] {
+  background: #fffdfa;
+  color: var(--color-ink, #2e2e2e);
+  box-shadow: 0 1px 3px rgba(46, 46, 46, 0.18);
+}
+.nx-walk-switch button:focus-visible,
+.nx-walk-pad button:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: 2px;
+}
+.nx-walk-bar .nx-tool {
+  white-space: nowrap;
+}
+.nx-walk-ways {
+  position: absolute;
+  left: 50%;
+  bottom: 100px;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+}
+.nx-walk-ways > span {
+  flex-basis: 100%;
+  text-align: center;
+  font: 600 12px / 16px var(--font-system);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(20, 20, 20, 0.75);
+}
+.nx-walk-ways .nx-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  padding: 6px 14px;
+}
+.nx-walk-ways .nx-tool small {
+  font: 400 11px / 14px var(--font-system);
+  color: var(--color-muted, #686868);
+}
+.nx-walk-ways .nx-tool[data-chosen="true"] {
+  background: var(--color-green, #1f6b45);
+  border-color: var(--color-green, #1f6b45);
+  color: #fff;
+}
+.nx-walk-ways .nx-tool[data-chosen="true"] small {
+  color: rgba(255, 255, 255, 0.86);
+}
+/* While walking, the "Ahead" card sits in the bottom left corner, clear of the bar and the junction buttons. */
+.nx-walk-bar ~ .nx-headsup {
+  left: 14px;
+  bottom: 104px; /* above the walk bar and the map's own Legend and compass chips (62px overlapped the bar's north dial) */
+  translate: none;
+  text-align: left;
+  width: 220px;
+}
+.nx-walk-pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  .nx-walk-pad {
+    position: absolute;
+    right: 12px;
+    bottom: 96px;
+    display: grid;
+    grid-template-columns: repeat(2, 48px);
+    gap: 6px;
+  }
+  .nx-walk-pad button {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--color-line, #e8e1da);
+    background: #fffdfa;
+    font: 600 18px / 1 var(--font-system);
+    box-shadow: 0 4px 12px rgba(46, 46, 46, 0.16);
+    touch-action: none;
+    user-select: none;
+  }
+  .nx-walk-keys {
+    display: none;
+  }
+}
+@container nxmap (max-width: 900px) {
+  .nx-walk-keys {
+    display: none;
+  }
+}
+@container nxmap (max-width: 760px) {
+  .nx-walk-bar ~ .nx-headsup {
+    left: 50%;
+    translate: -50% 0;
+    bottom: 176px;
+    text-align: center;
+  }
+}
+@container nxmap (max-width: 560px) {
+  .nx-walk-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    padding: 8px;
+  }
+  .nx-walk-where {
+    flex-basis: 100%;
+    text-align: center;
+    max-width: none;
+  }
+}
+/* While a walk runs, CityMap's own street-level chips step aside (the walk bar replaces them). */
+.city-stage[data-nx-walking] .city-street-actions,
+.city-stage[data-nx-walking] .city-hint {
+  display: none;
+}
+
+/* Section: the time and weather picker (TimeWeather.tsx).
+   Logic: two pills side by side under "Colour by"; the preview note is a dark, unmissable chip. */
+.nx-tw {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+}
+.nx-tw-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nx-tw-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 12px;
+  border-radius: 999px;
+  background: #2e2e2e;
+  color: #fff;
+  font: 500 12px / 16px var(--font-system);
+  box-shadow: 0 4px 12px rgba(46, 46, 46, 0.2);
+}
+/* Syntax: the id in the selector outranks the page's own paragraph rules (#main-view p ..., #686868).
+   Logic: those rules turned the note grey on its dark pill, 2.6:1, which fails contrast; white is 13:1.
+   Connection: found by the axe scan in tests/visual-smoke.spec.ts when the upgrade is on by default. */
+#main-view .nx-tw-note {
+  color: #fff;
+}
+.nx-tw-note .nx-pick-off {
+  color: #fff;
+  text-decoration: underline;
+}
+.nx-tw-note .nx-pick-off:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Section: the Ask NestQ sidebar beside the full-screen map (brief 18 §4.4).
+   Syntax: `:has(.nx-overlay)` limits every rule to a map that runs the upgrade; `--assistant-w`
+     is the sidebar's width, set on <html> by src/AiHelper.tsx (0px when closed).
+   Logic: in full screen the map card is fixed over the whole page at z-index 2000, which hid the
+     sidebar and the bird launcher behind it. Here the map gives the sidebar its width, exactly
+     as the page does, and the sidebar and launcher are lifted above the map.
+   Connection: CityMap.tsx makes the page (not the card) the browser's full-screen element when
+     the upgrade is on, so these outside elements can be seen at all. */
+#main-view .city-panel.is-fullscreen:has(.nx-overlay),
+.city-panel.is-fullscreen:has(.nx-overlay) {
+  /* The page rule sets the width with an id selector; the same weight plus this later place wins.
+     --assistant-w already animates (280 ms), so the width follows it frame by frame. */
+  width: calc(100vw - var(--assistant-w, 0px)) !important;
+}
+html:has(.city-panel.is-fullscreen .nx-overlay) .assistant-sidebar,
+html:has(.city-panel.is-fullscreen .nx-overlay) .helper {
+  z-index: 2100;
+}
+
+/* Section: the first-visit hint (FirstHint.tsx). Logic: one raised card at the bottom centre. */
+.nx-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 84px; /* above the credit lines */
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 12px 12px 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 10px 26px rgba(46, 46, 46, 0.18);
+  font: 400 13px / 19px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+}
+.nx-hint ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.nx-hint .nx-tool {
+  flex: none;
+}
+@container nxmap (max-width: 560px) {
+  .nx-hint {
+    flex-direction: column;
+    align-items: stretch;
+    bottom: 12px;
+  }
+}
+
+/* Section: the north dial in the walk bar. Syntax: `rotate` is set per HUD update from Walk.tsx;
+   the transition smooths the 5-a-second steps. Logic: a small needle that always points north. */
+.nx-walk-north {
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fff;
+}
+.nx-walk-north i {
+  position: absolute;
+  inset: 3px;
+  transition: rotate 220ms linear;
+}
+.nx-walk-north i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  border: 4px solid transparent;
+  border-bottom: 11px solid #c0392b;
+  border-top-width: 0;
+}
+.nx-walk-north i::after {
+  content: "N";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  font: 700 9px / 10px var(--font-system);
+  color: var(--color-muted, #686868);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-walk-north i {
+    transition: none;
+  }
+}

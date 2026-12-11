@@ -1,0 +1,26 @@
+/*
+  The hover tag of the live layers (buses, Bluebikes docks).
+  Syntax: one absolutely placed element inside MapLibre's container, moved with `transform`.
+  Logic: the same quiet card as the roof tag (one border, one soft shadow, sentence case);
+    it never takes the pointer, so the map under it still pans and clicks.
+  Connection: written by createHoverTag() in liveKit.ts; loaded with the lazy three.js chunk.
+*/
+.nx-live-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  max-width: min(340px, 90%);
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #fffdfa;
+  border: 1px solid var(--color-line, #e8e1da);
+  box-shadow: 0 4px 14px rgba(40, 30, 20, 0.14);
+  font: 510 12px / 16px var(--font-system, system-ui, sans-serif);
+  color: var(--color-text, #2a2420);
+  text-transform: none;
+  pointer-events: none;
+}
+.nx-live-tag[hidden] {
+  display: none;
+}

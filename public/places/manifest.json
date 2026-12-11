@@ -1,0 +1,184 @@
+{
+ "areas": {
+  "fenway": {
+   "file": "places/fenway.json",
+   "places": 472,
+   "counts": {
+    "full": 232,
+    "partial": 148,
+    "osm-only": 28,
+    "unconfirmed": 32,
+    "closed": 32,
+    "notWritten": 0
+   },
+   "sources": [
+    {
+     "name": "OpenStreetMap via the Overpass API",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+     "retrievedAt": "2026-12-11T01:17:07.073Z"
+    },
+    {
+     "name": "Web pages found by Anthropic's web search tool, cited per place",
+     "url": null,
+     "licence": "Each page belongs to its publisher; only facts and our own wording are stored, with a link",
+     "retrievedAt": "2026-12-11T01:46:26.111Z"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "writtenAt": "2026-12-11T01:46:26.111Z",
+   "usdSpent": 5.7409,
+   "descriptionsDropped": 26,
+   "secondLook": {
+    "supported": 247,
+    "rewritten": 143,
+    "dropped": 15
+   },
+   "sha256": "8ce29bca8a1c306d873e44e509dec83415fdcd3385f6e8547b84846bf4b0bd5e"
+  },
+  "mission-hill": {
+   "file": "places/mission-hill.json",
+   "places": 59,
+   "counts": {
+    "full": 43,
+    "partial": 9,
+    "osm-only": 1,
+    "unconfirmed": 4,
+    "closed": 2,
+    "notWritten": 0
+   },
+   "sources": [
+    {
+     "name": "OpenStreetMap via the Overpass API",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+     "retrievedAt": "2026-12-11T03:25:20.213Z"
+    },
+    {
+     "name": "Web pages found by Anthropic's web search tool, cited per place",
+     "url": null,
+     "licence": "Each page belongs to its publisher; only facts and our own wording are stored, with a link",
+     "retrievedAt": "2026-12-11T03:35:23.992Z"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "writtenAt": "2026-12-11T03:35:23.992Z",
+   "usdSpent": 0.4766,
+   "descriptionsDropped": 1,
+   "secondLook": {
+    "supported": 22,
+    "rewritten": 30,
+    "dropped": 1
+   },
+   "sha256": "84b61ced7ec8d3b7766b1dce1c3be99f1896ee26498d2c549350e62f10c7e021"
+  },
+  "allston": {
+   "file": "places/allston.json",
+   "places": 476,
+   "counts": {
+    "full": 156,
+    "partial": 87,
+    "osm-only": 211,
+    "unconfirmed": 7,
+    "closed": 15,
+    "notWritten": 204
+   },
+   "sources": [
+    {
+     "name": "OpenStreetMap via the Overpass API",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+     "retrievedAt": "2026-12-11T03:24:15.105Z"
+    },
+    {
+     "name": "Web pages found by Anthropic's web search tool, cited per place",
+     "url": null,
+     "licence": "Each page belongs to its publisher; only facts and our own wording are stored, with a link",
+     "retrievedAt": "2026-12-11T03:37:30.998Z"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "writtenAt": "2026-12-11T03:37:30.998Z",
+   "usdSpent": 2.7742,
+   "descriptionsDropped": 19,
+   "secondLook": {
+    "supported": 169,
+    "rewritten": 71,
+    "dropped": 6
+   },
+   "sha256": "1e25b329846d03ce4eaf54cd1ec3f67478eaaa7bbb340abe1f249928ce71a5c8"
+  },
+  "brighton": {
+   "file": "places/brighton.json",
+   "places": 250,
+   "counts": {
+    "full": 134,
+    "partial": 70,
+    "osm-only": 34,
+    "unconfirmed": 5,
+    "closed": 7,
+    "notWritten": 28
+   },
+   "sources": [
+    {
+     "name": "OpenStreetMap via the Overpass API",
+     "url": "https://overpass.kumi.systems/api/interpreter",
+     "licence": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+     "retrievedAt": "2026-12-11T03:25:10.461Z"
+    },
+    {
+     "name": "Web pages found by Anthropic's web search tool, cited per place",
+     "url": null,
+     "licence": "Each page belongs to its publisher; only facts and our own wording are stored, with a link",
+     "retrievedAt": "2026-12-11T03:37:04.123Z"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "writtenAt": "2026-12-11T03:37:04.123Z",
+   "usdSpent": 2.2745,
+   "descriptionsDropped": 12,
+   "secondLook": {
+    "supported": 153,
+    "rewritten": 47,
+    "dropped": 4
+   },
+   "sha256": "82da6ef442c1fa9cf7271fb6f1b1f7d5d43d35ffa6e0eaa349127f0628e23c82"
+  },
+  "back-bay": {
+   "file": "places/back-bay.json",
+   "places": 695,
+   "counts": {
+    "full": 234,
+    "partial": 131,
+    "osm-only": 281,
+    "unconfirmed": 20,
+    "closed": 29,
+    "notWritten": 266
+   },
+   "sources": [
+    {
+     "name": "OpenStreetMap via the Overpass API",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+     "retrievedAt": "2026-12-11T03:25:59.499Z"
+    },
+    {
+     "name": "Web pages found by Anthropic's web search tool, cited per place",
+     "url": null,
+     "licence": "Each page belongs to its publisher; only facts and our own wording are stored, with a link",
+     "retrievedAt": "2026-12-11T03:37:18.626Z"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "writtenAt": "2026-12-11T03:37:18.626Z",
+   "usdSpent": 2.8216,
+   "descriptionsDropped": 27,
+   "secondLook": {
+    "supported": 207,
+    "rewritten": 163,
+    "dropped": 14
+   },
+   "sha256": "044a4171d9313597d61ac7aadce542900670e62ed1486d4925b4c40201d65b96"
+  }
+ }
+}

@@ -4,8 +4,10 @@ import type { ListingEvidence } from "../data/listingEvidence";
 import { getPersona, usePersona } from "../data/persona";
 import { aiReady, fetchReview, useAiApiOn } from "../data/aiApi";
 import { reviewPoints } from "../data/boxRules";
-import { digDeeper } from "../data/assistant";
+import { continueInSidebar, digDeeper } from "../data/assistant";
+import { useChat } from "../data/chat";
 import { AiBox } from "./AiBox";
+import { AboutYouLink } from "./AboutYouLink";
 
 /**
  * @summary The review on a listing page, as an AI box (brief 12 part C, reshaped by brief 13).
@@ -40,7 +42,22 @@ const READ_MS = 3000;
  *  same text for "Dig deeper" (digRoute in backend/ai-chat.mjs). */
 const rulesText = (r: Review) => [r.headline, ...r.fits.map((f) => f.text), r.unknowns.length ? "Not known: " + r.unknowns.join(" ") : ""].filter(Boolean).join(" ");
 
-export function ListingReviewCard({ evidence, openPersona }: { evidence: ListingEvidence; openPersona: () => void }) {
+/**
+ * Brief 17 A3 and A4 (roof card): two optional props.
+ * Syntax: `chat` is passed straight to AiBox; `subject` is one short line naming the home.
+ * Logic: with `chat="inline"` the conversation happens inside this box. It is a real Ask NestQ
+ *   conversation with its own id on the server (useChat): the first "Dig deeper" or question
+ *   stores the full review as NestQ's first message (the same /api/ai/dig call the sidebar
+ *   makes), then questions go to /api/ai/chat with this listing as the page. Same endpoints,
+ *   caps and checker as the sidebar. "Continue in sidebar" gives that conversation's id and
+ *   messages to the sidebar, labelled with `subject`, so it carries on there. Without the prop
+ *   (the listing page) nothing changes: useChat() is created but never sends anything.
+ * Connection: src/map/RoofCard.tsx passes both; AiBox.tsx draws the thread; assistant.ts
+ *   continueInSidebar(); src/AiHelper.tsx adopts it.
+ */
+export function ListingReviewCard({ evidence, openPersona, chat = "sidebar", subject }: { evidence: ListingEvidence; openPersona: () => void; chat?: "sidebar" | "inline"; subject?: string }) {
+  const talk = useChat({ screen: "neighborhoods", listingId: evidence.listingId, shortlist: [] });
+  const [moved, setMoved] = useState(false);
   const persona = usePersona();
   const live = useAiApiOn();
   /* Syntax: lazy initial state (the function runs once). Logic: the rules' version is ready
@@ -131,16 +148,49 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
         title={personal ? "How this home fits what you want" : "About this home"}
         points={shown.points}
         byClaude={shown.byClaude}
+        // Brief 18 item 5. Syntax: undefined keeps AiBox's own two labels. Logic: when the general
+        // box could not be written, the server sends the summary Claude wrote ahead of time as the
+        // full text and no points, so the points here are the rules' ("from NestQ's records") and
+        // the text behind "Dig deeper" is Claude's. The line says both instead of only the first.
+        sourceLine={shown.source === "summary" && !shown.byClaude ? "Points from NestQ's records · full review written by Claude" : undefined}
         live={live}
         fullText={shown.text}
         askLabel="Ask about this home"
-        onDig={(question) => digDeeper({ kind: "review", listingId: evidence.listingId, text: shown.text, question })}
+        chat={chat}
+        thread={{
+          messages: talk.messages,
+          busy: talk.busy,
+          status: talk.status,
+          unavailable: talk.unavailable,
+          moved,
+          onContinue: () => {
+            if (talk.busy) return;
+            // The first message says which home this is, so the sidebar never reads as a new chat.
+            continueInSidebar({ conversationId: talk.conversationId(), listingId: evidence.listingId, messages: talk.messages.map((m, i) => (i === 0 && subject ? { ...m, label: subject } : m)) });
+            setMoved(true);
+          },
+          onRestart: () => {
+            talk.reset();
+            setMoved(false);
+          },
+        }}
+        onDig={(question) => {
+          // Brief 18 item 3: `points` are what is on screen now; with a typed question they are the
+          // conversation's first message instead of the full review (useChat().dig in chat.ts).
+          const seed = { kind: "review" as const, listingId: evidence.listingId, text: shown.text, points: shown.points, question };
+          if (chat !== "inline" || !live) return digDeeper(seed);
+          // Inline: the first step puts the full review into the conversation; later questions just ask.
+          if (talk.messages.length === 0) void talk.dig(seed);
+          else if (question) void talk.ask(question);
+        }}
         notice={
           <>
             {/* Section: a personal version that arrived while the visitor was reading. */}
             {pending && (
               <div className="review-update">
-                <span>A version written for what you want is ready.</span>
+                {/* Brief 18 item 5: only a personal version ("ai") is "written for what you want";
+                    the general one, which a visitor with no stated wants gets, says what it is. */}
+                <span>{pending.source === "ai" ? "A version written for what you want is ready." : "A version written by Claude is ready."}</span>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -199,7 +249,11 @@ export function ListingReviewCard({ evidence, openPersona }: { evidence: Listing
             )}
           </div>
         </details>
-        <button type="button" className="text-link" onClick={openPersona}>See what NestQ thinks you want</button>
+        {/* Brief 18 item 5. Syntax: AboutYouLink draws its line, or `fallback` when it does not apply.
+            Logic: a visitor with no stated wants reads the general review; the same link to the
+            persona panel then says so and offers to make it personal. Everyone else, and every
+            AI-off build, keeps the link as it was. Connection: src/components/AboutYouLink.tsx. */}
+        <AboutYouLink onOpen={openPersona} fallback={<button type="button" className="text-link" onClick={openPersona}>See what NestQ thinks you want</button>} />
       </AiBox>
     </div>
   );

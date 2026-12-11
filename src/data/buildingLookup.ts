@@ -20,7 +20,8 @@ async function getJson<T>(file: string): Promise<T> {
   return (await response.json()) as T;
 }
 export const loadBuildingIndex = (): Promise<BuildingIndex> => (indexPromise ??= getJson<BuildingIndex>("index.json"));
-const loadZip = (zip: string): Promise<ZipFile> => {
+// Exported for src/map/areaData.ts (brief 16), which loads an area's parcels by ZIP for the roof card.
+export const loadZip = (zip: string): Promise<ZipFile> => {
   let p = zipFiles.get(zip);
   if (!p) zipFiles.set(zip, (p = getJson<ZipFile>(zip + ".json")));
   return p;

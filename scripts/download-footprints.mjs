@@ -53,8 +53,30 @@ const DEFAULT_HEIGHT_M = 10;
 const outDir = "backend/data/footprints";
 const retrievedAt = new Date().toISOString();
 const geo = JSON.parse(readFileSync("backend/data/neighborhoods.json", "utf8"));
-const pilots = geo.neighborhoods.features.filter((f) => geo.coverage.includes(f.properties.id));
-const union = pilots.map((f) => f.bbox).reduce(
+/**
+ * @summary `--only=<area id>[,<area id>]`: add footprints for areas outside the data coverage
+ *   list without touching the files that already exist (brief 19 §1, Back Bay).
+ * Syntax: `process.argv.find(...)` reads the flag; `only` is the list of ids or null.
+ * Logic: Back Bay is offered in the interface but is not in `coverage` (it has no area stats, which
+ *   are a separate dataset). Its planning polygon is in neighborhoods.json, so the same sources
+ *   and the same steps can produce its footprints honestly. A full run would also rewrite the
+ *   four existing files (new retrieval time, new hashes, perhaps changed ids, which the map's
+ *   tour and listing joins depend on). So with `--only` the script clips against the coverage
+ *   areas FIRST (a building on a border stays in the file it is already in), writes only the
+ *   named areas' files, skips the amenity fetch (scripts/import-area-amenities.mjs covers it),
+ *   and adds its own dated entry to the manifest instead of replacing the manifest.
+ * Connection: `npm run refresh:footprints -- --only=back-bay`; manifest.json `partialRuns`.
+ */
+const onlyArg = process.argv.find((a) => a.startsWith("--only="));
+const only = onlyArg ? onlyArg.slice(7).split(",").map((s) => s.trim()).filter(Boolean) : null;
+const covered = geo.neighborhoods.features.filter((f) => geo.coverage.includes(f.properties.id));
+const extra = only ? geo.neighborhoods.features.filter((f) => only.includes(f.properties.id) && !geo.coverage.includes(f.properties.id)) : [];
+if (only && extra.length !== only.length) throw new Error("--only names an area that is unknown or already in coverage: " + only.join(", "));
+// Order matters: the first polygon that holds a footprint wins, so coverage areas keep their border buildings.
+const pilots = only ? [...covered, ...extra] : covered;
+// Download only around the areas being written.
+const wanted = only ? extra : pilots;
+const union = wanted.map((f) => f.bbox).reduce(
   ([w, s, e, n], b) => [Math.min(w, b[0]), Math.min(s, b[1]), Math.max(e, b[2]), Math.max(n, b[3])],
   [180, 90, -180, -90],
 );
@@ -158,7 +180,7 @@ else {
  *   noise at this zoom and are dropped.
  * Connection: `area` is the key CityMap uses to pick the current layer.
  */
-const perArea = Object.fromEntries(pilots.map((f) => [f.properties.id, []]));
+const perArea = Object.fromEntries(wanted.map((f) => [f.properties.id, []]));
 let dropped = 0,
   outside = 0;
 for (const f of result.features) {
@@ -183,6 +205,7 @@ for (const f of result.features) {
     simplified.geometry.type === "Polygon"
       ? simplified.geometry.coordinates.map(round)
       : simplified.geometry.coordinates.map((poly) => poly.map(round));
+  if (only && !only.includes(area.properties.id)) continue; // belongs to an existing file: left alone
   perArea[area.properties.id].push({
     type: "Feature",
     id: f.properties.STRUCT_ID,
@@ -627,7 +650,7 @@ for (const [key, load] of [["bostonRoofprints", cityHeights], ["osmBuildings", o
     sources[key] = { status: "failed", error: e.message, retrievedAt };
   }
 }
-const amenities = await osmAmenities();
+const amenities = only ? { byArea: {}, meta: {} } : await osmAmenities();
 const heightLabels = ["boston-roofprints", "osm-height", "osm-levels", "default"];
 function heightStatsOf(features) {
   const bySource = {};
@@ -660,6 +683,7 @@ const sourceDates = {
 await mkdir(outDir, { recursive: true });
 const files = {};
 for (const [id, features] of Object.entries(perArea)) {
+  if (only && !only.includes(id)) continue;
   const body = JSON.stringify({ type: "FeatureCollection", area: id, features });
   await writeFile(`${outDir}/${id}.geojson.tmp`, body);
   await rename(`${outDir}/${id}.geojson.tmp`, `${outDir}/${id}.geojson`);
@@ -689,6 +713,36 @@ for (const [id, features] of Object.entries(amenities.byArea)) {
  *   counts); `heightStats` summarises the result; `amenities` describes the OSM points and files.
  * Connection: CLAUDE.md data rules require this per dataset; docs/data-review.md points here.
  */
+if (only) {
+  /* Syntax: read the existing manifest, add to it, write it back through a .tmp file.
+     Logic: every existing field keeps its value (it describes the Nov 9 run of the four coverage
+     areas). The new files are listed under `files` like the others, and `partialRuns` records
+     this run's own retrieval time, source edit time, counts, height sources and height stats,
+     so the observation date and the ingestion date of each area stay separate and true. */
+  const existing = JSON.parse(readFileSync(`${outDir}/manifest.json`, "utf8"));
+  const kept = (features) => features.filter((f) => only.includes(f.properties.area));
+  const run = {
+    areas: only,
+    retrievedAt,
+    sourceUrl: result.sourceUrl,
+    sourceLastEdited: result.sourceLastEdited,
+    method: result.method.replace("the pilot bounding box", "the named areas' bounding box") + "; clipped to the named planning polygons after the coverage polygons (a border building stays with the coverage area); the same filters and rounding as the full run.",
+    downloaded: result.features.length,
+    droppedSmall: dropped,
+    outsideOrOtherArea: result.features.length - dropped - kept(allFootprints).length,
+    sources,
+    heightStats: Object.fromEntries(only.map((id) => [id, heightStatsOf(perArea[id])])),
+    observedAt: sourceDates,
+    files,
+    note: "Footprints only. These areas are not in neighborhoods.json `coverage`: they have no area statistics.",
+  };
+  existing.files = { ...existing.files, ...files };
+  existing.partialRuns = [...(existing.partialRuns ?? []).filter((r) => r.areas.join() !== only.join()), run];
+  await writeFile(`${outDir}/manifest.json.tmp`, JSON.stringify(existing, null, 2) + "\n");
+  await rename(`${outDir}/manifest.json.tmp`, `${outDir}/manifest.json`);
+  console.log(JSON.stringify({ only, downloaded: run.downloaded, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.features + " features / " + v.bytes + " bytes"])), heights: Object.fromEntries(only.map((id) => [id, Object.fromEntries(Object.entries(run.heightStats[id].bySource).map(([k, v]) => [k, v.count + " (" + v.percent + "%)"]))])) }));
+  process.exit(0);
+}
 const manifest = {
   schemaVersion: 2,
   source: "MassGIS Building Structures (2-D)",

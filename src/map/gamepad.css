@@ -1,0 +1,69 @@
+/*
+  Syntax: plain CSS; both surfaces are absolutely placed inside .nx-overlay (the map).
+  Logic: the notice is one quiet line at the top centre that leaves by itself; the help list is
+    one raised card in the middle of the map with a two-column list (button, what it does).
+  Connection: GamepadUi.tsx.
+*/
+.nx-pad-notice {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  max-width: calc(100% - 28px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 8px 20px rgba(46, 46, 46, 0.16);
+  font: 400 12px / 17px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  z-index: 6;
+}
+.nx-pad-help {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(460px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 14px 34px rgba(46, 46, 46, 0.22);
+  font: 400 12px / 17px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  z-index: 7;
+}
+.nx-pad-help header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.nx-pad-help header strong {
+  font: 600 15px / 20px var(--font-system);
+}
+.nx-pad-help dl {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.nx-pad-help dl > div {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+}
+.nx-pad-help dt {
+  font-weight: 600;
+}
+.nx-pad-help dd {
+  margin: 0;
+  color: var(--color-muted, #686868);
+}
+.nx-pad-help p {
+  margin: 10px 0 0;
+  color: var(--color-muted, #686868);
+}
