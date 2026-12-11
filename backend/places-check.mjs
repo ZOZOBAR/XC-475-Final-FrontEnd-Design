@@ -25,6 +25,25 @@ export const PRAISE_WORDS = ["best", "famous", "beloved", "iconic", "must-visit"
  */
 export const isReviewSite = (host) => /(^|\.)(yelp|tripadvisor)\.[a-z.]{2,6}$/i.test(String(host ?? ""));
 
+/**
+ * @summary Does this site print the whole "$$$$" price scale on every place page?
+ * Syntax: a page address in, true/false out; `new URL(...).hostname` is the site's name and the
+ *   pattern covers its sub-sites ("app.wanderlog.com", "lv.foursquare.com"); a broken address is false.
+ * Logic: Apple Maps, Foursquare and Wanderlog draw four dollar signs for every place and grey
+ *   out the ones that do not apply. The greying is lost in the text NestQ stores, so a dive bar,
+ *   a supermarket and a "cheap" restaurant all read "$$$$" there (found by reading 30 cards
+ *   against their passages, Dec 11). A price level is therefore never taken from these pages.
+ * Connection: checkPlace() below leaves these pages out when it looks for a price source; their
+ *   hours, address and kind still count.
+ */
+export function showsWholePriceScale(url) {
+  try {
+    return /(^|\.)(maps\.apple\.com|foursquare\.com|wanderlog\.com)$/i.test(new URL(String(url)).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Syntax: lower case, accents and punctuation folded to spaces. Logic: makes "Café" match "cafe". */
 export const norm = (text) => String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9$:]+/g, " ").trim();
 const words = (text) => norm(text).split(" ").filter(Boolean);
@@ -239,7 +258,8 @@ export function checkPlace(osm, answer, sources, review = null) {
   const pools = (sources ?? []).map((s) => ({ url: s.url, text: [s.title, ...(s.snippets ?? [])].join(" \n ") }));
   // A page that also shows this place's street address is preferred: it is about this branch.
   const here = a.address ?? osm.address;
-  const firstSource = (test) => (pools.find((p) => test(p.text) && here && addressSupported(here, p.text)) ?? pools.find((p) => test(p.text)))?.url ?? null;
+  // `from` narrows the pages a fact may rest on (the price level skips pages that print the whole scale).
+  const firstSource = (test, from = pools) => (from.find((p) => test(p.text) && here && addressSupported(here, p.text)) ?? from.find((p) => test(p.text)))?.url ?? null;
   const facts = {};
 
   const week = a.hours && Array.isArray(a.hours) && a.hours.length ? Object.fromEntries(a.hours.map((h) => [h.day, String(h.hours ?? "").replace(/\s+/g, "")])) : null;
@@ -264,7 +284,7 @@ export function checkPlace(osm, answer, sources, review = null) {
     else dropped.push("kind");
   }
   if (a.price_level) {
-    const src = firstSource((p) => priceSupported(a.price_level, p));
+    const src = firstSource((p) => priceSupported(a.price_level, p), pools.filter((p) => !showsWholePriceScale(p.url)));
     if (src) facts.price = { text: a.price_level, source: src };
     else dropped.push("price");
   }
