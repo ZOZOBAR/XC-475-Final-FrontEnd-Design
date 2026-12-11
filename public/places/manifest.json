@@ -1,0 +1,40 @@
+{
+ "areas": {
+  "fenway": {
+   "file": "places/fenway.json",
+   "places": 472,
+   "counts": {
+    "full": 232,
+    "partial": 149,
+    "osm-only": 27,
+    "unconfirmed": 32,
+    "closed": 32,
+    "notWritten": 0
+   },
+   "sources": [
+    {
+     "name": "OpenStreetMap via the Overpass API",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+     "retrievedAt": "2026-12-11T01:17:07.073Z"
+    },
+    {
+     "name": "Web pages found by Anthropic's web search tool, cited per place",
+     "url": null,
+     "licence": "Each page belongs to its publisher; only facts and our own wording are stored, with a link",
+     "retrievedAt": "2026-12-11T01:46:26.111Z"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "writtenAt": "2026-12-11T01:46:26.111Z",
+   "usdSpent": 5.7409,
+   "descriptionsDropped": 25,
+   "secondLook": {
+    "supported": 249,
+    "rewritten": 142,
+    "dropped": 14
+   },
+   "sha256": "7193e577b83503b1bebd0f0c91e9e8302cc7ebefdb3f13c6f550f85352d51466"
+  }
+ }
+}

@@ -15,6 +15,16 @@
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 export const PRAISE_WORDS = ["best", "famous", "beloved", "iconic", "must-visit", "must-see", "must-try", "renowned", "legendary", "amazing", "award-winning", "world-class", "favorite", "favourite", "top-rated", "finest", "greatest", "delicious", "excellent", "outstanding", "incredible", "perfect", "stunning", "unbeatable", "premier", "popular", "well-known", "acclaimed", "celebrated", "gem", "staple", "go-to", "authentic", "charming", "vibrant", "trendy", "upscale", "cozy", "cosy", "tasty", "great", "wonderful", "fantastic", "superb", "exceptional", "unique", "hotspot", "institution", "landmark", "elegant", "luxurious", "luxury", "stylish", "lively", "bustling", "welcoming", "high-quality", "premium"];
 
+/**
+ * @summary Is this web address a review site whose pages the cards must not rest on?
+ * Syntax: a host name in ("www.yelp.ca"), true/false out; the pattern covers every country
+ *   ending of the two sites. Logic: the cards carry no ratings and no review text, so pages
+ *   that are mostly visitor reviews are left out as sources altogether.
+ * Connection: scripts/prewrite-places.mjs drops such pages when it reads a search turn and
+ *   when it loads stored records.
+ */
+export const isReviewSite = (host) => /(^|\.)(yelp|tripadvisor)\.[a-z.]{2,6}$/i.test(String(host ?? ""));
+
 /** Syntax: lower case, accents and punctuation folded to spaces. Logic: makes "Café" match "cafe". */
 export const norm = (text) => String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9$:]+/g, " ").trim();
 const words = (text) => norm(text).split(" ").filter(Boolean);
@@ -158,17 +168,17 @@ export function longestSharedRun(a, b) {
 
 /**
  * @summary Checks one description against everything it may rest on; returns the problems found.
- * Syntax: `(description, pools)` where `pools` is a list of texts (each source's pool, the OSM
- *   pool, the kept facts); `{ ok, problems: string[] }` out.
+ * Syntax: `(description, pools, minSentences = 2)` where `pools` is a list of texts (each
+ *   source's pool, the OSM pool, the kept facts); `{ ok, problems: string[] }` out.
  * Logic: the six rules in the file header. A praise word passes only when a pool has that word.
  * Connection: checkPlace(); a description with any problem is dropped and counted.
  */
-export function checkDescription(description, pools) {
+export function checkDescription(description, pools, minSentences = 2) {
   const problems = [];
   const text = String(description ?? "").trim();
   const all = pools.join("\n");
   const n = sentenceCount(text);
-  if (n < 2 || n > 3) problems.push(`sentences:${n}`);
+  if (n < minSentences || n > 3) problems.push(`sentences:${n}`);
   if (text.length > 520) problems.push("too-long");
   const poolWords = new Set(words(all));
   const lower = ` ${text.toLowerCase()} `;
@@ -177,6 +187,8 @@ export function checkDescription(description, pools) {
   }
   if (/\b\d(\.\d)?\s*(\/\s*5|out of 5|stars?)\b|\bstars?\b|★|\brated\b|\bratings?\b|\breviewers?\b|\breviews?\b/i.test(text)) problems.push("rating-or-review");
   if (/["“”«»]/.test(text)) problems.push("quotation");
+  // The card is about the place, not about where we read it: no talk of listings, sources or phone numbers.
+  if (/\b(listed|listings?|phone number|sources?|passages?|search results?|openstreetmap)\b/i.test(text)) problems.push("meta");
   const poolNumbers = new Set(all.match(/\d+/g) ?? []);
   for (const number of text.match(/\d+/g) ?? []) if (!poolNumbers.has(number)) problems.push(`number:${number}`);
   for (const pool of pools) {
@@ -188,6 +200,19 @@ export function checkDescription(description, pools) {
   return { ok: problems.length === 0, problems };
 }
 
+/**
+ * @summary Is a phrase the model copied as evidence really written in the stored text?
+ * Syntax: both sides are folded with norm() (case, accents, punctuation), then a substring test.
+ * Logic: an empty phrase is no evidence; a single short word is too little to count unless it
+ *   is the whole claim's key word (three letters or more). Connection: the second look in
+ *   scripts/prewrite-places.mjs (verifyPlace).
+ */
+export function evidenceFound(evidence, pool) {
+  const e = norm(evidence);
+  if (e.length < 3) return false;
+  return ` ${norm(pool)} `.includes(` ${e} `);
+}
+
 /** Syntax: week object in, one readable line out ("Mon–Fri 11:00–21:00 · Sat closed").
  *  Connection: joined into the pool of kept facts so a description may repeat stated hours. */
 export const weekText = (week) => (validWeek(week) ? DAYS.map((d) => `${d} ${week[d]}`).join(" ") : "");
@@ -196,8 +221,9 @@ export const weekText = (week) => (validWeek(week) ? DAYS.map((d) => `${d} ${wee
  * @summary Builds the stored record of one place from its OSM row, the model's answer and the
  *   passages the model cited: only what passes the checks survives.
  * Syntax: `osm` is a row of backend/data/places/<area>.osm.json; `answer` is the model's
- *   record_place input (or null when the call found nothing); `sources` is
- *   `[{ url, title, site, pageDate, snippets: string[] }]`.
+ *   structured answer (or null when the search found nothing); `sources` is
+ *   `[{ url, title, site, pageDate, snippets: string[] }]`; `review` is optional:
+ *   `{ description }` (a corrected wording) or `{ drop: "<reason>" }`.
  * Logic: per fact, the first web source whose own pool supports it is its source; failing that,
  *   the OSM tag (when there is one) is shown instead, marked as OpenStreetMap; failing that the
  *   fact is absent. Status: "closed" when the model says closed and a pool says so; "unconfirmed"
@@ -205,7 +231,7 @@ export const weekText = (week) => (validWeek(week) ? DAYS.map((d) => `${d} ${wee
  *   "partial" = something from the web passed; "osm-only" = nothing from the web passed.
  * Connection: prewrite-places.mjs stores the return value; check-places.mjs recomputes it.
  */
-export function checkPlace(osm, answer, sources) {
+export function checkPlace(osm, answer, sources, review = null) {
   const dropped = [];
   const osmWeek = parseOsmHours(osm.openingHours);
   const osmPool = [osm.name, osm.address, osm.openingHours, osmWeek ? weekText(osmWeek) : "", osm.osmKind, osm.cuisine, osm.kind].filter(Boolean).join(" \n ");
@@ -245,10 +271,18 @@ export function checkPlace(osm, answer, sources) {
 
   let description = null;
   let descriptionProblems = [];
-  if (a.description && a.found !== false && pools.length) {
+  // `review` comes from the second look (scripts/prewrite-places.mjs --verify, or a person):
+  // a corrected wording replaces the first one and still has to pass every rule; a drop wins.
+  const wording = review?.description ?? a.description;
+  if (review?.drop && a.description) {
+    descriptionProblems = ["review:" + review.drop];
+    dropped.push("description");
+  } else if (wording && a.found !== false && pools.length) {
     const factText = [facts.address?.text, facts.kind?.text, facts.hours?.week ? weekText(facts.hours.week) : facts.hours?.text].filter(Boolean).join(" \n ");
-    const result = checkDescription(a.description, [...pools.map((p) => p.text), osmPool, factText]);
-    if (result.ok) description = a.description.trim();
+    // A corrected wording may be a single sentence: when the passages support only one, a
+    // second sentence would be padding (the first run's padding is what the second look removes).
+    const result = checkDescription(wording, [...pools.map((p) => p.text), osmPool, factText], review?.description ? 1 : 2);
+    if (result.ok) description = wording.trim();
     else {
       descriptionProblems = result.problems;
       dropped.push("description");

@@ -273,5 +273,27 @@
     "sha256": "eec74ab4f6462aaf9aad0574532d1b32f3f7430513074a6beedbd17e96634de8",
     "bytes": 961705,
     "rows": 7758
+  },
+  "places-osm-fenway": {
+    "label": "Named shops, food, drink, hotels and venues in Fenway (OpenStreetMap)",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright",
+    "retrievedAt": "2026-12-11T01:17:07.073Z",
+    "observedAt": "2026-12-11T01:15:57Z",
+    "file": "backend/data/places/fenway.osm.json",
+    "rows": 472,
+    "sha256": "fbcb7548b381267bbd4ed01ac16d07f176dc82fb2224f2df7b50eb843ecf393d",
+    "bytes": 179085
+  },
+  "places-cards-fenway": {
+    "label": "Place cards for Fenway: OpenStreetMap places with facts and descriptions written by AI from cited web pages",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Descriptions are NestQ's own wording, written by claude-haiku-5-5 from the cited pages.",
+    "retrievedAt": "2026-12-11T01:46:26.111Z",
+    "observedAt": "OpenStreetMap 2026-12-11T01:17:07.073Z; web pages on each place's written date",
+    "file": "public/places/fenway.json",
+    "rows": 472,
+    "sha256": "7193e577b83503b1bebd0f0c91e9e8302cc7ebefdb3f13c6f550f85352d51466",
+    "bytes": 620328
   }
 }
