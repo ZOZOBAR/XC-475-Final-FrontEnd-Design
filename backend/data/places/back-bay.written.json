@@ -110,7 +110,7 @@
       "source": "https://local.yahoo.com/info-210778660-the-berklee-bookstore-boston/"
      }
     },
-    "description": "This is the bookstore of Berklee College of Music, located on Boylston Street in Boston's Fenway area. It sells sheet music, instrument strings, music software, and instruction books alongside textbooks and general titles.",
+    "description": "This is the bookstore of Berklee College of Music, located on Boylston Street in Boston. It sells sheet music, instrument strings, music software, and instruction books alongside textbooks and general titles.",
     "dropped": [
      "hours"
     ],
@@ -120,9 +120,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This is the bookstore of Berklee College of Music, located on Boylston Street in Boston. It sells sheet music, instrument strings, music software, and instruction books alongside textbooks and general titles.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -410,7 +417,7 @@
       "source": "https://mapcarta.com/N7870681696"
      }
     },
-    "description": "Fern Florist is a florist at 225 Massachusetts Avenue in Fenway, Boston. It takes orders by phone or through its website.",
+    "description": "Fern Florist is a florist at 225 Massachusetts Avenue in Boston. It takes orders by phone or through its website.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -420,12 +427,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It sells flowers"
-    ],
-    "description": "Fern Florist is a florist at 225 Massachusetts Avenue in Fenway, Boston. It takes orders by phone or through its website.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Fern Florist is a florist at 225 Massachusetts Avenue in Boston. It takes orders by phone or through its website.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It sells flowers"
+     ],
+     "description": "Fern Florist is a florist at 225 Massachusetts Avenue in Fenway, Boston. It takes orders by phone or through its website.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -823,7 +837,7 @@
       "source": "https://www.restaurantji.com/ma/boston/j-p-licks-4/"
      }
     },
-    "description": "J.P. Licks is an ice cream shop that also serves coffee, tea and frozen yogurt. It is located on Boylston Street in Fenway, Boston.",
+    "description": "J.P. Licks is an ice cream shop that also serves coffee, tea and frozen yogurt. It is located on Boylston Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -832,9 +846,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "J.P. Licks is an ice cream shop that also serves coffee, tea and frozen yogurt. It is located on Boylston Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1045,7 +1066,7 @@
       "source": "https://bolocoberklee.netwaiter.com/boston/about/"
      }
     },
-    "description": "Boloco is a fast food restaurant at 1080 Boylston Street in Fenway, Boston, serving Mexican cuisine such as wraps, burritos and smoothies.",
+    "description": "Boloco is a fast food restaurant at 1080 Boylston Street in Boston, serving Mexican cuisine such as wraps, burritos and smoothies.",
     "dropped": [
      "hours",
      "kind"
@@ -1057,12 +1078,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Boloco is a fast food restaurant at 1080 Boylston Street in Fenway, Boston, serving Mexican cuisine such as wraps, burritos and smoothies.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Boloco is a fast food restaurant at 1080 Boylston Street in Boston, serving Mexican cuisine such as wraps, burritos and smoothies.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Boloco is a fast food restaurant at 1080 Boylston Street in Fenway, Boston, serving Mexican cuisine such as wraps, burritos and smoothies.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1317,7 +1345,7 @@
       "source": "https://www.truevalue.com/find-a-store/massachusetts/16725-economy-true-value-hardware-homeware-mass-ave/"
      }
     },
-    "description": "This is a hardware store on Massachusetts Avenue in Boston's Fenway area. It also stocks homeware.",
+    "description": "This is a hardware store on Massachusetts Avenue in Boston. It also stocks homeware.",
     "dropped": [
      "hours"
     ],
@@ -1328,12 +1356,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It is part of the True Value hardware retail chain."
-    ],
-    "description": "This is a hardware store on Massachusetts Avenue in Boston's Fenway area. It also stocks homeware.",
-    "by": "read by hand against the passages",
-    "at": "2026-12-10"
+    "description": "This is a hardware store on Massachusetts Avenue in Boston. It also stocks homeware.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It is part of the True Value hardware retail chain."
+     ],
+     "description": "This is a hardware store on Massachusetts Avenue in Boston's Fenway area. It also stocks homeware.",
+     "by": "read by hand against the passages",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1439,7 +1474,7 @@
       "source": "osm"
      }
     },
-    "description": "A convenience store on Boylston Street in the Fenway area of Boston. It carries snacks, candy, household basics, and a wide range of international grocery items.",
+    "description": "A convenience store on Boylston Street in Boston. It carries snacks, candy, household basics, and a wide range of international grocery items.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -1448,9 +1483,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "A convenience store on Boylston Street in Boston. It carries snacks, candy, household basics, and a wide range of international grocery items.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1565,7 +1607,7 @@
       "source": "https://www.ubereats.com/store/shahs-halal-food-boylston/krjjYn78Rd6j5LmUxHH45Q"
      }
     },
-    "description": "Shah's Halal Food is a halal fast food restaurant on Boylston Street in the Fenway area of Boston. It serves sandwiches and Mediterranean and Greek-style dishes, and the food is prepared to halal certification standards.",
+    "description": "Shah's Halal Food is a halal fast food restaurant on Boylston Street in Boston. It serves sandwiches and Mediterranean and Greek-style dishes, and the food is prepared to halal certification standards.",
     "dropped": [
      "kind"
     ],
@@ -1576,9 +1618,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Shah's Halal Food is a halal fast food restaurant on Boylston Street in Boston. It serves sandwiches and Mediterranean and Greek-style dishes, and the food is prepared to halal certification standards.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1663,7 +1712,7 @@
       "source": "https://www.mapquest.com/us/massachusetts/oasis-guest-house-176730"
      }
     },
-    "description": "Oasis Guest House is a guest house at 22 Edgerly Road in the Fenway area of Boston. It is a short walk from Symphony Hall and has shared outdoor terraces.",
+    "description": "Oasis Guest House is a guest house at 22 Edgerly Road in Boston. It is a short walk from Symphony Hall and has shared outdoor terraces.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -1672,12 +1721,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Oasis Guest House is a guest house at 22 Edgerly Road in the Fenway area of Boston. It is a short walk from Symphony Hall and has shared outdoor terraces.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Oasis Guest House is a guest house at 22 Edgerly Road in Boston. It is a short walk from Symphony Hall and has shared outdoor terraces.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Oasis Guest House is a guest house at 22 Edgerly Road in the Fenway area of Boston. It is a short walk from Symphony Hall and has shared outdoor terraces.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1762,7 +1818,7 @@
       "source": "https://littlestevespizzeria.netwaiter.com/boston/about/"
      }
     },
-    "description": "Little Steve's Pizzeria is a pizza restaurant on Boylston Street in the Fenway area of Boston. It serves pizza and currently appears to be operating.",
+    "description": "Little Steve's Pizzeria is a pizza restaurant on Boylston Street in Boston. It serves pizza and currently appears to be operating.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -1770,9 +1826,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Little Steve's Pizzeria is a pizza restaurant on Boylston Street in Boston. It serves pizza and currently appears to be operating.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2094,7 +2157,7 @@
       "source": "osm"
      }
     },
-    "description": "This is the Symphony branch of the Whole Foods Market chain, located on Westland Avenue in the Fenway area of Boston. The store offers a catering service.",
+    "description": "This is the Symphony branch of the Whole Foods Market chain, located on Westland Avenue in Boston. The store offers a catering service.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -2104,12 +2167,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It sells groceries"
-    ],
-    "description": "This is the Symphony branch of the Whole Foods Market chain, located on Westland Avenue in the Fenway area of Boston. The store offers a catering service.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "This is the Symphony branch of the Whole Foods Market chain, located on Westland Avenue in Boston. The store offers a catering service.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It sells groceries"
+     ],
+     "description": "This is the Symphony branch of the Whole Foods Market chain, located on Westland Avenue in the Fenway area of Boston. The store offers a catering service.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2211,7 +2281,7 @@
       "source": "https://www.thebebopboston.com/"
      }
     },
-    "description": "The Bebop is a pub on Boylston Street in Fenway, Boston. It offers live music seven days a week.",
+    "description": "The Bebop is a pub on Boylston Street in Boston. It offers live music seven days a week.",
     "dropped": [
      "kind"
     ],
@@ -2221,9 +2291,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Bebop is a pub on Boylston Street in Boston. It offers live music seven days a week.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2345,7 +2422,7 @@
       "source": "https://restaurantguru.com/CAFE-SAUVAGE-Boston"
      }
     },
-    "description": "Café Sauvage is a French restaurant on Massachusetts Avenue in Boston's Fenway area. It serves French-inspired brunch and dinner, along with cocktails and private events.",
+    "description": "Café Sauvage is a French restaurant on Massachusetts Avenue in Boston. It serves French-inspired brunch and dinner, along with cocktails and private events.",
     "dropped": [
      "hours"
     ],
@@ -2356,9 +2433,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Café Sauvage is a French restaurant on Massachusetts Avenue in Boston. It serves French-inspired brunch and dinner, along with cocktails and private events.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2584,7 +2668,7 @@
       "source": "https://local.yahoo.com/info-206875024-7eleven-boston/"
      }
     },
-    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston. It is a convenience store (shop=convenience).",
+    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -2596,12 +2680,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston. It is a convenience store (shop=convenience).",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "the second sentence printed a raw map tag (shop=convenience); Fenway is named by no stored passage",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston. It is a convenience store (shop=convenience).",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2725,7 +2816,7 @@
       "source": "https://www.mystore411.com/store/view/541272/Subway-BOSTON"
      }
     },
-    "description": "This is a Subway sandwich shop at 1122 Boylston Street in the Fenway area of Boston. It serves sandwiches.",
+    "description": "This is a Subway sandwich shop at 1122 Boylston Street in Boston. It serves sandwiches.",
     "dropped": [
      "kind"
     ],
@@ -2736,12 +2827,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "This is a Subway sandwich shop at 1122 Boylston Street in the Fenway area of Boston. It serves sandwiches.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "This is a Subway sandwich shop at 1122 Boylston Street in Boston. It serves sandwiches.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "This is a Subway sandwich shop at 1122 Boylston Street in the Fenway area of Boston. It serves sandwiches.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2846,7 +2944,7 @@
       "source": "https://toast.app/r/xiang-zhou-almighty-brother-llc-137-massachusetts-avenue"
      }
     },
-    "description": "YGF Malatang is a Chinese restaurant on Massachusetts Avenue in Boston's Fenway area. It serves malatang, a build-your-own skewered hot pot dish where diners pick ingredients and pay by weight.",
+    "description": "YGF Malatang is a Chinese restaurant on Massachusetts Avenue in Boston. It serves malatang, a build-your-own skewered hot pot dish where diners pick ingredients and pay by weight.",
     "dropped": [
      "hours"
     ],
@@ -2858,9 +2956,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "YGF Malatang is a Chinese restaurant on Massachusetts Avenue in Boston. It serves malatang, a build-your-own skewered hot pot dish where diners pick ingredients and pay by weight.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -3028,7 +3133,7 @@
       "source": "https://college.berklee.edu/events/berk-recital-hall"
      }
     },
-    "description": "The Lee and Alma Berk Recital Hall is a performance venue on the ground floor of the Boylston Street building at Berklee's campus in Fenway. It hosts faculty concerts, senior concerts, visiting artist clinics and master classes, and events there are open to the public free of charge.",
+    "description": "The Lee and Alma Berk Recital Hall is a performance venue on the ground floor of the Boylston Street building at Berklee's campus in Boston. It hosts faculty concerts, senior concerts, visiting artist clinics and master classes, and events there are open to the public free of charge.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -3036,9 +3141,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Lee and Alma Berk Recital Hall is a performance venue on the ground floor of the Boylston Street building at Berklee's campus in Boston. It hosts faculty concerts, senior concerts, visiting artist clinics and master classes, and events there are open to the public free of charge.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -3242,7 +3354,7 @@
       "source": "https://www.doordash.com/en/store/26177095/"
      }
     },
-    "description": "Manhattan Bagel and Coffee is a bagel shop and cafe on Massachusetts Avenue in the Fenway area of Boston. It serves bagels, breakfast sandwiches, coffee, and pastries.",
+    "description": "Manhattan Bagel and Coffee is a bagel shop and cafe on Massachusetts Avenue in Boston. It serves bagels, breakfast sandwiches, coffee, and pastries.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -3252,9 +3364,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Manhattan Bagel and Coffee is a bagel shop and cafe on Massachusetts Avenue in Boston. It serves bagels, breakfast sandwiches, coffee, and pastries.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -3350,7 +3469,7 @@
       "source": "https://chef-changs-on.res-menu.net/menu"
      }
     },
-    "description": "Chef Chang's is a Chinese restaurant at 30 Massachusetts Avenue in the Fenway area of Boston, MA 02115. It serves Chinese food, with a focus on northern Chinese noodle dishes.",
+    "description": "Chef Chang's is a Chinese restaurant at 30 Massachusetts Avenue in Boston, MA 02115. It serves Chinese food, with a focus on northern Chinese noodle dishes.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -3360,12 +3479,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Chef Chang's is a Chinese restaurant at 30 Massachusetts Avenue in the Fenway area of Boston, MA 02115. It serves Chinese food, with a focus on northern Chinese noodle dishes.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Chef Chang's is a Chinese restaurant at 30 Massachusetts Avenue in Boston, MA 02115. It serves Chinese food, with a focus on northern Chinese noodle dishes.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Chef Chang's is a Chinese restaurant at 30 Massachusetts Avenue in the Fenway area of Boston, MA 02115. It serves Chinese food, with a focus on northern Chinese noodle dishes.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -3551,22 +3677,17 @@
      "kind": {
       "text": "Pub bar",
       "source": "osm"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://foursquare.com/v/our-house-east/40b28c80f964a520f9f71ee3"
      }
     },
     "description": null,
     "dropped": [
+     "price",
      "description"
     ],
     "descriptionProblems": [
      "praise:popular"
     ],
-    "usedSources": [
-     "https://foursquare.com/v/our-house-east/40b28c80f964a520f9f71ee3"
-    ]
+    "usedSources": []
    },
    "copiedFrom": "fenway"
   },
@@ -3671,7 +3792,7 @@
       "source": "osm"
      }
     },
-    "description": "Saigon Fusion is a Vietnamese restaurant on Massachusetts Avenue in Fenway. It offers online ordering for takeout and dine-in meals.",
+    "description": "Saigon Fusion is a Vietnamese restaurant on Massachusetts Avenue in Boston. It offers online ordering for takeout and dine-in meals.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -3680,10 +3801,17 @@
    },
    "retried": true,
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "verdict": "rewritten",
+    "description": "Saigon Fusion is a Vietnamese restaurant on Massachusetts Avenue in Boston. It offers online ordering for takeout and dine-in meals.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -3794,7 +3922,7 @@
       "source": "https://www.doordash.com/en-US/store/mumbai-spice-27638987/"
      }
     },
-    "description": "Mumbai Spice is an Indian restaurant on Massachusetts Avenue in the Fenway area of Boston.",
+    "description": "Mumbai Spice is an Indian restaurant on Massachusetts Avenue in Boston.",
     "dropped": [
      "hours"
     ],
@@ -3806,12 +3934,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Mumbai Spice is an Indian restaurant on Massachusetts Avenue in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Mumbai Spice is an Indian restaurant on Massachusetts Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Mumbai Spice is an Indian restaurant on Massachusetts Avenue in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -3967,7 +4102,7 @@
       "source": "https://www.restaurantji.com/ma/boston/dunkin-donuts-70/"
      }
     },
-    "description": "This Dunkin' is a coffee and donut shop on Massachusetts Avenue in the Fenway area of Boston. It offers coffee, donuts and other baked goods, with walk-in, dine-in and takeout service.",
+    "description": "This Dunkin' is a coffee and donut shop on Massachusetts Avenue in Boston. It offers coffee, donuts and other baked goods, with walk-in, dine-in and takeout service.",
     "dropped": [
      "hours"
     ],
@@ -3978,9 +4113,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This Dunkin' is a coffee and donut shop on Massachusetts Avenue in Boston. It offers coffee, donuts and other baked goods, with walk-in, dine-in and takeout service.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -4179,7 +4321,7 @@
       "source": "https://www.facebook.com/shinhakataramen/"
      }
     },
-    "description": "Shin Hakata Ramen is a Japanese restaurant on Massachusetts Avenue in the Fenway area of Boston.",
+    "description": "Shin Hakata Ramen is a Japanese restaurant on Massachusetts Avenue in Boston.",
     "dropped": [
      "price"
     ],
@@ -4191,14 +4333,21 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "Its menu includes tonkotsu ramen",
-     "Its menu includes miso ramen",
-     "Its menu includes takoyaki"
-    ],
-    "description": "Shin Hakata Ramen is a Japanese restaurant on Massachusetts Avenue in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Shin Hakata Ramen is a Japanese restaurant on Massachusetts Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "Its menu includes tonkotsu ramen",
+      "Its menu includes miso ramen",
+      "Its menu includes takoyaki"
+     ],
+     "description": "Shin Hakata Ramen is a Japanese restaurant on Massachusetts Avenue in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -4578,7 +4727,7 @@
       "source": "https://www.zmenu.com/pho-basil-boston-online-menu/"
      }
     },
-    "description": "Pho Basil is a restaurant serving Vietnamese and Thai food. It is located on Massachusetts Avenue in the Fenway area of Boston.",
+    "description": "Pho Basil is a restaurant serving Vietnamese and Thai food. It is located on Massachusetts Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -4589,12 +4738,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Pho Basil is a restaurant serving Vietnamese and Thai food. It is located on Massachusetts Avenue in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Pho Basil is a restaurant serving Vietnamese and Thai food. It is located on Massachusetts Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Pho Basil is a restaurant serving Vietnamese and Thai food. It is located on Massachusetts Avenue in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -4776,7 +4932,7 @@
       "source": "osm"
      }
     },
-    "description": "Energize is a fast-food spot at 265 Massachusetts Avenue in Fenway that serves juices, salads, bowls and smoothies.",
+    "description": "Energize is a fast-food spot at 265 Massachusetts Avenue in Boston that serves juices, salads, bowls and smoothies.",
     "dropped": [
      "kind",
      "price"
@@ -4788,12 +4944,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "Energize serves made-to-order juices"
-    ],
-    "description": "Energize is a fast-food spot at 265 Massachusetts Avenue in Fenway that serves juices, salads, bowls and smoothies.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Energize is a fast-food spot at 265 Massachusetts Avenue in Boston that serves juices, salads, bowls and smoothies.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "Energize serves made-to-order juices"
+     ],
+     "description": "Energize is a fast-food spot at 265 Massachusetts Avenue in Fenway that serves juices, salads, bowls and smoothies.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -4858,7 +5021,7 @@
       "source": "https://maps.apple.com/place?place-id=I10C3831EEE65AB34"
      }
     },
-    "description": "The Boston Conservatory Theater is a theatre at 31 Hemenway Street in the Fenway area of Boston. It hosts theater events on the second floor of its building.",
+    "description": "The Boston Conservatory Theater is a theatre at 31 Hemenway Street in Boston. It hosts theater events on the second floor of its building.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -4867,13 +5030,20 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It hosts student productions",
-     "It hosts series productions"
-    ],
-    "description": "The Boston Conservatory Theater is a theatre at 31 Hemenway Street in the Fenway area of Boston. It hosts theater events on the second floor of its building.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "The Boston Conservatory Theater is a theatre at 31 Hemenway Street in Boston. It hosts theater events on the second floor of its building.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It hosts student productions",
+      "It hosts series productions"
+     ],
+     "description": "The Boston Conservatory Theater is a theatre at 31 Hemenway Street in the Fenway area of Boston. It hosts theater events on the second floor of its building.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -5308,7 +5478,7 @@
       "source": "https://www.roostcafeandbistro.com/dumpling-palace-02115/"
      }
     },
-    "description": "Dumpling Palace is a Chinese restaurant on Massachusetts Avenue in the Fenway area of Boston. It serves dumplings, noodles and other Chinese dishes, and it stays open late into the night.",
+    "description": "Dumpling Palace is a Chinese restaurant on Massachusetts Avenue in Boston. It serves dumplings, noodles and other Chinese dishes, and it stays open late into the night.",
     "dropped": [
      "hours"
     ],
@@ -5319,9 +5489,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Dumpling Palace is a Chinese restaurant on Massachusetts Avenue in Boston. It serves dumplings, noodles and other Chinese dishes, and it stays open late into the night.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -5426,7 +5603,7 @@
       "source": "https://www.loc8nearme.com/massachusetts/boston/choice-fine-wines-and-spirits/3731021/"
      }
     },
-    "description": "Choice Fine Wines & Spirits is a liquor store on Massachusetts Avenue in the Fenway area of Boston. It sells wine and spirits and also offers delivery.",
+    "description": "Choice Fine Wines & Spirits is a liquor store on Massachusetts Avenue in Boston. It sells wine and spirits and also offers delivery.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -5435,9 +5612,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Choice Fine Wines & Spirits is a liquor store on Massachusetts Avenue in Boston. It sells wine and spirits and also offers delivery.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -5587,7 +5771,7 @@
       "source": "https://www.restaurantji.com/ma/boston/corner-tavern-/"
      }
     },
-    "description": "The Corner Tavern is an underground pub serving American and pub food, located at the corner of Massachusetts Avenue and Marlborough Street in Fenway. It also offers appetizers, sandwiches and pizza for ordering online.",
+    "description": "The Corner Tavern is an underground pub serving American and pub food, located at the corner of Massachusetts Avenue and Marlborough Street in Boston. It also offers appetizers, sandwiches and pizza for ordering online.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -5596,9 +5780,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Corner Tavern is an underground pub serving American and pub food, located at the corner of Massachusetts Avenue and Marlborough Street in Boston. It also offers appetizers, sandwiches and pizza for ordering online.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -5787,7 +5978,7 @@
       "source": "https://www.restaurantji.com/ma/boston/oakleaf-cakes-bake-shop-/"
      }
     },
-    "description": "Oakleaf Cakes is a bakery and coffee shop on Westland Avenue in the Fenway area of Boston. It also offers seating for customers who stay in the shop.",
+    "description": "Oakleaf Cakes is a bakery and coffee shop on Westland Avenue in Boston. It also offers seating for customers who stay in the shop.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -5796,9 +5987,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Oakleaf Cakes is a bakery and coffee shop on Westland Avenue in Boston. It also offers seating for customers who stay in the shop.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -5931,7 +6129,7 @@
       "source": "https://joe.coffee/locations/ma/boston/caff-nero-114-edgerly-rd-boston/"
      }
     },
-    "description": "Caffè Nero is a coffee shop and roaster that also serves breakfast and brunch, located on New Edgerly Road in the Fenway area of Boston. It offers online ordering for pickup and delivery.",
+    "description": "Caffè Nero is a coffee shop and roaster that also serves breakfast and brunch, located on New Edgerly Road in Boston. It offers online ordering for pickup and delivery.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -5940,9 +6138,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Caffè Nero is a coffee shop and roaster that also serves breakfast and brunch, located on New Edgerly Road in Boston. It offers online ordering for pickup and delivery.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -6159,7 +6364,7 @@
       "source": "https://www.opentable.com/r/the-westland-boston"
      }
     },
-    "description": "The Westland is a casual restaurant and bar serving contemporary American food, with brunch on weekends. It is on Westland Avenue in the Fenway area of Boston.",
+    "description": "The Westland is a casual restaurant and bar serving contemporary American food, with brunch on weekends. It is on Westland Avenue in Boston.",
     "dropped": [
      "price"
     ],
@@ -6170,9 +6375,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Westland is a casual restaurant and bar serving contemporary American food, with brunch on weekends. It is on Westland Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -6444,7 +6656,7 @@
       "source": "https://www.restaurant.com/locations/panera-bread-boston-289-huntington-ave"
      }
     },
-    "description": "A counter-service bakery and cafe chain on Huntington Avenue in Fenway, serving sandwiches, salads and bread. The café offers free WiFi for guests.",
+    "description": "A counter-service bakery and cafe chain on Huntington Avenue in Boston, serving sandwiches, salads and bread. The café offers free WiFi for guests.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -6454,9 +6666,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "A counter-service bakery and cafe chain on Huntington Avenue in Boston, serving sandwiches, salads and bread. The café offers free WiFi for guests.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -6557,7 +6776,7 @@
       "source": "https://www.grubhub.com/restaurant/tatte-bakery--cafe-160-massachusetts-ave-boston/15252176"
      }
     },
-    "description": "Tatte is a bakery and cafe on Massachusetts Avenue in Fenway, Boston, near the Hynes Convention Center and Symphony Hall. It serves breakfast, cakes, and coffee.",
+    "description": "Tatte is a bakery and cafe on Massachusetts Avenue in Boston, near the Hynes Convention Center and Symphony Hall. It serves breakfast, cakes, and coffee.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -6566,9 +6785,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Tatte is a bakery and cafe on Massachusetts Avenue in Boston, near the Hynes Convention Center and Symphony Hall. It serves breakfast, cakes, and coffee.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -7233,7 +7459,7 @@
       "source": "https://www.timeout.com/boston/shopping/bodega"
      }
     },
-    "description": "Bodega is a sneaker shop on Clearway Street in Fenway, Boston, reached through a hidden door in a mini-mart. It sells rare sneakers from brands such as Nike and Adidas.",
+    "description": "Bodega is a sneaker shop on Clearway Street in Boston, reached through a hidden door in a mini-mart. It sells rare sneakers from brands such as Nike and Adidas.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -7243,12 +7469,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Bodega is a sneaker shop on Clearway Street in Fenway, Boston, reached through a hidden door in a mini-mart. It sells rare sneakers from brands such as Nike and Adidas.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Bodega is a sneaker shop on Clearway Street in Boston, reached through a hidden door in a mini-mart. It sells rare sneakers from brands such as Nike and Adidas.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Bodega is a sneaker shop on Clearway Street in Fenway, Boston, reached through a hidden door in a mini-mart. It sells rare sneakers from brands such as Nike and Adidas.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -7364,7 +7597,7 @@
       "source": "osm"
      }
     },
-    "description": "This Dunkin' location in the Fenway area of Boston serves donuts and coffee. It is on Huntington Avenue at number 283.",
+    "description": "This Dunkin' location in Boston serves donuts and coffee. It is on Huntington Avenue at number 283.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -7374,13 +7607,20 @@
    "retried": true,
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "where customers can order drinks and baked goods"
-    ],
-    "description": "This Dunkin' location in the Fenway area of Boston serves donuts and coffee. It is on Huntington Avenue at number 283.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "description": "This Dunkin' location in Boston serves donuts and coffee. It is on Huntington Avenue at number 283.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "where customers can order drinks and baked goods"
+     ],
+     "description": "This Dunkin' location in the Fenway area of Boston serves donuts and coffee. It is on Huntington Avenue at number 283.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -7645,7 +7885,7 @@
       "source": "https://www.mapquest.com/us/massachusetts/sweet-449742599"
      }
     },
-    "description": "Sweet is a bakery on Massachusetts Avenue in the Fenway area of Boston. It is recorded as a shop selling baked goods.",
+    "description": "Sweet is a bakery on Massachusetts Avenue in Boston. It is recorded as a shop selling baked goods.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -7655,13 +7895,20 @@
    "retried": true,
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Sweet is a bakery on Massachusetts Avenue in the Fenway area of Boston. It is recorded as a shop selling baked goods.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "description": "Sweet is a bakery on Massachusetts Avenue in Boston. It is recorded as a shop selling baked goods.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Sweet is a bakery on Massachusetts Avenue in the Fenway area of Boston. It is recorded as a shop selling baked goods.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -7796,7 +8043,7 @@
       "source": "https://t-j-maxx-598.wheree.com/"
      }
     },
-    "description": "T.J. Maxx is a department store selling designer fashion and brand-name clothing. It is located on Newbury Street in Boston's Fenway area.",
+    "description": "T.J. Maxx is a department store selling designer fashion and brand-name clothing. It is located on Newbury Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -7806,9 +8053,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "T.J. Maxx is a department store selling designer fashion and brand-name clothing. It is located on Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -7934,7 +8188,7 @@
       "source": "https://www.chamberofcommerce.com/business-directory/massachusetts/boston/asian-grocery-store/2001187685-college-convenience"
      }
     },
-    "description": "College Convenience is a grocery and general merchandise store on Huntington Avenue in Fenway. It sells fresh produce, spices, specialty snacks and beverages.",
+    "description": "College Convenience is a grocery and general merchandise store on Huntington Avenue in Boston. It sells fresh produce, spices, specialty snacks and beverages.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -7943,9 +8197,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "College Convenience is a grocery and general merchandise store on Huntington Avenue in Boston. It sells fresh produce, spices, specialty snacks and beverages.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -8635,7 +8896,7 @@
       "source": "https://www.restaurantji.com/ma/boston/five-guys-2/"
      }
     },
-    "description": "Five Guys is a fast food burger restaurant at 263 Huntington Avenue in the Fenway area of Boston. It serves burgers and hot dogs.",
+    "description": "Five Guys is a fast food burger restaurant at 263 Huntington Avenue in Boston. It serves burgers and hot dogs.",
     "dropped": [
      "kind"
     ],
@@ -8646,12 +8907,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It has a counter-service setting"
-    ],
-    "description": "Five Guys is a fast food burger restaurant at 263 Huntington Avenue in the Fenway area of Boston. It serves burgers and hot dogs.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Five Guys is a fast food burger restaurant at 263 Huntington Avenue in Boston. It serves burgers and hot dogs.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It has a counter-service setting"
+     ],
+     "description": "Five Guys is a fast food burger restaurant at 263 Huntington Avenue in the Fenway area of Boston. It serves burgers and hot dogs.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -8746,7 +9014,7 @@
       "source": "osm"
      }
     },
-    "description": "Deuxave is a French restaurant on Commonwealth Avenue in the Fenway area of Boston. It serves dinner, with reservations available through OpenTable.",
+    "description": "Deuxave is a French restaurant on Commonwealth Avenue in Boston. It serves dinner, with reservations available through OpenTable.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -8754,9 +9022,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Deuxave is a French restaurant on Commonwealth Avenue in Boston. It serves dinner, with reservations available through OpenTable.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -8949,7 +9224,7 @@
       "source": "https://mindtrip.ai/attraction/boston-massachusetts/boston-symphony-orchestra/at-YeAVENNm"
      }
     },
-    "description": "Symphony Hall is a concert hall on Massachusetts Avenue in Fenway, Boston. It is home to the Boston Symphony Orchestra and is known for its acoustics.",
+    "description": "Symphony Hall is a concert hall on Massachusetts Avenue in Boston. It is home to the Boston Symphony Orchestra and is known for its acoustics.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -8957,9 +9232,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Symphony Hall is a concert hall on Massachusetts Avenue in Boston. It is home to the Boston Symphony Orchestra and is known for its acoustics.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -9158,7 +9440,7 @@
       "source": "https://www.localmint.com/us/urban-outfitters-newbury-hours-324854"
      }
     },
-    "description": "Urban Outfitters is a clothing and lifestyle store at 361 Newbury Street in Boston, in the Fenway area.",
+    "description": "Urban Outfitters is a clothing and lifestyle store at 361 Newbury Street in Boston.",
     "dropped": [
      "kind"
     ],
@@ -9169,12 +9451,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Urban Outfitters is a clothing and lifestyle store at 361 Newbury Street in Boston, in the Fenway area.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Urban Outfitters is a clothing and lifestyle store at 361 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Urban Outfitters is a clothing and lifestyle store at 361 Newbury Street in Boston, in the Fenway area.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -9587,7 +9876,7 @@
       "source": "https://www.benjaminmoore.com/en-us/store-locator/10006904/johnson-paint-a-rings-end-br"
      }
     },
-    "description": "Johnson Paint is a paint store on Newbury Street in Fenway, carrying a full assortment of paint products. It is the original location of the Johnson Paint business and is part of the Ring's End brand.",
+    "description": "Johnson Paint is a paint store on Newbury Street in Boston, carrying a full assortment of paint products. It is the original location of the Johnson Paint business and is part of the Ring's End brand.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -9596,9 +9885,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Johnson Paint is a paint store on Newbury Street in Boston, carrying a full assortment of paint products. It is the original location of the Johnson Paint business and is part of the Ring's End brand.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -9699,7 +9995,7 @@
       "source": "https://shop.cometoboston.com/reformation-boston"
      }
     },
-    "description": "Reformation is a clothing shop at 353 Newbury Street in Fenway, Boston.",
+    "description": "Reformation is a clothing shop at 353 Newbury Street in Boston.",
     "dropped": [
      "kind"
     ],
@@ -9710,12 +10006,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It sells women's clothing"
-    ],
-    "description": "Reformation is a clothing shop at 353 Newbury Street in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Reformation is a clothing shop at 353 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It sells women's clothing"
+     ],
+     "description": "Reformation is a clothing shop at 353 Newbury Street in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -9975,7 +10278,7 @@
       "source": "https://www.boston-theater.com/venues/huntington-avenue-theatre"
      }
     },
-    "description": "The Huntington Avenue Theatre is a theatre on Huntington Avenue in Fenway, Boston, that hosts productions of classic and contemporary plays. Its box office is at the same address and is open most days of the week.",
+    "description": "The Huntington Avenue Theatre is a theatre on Huntington Avenue in Boston, that hosts productions of classic and contemporary plays. Its box office is at the same address and is open most days of the week.",
     "dropped": [
      "hours"
     ],
@@ -9985,9 +10288,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Huntington Avenue Theatre is a theatre on Huntington Avenue in Boston, that hosts productions of classic and contemporary plays. Its box office is at the same address and is open most days of the week.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -10128,7 +10438,7 @@
       "source": "osm"
      }
     },
-    "description": "UNI is a Japanese restaurant at 370A Commonwealth Avenue in Fenway, Boston.",
+    "description": "UNI is a Japanese restaurant at 370A Commonwealth Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -10137,12 +10447,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "The hours themselves are not shown in the available text"
-    ],
-    "description": "UNI is a Japanese restaurant at 370A Commonwealth Avenue in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "UNI is a Japanese restaurant at 370A Commonwealth Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "The hours themselves are not shown in the available text"
+     ],
+     "description": "UNI is a Japanese restaurant at 370A Commonwealth Avenue in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -10492,7 +10809,7 @@
       "source": "https://www.merchantcircle.com/fj-llr-ven-boston-boston-ma"
      }
     },
-    "description": "This is an outdoor gear and clothing shop at 342 Newbury Street in Boston, MA 02115, in the Fenway area. It sits on Newbury Street between Gloucester and Hereford streets.",
+    "description": "This is an outdoor gear and clothing shop at 342 Newbury Street in Boston, MA 02115. It sits on Newbury Street between Gloucester and Hereford streets.",
     "dropped": [
      "kind"
     ],
@@ -10505,13 +10822,20 @@
    "retried": true,
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It is in the Back Bay area of Boston"
-    ],
-    "description": "This is an outdoor gear and clothing shop at 342 Newbury Street in Boston, MA 02115, in the Fenway area. It sits on Newbury Street between Gloucester and Hereford streets.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "description": "This is an outdoor gear and clothing shop at 342 Newbury Street in Boston, MA 02115. It sits on Newbury Street between Gloucester and Hereford streets.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It is in the Back Bay area of Boston"
+     ],
+     "description": "This is an outdoor gear and clothing shop at 342 Newbury Street in Boston, MA 02115, in the Fenway area. It sits on Newbury Street between Gloucester and Hereford streets.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -10596,7 +10920,7 @@
       "source": "https://www.eliothotel.com/contact-location"
      }
     },
-    "description": "The Eliot Hotel is a hotel on Commonwealth Avenue in Fenway, housed in a Georgian-style building. It has suites, and its ground floor holds the Uni izakaya restaurant, which serves dinner only.",
+    "description": "The Eliot Hotel is a hotel on Commonwealth Avenue in Boston, housed in a Georgian-style building. It has suites, and its ground floor holds the Uni izakaya restaurant, which serves dinner only.",
     "dropped": [
      "kind"
     ],
@@ -10606,9 +10930,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Eliot Hotel is a hotel on Commonwealth Avenue in Boston, housed in a Georgian-style building. It has suites, and its ground floor holds the Uni izakaya restaurant, which serves dinner only.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -10694,7 +11025,7 @@
       "source": "https://local.yahoo.com/info-10166547-ojee-s-beauty-salon-boston/"
      }
     },
-    "description": "Ojee's Beauty Salon is a hair salon on Massachusetts Avenue in the Fenway area of Boston. It offers haircuts, wash and sets, perms, colors, relaxers and waxing.",
+    "description": "Ojee's Beauty Salon is a hair salon on Massachusetts Avenue in Boston. It offers haircuts, wash and sets, perms, colors, relaxers and waxing.",
     "dropped": [
      "hours"
     ],
@@ -10705,9 +11036,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Ojee's Beauty Salon is a hair salon on Massachusetts Avenue in Boston. It offers haircuts, wash and sets, perms, colors, relaxers and waxing.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -11251,7 +11589,7 @@
       "source": "https://local.yahoo.com/info-236981520-orpheus-performing-arts-treasures-boston/"
      }
     },
-    "description": "Orpheus Performing Arts Treasures is a music store on Commonwealth Avenue in Boston's Fenway area. It specializes in classical recordings on CD and vinyl.",
+    "description": "Orpheus Performing Arts Treasures is a music store on Commonwealth Avenue in Boston. It specializes in classical recordings on CD and vinyl.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -11261,9 +11599,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Orpheus Performing Arts Treasures is a music store on Commonwealth Avenue in Boston. It specializes in classical recordings on CD and vinyl.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -11390,7 +11735,7 @@
       "source": "https://townnail.com/contact-us/locations/"
      }
     },
-    "description": "Town Nails and Skin Salon is a full-service salon offering nail and skin care in Fenway. The 336 Newbury Street location is on the lower level of the building on Newbury Street.",
+    "description": "Town Nails and Skin Salon is a full-service salon offering nail and skin care in Boston. The 336 Newbury Street location is on the lower level of the building on Newbury Street.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -11398,9 +11743,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Town Nails and Skin Salon is a full-service salon offering nail and skin care in Boston. The 336 Newbury Street location is on the lower level of the building on Newbury Street.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -11956,7 +12308,7 @@
       "source": "https://spinesapp.com/thrift-stores/us/ma/boston/thrive-exchange-n7830837830"
      }
     },
-    "description": "Thrive Exchange is a secondhand store at 332 Newbury Street in the Fenway area of Boston.",
+    "description": "Thrive Exchange is a secondhand store at 332 Newbury Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -11965,12 +12317,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It sells used goods"
-    ],
-    "description": "Thrive Exchange is a secondhand store at 332 Newbury Street in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Thrive Exchange is a secondhand store at 332 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It sells used goods"
+     ],
+     "description": "Thrive Exchange is a secondhand store at 332 Newbury Street in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -12165,7 +12524,7 @@
       "source": "https://www.mapquest.com/us/massachusetts/burton-651933022"
      }
     },
-    "description": "Burton is a clothing shop at 337 Newbury Street in Boston's Fenway area.",
+    "description": "Burton is a clothing shop at 337 Newbury Street in Boston.",
     "dropped": [
      "kind"
     ],
@@ -12176,12 +12535,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Burton is a clothing shop at 337 Newbury Street in Boston's Fenway area.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Burton is a clothing shop at 337 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Burton is a clothing shop at 337 Newbury Street in Boston's Fenway area.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -12274,7 +12640,7 @@
       "source": "https://www.yellowpages.com/boston-ma/mip/bauer-wine-spirits-12132569"
      }
     },
-    "description": "Bauer Wine & Spirits is a wine shop at 330 Newbury Street in Fenway, Boston.",
+    "description": "Bauer Wine & Spirits is a wine shop at 330 Newbury Street in Boston.",
     "dropped": [
      "hours"
     ],
@@ -12286,13 +12652,20 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It sells wine, beer, and spirits",
-     "It is located downstairs below Newbury Comics"
-    ],
-    "description": "Bauer Wine & Spirits is a wine shop at 330 Newbury Street in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Bauer Wine & Spirits is a wine shop at 330 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It sells wine, beer, and spirits",
+      "It is located downstairs below Newbury Comics"
+     ],
+     "description": "Bauer Wine & Spirits is a wine shop at 330 Newbury Street in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -12401,7 +12774,7 @@
       "source": "https://restaurantguru.com/Bukowski-Tavern-Boston-3"
      }
     },
-    "description": "Bukowski Tavern is a pub and American restaurant on Dalton Street in Fenway. It serves traditional American dishes and pub food.",
+    "description": "Bukowski Tavern is a pub and American restaurant on Dalton Street in Boston. It serves traditional American dishes and pub food.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -12410,9 +12783,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Bukowski Tavern is a pub and American restaurant on Dalton Street in Boston. It serves traditional American dishes and pub food.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -12485,7 +12865,7 @@
       "source": "https://www.restaurantji.com/ma/boston/flour-bakery-cafe-/"
      }
     },
-    "description": "Flour Bakery & Cafe is a bakery and cafe on Dalton Street in Fenway. It serves croissants, sticky buns, cakes, breads, sandwiches, soups, salads and pizza, with about 20 seats inside.",
+    "description": "Flour Bakery & Cafe is a bakery and cafe on Dalton Street in Boston. It serves croissants, sticky buns, cakes, breads, sandwiches, soups, salads and pizza, with about 20 seats inside.",
     "dropped": [
      "hours"
     ],
@@ -12495,9 +12875,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Flour Bakery & Cafe is a bakery and cafe on Dalton Street in Boston. It serves croissants, sticky buns, cakes, breads, sandwiches, soups, salads and pizza, with about 20 seats inside.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -12603,7 +12990,7 @@
       "source": "https://caffebenema.com/menu/67694674"
      }
     },
-    "description": "Caffè Bene is a coffeehouse on Massachusetts Avenue in the Fenway area of Boston. It serves coffee, sweet treats and sandwiches.",
+    "description": "Caffè Bene is a coffeehouse on Massachusetts Avenue in Boston. It serves coffee, sweet treats and sandwiches.",
     "dropped": [
      "hours"
     ],
@@ -12614,12 +13001,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Caffè Bene is a coffeehouse on Massachusetts Avenue in the Fenway area of Boston. It serves coffee, sweet treats and sandwiches.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Caffè Bene is a coffeehouse on Massachusetts Avenue in Boston. It serves coffee, sweet treats and sandwiches.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Caffè Bene is a coffeehouse on Massachusetts Avenue in the Fenway area of Boston. It serves coffee, sweet treats and sandwiches.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -12929,7 +13323,7 @@
       "source": "https://www.restaurantji.com/ma/boston/summer-shack-/"
      }
     },
-    "description": "Summer Shack is a seafood restaurant on Dalton Street in Boston's Fenway area. It is Chef Jasper White's take on the classic clam shack, serving seafood and American dishes.",
+    "description": "Summer Shack is a seafood restaurant on Dalton Street in Boston. It is Chef Jasper White's take on the classic clam shack, serving seafood and American dishes.",
     "dropped": [
      "hours"
     ],
@@ -12940,9 +13334,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Summer Shack is a seafood restaurant on Dalton Street in Boston. It is Chef Jasper White's take on the classic clam shack, serving seafood and American dishes.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -13026,7 +13427,7 @@
       "source": "https://www.yellowpagesdirectory.com/Boston-MA/Sunglass+Hut/314987"
      }
     },
-    "description": "A Sunglass Hut store on Newbury Street in Fenway, Boston, selling sunglasses and eyewear.",
+    "description": "A Sunglass Hut store on Newbury Street in Boston, selling sunglasses and eyewear.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -13036,12 +13437,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "A Sunglass Hut store on Newbury Street in Fenway, Boston, selling sunglasses and eyewear.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "A Sunglass Hut store on Newbury Street in Boston, selling sunglasses and eyewear.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "A Sunglass Hut store on Newbury Street in Fenway, Boston, selling sunglasses and eyewear.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -13431,7 +13839,7 @@
       "source": "https://www.virtuosityboston.com/service/"
      }
     },
-    "description": "Virtuosity is a musical instrument shop at 234 Huntington Avenue in Fenway, Boston.",
+    "description": "Virtuosity is a musical instrument shop at 234 Huntington Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -13440,12 +13848,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Virtuosity is a musical instrument shop at 234 Huntington Avenue in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Virtuosity is a musical instrument shop at 234 Huntington Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Virtuosity is a musical instrument shop at 234 Huntington Avenue in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -13568,7 +13983,7 @@
       "source": "https://www.bostonglobe.com/metro/2016/12/28/ughh-com-stalwart-hiphop-scene-closing-down/QQpacMpK9VVKfAuVRaCNKP/story.html"
      }
     },
-    "description": "An online retailer of hip-hop records, apparel and collectibles that began in a Northeastern University dorm room. It had a physical shop at 234 Huntington Avenue in Fenway, and the business has since closed, though its website was reported to be returning.",
+    "description": "An online retailer of hip-hop records, apparel and collectibles that began in a Northeastern University dorm room. It had a physical shop at 234 Huntington Avenue in Boston, and the business has since closed, though its website was reported to be returning.",
     "dropped": [
      "hours"
     ],
@@ -13579,9 +13994,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "An online retailer of hip-hop records, apparel and collectibles that began in a Northeastern University dorm room. It had a physical shop at 234 Huntington Avenue in Boston, and the business has since closed, though its website was reported to be returning.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -13686,7 +14108,7 @@
       "source": "https://local.yahoo.com/info-238469239-fp-movement-boston/"
      }
     },
-    "description": "FP Movement is a clothing shop at 333 Newbury Street in Boston. It sells women's clothing and is in the Fenway area.",
+    "description": "FP Movement is a women's clothing store at 333 Newbury Street in the Back Bay area of Boston.",
     "dropped": [
      "hours"
     ],
@@ -13698,12 +14120,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "FP Movement is a clothing shop at 333 Newbury Street in Boston. It sells women's clothing and is in the Fenway area.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "FP Movement is a women's clothing store at 333 Newbury Street in the Back Bay area of Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "read against the stored passages by hand (site walk, Dec 11)",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "FP Movement is a clothing shop at 333 Newbury Street in Boston. It sells women's clothing and is in the Fenway area.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -13767,7 +14196,7 @@
       "source": "https://www.facebook.com/redmangoboston/"
      }
     },
-    "description": "Red Mango is a frozen yogurt shop at 334 Massachusetts Avenue in the Fenway area of Boston.",
+    "description": "Red Mango is a frozen yogurt shop at 334 Massachusetts Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -13776,12 +14205,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Red Mango is a frozen yogurt shop at 334 Massachusetts Avenue in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Red Mango is a frozen yogurt shop at 334 Massachusetts Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Red Mango is a frozen yogurt shop at 334 Massachusetts Avenue in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -13910,7 +14346,7 @@
       "source": "https://www.restaurantji.com/ma/boston/which-wich-/"
      }
     },
-    "description": "Which Wich is a sandwich shop on Newbury Street in the Fenway area of Boston, serving custom-crafted sandwiches, wraps and salads. The location is recorded as permanently closed.",
+    "description": "Which Wich is a sandwich shop on Newbury Street in Boston, serving custom-crafted sandwiches, wraps and salads. The location is recorded as permanently closed.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -13921,13 +14357,20 @@
    "retried": true,
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Which Wich is a sandwich shop on Newbury Street in the Fenway area of Boston, serving custom-crafted sandwiches, wraps and salads. The location is recorded as permanently closed.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "description": "Which Wich is a sandwich shop on Newbury Street in Boston, serving custom-crafted sandwiches, wraps and salads. The location is recorded as permanently closed.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Which Wich is a sandwich shop on Newbury Street in the Fenway area of Boston, serving custom-crafted sandwiches, wraps and salads. The location is recorded as permanently closed.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -14071,7 +14514,7 @@
       "source": "https://www.facebook.com/p/City-Smoke-Shop-100063647932028/"
      }
     },
-    "description": "City Smoke Shop is a tobacco store on Newbury Street in Fenway, Boston. It sells smoking accessories such as glass pipes, bongs, grinders, rolling papers, and disposable vapes.",
+    "description": "City Smoke Shop is a tobacco store on Newbury Street in Boston. It sells smoking accessories such as glass pipes, bongs, grinders, rolling papers, and disposable vapes.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -14080,9 +14523,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "City Smoke Shop is a tobacco store on Newbury Street in Boston. It sells smoking accessories such as glass pipes, bongs, grinders, rolling papers, and disposable vapes.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -14441,7 +14891,7 @@
       "source": "https://local.yahoo.com/info-10168098-persona-salon-boston/"
      }
     },
-    "description": "Persona Salon is a hair salon on Newbury Street in Fenway, Boston. Its stylists offer cutting, coloring and styling, including for special occasions.",
+    "description": "Persona Salon is a hair salon on Newbury Street in Boston. Its stylists offer cutting, coloring and styling, including for special occasions.",
     "dropped": [
      "hours"
     ],
@@ -14452,9 +14902,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Persona Salon is a hair salon on Newbury Street in Boston. Its stylists offer cutting, coloring and styling, including for special occasions.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -14519,7 +14976,7 @@
       "source": "https://www.facebook.com/campus.tan/"
      }
     },
-    "description": "Campus Tan is a tanning salon on Huntington Avenue in Fenway, Boston, offering tanning beds.",
+    "description": "Campus Tan is a tanning salon on Huntington Avenue in Boston, offering tanning beds.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -14528,12 +14985,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Campus Tan is a tanning salon on Huntington Avenue in Fenway, Boston, offering tanning beds.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Campus Tan is a tanning salon on Huntington Avenue in Boston, offering tanning beds.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Campus Tan is a tanning salon on Huntington Avenue in Fenway, Boston, offering tanning beds.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -15589,7 +16053,7 @@
       "source": "https://x.com/easternlandco"
      }
     },
-    "description": "A two-level clothing shop on Newbury Street in Fenway, Boston, with a lower-level space for the YPB> experience. It is part of the Abercrombie & Fitch store at this address, which sells men's activewear.",
+    "description": "A two-level clothing shop at 321 Newbury Street in Boston, with a lower-level space for the YPB> experience. It is part of the Abercrombie & Fitch store at this address.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -15598,9 +16062,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "A two-level clothing shop at 321 Newbury Street in Boston, with a lower-level space for the YPB> experience. It is part of the Abercrombie & Fitch store at this address.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "read against the stored passages by hand (site walk, Dec 11)",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -15792,7 +16263,7 @@
       "source": "https://www.facebook.com/floralschool/"
      }
     },
-    "description": "Rittners School of Floral Design is a school focused on teaching floral design, offering day courses and single-topic workshops such as its Fun With Flowers classes. It is located at 345 Marlborough Street in the Fenway area of Boston.",
+    "description": "Rittners School of Floral Design is a school focused on teaching floral design, offering day courses and single-topic workshops such as its Fun With Flowers classes. It is located at 345 Marlborough Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -15802,12 +16273,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It offers evening courses"
-    ],
-    "description": "Rittners School of Floral Design is a school focused on teaching floral design, offering day courses and single-topic workshops such as its Fun With Flowers classes. It is located at 345 Marlborough Street in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Rittners School of Floral Design is a school focused on teaching floral design, offering day courses and single-topic workshops such as its Fun With Flowers classes. It is located at 345 Marlborough Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It offers evening courses"
+     ],
+     "description": "Rittners School of Floral Design is a school focused on teaching floral design, offering day courses and single-topic workshops such as its Fun With Flowers classes. It is located at 345 Marlborough Street in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -16261,14 +16739,12 @@
      "kind": {
       "text": "French restaurant",
       "source": "https://redirect.foursquare.com/v/grand-tour/5e32351fdf46c800086d595b"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://redirect.foursquare.com/v/grand-tour/5e32351fdf46c800086d595b"
      }
     },
-    "description": "Grand Tour is a restaurant at 314 Newbury Street in Boston, in the Fenway area, offering French cuisine.",
-    "dropped": [],
+    "description": "Grand Tour is a restaurant at 314 Newbury Street in Boston, offering French cuisine.",
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://www.toasttab.com/local/grand-tour/r-dcb299be-3001-4815-b395-2b8833a940da",
@@ -16277,12 +16753,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Grand Tour is a restaurant at 314 Newbury Street in Boston, in the Fenway area, offering French cuisine.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Grand Tour is a restaurant at 314 Newbury Street in Boston, offering French cuisine.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Grand Tour is a restaurant at 314 Newbury Street in Boston, in the Fenway area, offering French cuisine.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -16679,7 +17162,7 @@
       "source": "https://www.mapquest.com/us/massachusetts/sheraton-boston-hotel-450149924"
      }
     },
-    "description": "The Sheraton Boston Hotel is a hotel on Dalton Street in Fenway, Boston. It has a lobby with a bar and dining room, a lounge, a cigar bar, a gym and an indoor pool, and it is connected to the Hynes Convention Center.",
+    "description": "The Sheraton Boston Hotel is a hotel on Dalton Street in Boston. It has a lobby with a bar and dining room, a lounge, a cigar bar, a gym and an indoor pool, and it is connected to the Hynes Convention Center.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -16687,9 +17170,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Sheraton Boston Hotel is a hotel on Dalton Street in Boston. It has a lobby with a bar and dining room, a lounge, a cigar bar, a gym and an indoor pool, and it is connected to the Hynes Convention Center.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -16800,7 +17290,7 @@
       "source": "https://www.checkle.com/biz/coco-leaf-akoko-newbury-boston"
      }
     },
-    "description": "Coco Leaf is a bubble tea cafe at 305 Newbury Street in Fenway, Boston.",
+    "description": "Coco Leaf is a bubble tea cafe at 305 Newbury Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -16810,12 +17300,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Coco Leaf is a bubble tea cafe at 305 Newbury Street in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Coco Leaf is a bubble tea cafe at 305 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Coco Leaf is a bubble tea cafe at 305 Newbury Street in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -17322,7 +17819,7 @@
       "source": "https://vs-salon.com/"
      }
     },
-    "description": "Viselli Salon is a hair salon at 297 Newbury Street in Boston, in the Fenway area. It offers hair services including balayage, highlights and precision cuts, and specializes in blonde hair.",
+    "description": "Viselli Salon is a hair salon at 297 Newbury Street in Boston. It offers hair services including balayage, highlights and precision cuts, and specializes in blonde hair.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -17333,12 +17830,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "The salon is in Boston's Back Bay area"
-    ],
-    "description": "Viselli Salon is a hair salon at 297 Newbury Street in Boston, in the Fenway area. It offers hair services including balayage, highlights and precision cuts, and specializes in blonde hair.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Viselli Salon is a hair salon at 297 Newbury Street in Boston. It offers hair services including balayage, highlights and precision cuts, and specializes in blonde hair.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "The salon is in Boston's Back Bay area"
+     ],
+     "description": "Viselli Salon is a hair salon at 297 Newbury Street in Boston, in the Fenway area. It offers hair services including balayage, highlights and precision cuts, and specializes in blonde hair.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -17428,7 +17932,7 @@
       "source": "https://www.superpages.com/boston-ma/bpp/miniluxe-newbury-9458721"
      }
     },
-    "description": "MiniLuxe is a beauty shop located at 296 Newbury Street in Boston, in the Fenway area.",
+    "description": "MiniLuxe is a beauty shop located at 296 Newbury Street in Boston.",
     "dropped": [
      "hours",
      "kind"
@@ -17440,16 +17944,23 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "MiniLuxe is in the Back Bay part of Boston",
-     "It offers manicures",
-     "It offers pedicures",
-     "It offers waxing",
-     "It offers esthetic services"
-    ],
-    "description": "MiniLuxe is a beauty shop located at 296 Newbury Street in Boston, in the Fenway area.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "MiniLuxe is a beauty shop located at 296 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "MiniLuxe is in the Back Bay part of Boston",
+      "It offers manicures",
+      "It offers pedicures",
+      "It offers waxing",
+      "It offers esthetic services"
+     ],
+     "description": "MiniLuxe is a beauty shop located at 296 Newbury Street in Boston, in the Fenway area.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -17514,7 +18025,7 @@
       "source": "osm"
      }
     },
-    "description": "Anime Zakka is a variety store on Newbury Street in Fenway, Boston, selling collectibles, apparel and accessories featuring anime characters.",
+    "description": "Anime Zakka is a variety store on Newbury Street in Boston, selling collectibles, apparel and accessories featuring anime characters.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -17523,12 +18034,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Anime Zakka is a variety store on Newbury Street in Fenway, Boston, selling collectibles, apparel and accessories featuring anime characters.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Anime Zakka is a variety store on Newbury Street in Boston, selling collectibles, apparel and accessories featuring anime characters.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Anime Zakka is a variety store on Newbury Street in Fenway, Boston, selling collectibles, apparel and accessories featuring anime characters.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -17823,7 +18341,7 @@
       "source": "https://www.redwhiteusa.com/location"
      }
     },
-    "description": "Redwhite Boneless Ramen is a Japanese restaurant serving vegan ramen and sushi. It is located at 294 Newbury Street in Fenway, Boston.",
+    "description": "Redwhite Boneless Ramen is a Japanese restaurant serving vegan ramen and sushi. It is located at 294 Newbury Street in Boston.",
     "dropped": [
      "kind"
     ],
@@ -17833,9 +18351,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Redwhite Boneless Ramen is a Japanese restaurant serving vegan ramen and sushi. It is located at 294 Newbury Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -18037,7 +18562,7 @@
       "source": "https://www.danisqueerbar.com/"
      }
     },
-    "description": "Dani's Queer Bar is a bar in Fenway that serves creative cocktails along with Brazilian-style bites and other food. It is located on Boylston Street and hosts events such as drag brunch, karaoke, and watch parties.",
+    "description": "Dani's Queer Bar is a bar in Boston that serves creative cocktails along with Brazilian-style bites and other food. It is located on Boylston Street and hosts events such as drag brunch, karaoke, and watch parties.",
     "dropped": [
      "price"
     ],
@@ -18048,9 +18573,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Dani's Queer Bar is a bar in Boston that serves creative cocktails along with Brazilian-style bites and other food. It is located on Boylston Street and hosts events such as drag brunch, karaoke, and watch parties.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -18615,7 +19147,7 @@
       "source": "https://ireview.com/business/emack-bolios-ice-cream?id=748207"
      }
     },
-    "description": "Emack & Bolio's is an ice cream shop on Newbury Street in Boston, at 290 Newbury Street in the Fenway area.",
+    "description": "Emack & Bolio's is an ice cream shop on Newbury Street in Boston, at 290 Newbury Street.",
     "dropped": [
      "price"
     ],
@@ -18627,13 +19159,20 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "Emack & Bolio's is a dessert spot",
-     "It is in the Back Bay area of Boston"
-    ],
-    "description": "Emack & Bolio's is an ice cream shop on Newbury Street in Boston, at 290 Newbury Street in the Fenway area.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Emack & Bolio's is an ice cream shop on Newbury Street in Boston, at 290 Newbury Street.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "Emack & Bolio's is a dessert spot",
+      "It is in the Back Bay area of Boston"
+     ],
+     "description": "Emack & Bolio's is an ice cream shop on Newbury Street in Boston, at 290 Newbury Street in the Fenway area.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -18732,7 +19271,7 @@
       "source": "https://www.zmenu.com/lir-irish-pub-and-restaurant-boston-online-menu/"
      }
     },
-    "description": "Lir is a bar on Boylston Street in the Fenway area of Boston. A restaurant blog reports that it has closed permanently after seventeen years in business.",
+    "description": "Lir is a bar on Boylston Street in Boston. A restaurant blog reports that it has closed permanently after seventeen years in business.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -18742,12 +19281,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Lir is a bar on Boylston Street in the Fenway area of Boston. A restaurant blog reports that it has closed permanently after seventeen years in business.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Lir is a bar on Boylston Street in Boston. A restaurant blog reports that it has closed permanently after seventeen years in business.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Lir is a bar on Boylston Street in the Fenway area of Boston. A restaurant blog reports that it has closed permanently after seventeen years in business.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -19531,7 +20077,7 @@
       "source": "https://www.loc8nearme.com/massachusetts/boston/free-people/6987015/"
      }
     },
-    "description": "Free People is a clothing shop at 899 Boylston Street in the Fenway area of Boston. It sells women's clothing.",
+    "description": "Free People is a clothing shop at 899 Boylston Street in Boston. It sells women's clothing.",
     "dropped": [
      "hours"
     ],
@@ -19542,12 +20088,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Free People is a clothing shop at 899 Boylston Street in the Fenway area of Boston. It sells women's clothing.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Free People is a clothing shop at 899 Boylston Street in Boston. It sells women's clothing.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Free People is a clothing shop at 899 Boylston Street in the Fenway area of Boston. It sells women's clothing.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -20071,7 +20624,7 @@
       "source": "osm"
      }
     },
-    "description": "Casa Romero is a Mexican restaurant at 30 Gloucester Street in the Fenway area of Boston.",
+    "description": "Casa Romero is a Mexican restaurant at 30 Gloucester Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -20081,12 +20634,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Casa Romero is a Mexican restaurant at 30 Gloucester Street in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Casa Romero is a Mexican restaurant at 30 Gloucester Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "read against the stored passages by hand (site walk, Dec 11)",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Casa Romero is a Mexican restaurant at 30 Gloucester Street in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -20237,7 +20797,7 @@
       "source": "https://www.zmenu.com/eva-boston-online-menu/"
      }
     },
-    "description": "Eva is a Mediterranean restaurant on Newbury Street in Fenway, Boston. It has a patio that guests use for brunch and evening meals. It took over the former Cafeteria space.",
+    "description": "Eva is a Mediterranean restaurant on Newbury Street in Boston. It has a patio that guests use for brunch and evening meals. It took over the former Cafeteria space.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -20247,9 +20807,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Eva is a Mediterranean restaurant on Newbury Street in Boston. It has a patio that guests use for brunch and evening meals. It took over the former Cafeteria space.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -20330,7 +20897,7 @@
       "source": "https://www.zmenu.com/phoreal-boston-online-menu/"
      }
     },
-    "description": "Phoreal is a restaurant at 279 Newbury Street in the Fenway area of Boston, serving Vietnamese dishes including pho, rice paper spring rolls and vermicelli. One web page states that it has permanently closed.",
+    "description": "Phoreal is a restaurant at 279 Newbury Street in Boston, serving Vietnamese dishes including pho, rice paper spring rolls and vermicelli. One web page states that it has permanently closed.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -20340,12 +20907,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Phoreal is a restaurant at 279 Newbury Street in the Fenway area of Boston, serving Vietnamese dishes including pho, rice paper spring rolls and vermicelli. One web page states that it has permanently closed.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Phoreal is a restaurant at 279 Newbury Street in Boston, serving Vietnamese dishes including pho, rice paper spring rolls and vermicelli. One web page states that it has permanently closed.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Phoreal is a restaurant at 279 Newbury Street in the Fenway area of Boston, serving Vietnamese dishes including pho, rice paper spring rolls and vermicelli. One web page states that it has permanently closed.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -20739,7 +21313,7 @@
       "source": "https://local.yahoo.com/info-10168399-supercuts-boston/"
      }
     },
-    "description": "This is a Supercuts hair salon on Boylston Street in Boston's Fenway area. It offers haircuts without the need for an appointment.",
+    "description": "This is a Supercuts hair salon on Boylston Street in Boston. It offers haircuts without the need for an appointment.",
     "dropped": [
      "address"
     ],
@@ -20750,10 +21324,17 @@
    },
    "retried": true,
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "verdict": "rewritten",
+    "description": "This is a Supercuts hair salon on Boylston Street in Boston. It offers haircuts without the need for an appointment.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -20821,7 +21402,7 @@
       "source": "https://frommfamily.com/r/2743"
      }
     },
-    "description": "Pawsh is a pet grooming business at 31 Gloucester Street in the Fenway area of Boston.",
+    "description": "Pawsh is a pet grooming business at 31 Gloucester Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -20830,13 +21411,20 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "Pawsh offers grooming services for dogs",
-     "Pawsh offers pet-related retail items"
-    ],
-    "description": "Pawsh is a pet grooming business at 31 Gloucester Street in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Pawsh is a pet grooming business at 31 Gloucester Street in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "Pawsh offers grooming services for dogs",
+      "Pawsh offers pet-related retail items"
+     ],
+     "description": "Pawsh is a pet grooming business at 31 Gloucester Street in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -21380,7 +21968,7 @@
       "source": "https://www.merchantcircle.com/jordan-the-tailor2-boston-ma"
      }
     },
-    "description": "Jordan The Tailor is a tailoring shop at 271 Newbury Street in the Fenway area of Boston. It offers tailoring and alterations, including work on wedding gowns.",
+    "description": "Jordan The Tailor is a tailoring shop at 271 Newbury Street in Boston. It offers tailoring and alterations, including work on wedding gowns.",
     "dropped": [
      "hours"
     ],
@@ -21392,12 +21980,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Jordan The Tailor is a tailoring shop at 271 Newbury Street in the Fenway area of Boston. It offers tailoring and alterations, including work on wedding gowns.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Jordan The Tailor is a tailoring shop at 271 Newbury Street in Boston. It offers tailoring and alterations, including work on wedding gowns.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Jordan The Tailor is a tailoring shop at 271 Newbury Street in the Fenway area of Boston. It offers tailoring and alterations, including work on wedding gowns.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },

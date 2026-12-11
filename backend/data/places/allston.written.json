@@ -71,7 +71,7 @@
       "source": "https://www.bu.edu/cfa/theatre/season/"
      }
     },
-    "description": "The Joan & Edgar Booth Theatre is a performance venue on Commonwealth Avenue in Fenway, used for productions by the Boston University School of Theatre. It is part of the Center for the Arts building, and its exterior lobby doors lock at 5:00pm on days without evening events.",
+    "description": "The Joan & Edgar Booth Theatre is a performance venue on Commonwealth Avenue, used for productions by the Boston University School of Theatre. It is part of the Center for the Arts building, and its exterior lobby doors lock at 5:00pm on days without evening events.",
     "dropped": [
      "kind"
     ],
@@ -81,9 +81,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Joan & Edgar Booth Theatre is a performance venue on Commonwealth Avenue, used for productions by the Boston University School of Theatre. It is part of the Center for the Arts building, and its exterior lobby doors lock at 5:00pm on days without evening events.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -629,19 +636,16 @@
      "kind": {
       "text": "Supermarket and meat market",
       "source": "https://www.mapquest.com/us/massachusetts/cheema-supermarket-535547835"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://maps.apple.com/place?place-id=I2B5882161458F3C0"
      }
     },
     "description": "Cheema's Super Market is a grocery store on Cambridge Street in Allston that also operates as a meat market. It sells halal and kosher meats, fresh produce, and international grocery items.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://www.yellowpages.com/allston-ma/mip/cheemas-supermarket-11073842",
-     "https://www.mapquest.com/us/massachusetts/cheema-supermarket-535547835",
-     "https://maps.apple.com/place?place-id=I2B5882161458F3C0"
+     "https://www.mapquest.com/us/massachusetts/cheema-supermarket-535547835"
     ]
    },
    "review": {
@@ -2320,19 +2324,16 @@
      "kind": {
       "text": "Mediterranean restaurant",
       "source": "https://overlookmaps.com/places/zaaki-restaurant-allston-6297398311526278"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://wanderlog.com/place/details/1443369/zaaki"
      }
     },
     "description": "Zaaki is a counter-service restaurant on Commonwealth Avenue in Allston, serving Mediterranean and Egyptian dishes such as shawarma, falafel and koshari. It began as a food truck and later opened a brick-and-mortar location at this address.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://www.postcard.inc/places/zaaki-boston-GeJbhRlRmPt",
-     "https://overlookmaps.com/places/zaaki-restaurant-allston-6297398311526278",
-     "https://wanderlog.com/place/details/1443369/zaaki"
+     "https://overlookmaps.com/places/zaaki-restaurant-allston-6297398311526278"
     ]
    },
    "review": {
@@ -8604,21 +8605,17 @@
      "address": {
       "text": "152 Harvard Avenue, Allston, MA 02134",
       "source": "https://www.restaurantji.com/ma/boston/tous-les-jours-/"
-     },
-     "price": {
-      "text": "$$",
-      "source": "https://lv.foursquare.com/v/tous-les-jours/5993ab8e356b497a3de157b8"
      }
     },
     "description": "Tous les Jours is a bakery on Harvard Avenue in Allston, Boston.",
     "dropped": [
-     "kind"
+     "kind",
+     "price"
     ],
     "descriptionProblems": [],
     "usedSources": [
      "https://maps.apple.com/place?place-id=IA3BE34317FA1729A",
-     "https://www.restaurantji.com/ma/boston/tous-les-jours-/",
-     "https://lv.foursquare.com/v/tous-les-jours/5993ab8e356b497a3de157b8"
+     "https://www.restaurantji.com/ma/boston/tous-les-jours-/"
     ]
    },
    "review": {
@@ -9337,14 +9334,11 @@
      "kind": {
       "text": "Cafe and grocery store",
       "source": "https://foursquare.com/v/buick-street-market--cafe/4c838126d34ca143c3ec3580"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://foursquare.com/v/buick-street-market--cafe/4c838126d34ca143c3ec3580"
      }
     },
     "description": null,
     "dropped": [
+     "price",
      "description"
     ],
     "descriptionProblems": [
@@ -11429,14 +11423,12 @@
      "kind": {
       "text": "Bubble tea cafe",
       "source": "https://wanderlog.com/place/details/7302830/machi-machi-boston-%E9%BA%A5%E5%90%89"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://wanderlog.com/place/details/7302830/machi-machi-boston-%E9%BA%A5%E5%90%89"
      }
     },
     "description": "Machi Machi is a Taiwanese-inspired beverage cafe serving bubble tea and desserts. It is on Harvard Avenue in the Allston neighborhood of Boston.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://wanderlog.com/place/details/7302830/machi-machi-boston-%E9%BA%A5%E5%90%89"

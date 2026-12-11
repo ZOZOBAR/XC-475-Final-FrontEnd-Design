@@ -50,6 +50,24 @@ export function NeighborhoodsPage(context: DemoContext) {
   useEffect(() => {
     if (isInterfaceArea(area)) recordEvent({ type: "mapArea", listingId: null, area, beds: null, rent: null });
   }, [area]);
+  /**
+   * Syntax: an effect that listens for the window event "nestq:area-pick"; `(e as CustomEvent).detail`
+   *   is what the sender attached; the returned function removes the listener when the page closes.
+   * Logic: with the map upgrade on, a click on another area's colour while zoomed out flies the
+   *   camera there. This opens that area's tab too, so the heading, the live cards, the tour and
+   *   the 3D buildings are the clicked area's and not the old one's. Names that are not a tab
+   *   are ignored.
+   * Connection: sent by src/map/areaTints.ts (only with the upgrade, only when zoomed out); the
+   *   classic map sends nothing, so it behaves as before.
+   */
+  useEffect(() => {
+    const pick = (e: Event) => {
+      const name = String((e as CustomEvent<{ name?: string }>).detail?.name ?? "");
+      if (tabs.includes(name)) setArea(name);
+    };
+    window.addEventListener("nestq:area-pick", pick);
+    return () => window.removeEventListener("nestq:area-pick", pick);
+  }, []);
   const guide = guideFor(area);
   return (
     <main

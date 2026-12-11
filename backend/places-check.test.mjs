@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { timesIn, parseOsmHours, validWeek, hoursSupported, addressSupported, kindSupported, priceSupported, sentenceCount, longestSharedRun, checkDescription, checkPlace } from "./places-check.mjs";
+import { timesIn, parseOsmHours, validWeek, hoursSupported, addressSupported, kindSupported, priceSupported, sentenceCount, longestSharedRun, checkDescription, checkPlace, showsWholePriceScale } from "./places-check.mjs";
 
 /**
  * @summary Tests for the place-card honesty check (brief 18 §4c).
@@ -86,4 +86,29 @@ test("checkPlace keeps only supported facts and names each fact's source", () =>
   const reallyClosed = checkPlace(osm, { ...answer, appears_closed: "closed" }, [{ url: "https://example.org/news", title: "News", snippets: ["Pavement Coffeehouse at 1096 Boylston Street has permanently closed."] }]);
   assert.equal(reallyClosed.status, "closed");
   assert.equal(checkPlace(osm, { ...answer, found: false, description: null, hours: [], kind: null, address: null, price_level: null }, [{ url: "https://example.org/x", title: "Other", snippets: ["Another shop"] }]).status, "unconfirmed");
+});
+
+/**
+ * Syntax: two calls of checkPlace() with one page each; `record.facts.price` is the kept level.
+ * Logic (Dec 11, found by reading 30 cards against their passages): Apple Maps, Foursquare and
+ *   Wanderlog print all four dollar signs for every place ("Dive Bar, and Pub$$$$",
+ *   "$$$$cheap Egyptian restaurant"), so a level read from them is dropped; the same text on
+ *   another site is kept, and the other facts of such a page still count.
+ * Connection: showsWholePriceScale() and the price step of checkPlace() in places-check.mjs.
+ */
+test("a price level is not taken from a page that prints the whole scale", () => {
+  assert.equal(showsWholePriceScale("https://foursquare.com/v/x/1/menu"), true);
+  assert.equal(showsWholePriceScale("https://lv.foursquare.com/v/x"), true);
+  assert.equal(showsWholePriceScale("https://maps.apple.com/place?place-id=I1"), true);
+  assert.equal(showsWholePriceScale("https://app.wanderlog.com/place/1"), true);
+  assert.equal(showsWholePriceScale("https://www.aaa.com/tripcanvas/restaurant/x"), false);
+  assert.equal(showsWholePriceScale("not an address"), false);
+  const osm = { name: "The Pub", kind: "bar", osmKind: "pub", cuisine: null, address: "134 Smith Street, Boston, MA 02120", openingHours: null };
+  const answer = { found: true, appears_closed: "open", kind: "Pub", address: "134 Smith Street, Boston, MA 02120", hours: [], price_level: "$$$$", description: null };
+  const page = (url) => [{ url, title: "The Pub", snippets: ["# The Pub Gastropub$$$$ Mission Hill, Boston 134 Smith St"] }];
+  const scale = checkPlace(osm, answer, page("https://foursquare.com/v/the-pub/1/menu"));
+  assert.equal(scale.facts.price, undefined);
+  assert.ok(scale.dropped.includes("price"));
+  assert.equal(scale.facts.address.source, "https://foursquare.com/v/the-pub/1/menu", "the page still counts for the address");
+  assert.equal(checkPlace(osm, answer, page("https://example.org/the-pub")).facts.price.text, "$$$$");
 });

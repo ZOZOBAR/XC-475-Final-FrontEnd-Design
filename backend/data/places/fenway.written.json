@@ -7679,7 +7679,7 @@
       "source": "https://local.yahoo.com/info-206875024-7eleven-boston/"
      }
     },
-    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston. It is a convenience store (shop=convenience).",
+    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -7691,12 +7691,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston. It is a convenience store (shop=convenience).",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "the second sentence printed a raw map tag (shop=convenience)",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "This is a 7-Eleven convenience store at 141 Massachusetts Avenue in the Fenway area of Boston. It is a convenience store (shop=convenience).",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    }
   },
   "w814009102": {
@@ -12285,22 +12292,17 @@
      "kind": {
       "text": "Pub bar",
       "source": "osm"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://foursquare.com/v/our-house-east/40b28c80f964a520f9f71ee3"
      }
     },
     "description": null,
     "dropped": [
+     "price",
      "description"
     ],
     "descriptionProblems": [
      "praise:popular"
     ],
-    "usedSources": [
-     "https://foursquare.com/v/our-house-east/40b28c80f964a520f9f71ee3"
-    ]
+    "usedSources": []
    }
   },
   "n1914788003": {
@@ -33448,7 +33450,7 @@
       "source": "https://stores.vans.eu/ma/boston/USA451/"
      }
     },
-    "description": "This is a Vans store selling shoes and clothing on Newbury Street in Boston's Back Bay area. It is located at 328 Newbury St.",
+    "description": "This is a Vans store selling shoes and clothing on Newbury Street in Boston. It is located at 328 Newbury St.",
     "dropped": [
      "hours",
      "kind"
@@ -33459,9 +33461,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This is a Vans store selling shoes and clothing on Newbury Street in Boston. It is located at 328 Newbury St.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Back Bay, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    }
   },
   "r3252402": {
@@ -36589,19 +36598,16 @@
      "kind": {
       "text": "Asian fusion restaurant",
       "source": "https://www.postcard.inc/places/kigo-kitchen-boston-gLikDie_SqH"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://foursquare.com/v/kigo-kitchen/5006c6e08302f7d04aa6f0dc"
      }
     },
     "description": "Kigo Kitchen is a counter-service eatery in the Curry Student Center at Northeastern University. It serves wok-fired rice and noodle bowls with Asian fusion flavors in the Fenway area of Boston.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://maps.apple.com/place?place-id=I7E1EF6DC5D03819F",
-     "https://www.postcard.inc/places/kigo-kitchen-boston-gLikDie_SqH",
-     "https://foursquare.com/v/kigo-kitchen/5006c6e08302f7d04aa6f0dc"
+     "https://www.postcard.inc/places/kigo-kitchen-boston-gLikDie_SqH"
     ]
    },
    "review": {
@@ -39050,14 +39056,12 @@
      "kind": {
       "text": "French restaurant",
       "source": "https://redirect.foursquare.com/v/grand-tour/5e32351fdf46c800086d595b"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://redirect.foursquare.com/v/grand-tour/5e32351fdf46c800086d595b"
      }
     },
     "description": "Grand Tour is a restaurant at 314 Newbury Street in Boston, in the Fenway area, offering French cuisine.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://www.toasttab.com/local/grand-tour/r-dcb299be-3001-4815-b395-2b8833a940da",

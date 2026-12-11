@@ -52,6 +52,16 @@ export function installAreaTints(map: maplibregl.Map, areas: AreaConfig[], reduc
     const id = String(map.queryRenderedFeatures(e.point, { layers: [FILL] })[0]?.properties?.id ?? "");
     const area = areas.find((a) => a.id === id);
     if (!area) return;
+    /* Syntax: a CustomEvent on `window` carries the picked area's name in `detail`; any page may
+       listen, none has to. Logic: on the Neighborhoods page the map's own click handler gets a
+       do-nothing `onAreaChange`, so the camera flew to the other area while the tab, the tools and
+       the 3D layers stayed on the old one: a flat map under "Play the Fenway tour" (Dec 11 walk).
+       The page now hears this event and opens that area's tab; CityMap then moves the camera and
+       the timer below finds the map already moving. Explore does not listen: there the area
+       changes only from its filter (brief 14 A1).
+       Connection: the listener is in src/pages/NeighborhoodsPage.tsx; the same pattern as
+       "nestq:open-persona" (src/App.tsx). */
+    window.dispatchEvent(new CustomEvent("nestq:area-pick", { detail: { name: area.name } }));
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       if (map.isMoving()) return; // CityMap is already taking the camera there
