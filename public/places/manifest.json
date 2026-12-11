@@ -5,8 +5,8 @@
    "places": 472,
    "counts": {
     "full": 232,
-    "partial": 149,
-    "osm-only": 27,
+    "partial": 148,
+    "osm-only": 28,
     "unconfirmed": 32,
     "closed": 32,
     "notWritten": 0
@@ -28,13 +28,13 @@
    "model": "claude-haiku-5-5",
    "writtenAt": "2026-12-11T01:46:26.111Z",
    "usdSpent": 5.7409,
-   "descriptionsDropped": 25,
+   "descriptionsDropped": 26,
    "secondLook": {
-    "supported": 249,
+    "supported": 248,
     "rewritten": 142,
-    "dropped": 14
+    "dropped": 15
    },
-   "sha256": "7193e577b83503b1bebd0f0c91e9e8302cc7ebefdb3f13c6f550f85352d51466"
+   "sha256": "a4263eb0962b3f506ec1e75e8aa09496abe4be7975ed09a3fcbb7c07d0aca950"
   }
  }
 }

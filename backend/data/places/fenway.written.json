@@ -2553,7 +2553,7 @@
       "source": "https://www.truevalue.com/find-a-store/massachusetts/16725-economy-true-value-hardware-homeware-mass-ave/"
      }
     },
-    "description": "This is a hardware store on Massachusetts Avenue in Boston's Fenway area, also stocking household goods. It is part of the True Value hardware retail chain.",
+    "description": "This is a hardware store on Massachusetts Avenue in Boston's Fenway area. It also stocks homeware.",
     "dropped": [
      "hours"
     ],
@@ -2563,8 +2563,12 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
+    "verdict": "rewritten",
+    "claims": [
+     "It is part of the True Value hardware retail chain."
+    ],
+    "description": "This is a hardware store on Massachusetts Avenue in Boston's Fenway area. It also stocks homeware.",
+    "by": "read by hand against the passages",
     "at": "2026-12-10"
    }
   },
@@ -43104,7 +43108,7 @@
       "source": "https://www.thirdplacenearme.com/spaces/MA/Boston/linden-lounge/"
      }
     },
-    "description": "Linden Lounge is a coffee shop at 285 Newbury Street in Boston, MA 02115, in the Fenway area. It serves coffee and has hosted community events such as free coffee giveaways and meetups.",
+    "description": "Linden Lounge is a coffee shop at 285 Newbury Street in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -43115,12 +43119,11 @@
    "review": {
     "verdict": "rewritten",
     "claims": [
-     "Linden Lounge is in the Back Bay area of Boston."
+     "has hosted community events such as free coffee giveaways and meetups"
     ],
-    "description": "Linden Lounge is a coffee shop at 285 Newbury Street in Boston, MA 02115, in the Fenway area. It serves coffee and has hosted community events such as free coffee giveaways and meetups.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "description": "Linden Lounge is a coffee shop at 285 Newbury Street in Boston.",
+    "by": "read by hand against the passages",
+    "at": "2026-12-10"
    }
   },
   "n7535642203": {
@@ -47461,25 +47464,29 @@
     }
    ],
    "record": {
-    "status": "partial",
+    "status": "osm-only",
     "facts": {
      "kind": {
       "text": "Mobile phone accessories shop",
       "source": "osm"
      }
     },
-    "description": "iWorld Accessories is a mobile phone shop in the Fenway area of Boston. It sells phone, tablet and computer accessories and offers phone, tablet and computer repair.",
-    "dropped": [],
-    "descriptionProblems": [],
+    "description": null,
+    "dropped": [
+     "description"
+    ],
+    "descriptionProblems": [
+     "review:pages may be about another branch"
+    ],
     "usedSources": []
    },
    "review": {
-    "verdict": "rewritten",
+    "verdict": "dropped",
     "claims": [
-     "located near the intersection of Bennington Street and Saratoga Street in Boston"
+     "the cited pages may describe a shop of the same name elsewhere in Boston"
     ],
-    "description": "iWorld Accessories is a mobile phone shop in the Fenway area of Boston. It sells phone, tablet and computer accessories and offers phone, tablet and computer repair.",
-    "model": "claude-haiku-5-5",
+    "drop": "pages may be about another branch",
+    "by": "read by hand against the passages",
     "at": "2026-12-10"
    }
   },

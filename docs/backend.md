@@ -981,3 +981,20 @@ The database must be reloaded (`npm run d1:remote`) for the summaries and the qu
 - Sources, asked server-side in this order: adsb.lol (`api.adsb.lol`, Open Database License) then adsb.fi (`opendata.adsb.fi`, non-commercial use with a credit, at most one request a second). The answer names the feed used in `source`; the map shows that credit.
 - The answer is remembered for 15 seconds per Worker instance and sent with `Cache-Control: public, max-age=15`. When both feeds fail the route still answers 200 with `status: "unavailable"` and an empty list, and the map hides its planes.
 - Tests: `backend/live-planes.test.mjs`. The local Node server (`backend/server.mjs`) and the first Worker do not have this route.
+
+## Place cards for the map — December 10 (brief 18 §4c)
+
+No route and no Worker change: the place cards are static files the site fetches from itself.
+
+| Step | Command (Node 24, from the repo root) | Writes |
+| --- | --- | --- |
+| 1. Place list | `node scripts/import-places.mjs fenway` | `backend/data/places/fenway.osm.json` (one Overpass request; two mirrors are tried only if the main server fails) |
+| 2. Pre-write | `node scripts/prewrite-places.mjs fenway --max-usd 7 --concurrency 4` | `backend/data/places/fenway.written.json`, then the public files. Resumable; stops before the dollar cap; reads `ANTHROPIC_API_KEY` from the environment or `.dev.vars` and never prints it |
+| 3. Second look | `node scripts/prewrite-places.mjs fenway --verify` (then once `--verify --retry-dropped`) | reviews inside the same file, then the public files |
+| 4. Rebuild only | `node scripts/prewrite-places.mjs fenway --build-only` | `public/places/fenway.json`, `public/places/manifest.json` (no model call; every record is re-checked from its stored answer and passages) |
+| 5. Check | `node scripts/check-places.mjs fenway [--sample 15]` | nothing; exit 1 if a stored or public card differs from today's check |
+
+- A new area: add its bounds to `AREA_BOUNDS` in `scripts/import-places.mjs` (copy them from `src/map/nextConfig.ts`) and run steps 1 to 5 with its id. Fenway cost 5.87 dollars for 472 places (about 1.2 cents a place).
+- The rules are in `backend/places-check.mjs`; `npm run test:backend` runs `backend/places-check.test.mjs`.
+- Model: `AI_MODEL` from the environment, else the Worker's default (`claude-haiku-5-5`); prices and the per-search price come from `backend/ai-model.mjs`.
+- Not built: "Ask about this place". The chat route takes a listing id and reads facts from D1; a place chat needs the place facts on the server (a D1 table or a bundled file), not sent by the browser. See the report `terminal-knowledge-transfer/2026-12-10_*_overnight-p1-places.md`.
