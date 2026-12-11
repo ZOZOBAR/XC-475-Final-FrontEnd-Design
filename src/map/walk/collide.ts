@@ -14,7 +14,11 @@ import { localFrame } from "./roads";
  *   every free-walk step. Street walking does not need it (streets do not cross buildings).
  */
 type Poly = { ring: Float64Array; box: [number, number, number, number] };
-export type Collider = { resolve(fx: number, fy: number, tx: number, ty: number, out: [number, number]): void };
+export type Collider = {
+  resolve(fx: number, fy: number, tx: number, ty: number, out: [number, number]): void;
+  /** True when the point and four points `pad` metres around it are outside every building. */
+  open(x: number, y: number, pad: number): boolean;
+};
 
 const CELL = 40;
 
@@ -60,6 +64,7 @@ export function buildCollider(origin: [number, number], features: GeoJSON.Featur
     return null;
   };
   return {
+    open: (x, y, pad) => !at(x, y) && !at(x + pad, y) && !at(x - pad, y) && !at(x, y + pad) && !at(x, y - pad),
     resolve(fx, fy, tx, ty, out) {
       out[0] = tx;
       out[1] = ty;
