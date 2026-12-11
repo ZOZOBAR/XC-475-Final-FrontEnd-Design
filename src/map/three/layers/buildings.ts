@@ -41,7 +41,6 @@ type Built = {
   at: Map<string, number>;
   skin: Uint8Array;
   data: THREE.DataTexture;
-  mesh: THREE.Mesh;
   material: THREE.MeshToonMaterial;
   uniforms: Record<string, { value: unknown }>;
 };
@@ -99,12 +98,64 @@ function offsetRing(ring: THREE.Vector2[], out: { x: number; y: number }[], d: n
   });
 }
 
+/**
+ * @summary Starts (or postpones) the build of the area's buildings. The work itself is done a
+ *   few milliseconds at a time by buildSteps() below, driven from update().
+ * Syntax: `builtKey` remembers what was last built; `setTimeout` is the one-time wait for the
+ *   building types; `steps` is the running generator.
+ * Logic (brief 19 §2): an area can hold 6,500 buildings (Brighton). Built in one go that froze
+ *   the page for a third of a second, three times: once here, once for the plain shadow blocks,
+ *   and once more when the building types (row house, shop, tower...) arrived a moment later
+ *   and everything was rebuilt. So: 1) wait up to 2.5 s for the types, so the first build is the
+ *   only one; 2) build in slices of about 5 ms per frame; 3) shadows.ts no longer builds its
+ *   plain blocks while this layer is at work (`sceneFlags.buildingsPending`).
+ * Connection: called from world(); update() runs the slices; detach() and clear() stop them.
+ */
+const SLICE_MS = 5;
+const CHUNK_INDICES = 120000; // one mesh per about 40,000 triangles
+const TYPES_WAIT_MS = 2500;
+let steps: Generator<void, void, void> | null = null;
+let lastWorld: WorldState | null = null;
+let typesTimer: ReturnType<typeof setTimeout> | null = null;
+let typesWaited = false;
+
 function build(world: WorldState) {
   if (!ctx) return;
+  lastWorld = world;
   const key = world.footprints.length + ":" + world.types.size;
   if (key === builtKey || !world.footprints.length) return;
+  sceneFlags.buildingsPending = true;
+  if (!world.types.size && !typesWaited) {
+    typesTimer ??= setTimeout(() => {
+      typesTimer = null;
+      typesWaited = true;
+      if (lastWorld) build(lastWorld);
+    }, TYPES_WAIT_MS);
+    return;
+  }
   builtKey = key;
-  const { THREE, root, area, map } = ctx;
+  steps = buildSteps(world);
+  ctx.repaint();
+}
+
+/**
+ * @summary The build itself, as a generator: every `yield` hands the frame back to the browser.
+ * Syntax: `function*` makes a generator; update() calls `.next()` once per frame and the code
+ *   runs to the next `yield`. `flush()` turns the corners collected so far into one mesh.
+ * Logic: 1) a quick first pass lists the buildings and their colours, so the one-texel-per-
+ *   building texture and the shared material exist before any mesh; 2) then building by
+ *   building, yielding when the slice's 5 ms are used; 3) every ~40,000 triangles the collected
+ *   part becomes a mesh (plus its ink lines and contact shadow) and only THEN are MapLibre's own
+ *   blocks for those buildings flattened, so the visitor sees the plain blocks turn into painted
+ *   buildings district by district and never an empty lot; 4) roof props last, in three draws.
+ *   All meshes share one material and one texture, so hover, open and "Colour by" work the same
+ *   whether the area is one mesh (Fenway: 3) or seventeen (Brighton).
+ * Connection: build() above starts it; `built` is what paint() and update() use.
+ */
+function* buildSteps(world: WorldState): Generator<void, void, void> {
+  if (!ctx) return;
+  const host = ctx;
+  const { THREE, root, area, map } = host;
   const [w, s, e, n] = area.bounds;
   const parts: Parts = { position: [], normal: [], uv: [], meta: [], index: [] };
   const lines: number[] = [], lineIdx: number[] = [];
@@ -116,25 +167,139 @@ function build(world: WorldState) {
   const place = (x: number, y: number, z: number, sx: number, sy: number, sz: number, turn: number) =>
     new THREE.Matrix4().compose(tr.set(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), sc.set(sx, sy, sz));
 
+  // First pass: which buildings, how tall, which look. No geometry yet.
+  const todo: { polys: ReturnType<typeof featurePolygons>; H: number; style: ReturnType<typeof lookOf> }[] = [];
   for (const f of world.footprints) {
     const id = String(f.properties?.id ?? "");
     if (!id || id === area.landmarkFootprint) continue; // the ballpark has its own model
     const polys = featurePolygons(f);
     const first = polys[0]?.[0]?.[0];
     if (!first || first[0] < w || first[0] > e || first[1] < s || first[1] > n) continue;
-    const H = Math.max(3.5, Number(f.properties?.height) || 10);
     const style = lookOf(f, world.types.get(id));
-    const code = KIND_CODE[style.kind];
-    const idx = ids.length;
+    todo.push({ polys, H: Math.max(3.5, Number(f.properties?.height) || 10), style });
     ids.push(id);
     skins.push(...hexBytes(style.colour));
+  }
+  if (!ids.length) return;
+  clear();
+  sceneFlags.buildingsPending = true;
+
+  // One texel per building: row 0 the wall colour, row 1 its state (hover, open, coloured, lift).
+  const count = ids.length;
+  const bytes = new Uint8Array(count * 2 * 4);
+  const data = new THREE.DataTexture(bytes, count, 2, THREE.RGBAFormat, THREE.UnsignedByteType);
+  data.colorSpace = THREE.SRGBColorSpace;
+  data.magFilter = data.minFilter = THREE.NearestFilter;
+  data.generateMipmaps = false;
+  // Light in four flat steps: two for faces turned away from the sun, two for faces toward it.
+  const steps = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 172, 172, 172, 255, 224, 224, 224, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+  steps.magFilter = steps.minFilter = THREE.NearestFilter;
+  steps.generateMipmaps = false;
+  steps.needsUpdate = true;
+
+  const uniforms: Built["uniforms"] = {
+    uData: { value: data },
+    uEye: { value: new THREE.Vector3() },
+    uSun: { value: ctx.sun.direction },
+    uNight: { value: 0 },
+    uSnow: { value: 0 },
+    uHover: { value: new THREE.Color(HOVER_COLOUR) },
+    uFocus: { value: new THREE.Color(FOCUS_COLOUR) },
+    uAccent: { value: ACCENTS.map((hex) => new THREE.Color(hex)) },
+  };
+  const material = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: steps });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\n" + VERTEX_PARS)
+      .replace("#include <begin_vertex>", VERTEX_BEGIN);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\n" + FRAGMENT_PARS)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + FRAGMENT_PAINT)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += nxEmissive;")
+      .replace("#include <opaque_fragment>", FRAGMENT_FINISH + "\n#include <opaque_fragment>");
+  };
+  material.customProgramCacheKey = () => "nx-buildings-1";
+
+  const inkMaterial = new THREE.ShaderMaterial({
+    uniforms: { uData: uniforms.uData, uNight: uniforms.uNight },
+    vertexShader: `uniform sampler2D uData; attribute float aIdx;
+      void main() {
+        vec4 st = texelFetch(uData, ivec2(int(aIdx + 0.5), 1), 0);
+        vec3 p = position; p.y += st.a * 255.0 * ${LIFT_STEP.toFixed(2)} * step(0.5, position.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: `uniform float uNight; void main() { gl_FragColor = vec4(0.16, 0.10, 0.07, mix(0.42, 0.2, uNight)); }`,
+    transparent: true,
+    depthWrite: false,
+  });
+  const skirtMaterial = new THREE.ShaderMaterial({
+    uniforms: { uNight: uniforms.uNight },
+    vertexShader: `attribute float aA; varying float vA; void main() { vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uNight; varying float vA; void main() { float a = vA * vA * mix(0.30, 0.42, uNight); gl_FragColor = vec4(0.15, 0.11, 0.09, a); }`,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    side: THREE.DoubleSide,
+  });
+  const at = new Map(ids.map((id, i) => [id, i]));
+  built = { ids, at, skin: Uint8Array.from(skins), data, material, uniforms };
+  paint();
+  yield;
+
+  /* Syntax: typed arrays are made from the collected numbers, then the collecting arrays are
+     emptied (`length = 0`) for the next part. Logic: one mesh, one line set and one contact
+     shadow per part; then MapLibre's blocks for exactly these buildings are flattened. */
+  let from = 0;
+  let triangles = 0;
+  const flush = (to: number) => {
+    if (parts.index.length) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(parts.position, 3));
+      geometry.setAttribute("normal", new THREE.Float32BufferAttribute(parts.normal, 3));
+      geometry.setAttribute("aUv", new THREE.Float32BufferAttribute(parts.uv, 4));
+      geometry.setAttribute("aMeta", new THREE.Float32BufferAttribute(parts.meta, 4));
+      geometry.setIndex(parts.index);
+      const mesh = new THREE.Mesh(geometry, material);
+      // The buildings cast and take the sun's shadows themselves (shadows.ts hides its plain blocks meanwhile).
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      // Ink lines: they rise with an opened building because they read the same texel.
+      const ink = new THREE.BufferGeometry();
+      ink.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
+      ink.setAttribute("aIdx", new THREE.Float32BufferAttribute(lineIdx, 1));
+      // Contact shadow, drawn in the ground pass (under the road lines), so it reads as part of the ground.
+      const skirtGeometry = new THREE.BufferGeometry();
+      skirtGeometry.setAttribute("position", new THREE.Float32BufferAttribute(skirt, 3));
+      skirtGeometry.setAttribute("aA", new THREE.Float32BufferAttribute(skirtAlpha, 1));
+      skirtGeometry.setIndex(skirtIndex);
+      const contact = new THREE.Mesh(skirtGeometry, skirtMaterial);
+      contact.layers.set(1);
+      for (const made of [mesh, new THREE.LineSegments(ink, inkMaterial), contact]) {
+        made.frustumCulled = false;
+        root.add(made);
+      }
+      triangles += parts.index.length / 3;
+      for (const list of [parts.position, parts.normal, parts.uv, parts.meta, parts.index, lines, lineIdx, skirt, skirtAlpha, skirtIndex]) list.length = 0;
+    }
+    for (let i = from; i < to; i++) map.setFeatureState({ source: "footprints", id: ids[i] }, { sunk: true });
+    from = to;
+    sceneFlags.buildings3d = true;
+    host.shadowsDirty();
+    host.repaint();
+  };
+
+  let sliceStart = performance.now();
+  for (let idx = 0; idx < todo.length; idx++) {
+    const { polys, H, style } = todo[idx];
+    const code = KIND_CODE[style.kind];
     const seed = style.seed;
     const parapet = style.kind === "tower" ? 1.2 : style.kind === "row" ? 0.55 : 0.9;
     const deck = H - parapet;
     const wallMeta = [0, idx, seed, code], deckMeta = [1, idx, seed, code], trimMeta = [2, idx, seed, code], awningMeta = [3, idx, seed, code];
 
     for (const poly of polys) {
-      const rings = toPlan(ctx, poly).map((r) => (r.length > 1 && r[0].equals(r[r.length - 1]) ? r.slice(0, -1) : r)).filter((r) => r.length >= 3);
+      const rings = toPlan(host, poly).map((r) => (r.length > 1 && r[0].equals(r[r.length - 1]) ? r.slice(0, -1) : r)).filter((r) => r.length >= 3);
       if (!rings.length) continue;
       rings.forEach((ring, ri) => {
         // Signed area gives the winding, so "outward" is known for every wall; a hole's walls face into the hole.
@@ -247,94 +412,19 @@ function build(world: WorldState) {
         }
       }
     }
+    if (parts.index.length >= CHUNK_INDICES) {
+      yield;
+      flush(idx + 1);
+      yield;
+      sliceStart = performance.now();
+    } else if (performance.now() - sliceStart > SLICE_MS) {
+      yield;
+      sliceStart = performance.now();
+    }
   }
-  if (!ids.length) return;
-  clear();
-
-  // One texel per building: row 0 the wall colour, row 1 its state (hover, open, coloured, lift).
-  const count = ids.length;
-  const bytes = new Uint8Array(count * 2 * 4);
-  const data = new THREE.DataTexture(bytes, count, 2, THREE.RGBAFormat, THREE.UnsignedByteType);
-  data.colorSpace = THREE.SRGBColorSpace;
-  data.magFilter = data.minFilter = THREE.NearestFilter;
-  data.generateMipmaps = false;
-  // Light in four flat steps: two for faces turned away from the sun, two for faces toward it.
-  const steps = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 172, 172, 172, 255, 224, 224, 224, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
-  steps.magFilter = steps.minFilter = THREE.NearestFilter;
-  steps.generateMipmaps = false;
-  steps.needsUpdate = true;
-
-  const uniforms: Built["uniforms"] = {
-    uData: { value: data },
-    uEye: { value: new THREE.Vector3() },
-    uSun: { value: ctx.sun.direction },
-    uNight: { value: 0 },
-    uSnow: { value: 0 },
-    uHover: { value: new THREE.Color(HOVER_COLOUR) },
-    uFocus: { value: new THREE.Color(FOCUS_COLOUR) },
-    uAccent: { value: ACCENTS.map((hex) => new THREE.Color(hex)) },
-  };
-  const material = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: steps });
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\n" + VERTEX_PARS)
-      .replace("#include <begin_vertex>", VERTEX_BEGIN);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + FRAGMENT_PARS)
-      .replace("#include <color_fragment>", "#include <color_fragment>\n" + FRAGMENT_PAINT)
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += nxEmissive;")
-      .replace("#include <opaque_fragment>", FRAGMENT_FINISH + "\n#include <opaque_fragment>");
-  };
-  material.customProgramCacheKey = () => "nx-buildings-1";
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(parts.position, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(parts.normal, 3));
-  geometry.setAttribute("aUv", new THREE.Float32BufferAttribute(parts.uv, 4));
-  geometry.setAttribute("aMeta", new THREE.Float32BufferAttribute(parts.meta, 4));
-  geometry.setIndex(parts.index);
-  const mesh = new THREE.Mesh(geometry, material);
-  // The buildings cast and take the sun's shadows themselves (shadows.ts hides its plain blocks meanwhile).
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
-  root.add(mesh);
-
-  // Ink lines: one draw call; they rise with an opened building because they read the same texel.
-  const ink = new THREE.BufferGeometry();
-  ink.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
-  ink.setAttribute("aIdx", new THREE.Float32BufferAttribute(lineIdx, 1));
-  const inkMaterial = new THREE.ShaderMaterial({
-    uniforms: { uData: uniforms.uData, uNight: uniforms.uNight },
-    vertexShader: `uniform sampler2D uData; attribute float aIdx;
-      void main() {
-        vec4 st = texelFetch(uData, ivec2(int(aIdx + 0.5), 1), 0);
-        vec3 p = position; p.y += st.a * 255.0 * ${LIFT_STEP.toFixed(2)} * step(0.5, position.y);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }`,
-    fragmentShader: `uniform float uNight; void main() { gl_FragColor = vec4(0.16, 0.10, 0.07, mix(0.42, 0.2, uNight)); }`,
-    transparent: true,
-    depthWrite: false,
-  });
-  root.add(new THREE.LineSegments(ink, inkMaterial));
-
-  // Contact shadow, drawn in the ground pass (under the road lines), so it reads as part of the ground.
-  const skirtGeometry = new THREE.BufferGeometry();
-  skirtGeometry.setAttribute("position", new THREE.Float32BufferAttribute(skirt, 3));
-  skirtGeometry.setAttribute("aA", new THREE.Float32BufferAttribute(skirtAlpha, 1));
-  skirtGeometry.setIndex(skirtIndex);
-  const skirtMaterial = new THREE.ShaderMaterial({
-    uniforms: { uNight: uniforms.uNight },
-    vertexShader: `attribute float aA; varying float vA; void main() { vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uNight; varying float vA; void main() { float a = vA * vA * mix(0.30, 0.42, uNight); gl_FragColor = vec4(0.15, 0.11, 0.09, a); }`,
-    transparent: true,
-    depthWrite: false,
-    depthTest: false,
-    side: THREE.DoubleSide,
-  });
-  const contact = new THREE.Mesh(skirtGeometry, skirtMaterial);
-  contact.layers.set(1);
-  root.add(contact);
+  yield;
+  flush(todo.length);
+  yield;
 
   // Props: every box in one instanced draw, tank bodies in a second, tank roofs in a third.
   const propMaterial = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: steps });
@@ -357,16 +447,11 @@ function build(world: WorldState) {
     prop.receiveShadow = true;
   }
   root.add(boxMesh, tankMesh, capMesh);
-  root.traverse((o) => (o.frustumCulled = false));
-
-  const at = new Map(ids.map((id, i) => [id, i]));
-  built = { ids, at, skin: Uint8Array.from(skins), data, mesh, material, uniforms };
-  for (const id of ids) map.setFeatureState({ source: "footprints", id }, { sunk: true });
-  sceneFlags.buildings3d = true;
-  ctx.shadowsDirty();
-  paint();
-  ctx.log("game look:", count, "buildings,", parts.index.length / 3, "triangles,", boxes.length + tanks.length, "roof props");
-  ctx.repaint();
+  for (const prop of [boxMesh, tankMesh, capMesh]) prop.frustumCulled = false;
+  sceneFlags.buildingsPending = false;
+  host.shadowsDirty();
+  host.log("game look:", ids.length, "buildings,", triangles, "triangles,", boxes.length + tanks.length, "roof props");
+  host.repaint();
 }
 
 /** Syntax: rewrites the two-row texture. Logic: the wall colour is the data colour while "Colour by" is on, else the building's own; then the state flags. */
@@ -394,6 +479,7 @@ function paint() {
 
 function clear() {
   if (!ctx) return;
+  sceneFlags.buildingsPending = false;
   if (built) for (const id of built.ids) {
     try {
       ctx.map.setFeatureState({ source: "footprints", id }, { sunk: false });
@@ -439,7 +525,19 @@ export const buildingsLayer: NextLayer = {
     paint();
   },
   update(frame) {
-    if (!built || !ctx) return false;
+    /* Syntax: `.next()` runs the build to its next `yield`. Logic: one slice per drawn frame;
+       returning true asks the host for another frame, so the build keeps going by itself. */
+    let building = false;
+    if (steps && ctx) {
+      try {
+        if (steps.next().done) steps = null;
+      } catch (error) {
+        steps = null;
+        throw error; // the host switches this layer off; MapLibre's own blocks stay or come back
+      }
+      building = true;
+    }
+    if (!built || !ctx) return building;
     const u = built.uniforms;
     (u.uEye.value as THREE.Vector3).copy(frame.camera);
     u.uNight.value = phase === "night" ? 1 : phase === "dusk" ? 0.5 : 0;
@@ -450,9 +548,14 @@ export const buildingsLayer: NextLayer = {
       paint();
       return true;
     }
-    return false;
+    return building;
   },
   detach() {
+    steps = null;
+    lastWorld = null;
+    if (typesTimer) clearTimeout(typesTimer);
+    typesTimer = null;
+    typesWaited = false;
     clear();
     ctx = null;
     builtKey = "";

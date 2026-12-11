@@ -26,10 +26,47 @@ let phase = "day";
 let wallMaterial: THREE.ShadowMaterial | null = null;
 let groundMaterial: THREE.ShadowMaterial | null = null;
 
+/**
+ * @summary The ground that receives the shadows now; the plain caster blocks only if needed.
+ * Syntax: `casters` is null until the blocks are built; `pendingWorld` is the latest world.
+ * Logic (brief 19 §2): the plain blocks exist only to cast shadows when the game look is NOT
+ *   drawing the buildings. Building them for 6,500 Brighton footprints cost a 300 ms freeze for
+ *   something that is hidden a moment later. So the ground plane is made at once, and the
+ *   blocks only when a frame arrives with the game look neither drawing nor at work
+ *   (switched off, failed, or the simplified tiers). Fenway behaves as before.
+ * Connection: sceneFlags from buildings.ts; update() below calls buildCasters().
+ */
+let casters: THREE.Mesh | null = null;
+let pendingWorld: WorldState | null = null;
+
 function build(world: WorldState) {
   if (!ctx || world.footprints.length === builtFor) return;
   builtFor = world.footprints.length;
+  pendingWorld = world;
   const { THREE, root, area } = ctx;
+  const [w, s, e, n] = area.bounds;
+  if (group) {
+    group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    root.remove(group);
+  }
+  casters = null;
+  group = new THREE.Group();
+  const sw = ctx.toScene(w, s), ne = ctx.toScene(e, n);
+  groundMaterial = new THREE.ShadowMaterial({ opacity: 0.26 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(ne.x - sw.x, sw.z - ne.z), groundMaterial);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set((sw.x + ne.x) / 2, 0.12, (sw.z + ne.z) / 2);
+  ground.receiveShadow = true;
+  ground.frustumCulled = false;
+  group.add(ground);
+  root.add(group);
+  ctx.shadowsDirty();
+}
+
+function buildCasters(world: WorldState) {
+  if (!ctx || !group) return;
+  pendingWorld = null;
+  const { THREE, area } = ctx;
   const [w, s, e, n] = area.bounds;
   const position: number[] = [], index: number[] = [];
   for (const f of world.footprints) {
@@ -54,11 +91,6 @@ function build(world: WorldState) {
       }
     }
   }
-  if (group) {
-    group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-    root.remove(group);
-  }
-  group = new THREE.Group();
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   geometry.setIndex(index);
@@ -66,18 +98,11 @@ function build(world: WorldState) {
   const onWalls = new THREE.ShadowMaterial({ opacity: 0.2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   onWalls.shadowSide = THREE.DoubleSide;
   wallMaterial = onWalls;
-  const casters = new THREE.Mesh(geometry, onWalls);
+  casters = new THREE.Mesh(geometry, onWalls);
   casters.castShadow = true;
   casters.receiveShadow = true;
-  const sw = ctx.toScene(w, s), ne = ctx.toScene(e, n);
-  groundMaterial = new THREE.ShadowMaterial({ opacity: 0.26 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(ne.x - sw.x, sw.z - ne.z), groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set((sw.x + ne.x) / 2, 0.12, (sw.z + ne.z) / 2);
-  ground.receiveShadow = true;
-  group.add(casters, ground);
-  group.traverse((o) => (o.frustumCulled = false));
-  root.add(group);
+  casters.frustumCulled = false;
+  group.add(casters);
   ctx.shadowsDirty();
   ctx.log("shadow casters:", index.length / 3, "triangles");
 }
@@ -98,13 +123,11 @@ export const shadowsLayer: NextLayer = {
     // Sun shadows only while the sun is up, and only near enough for them to read.
     const show = ctx.sun.up && phase !== "night" && frame.zoom >= 14;
     const dusk = phase === "dusk";
-    if (wallMaterial && groundMaterial) {
-      wallMaterial.opacity = dusk ? 0.14 : 0.2;
-      groundMaterial.opacity = dusk ? 0.18 : 0.26;
-    }
+    if (wallMaterial) wallMaterial.opacity = dusk ? 0.14 : 0.2;
+    if (groundMaterial) groundMaterial.opacity = dusk ? 0.18 : 0.26;
     // While the game look draws (and casts for) the buildings, the plain blocks here step aside;
     // the ground plane that receives the shadows stays.
-    const casters = group.children[0];
+    if (!casters && pendingWorld && !sceneFlags.buildings3d && !sceneFlags.buildingsPending) buildCasters(pendingWorld);
     if (casters && casters.visible === sceneFlags.buildings3d) {
       casters.visible = !sceneFlags.buildings3d;
       ctx.shadowsDirty();
@@ -118,6 +141,8 @@ export const shadowsLayer: NextLayer = {
   detach() {
     ctx = null;
     group = null;
+    casters = null;
+    pendingWorld = null;
     wallMaterial = null;
     groundMaterial = null;
     builtFor = 0;

@@ -112,8 +112,12 @@ export const nextConfig: NextConfig = {
       ],
     },
     // To add an area: copy the entry above, set enabled: true, and write its tour stops.
-    { id: "allston", name: "Allston", enabled: false, center: [-71.131, 42.3539], bounds: [-71.148, 42.343, -71.11, 42.368], zips: ["02134"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
-    { id: "brighton", name: "Brighton", enabled: false, center: [-71.1562, 42.3464], bounds: [-71.175, 42.33, -71.135, 42.362], zips: ["02135"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
-    { id: "mission-hill", name: "Mission Hill", enabled: false, center: [-71.1035, 42.3318], bounds: [-71.116, 42.324, -71.092, 42.339], zips: ["02120", "02115"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "allston", name: "Allston", enabled: true, center: [-71.131, 42.3539], bounds: [-71.148, 42.343, -71.11, 42.368], zips: ["02134"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "brighton", name: "Brighton", enabled: true, center: [-71.1562, 42.3464], bounds: [-71.175, 42.33, -71.135, 42.362], zips: ["02135"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "mission-hill", name: "Mission Hill", enabled: true, center: [-71.1035, 42.3318], bounds: [-71.116, 42.324, -71.092, 42.339], zips: ["02120", "02115"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    // Back Bay (brief 19): footprints from the --only run of scripts/download-footprints.mjs. It has no
+    // area statistics (not in the data coverage list), which the map does not need: the roof card
+    // reads parcels, listings and City records only.
+    { id: "back-bay", name: "Back Bay", enabled: true, center: [-71.081, 42.3503], bounds: [-71.0917, 42.3415, -71.0699, 42.357], zips: ["02116", "02115", "02215"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
   ],
 };

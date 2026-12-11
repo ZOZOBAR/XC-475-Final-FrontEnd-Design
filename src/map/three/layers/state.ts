@@ -6,4 +6,4 @@
  *   shadows itself). When the game look is switched off, the film comes back.
  * Connection: set by buildings.ts, read by shadows.ts every frame.
  */
-export const sceneFlags = { buildings3d: false };
+export const sceneFlags = { buildings3d: false, buildingsPending: false };
