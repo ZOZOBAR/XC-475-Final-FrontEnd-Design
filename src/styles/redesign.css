@@ -1282,6 +1282,16 @@ body {
 /* ==========================================================================
    9. Phones (740px and below)
    ========================================================================== */
+/* Syntax: a width range between the phone menu (740 px and under, below) and the full island.
+   Logic: from 741 to about 830 px (a small tablet held upright) the island was wider than the
+   screen and its last link, "Landlords", was cut off. The place label "Boston, MA" is the one
+   part that is not a control, so it steps out in that range and every link fits.
+   Connection: .nav-location in src/TopNav.tsx. Wider and narrower screens are not touched. */
+@media (min-width: 741px) and (max-width: 860px) {
+  .app-shell .top-nav .nav-location {
+    display: none;
+  }
+}
 @media (max-width: 740px) {
   #main-view h1:not(.city-stage *),
   #main-view .section-title,

@@ -37,3 +37,7 @@ Brief 20 §2: the site and the map at 390 px and on touch: nothing cut off, noth
 ## Notes
 - Not checked: a real phone, Safari, a real controller.
 - For Siyu: the look of the "Map tools" button and of the walk strip; whether tools should stay folded on a tablet; the 25 px "Walk this street" chip.
+
+## Update 00:30
+- `src/styles/redesign.css`: from 741 to 860 px wide (a small tablet held upright) the nav island was wider than the screen and "Landlords" was cut off (old and new map alike). The place label "Boston, MA" steps out in that range and every link fits. Measured at 741, 768, 800, 860, 861 and 900 px: the last link ends inside the island at each. 740 px and under (the menu button) and 861 px and over are not touched.
+- Checks after this edit: lint, typecheck and build pass.
