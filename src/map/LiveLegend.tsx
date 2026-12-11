@@ -5,6 +5,7 @@ import { docksNow, subscribeDocks } from "../live/bikeDocks";
 import type { DayPhase } from "../live/sun";
 import { planesNow, subscribePlanes } from "./livePlanes";
 import type { NextFlags } from "./nextFlags";
+import { safeHttpUrl } from "../data/safe";
 import "./liveLegend.css";
 
 /**
@@ -57,8 +58,11 @@ function ago(ms: number): string {
 /** Syntax: an age in ms and a limit in seconds. Logic: a feed whose newest report is older than the
  *  limit is not called live: the row goes grey and says "Not live" next to its true age. */
 const stale = (ms: number, limitSeconds: number): Row["state"] => (ms > limitSeconds * 1000 ? "down" : "live");
+/* Syntax: safeHttpUrl() returns the address only when it is http(s); otherwise the link is plain text.
+   Logic: two of these addresses come from live feeds (the bike-share licence, the aircraft feed), so
+   all of them pass the same guard. Connection: src/data/safe.ts. */
 const link = (href: string, text: string) => (
-  <a href={href} target="_blank" rel="noreferrer">
+  <a href={safeHttpUrl(href)} target="_blank" rel="noopener noreferrer">
     {text}
   </a>
 );
