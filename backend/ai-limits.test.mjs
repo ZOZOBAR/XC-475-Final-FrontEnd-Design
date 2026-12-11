@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
-import { CAPS, reserveCall, todayCounts } from "./ai-review.mjs";
-import { BURST_PER_ADDRESS_PER_MINUTE, WRITE_CAPS, addressScope, budgetMicroUsd, isOwnerVisitor, readCappedText, reserveWrites } from "./ai-limits.mjs";
+import { CAPS, reserveCall, reserveWebSearches, settleWebSearches, todayCounts } from "./ai-review.mjs";
+import { BURST_PER_ADDRESS_PER_MINUTE, WEB_BURST_PER_ADDRESS_PER_MINUTE, WRITE_CAPS, addressScope, budgetMicroUsd, isOwnerVisitor, readCappedText, reserveWrites, webSiteLimit } from "./ai-limits.mjs";
 import { MAX_BODY_BYTES } from "./ai-routes.mjs";
 import { emptyPersona } from "./persona.mjs";
 import { openLocalD1, migrate } from "./d1-local.mjs";
@@ -248,4 +248,59 @@ test("a failing database answers with a plain 503 and nothing an attacker can us
     assert.equal(text, JSON.stringify({ error: "Service unavailable" }), path);
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
+});
+
+test("web searches are set aside before an answer and given back after; a minute limit and a budget share stop a script", async () => {
+  const t = await setup({ AI_OWNER_VISITORS: OWNER });
+  const now = "2026-12-11T21:50:20.000Z";
+  const day = now.slice(0, 10);
+  const scope = await addressScope(day, IP);
+  const count = async (s, kind = "web") => (await t.db.prepare("SELECT calls FROM usage WHERE day = ? AND scope = ? AND kind = ?").bind(day, s, kind).first("calls")) ?? 0;
+  // Two are set aside; the answer used one; one is given back on every counter.
+  assert.equal(await reserveWebSearches(t.env, { visitorId: randomId(1), ip: IP, now }), CAPS.web.perAnswer);
+  assert.deepEqual([await count("all"), await count("v:" + randomId(1)), await count(scope), await count(scope, "webminute:21:50")], [2, 2, 2, 2]);
+  await settleWebSearches(t.env, { visitorId: randomId(1), ip: IP, now, reserved: 2, used: 1 });
+  assert.deepEqual([await count("all"), await count("v:" + randomId(1)), await count(scope), await count(scope, "webminute:21:50")], [1, 1, 1, 1]);
+  // Answers that are still being written hold their searches, so a burst cannot pass the minute limit by much.
+  let granted = 0;
+  for (let i = 0; i < 100; i++) granted += await reserveWebSearches(t.env, { visitorId: randomId(100 + i), ip: IP, now });
+  assert.equal(granted, WEB_BURST_PER_ADDRESS_PER_MINUTE - 1, "new visitor ids do not get past the per-minute limit");
+  assert.equal(await reserveWebSearches(t.env, { visitorId: randomId(999), ip: "198.51.100.40", now }), 2, "another address still searches");
+  assert.equal(await reserveWebSearches(t.env, { visitorId: randomId(998), ip: IP, now: "2026-12-11T21:51:00.000Z" }), 2, "and so does this one a minute later");
+  // The owner's laptop still searches when the room's minute is full, without using the room's share.
+  assert.equal(await reserveWebSearches(t.env, { visitorId: OWNER, ip: IP, now }), 2);
+  assert.equal(await count(scope, "webminute:21:50"), WEB_BURST_PER_ADDRESS_PER_MINUTE);
+  // The site-wide share: half of a 10 dollar budget at one cent a search is 500 searches a day.
+  assert.equal(webSiteLimit(t.env), 500);
+  assert.equal(webSiteLimit({ AI_DAILY_BUDGET_USD: "10", AI_WEB_BUDGET_SHARE: "0" }), 0);
+  assert.equal(webSiteLimit({ AI_DAILY_BUDGET_USD: "10", AI_WEB_BUDGET_SHARE: "nonsense" }), 500);
+  await t.setUsage(day, "all", "web", 499);
+  assert.equal(await reserveWebSearches(t.env, { visitorId: randomId(2000), ip: "198.51.100.41", now }), 1, "only what is left of the share");
+  assert.equal(await reserveWebSearches(t.env, { visitorId: randomId(2001), ip: "198.51.100.42", now }), 0);
+  assert.equal(await reserveWebSearches(t.env, { visitorId: OWNER, ip: "198.51.100.42", now }), 2, "the owner is not held by the share");
+  // The PR #57 caps are as they were.
+  assert.deepEqual(CAPS.web, { visitor: 20, ip: 500, perAnswer: 2 });
+  assert.deepEqual([CAPS.chat, CAPS.review], [{ visitor: 80, ip: 2000 }, { visitor: 150, ip: 3750 }]);
+});
+
+test("with the web share used up the chat still answers from the records, without the search tool, and counts nothing", async () => {
+  const requests = [];
+  const t = await setup({
+    AI_WEB_SEARCH: "true",
+    AI_MODEL_STREAM: async (request) => {
+      requests.push(request.tools.map((tool) => tool.name));
+      request.onText("I can only help with renting in the areas NestQ covers.");
+      return { ok: true, outcome: null, stopReason: "end_turn", content: [{ type: "text", text: "I can only help with renting in the areas NestQ covers." }], usage: { input_tokens: 10, output_tokens: 10 }, model: "claude-haiku-5-5", thinkingBlocks: 0 };
+    },
+  });
+  const chat = async (i) => (await (await t.post("/api/ai/chat", { visitorId: randomId(i), conversationId: randomId(i + 1), message: "What is a broker fee?", web: true })).text()).trim().split("\n").map((line) => JSON.parse(line));
+  // Room left: the tool is offered, and an answer that did not search gives both searches back.
+  assert.equal((await chat(1)).at(-1).type, "done");
+  assert.ok(requests[0].includes("web_search"));
+  assert.equal(await t.db.prepare("SELECT COALESCE(SUM(calls), 0) AS n FROM usage WHERE kind = 'web' OR kind LIKE 'webminute:%'").first("n"), 0);
+  // The share is used up: the same question is still answered, without the tool.
+  await t.setUsage(today(), "all", "web", webSiteLimit(t.env));
+  const events = await chat(3);
+  assert.deepEqual(events.map((e) => e.type), ["sentence", "done"]);
+  assert.ok(!requests[1].includes("web_search"));
 });

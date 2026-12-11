@@ -1,7 +1,7 @@
 import { cleanPersona, describePersona, plainDates } from "./persona.mjs";
 import { streamModel } from "./ai-model.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn, formatMoney } from "./ai-guard.mjs";
-import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId, reviewInputs, webSearchesLeft, recordWebSearches } from "./ai-review.mjs";
+import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId, reviewInputs, reserveWebSearches, settleWebSearches } from "./ai-review.mjs";
 import { boxInputs } from "./ai-boxes.mjs";
 import { reserveWrites } from "./ai-limits.mjs";
 
@@ -408,7 +408,13 @@ export async function chatRoute(body, env, ctx = {}) {
   const messages = [...recent.map(({ role, content }) => ({ role, content })), current];
   // Web search for this answer: on unless the Worker switch AI_WEB_SEARCH is "false" or the
   // visitor turned it off, and only while today's search limits leave room.
-  let webLeft = env.AI_WEB_SEARCH !== "false" && input.web ? await webSearchesLeft(env, { visitorId: input.visitorId, ip: ctx.ip, now }) : 0;
+  // Brief 20 (security). Syntax: reserveWebSearches() takes the room for this answer's searches
+  // now; `reservedWeb` and `usedWeb` are compared when the answer ends (settleWebSearches below).
+  // Logic: counted before the answer, not after, so answers started in the same second cannot
+  // together pass the limits. Connection: backend/ai-review.mjs, backend/ai-limits.mjs.
+  let webLeft = env.AI_WEB_SEARCH !== "false" && input.web ? await reserveWebSearches(env, { visitorId: input.visitorId, ip: ctx.ip, now }) : 0;
+  const reservedWeb = webLeft;
+  let usedWeb = 0;
   const system = webLeft > 0 ? webSystem() : CHAT_SYSTEM;
   const safetyAsked = asksAboutSafety(input.message, ...past.filter((m) => m.role === "user").map((m) => m.text));
   await env.DB.batch([
@@ -495,7 +501,7 @@ export async function chatRoute(body, env, ctx = {}) {
           const searches = turn.usage?.server_tool_use?.web_search_requests ?? 0;
           if (searches > 0) {
             webLeft = Math.max(0, webLeft - searches);
-            await recordWebSearches(env, { visitorId: input.visitorId, ip: ctx.ip, now, n: searches });
+            usedWeb += searches;
           }
           if (!turn.ok) {
             failed = turn.outcome || "error";
@@ -592,6 +598,9 @@ export async function chatRoute(body, env, ctx = {}) {
           /* the connection is gone; nothing more can be sent */
         }
       }
+      // Brief 20: give back the searches that were set aside and not used (or add any extra).
+      // A failure here leaves them counted, which only errs on the side of spending less.
+      await settleWebSearches(env, { visitorId: input.visitorId, ip: ctx.ip, now, reserved: reservedWeb, used: usedWeb }).catch(() => {});
       controller.close();
     },
   });

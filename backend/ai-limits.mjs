@@ -80,6 +80,35 @@ export function burstLimit(env) {
 export const minuteKind = (now) => "minute:" + now.slice(11, 16);
 
 /**
+ * @summary The two extra limits on web searches: per address per minute, and a share of the day's budget.
+ * Syntax: `webBurstLimit(env)` reads AI_WEB_BURST_PER_MINUTE (a whole number of 1 or more, default
+ *   60). `webSiteLimit(env)` returns how many searches the whole site may make in a day: the
+ *   share AI_WEB_BUDGET_SHARE (0 to 1, default 0.5) of AI_DAILY_BUDGET_USD, divided by the price
+ *   of one search (AI_PRICE_WEB_SEARCH_PER_1000, default 10 dollars per 1,000).
+ * Logic: a search costs about twenty times a chat answer without one, so searching is the
+ *   fastest way for a script to spend the day's budget. The per-visitor and per-address caps
+ *   from PR #57 are unchanged; these two sit beside them. When either is reached the chat still
+ *   answers from NestQ's records, only without the search tool. The minute limit counts searches
+ *   that are set aside for answers still being written, so it is higher than it looks.
+ * Connection: reserveWebSearches() in backend/ai-review.mjs.
+ */
+export const WEB_BURST_PER_ADDRESS_PER_MINUTE = 60;
+export const WEB_BUDGET_SHARE = 0.5;
+export function webBurstLimit(env) {
+  const n = Number(env?.AI_WEB_BURST_PER_MINUTE);
+  return Number.isInteger(n) && n >= 1 ? n : WEB_BURST_PER_ADDRESS_PER_MINUTE;
+}
+export function webSiteLimit(env) {
+  const set = Number(env?.AI_DAILY_BUDGET_USD);
+  const budget = Number.isFinite(set) && set >= 0 ? set : 5;
+  const want = Number(env?.AI_WEB_BUDGET_SHARE);
+  const share = env?.AI_WEB_BUDGET_SHARE !== undefined && env.AI_WEB_BUDGET_SHARE !== "" && Number.isFinite(want) && want >= 0 && want <= 1 ? want : WEB_BUDGET_SHARE;
+  const per1000 = Number(env?.AI_PRICE_WEB_SEARCH_PER_1000);
+  const price = Number.isFinite(per1000) && per1000 > 0 ? per1000 : 10;
+  return Math.floor((budget * share * 1000) / price);
+}
+
+/**
  * @summary Makes room for rows a no-model route is about to write, or says which ceiling is full.
  * Syntax: returns null when allowed, or "address_cap" / "site_cap". One read, then one upsert
  *   batch that adds `rows` to two counters (`calls` column) in the `usage` table.

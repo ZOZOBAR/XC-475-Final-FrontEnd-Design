@@ -1,7 +1,7 @@
 import { buildModelPacket, plainDates, cleanPersona, describePersona, parseFreeText, DESTINATIONS, PRIORITIES, DISCLAIMER } from "./persona.mjs";
 import { checkBox, numbersIn, BOX, formatMoney } from "./ai-guard.mjs";
 import { callModel, costMicroUsd } from "./ai-model.mjs";
-import { isOwnerVisitor, budgetMicroUsd, burstLimit, minuteKind } from "./ai-limits.mjs";
+import { isOwnerVisitor, budgetMicroUsd, burstLimit, minuteKind, webBurstLimit, webSiteLimit } from "./ai-limits.mjs";
 
 /**
  * @summary POST /api/ai/review: the review of one listing, personal when a persona is sent.
@@ -150,6 +150,44 @@ export async function recordWebSearches(env, { visitorId, ip, now, n }) {
   const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
   await env.DB.batch([bump(env, day, "all", "web", now, { calls: n }), bump(env, day, "v:" + visitorId, "web", now, { calls: n }), bump(env, day, ipScope, "web", now, { calls: n })]);
 }
+/**
+ * @summary Sets aside the web searches one chat answer may use, before the answer is written (brief 20).
+ * Syntax: returns how many searches this answer may make (0 to CAPS.web.perAnswer) and adds that
+ *   many to the counters in the same step. settleWebSearches() later corrects the counters to
+ *   what was really used (`used - reserved`, usually a minus number: `calls = calls + (-1)`).
+ * Logic: before this, the limits were read at the start of an answer and the searches counted
+ *   only after it, so many answers started in the same second all saw room and could together
+ *   go far past a limit. Now the room is taken first and what was not used is given back.
+ *   Limits: the three from PR #57, unchanged (per answer, per visitor a day, per address a day),
+ *   and two new ones from backend/ai-limits.mjs: per address per minute, and a share of the
+ *   day's budget for the whole site. An owner (AI_OWNER_VISITORS) keeps only the per-answer and
+ *   per-visitor limits. If the Worker stops mid-answer the searches stay counted, which errs on
+ *   the side of spending less.
+ * Connection: chatRoute() in backend/ai-chat.mjs calls both. webSearchesLeft() and
+ *   recordWebSearches() above are kept for scripts that read the counters.
+ */
+export async function reserveWebSearches(env, { visitorId, ip, now }) {
+  const day = today(now);
+  const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
+  const owner = isOwnerVisitor(env, visitorId);
+  const minute = "web" + minuteKind(now);
+  const rows = (await env.DB.prepare("SELECT scope, kind, calls FROM usage WHERE day = ? AND ((kind = 'web' AND (scope = 'all' OR scope = ? OR scope = ?)) OR (scope = ? AND kind = ?))").bind(day, "v:" + visitorId, ipScope, ipScope, minute).all()).results;
+  const used = (scope, kind = "web") => rows.find((r) => r.scope === scope && r.kind === kind)?.calls ?? 0;
+  let left = Math.min(CAPS.web.perAnswer, CAPS.web.visitor - used("v:" + visitorId));
+  if (!owner) left = Math.min(left, CAPS.web.ip - used(ipScope), webBurstLimit(env) - used(ipScope, minute), webSiteLimit(env) - used("all"));
+  left = Math.max(0, left);
+  if (left > 0) await env.DB.batch(webBumps(env, { day, visitorId, ipScope, owner, minute, now, n: left }));
+  return left;
+}
+export async function settleWebSearches(env, { visitorId, ip, now, reserved, used }) {
+  if (used === reserved) return;
+  const day = today(now);
+  const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
+  await env.DB.batch(webBumps(env, { day, visitorId, ipScope, owner: isOwnerVisitor(env, visitorId), minute: "web" + minuteKind(now), now, n: used - reserved }));
+}
+/** Syntax: the list of upserts that add `n` (which may be negative) to every web-search counter.
+ * Logic: an owner's searches are not added to the room's per-minute counter. Connection: the two functions above. */
+const webBumps = (env, { day, visitorId, ipScope, owner, minute, now, n }) => [bump(env, day, "all", "web", now, { calls: n }), bump(env, day, "v:" + visitorId, "web", now, { calls: n }), bump(env, day, ipScope, "web", now, { calls: n }), ...(owner ? [] : [bump(env, day, ipScope, minute, now, { calls: n })])];
 /** Syntax: adds tokens and cost to the site-wide counter after a call. Connection: reserveCall(). */
 export const recordCost = (env, kind, now, usage) => bump(env, today(now), "all", kind, now, { input: (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.cache_read_input_tokens ?? 0), output: usage?.output_tokens ?? 0, cost: costMicroUsd(usage, env) }).run();
 
