@@ -171,7 +171,20 @@ export function PlaceCard({ place, osmRetrievedAt, fromHere, onClose }: Props) {
         )}
 
         <footer className="nxp-foot">
-          <p className="nxp-ai">{place.written ? `Written by AI from web sources on ${dayText(place.written)}. Check before you go.` : "From OpenStreetMap only; no AI text for this place yet. Check before you go."}</p>
+          {/* Syntax: `Object.values(place.facts).some(...)` is true when a shown fact rests on a web page
+              (its source is a page address, not "osm"); a nested `? :` picks one of three lines.
+              Logic: "Written by AI" is said only when the card shows AI text or a fact from the web.
+              A place that was searched with nothing kept (120 of the 1,454 written cards, Dec 11)
+              used to carry the same label over OpenStreetMap facts alone; it now says what happened.
+              Connection: `written`, `description` and `facts` come from public/places/<area>.json
+              (scripts/prewrite-places.mjs); the "Searched the web · no page used" row below stays. */}
+          <p className="nxp-ai">
+            {place.written && (place.description || Object.values(place.facts).some((fact) => fact.source !== "osm"))
+              ? `Written by AI from web sources on ${dayText(place.written)}. Check before you go.`
+              : place.written
+                ? `AI searched the web on ${dayText(place.written)} and nothing passed the checks, so this card is from OpenStreetMap only. Check before you go.`
+                : "From OpenStreetMap only; no AI text for this place yet. Check before you go."}
+          </p>
           <ul className="helper-chat-web" aria-label="Sources">
             {place.sources.map((s) => (
               <li key={s.url}>
