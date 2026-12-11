@@ -1,6 +1,8 @@
 import type { NextLayer } from "../types";
 import { birdsLayer } from "./birds";
+import { bikesLayer } from "./bikes";
 import { buildingsLayer } from "./buildings";
+import { busesLayer } from "./buses";
 import { focusGlowLayer } from "./focusGlow";
 import { modelsLayer } from "./models";
 import { nightLayer } from "./night";
@@ -19,4 +21,4 @@ import { weatherLayer } from "./weather";
  *   `layers` in src/map/nextConfig.ts. Transparent layers come after solid ones.
  * Connection: three/host.ts attaches the ones whose switch is on.
  */
-export const allLayers: NextLayer[] = [waterLayer, skyLayer, shadowsLayer, buildingsLayer, modelsLayer, trainsLayer, planesLayer, birdsLayer, probeLayer, nightLayer, focusGlowLayer, weatherLayer];
+export const allLayers: NextLayer[] = [waterLayer, skyLayer, shadowsLayer, buildingsLayer, modelsLayer, trainsLayer, busesLayer, bikesLayer, planesLayer, birdsLayer, probeLayer, nightLayer, focusGlowLayer, weatherLayer];
