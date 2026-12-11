@@ -1,6 +1,7 @@
 import { buildModelPacket, plainDates, cleanPersona, describePersona, parseFreeText, DESTINATIONS, PRIORITIES, DISCLAIMER } from "./persona.mjs";
 import { checkBox, numbersIn, BOX, formatMoney } from "./ai-guard.mjs";
 import { callModel, costMicroUsd } from "./ai-model.mjs";
+import { isOwnerVisitor, budgetMicroUsd, burstLimit, minuteKind } from "./ai-limits.mjs";
 
 /**
  * @summary POST /api/ai/review: the review of one listing, personal when a persona is sent.
@@ -100,20 +101,32 @@ export const countOutcome = (env, day, kind, outcome) => env.DB.prepare("INSERT 
  *   cost for the whole site with AI_DAILY_BUDGET_USD (default 5). When allowed, the three
  *   counters (site, visitor, address) go up by one in a single batch before the call is made.
  * Connection: reviewRoute() and parseRoute(); tested with tiny budgets in backend/ai-review.test.mjs.
+ * Brief 20 (security): three additions, all from backend/ai-limits.mjs, and no cap lowered.
+ *   Syntax: `owner` is true for a visitor id in the secret AI_OWNER_VISITORS; `burstKind` is the
+ *     counter name for this address in this minute ("minute:21:05"), read in the same query.
+ *   Logic: 1) a short-burst limit: at most burstLimit(env) model calls a minute from one address,
+ *     all kinds together; over it the answer is "wait" (the page keeps its rule-written text and
+ *     a box asks again shortly). 2) an owner skips the per-address cap and the burst limit, so a
+ *     script that used up the room's share cannot switch off the presenter's laptop. 3) with an
+ *     owner list set, everyone else stops at the budget less a reserve (budgetMicroUsd).
+ *   Connection: tests in backend/ai-limits.test.mjs; steps for Ved in docs/security-review.md.
  */
 export async function reserveCall(env, { kind, visitorId, ip, now, minGap = false }) {
   const day = today(now);
   const ipScope = "ip:" + (await hash16(day + "|" + (ip || "unknown")));
-  const rows = (await env.DB.prepare("SELECT scope, kind, calls, cost_micro_usd, last_at FROM usage WHERE day = ? AND (scope = 'all' OR ((scope = ? OR scope = ?) AND kind = ?))").bind(day, "v:" + visitorId, ipScope, kind).all()).results;
+  const owner = isOwnerVisitor(env, visitorId);
+  const burstKind = minuteKind(now);
+  const rows = (await env.DB.prepare("SELECT scope, kind, calls, cost_micro_usd, last_at FROM usage WHERE day = ? AND (scope = 'all' OR ((scope = ? OR scope = ?) AND kind = ?) OR (scope = ? AND kind = ?))").bind(day, "v:" + visitorId, ipScope, kind, ipScope, burstKind).all()).results;
   const of = (scope) => rows.find((r) => r.scope === scope && r.kind === kind);
   const visitor = of("v:" + visitorId);
   if ((visitor?.calls ?? 0) >= CAPS[kind].visitor) return "visitor_cap";
-  if ((of(ipScope)?.calls ?? 0) >= CAPS[kind].ip) return "address_cap";
+  if (!owner && (of(ipScope)?.calls ?? 0) >= CAPS[kind].ip) return "address_cap";
   if (minGap && visitor?.last_at && Date.parse(now) - Date.parse(visitor.last_at) < CAPS.minGapSeconds * 1000) return "wait";
-  const budget = Number(env.AI_DAILY_BUDGET_USD);
+  if (!owner && (rows.find((r) => r.scope === ipScope && r.kind === burstKind)?.calls ?? 0) >= burstLimit(env)) return "wait";
   const spent = rows.filter((r) => r.scope === "all").reduce((sum, r) => sum + r.cost_micro_usd, 0);
-  if (spent >= (Number.isFinite(budget) && budget >= 0 ? budget : 5) * 1e6) return "budget";
-  await env.DB.batch([bump(env, day, "all", kind, now, { calls: 1 }), bump(env, day, "v:" + visitorId, kind, now, { calls: 1 }), bump(env, day, ipScope, kind, now, { calls: 1 })]);
+  if (spent >= budgetMicroUsd(env, owner)) return "budget";
+  // An owner's calls are not added to the room's per-minute counter: they must not use up its share.
+  await env.DB.batch([bump(env, day, "all", kind, now, { calls: 1 }), bump(env, day, "v:" + visitorId, kind, now, { calls: 1 }), bump(env, day, ipScope, kind, now, { calls: 1 }), ...(owner ? [] : [bump(env, day, ipScope, burstKind, now, { calls: 1 })])]);
   return null;
 }
 /**

@@ -48,6 +48,10 @@ const UNAVAILABLE: Record<string, string> = {
   visitor_cap: "You've reached today's limit of 80 questions. Chat will be back tomorrow.",
   address_cap: "Chat has reached today's limit on this network. It will be back tomorrow.",
   bad_request: "That question couldn't be sent. Try a shorter one.",
+  // Brief 20 (security). Syntax: one more reason code from the server. Logic: "wait" is the
+  // short-burst limit (many questions from one network in the same minute); it clears within a
+  // minute, so the words are the same as "busy". Connection: reserveCall() in backend/ai-review.mjs.
+  wait: "NestQ is busy right now. Try again in a moment.",
 };
 const LOOKING: Record<string, string> = { search_listings: "Looking through the listings…", get_listing: "Reading that home's records…", get_area: "Reading the neighbourhood's records…", web_search: "Searching the web…" };
 

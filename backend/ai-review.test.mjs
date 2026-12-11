@@ -196,7 +196,9 @@ test("caps and the daily budget fall back to the rules, never an error page", as
 });
 
 test("per-address cap, cost arithmetic and the packet's guesses", async () => {
-  const t = await setup(okReply);
+  // Brief 20: this test makes a whole day's calls in one minute, so the per-minute limit
+  // (backend/ai-limits.mjs, tested in ai-limits.test.mjs) is set out of the way here.
+  const t = await setup(okReply, { AI_BURST_PER_MINUTE: "100000" });
   const now = "2026-12-08T10:00:00.000Z";
   for (let i = 0; i < CAPS.review.ip; i++) assert.equal(await reserveCall(t.env, { kind: "review", visitorId: "visitor-" + String(i).padStart(12, "0"), ip: "198.51.100.9", now }), null);
   assert.equal(await reserveCall(t.env, { kind: "review", visitorId: "visitor-zzzzzzzzzzzz", ip: "198.51.100.9", now }), "address_cap");

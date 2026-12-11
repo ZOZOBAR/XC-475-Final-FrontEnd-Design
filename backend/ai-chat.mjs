@@ -3,6 +3,7 @@ import { streamModel } from "./ai-model.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn, formatMoney } from "./ai-guard.mjs";
 import { reserveCall, recordCost, countOutcome, reviewPacket, cleanGuesses, validVisitorId, reviewInputs, webSearchesLeft, recordWebSearches } from "./ai-review.mjs";
 import { boxInputs } from "./ai-boxes.mjs";
+import { reserveWrites } from "./ai-limits.mjs";
 
 /**
  * @summary POST /api/ai/chat: the Ask NestQ chat (brief 12, part D).
@@ -644,6 +645,11 @@ export async function digRoute(body, env, ctx = {}) {
   }
   const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE visitor_id = ? AND created_at >= ?").bind(rest.visitorId, now.slice(0, 10)).first("n");
   if (today >= DIG_PER_DAY) return { status: 429, body: { error: "Daily limit reached" } };
+  // Brief 20 (security). Syntax: reserveWrites() returns a reason when a ceiling is full.
+  // Logic: this route writes three rows without calling the model, and the limit above is per
+  // visitor id, which a script can change on every request; rows are also counted per address
+  // and for the whole site. Connection: backend/ai-limits.mjs WRITE_CAPS.dig.
+  if (await reserveWrites(env, { kind: "dig", ip: ctx.ip ?? null, now, rows: 3 })) return { status: 429, body: { error: "Daily limit reached" } };
   await env.DB.batch([
     env.DB.prepare("INSERT INTO visitors (id, created_at, last_seen_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET last_seen_at = excluded.last_seen_at").bind(rest.visitorId, now, now),
     env.DB.prepare("INSERT INTO chat_messages (visitor_id, conversation_id, role, text, created_at) VALUES (?, ?, 'user', ?, ?)").bind(rest.visitorId, conversationId, DIG_QUESTIONS[kind], now),
