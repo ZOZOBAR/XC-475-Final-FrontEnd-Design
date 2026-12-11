@@ -8,9 +8,10 @@ import { test, expect, type Page } from "@playwright/test";
  *   browser to the AI routes without asking the server. `ndjson` builds the chat's streamed reply.
  * Logic:
  *   1. A question typed from the short points opens Ask NestQ with THOSE points as NestQ's first
- *      message (a list), then the question, then the answer. The full review is still stored on
- *      the server (one /api/ai/dig call) but is not drawn. A second question from the same box
- *      is just asked: nothing is repeated and nothing is stored twice.
+ *      message (a list), then the question, then the answer. The full review is not drawn, and
+ *      for a listing's box it is not stored on the server either (the listing id goes with the
+ *      question; POINTS_BACKGROUND in src/data/chat.ts says why). A second question from the
+ *      same box is just asked: nothing is repeated.
  *   2. "Dig deeper" shows the full review, as before; a question typed in the box afterwards is
  *      the next line of the same conversation.
  *   3. The same holds for a page box (Neighborhoods) and for the map's roof card, where the
@@ -83,21 +84,20 @@ test("listing page: a question typed from the points opens the sidebar on those 
   await expect(first.locator(".helper-chat-points li")).toHaveText(POINTS);
   await expect(panel(page).locator(".helper-chat-you")).toHaveText(/Is heat included\?/);
   await expect(panel(page).getByText(FULL)).toHaveCount(0);
-  // The full review is still stored on the server as background, in the same conversation.
-  expect(count(sent, "/dig")).toBe(1);
-  const dig = sent.find((s) => s.path.endsWith("/dig"))!.body;
+  // A listing's box sends no full review behind the points: the question goes with the listing's id.
+  expect(count(sent, "/dig")).toBe(0);
   const chat = sent.find((s) => s.path.endsWith("/chat"))!.body;
-  expect(Object.keys(dig).sort()).toEqual(["conversationId", "guesses", "kind", "listingId", "persona", "visitorId"]);
-  expect(chat.conversationId).toBe(dig.conversationId);
   expect(chat.message).toBe("Is heat included?");
+  expect(typeof (chat.page as { listingId?: unknown }).listingId).toBe("string");
   // A second question from the same box is the next line: no second copy of the points, no second dig.
   await backToPage(page);
   await card(page).getByLabel("Ask about this home").fill("Who pays for heat?");
   await card(page).getByLabel("Ask about this home").press("Enter");
   await expect(panel(page).locator(".helper-chat-you")).toHaveCount(2);
   await expect(panel(page).locator(".helper-chat-points")).toHaveCount(1);
-  expect(count(sent, "/dig")).toBe(1);
+  expect(count(sent, "/dig")).toBe(0);
   expect(count(sent, "/chat")).toBe(2);
+  expect(sent.filter((s) => s.path.endsWith("/chat"))[1].body.conversationId).toBe(chat.conversationId);
 });
 
 test("listing page: Dig deeper shows the full review, and a question after it is the next line", async ({ page }) => {
@@ -126,7 +126,10 @@ test("Neighborhoods box: a typed question opens the sidebar on the box's points"
   await expect(panel(page).getByText(ANSWER)).toBeVisible();
   await expect(panel(page).locator(".helper-chat-log > *").first().locator(".helper-chat-points li")).toHaveText(POINTS);
   await expect(panel(page).getByText(FULL)).toHaveCount(0);
-  expect(sent.find((s) => s.path.endsWith("/dig"))!.body).toMatchObject({ kind: "area", area: "Fenway" });
+  // The area is not in the chat's page context, so this box does store its full answer as background.
+  const dig = sent.find((s) => s.path.endsWith("/dig"))!.body;
+  expect(dig).toMatchObject({ kind: "area", area: "Fenway" });
+  expect(sent.find((s) => s.path.endsWith("/chat"))!.body.conversationId).toBe(dig.conversationId);
 });
 
 test("roof card: the thread starts with the question, and Continue in sidebar opens on the points", async ({ page }, info) => {

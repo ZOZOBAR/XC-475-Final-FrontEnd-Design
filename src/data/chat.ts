@@ -15,6 +15,23 @@ export const CHAT_MAX = 500;
 /** Brief 18 item 3: for this many questions after a box put its answer into a conversation, another
  *  question from the same box is just asked (the server still has the answer in its last 6 exchanges). */
 const SEED_KEEPS = 4;
+/**
+ * @summary Which boxes also store their full answer on the server when a question is typed from the points.
+ * Syntax: a frozen lookup by box kind; true means "POST /api/ai/dig first", false means "just ask".
+ * Logic (measured on the local Worker, Dec 10, 16 real answers about one home): with the full
+ *   review stored in the history, the model opened 4 of 8 answers to a plain fact question by
+ *   taking the review back ("I should correct my last reply ... please disregard those figures"),
+ *   because it sees an earlier answer of its own with no tool result behind it. The visitor who
+ *   asked from the points never saw that review, so the sentence makes no sense to them. Without
+ *   the stored review: 0 of 8. A listing's boxes do not need it: the listing id travels with
+ *   every question (the page, or `carried` below) and the server reads the same records. The
+ *   Compare and Neighborhoods boxes keep it, because their subject (which homes, which area) is
+ *   not in the page context. "Dig deeper" always stores it, as before. Turning `review` and
+ *   `tour` back to true restores the old background; the real fix is on the server (see the
+ *   brief 18 report: mark a stored box as checked context) and needs its own PR with evals.
+ * Connection: dig() below; digRoute() and chatRoute() in backend/ai-chat.mjs.
+ */
+const POINTS_BACKGROUND: Readonly<Record<DigSeed["kind"], boolean>> = Object.freeze({ review: false, tour: false, compare: true, area: true });
 export type ChatMessage = { id: number; role: "user" | "assistant"; text: string; state: "writing" | "done" | "removed"; listings: ChatListing[]; web?: WebSource[] | null; /** A short line above the message saying what it is about (a conversation carried over from the map's roof card). */ label?: string; /** Brief 18 item 3: the short points of an AI box, drawn as a list instead of `text`, when the visitor asked a question from the points. */ points?: string[] };
 /** A conversation started somewhere else (the roof card's inline chat), handed to the sidebar. */
 export type ChatHandoff = { conversationId: string; messages: ChatMessage[]; /** The home the conversation is about. */ listingId?: string };
@@ -128,8 +145,9 @@ export function useChat(page: ChatPage) {
    *   NestQ's first message is what they were looking at.
    *   1. A question typed from the short points (`seed.question` and `seed.points`): the first
    *      message is those points, as a list, then the question, then the answer. The full
-   *      answer is still stored on the server by the same postDig call, as background for the
-   *      model; it is not drawn, and the server's copy does not replace the points.
+   *      answer is not drawn. Whether it is also stored on the server as background for the
+   *      model depends on the kind of box (POINTS_BACKGROUND above); the server's copy never
+   *      replaces the points.
    *   2. "Dig deeper" (no question): the full answer is the message, as before.
    *   3. Another question from the same box soon after (see `seeded` above): only the question
    *      is sent; nothing is repeated and nothing is stored twice.
@@ -145,8 +163,8 @@ export function useChat(page: ChatPage) {
     setUnavailable("");
     setMessages((old) => [...old, { id: answerId, role: "assistant", text: fromPoints ? seed.points!.join(". ") : seed.text, points: fromPoints ? seed.points : undefined, state: "done", listings: [] }]);
     const persona = getPersona();
-    const stored = await postDig({ conversationId: conversation.current, kind: seed.kind, listingId: seed.listingId, listingIds: seed.listingIds, area: seed.area, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses });
-    if (stored) seeded.current = { key, asked: asked.current };
+    const stored = fromPoints && !POINTS_BACKGROUND[seed.kind] ? null : await postDig({ conversationId: conversation.current, kind: seed.kind, listingId: seed.listingId, listingIds: seed.listingIds, area: seed.area, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses });
+    if (stored || fromPoints) seeded.current = { key, asked: asked.current };
     if (stored && !fromPoints) setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, text: stored.text } : m)));
     if (seed.question) await ask(seed.question);
   }

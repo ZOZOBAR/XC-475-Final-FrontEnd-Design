@@ -31,8 +31,8 @@ export type AiBoxThread = {
  *      first message; the visitor carries on from there.
  *   3. A small question box. Typing a question and pressing Enter opens the panel and sends
  *      the question there. Since brief 18 (item 3) the panel then opens on what the visitor was
- *      reading: these points as NestQ's first message, then the question (the full answer is
- *      kept on the server as background). One conversation, never a second
+ *      reading: these points as NestQ's first message, then the question (see dig() in
+ *      src/data/chat.ts for what the server is given). One conversation, never a second
  *      chat inside the card (Ved's choice offered in brief 13; reasons in the PR).
  *   When the chat is not available (AI off for this build or the server), there is nowhere to
  *   continue a conversation: "Dig deeper" opens the full text inside the card instead, and the
