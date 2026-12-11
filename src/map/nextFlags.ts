@@ -77,5 +77,8 @@ export function nextFlags(): NextFlags {
 /** Syntax: a bounds test on [lng, lat]. Logic: which enabled area, if any, a point belongs to.
  *  Connection: MapNext uses it to decide when to load an area's data and 3D layers. */
 export function areaAt(flags: NextFlags, lng: number, lat: number): AreaConfig | null {
-  return flags.areas.find((a) => lng >= a.bounds[0] && lng <= a.bounds[2] && lat >= a.bounds[1] && lat <= a.bounds[3]) ?? null;
+  // The boxes of neighbours overlap (Fenway and Back Bay share a strip): the nearest centre wins.
+  const inside = flags.areas.filter((a) => lng >= a.bounds[0] && lng <= a.bounds[2] && lat >= a.bounds[1] && lat <= a.bounds[3]);
+  const far = (a: AreaConfig) => Math.hypot((a.center[0] - lng) * 0.74, a.center[1] - lat);
+  return inside.sort((a, b) => far(a) - far(b))[0] ?? null;
 }

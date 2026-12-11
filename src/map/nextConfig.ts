@@ -112,12 +112,40 @@ export const nextConfig: NextConfig = {
       ],
     },
     // To add an area: copy the entry above, set enabled: true, and write its tour stops.
-    { id: "allston", name: "Allston", enabled: true, center: [-71.131, 42.3539], bounds: [-71.148, 42.343, -71.11, 42.368], zips: ["02134"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
-    { id: "brighton", name: "Brighton", enabled: true, center: [-71.1562, 42.3464], bounds: [-71.175, 42.33, -71.135, 42.362], zips: ["02135"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
-    { id: "mission-hill", name: "Mission Hill", enabled: true, center: [-71.1035, 42.3318], bounds: [-71.116, 42.324, -71.092, 42.339], zips: ["02120", "02115"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "allston", name: "Allston", enabled: true, center: [-71.131, 42.3539], bounds: [-71.148, 42.343, -71.11, 42.368], zips: ["02134"], focusZoom: 16.6, landmarkFootprint: null, tour: [
+        { title: "Boston", line: "The whole city first: every block is a real footprint.", center: [-71.131, 42.3539], zoom: 13.2, pitch: 50, bearing: -30, fly: 0.1, hold: 2.5 },
+        { title: "Into Allston", line: "Down into Allston, between Comm Ave and the rail yard.", center: [-71.1325, 42.3512], zoom: 15.5, pitch: 60, bearing: -48, fly: 5, hold: 1.5 },
+        { title: "10 Glenville Av", line: "Close to a building, its roof card opens: many City reports on record here.", center: [-71.132309, 42.350469], zoom: 17.5, pitch: 62, bearing: -18, fly: 5, hold: 5.5, openParcel: "2100873000" },
+        { title: "8-4 Adella Pl", line: "A second building for contrast: no City reports on record. Same sources, same dates.", center: [-71.136249, 42.352553], zoom: 17.5, pitch: 62, bearing: -58, fly: 5, hold: 5.5, openParcel: "2101156000" },
+        { title: "Back out", line: "Back out over Allston. Zoom into any building to open its card.", center: [-71.1325, 42.3512], zoom: 14.7, pitch: 55, bearing: -30, fly: 4.5, hold: 0.5 },
+      ],
+    },
+    { id: "brighton", name: "Brighton", enabled: true, center: [-71.1562, 42.3464], bounds: [-71.175, 42.33, -71.135, 42.362], zips: ["02135"], focusZoom: 16.6, landmarkFootprint: null, tour: [
+        { title: "Boston", line: "The whole city first: every block is a real footprint.", center: [-71.1562, 42.3464], zoom: 13.2, pitch: 50, bearing: -30, fly: 0.1, hold: 2.5 },
+        { title: "Into Brighton", line: "Down into Brighton, from Comm Ave up toward Oak Square.", center: [-71.153, 42.342], zoom: 15.5, pitch: 60, bearing: -48, fly: 5, hold: 1.5 },
+        { title: "26-22 Chiswick Rd", line: "Close to a building, its roof card opens: many City reports on record here.", center: [-71.150749, 42.338398], zoom: 17.5, pitch: 62, bearing: -18, fly: 5, hold: 5.5, openParcel: "2102320000" },
+        { title: "27 Turner St", line: "A second building for contrast: no City reports on record. Same sources, same dates.", center: [-71.16178, 42.349962], zoom: 17.5, pitch: 62, bearing: -58, fly: 5, hold: 5.5, openParcel: "2204152000" },
+        { title: "Back out", line: "Back out over Brighton. Zoom into any building to open its card.", center: [-71.153, 42.342], zoom: 14.7, pitch: 55, bearing: -30, fly: 4.5, hold: 0.5 },
+      ],
+    },
+    { id: "mission-hill", name: "Mission Hill", enabled: true, center: [-71.1035, 42.3318], bounds: [-71.116, 42.324, -71.092, 42.339], zips: ["02120", "02115"], focusZoom: 16.6, landmarkFootprint: null, tour: [
+        { title: "Boston", line: "The whole city first: every block is a real footprint.", center: [-71.1035, 42.3318], zoom: 13.2, pitch: 50, bearing: -30, fly: 0.1, hold: 2.5 },
+        { title: "Into Mission Hill", line: "Down into Mission Hill, up the slope from Huntington Ave.", center: [-71.1035, 42.3318], zoom: 15.5, pitch: 60, bearing: -48, fly: 5, hold: 1.5 },
+        { title: "36 Cherokee St", line: "Close to a building, its roof card opens: many City reports on record here.", center: [-71.101335, 42.330567], zoom: 17.5, pitch: 62, bearing: -18, fly: 5, hold: 5.5, openParcel: "1000748000" },
+        { title: "6 Eldora St", line: "A second building for contrast: only a few reports on record. Same sources, same dates.", center: [-71.107476, 42.331075], zoom: 17.5, pitch: 62, bearing: -58, fly: 5, hold: 5.5, openParcel: "1000995000" },
+        { title: "Back out", line: "Back out over the hill. Zoom into any building to open its card.", center: [-71.1035, 42.3318], zoom: 14.7, pitch: 55, bearing: -30, fly: 4.5, hold: 0.5 },
+      ],
+    },
     // Back Bay (brief 19): footprints from the --only run of scripts/download-footprints.mjs. It has no
     // area statistics (not in the data coverage list), which the map does not need: the roof card
     // reads parcels, listings and City records only.
-    { id: "back-bay", name: "Back Bay", enabled: true, center: [-71.081, 42.3503], bounds: [-71.0917, 42.3415, -71.0699, 42.357], zips: ["02116", "02115", "02215"], focusZoom: 16.6, landmarkFootprint: null, tour: [] },
+    { id: "back-bay", name: "Back Bay", enabled: true, center: [-71.081, 42.3503], bounds: [-71.0917, 42.3415, -71.0699, 42.357], zips: ["02116", "02115", "02215"], focusZoom: 16.6, landmarkFootprint: null, tour: [
+        { title: "Boston", line: "The whole city first: every block is a real footprint.", center: [-71.081, 42.3503], zoom: 13.2, pitch: 50, bearing: -30, fly: 0.1, hold: 2.5 },
+        { title: "Into Back Bay", line: "Down into Back Bay, between the river and Boylston St.", center: [-71.0805, 42.3515], zoom: 15.5, pitch: 60, bearing: -48, fly: 5, hold: 1.5 },
+        { title: "265-275 Dartmouth St", line: "Close to a building, its roof card opens: many City reports on record here.", center: [-71.07722, 42.350748], zoom: 17.5, pitch: 62, bearing: -18, fly: 5, hold: 5.5, openParcel: "0501312000" },
+        { title: "400 Marlborough St", line: "A second building for contrast: only a few reports on record. Same sources, same dates.", center: [-71.088148, 42.350025], zoom: 17.5, pitch: 62, bearing: -58, fly: 5, hold: 5.5, openParcel: "0503600000" },
+        { title: "Back out", line: "Back out over Back Bay. Zoom into any building to open its card.", center: [-71.0805, 42.3515], zoom: 14.7, pitch: 55, bearing: -30, fly: 4.5, hold: 0.5 },
+      ],
+    },
   ],
 };
