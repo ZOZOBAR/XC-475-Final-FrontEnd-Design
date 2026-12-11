@@ -4,7 +4,7 @@ import type { DayPhase } from "../live/sun";
 import { MBTA_ATTRIBUTION, type Vehicle } from "../live/mbta";
 import { loadArea } from "./areaData";
 import { installBlockPaint, type BlockPaint } from "./blockPaint";
-import type { AreaIndex } from "./buildings";
+import type { AreaBuilding, AreaIndex } from "./buildings";
 import { createFocus, type Focus } from "./focus";
 import { areaAt, nextFlags } from "./nextFlags";
 import type { AreaConfig, Tier } from "./nextConfig";
@@ -28,6 +28,7 @@ import { FirstHint } from "./FirstHint";
 import { savePhoto } from "./photo";
 import { installAreaTints } from "./areaTints";
 import { installRotateKeys } from "./rotateKeys";
+import { CITY_ID, cityArea } from "./cityArea";
 import { Places } from "./Places";
 import { LiveLegend } from "./LiveLegend";
 import { safeHttpUrl } from "../data/safe";
@@ -105,7 +106,17 @@ export default function MapNext(props: MapNextProps) {
   const host = useRef<Host | null>(null);
   const busy = useRef({ walking: props.walking, touring: false });
   const [area, setArea] = useState<AreaConfig | null>(null);
-  const [index, setIndex] = useState<AreaIndex | null>(null);
+  const [oneIndex, setIndex] = useState<AreaIndex | null>(null);
+  /* Section: every area at once (brief 21). Syntax: `allAtOnce` is the owner's switch
+     (features.allAreasAtOnce, ?areas=one turns it off for a visit); `indexes` holds each area's
+     loaded data by area id; `city` is one box around all areas for the 3D scene (cityArea.ts).
+     Logic: with the switch on, every area's data loads in the background (the live one first)
+     and `index` is the live area's entry, so the tools work wherever the camera is; with it off,
+     `oneIndex` is loaded for the live area exactly as before. Connection: the effects below. */
+  const allAtOnce = flags.features.allAreasAtOnce;
+  const city = useMemo(() => cityArea(flags.areas), [flags]);
+  const [indexes, setIndexes] = useState<Record<string, AreaIndex>>({});
+  const index: AreaIndex | null = allAtOnce ? (area ? indexes[area.id] ?? null : null) : oneIndex;
   const [candidate, setCandidate] = useState<string | null>(null);
   const [open, setOpen] = useState<{ id: string; byVisitor: boolean } | null>(null);
   const [ownTier, setTier] = useState<Tier>(() => startTier(deviceFacts(map, reduceMotion), flags.tierCap));
@@ -222,7 +233,12 @@ export default function MapNext(props: MapNextProps) {
     const decide = (e?: unknown) => {
       if (isWalkMove(e)) return; // the walk engine's per-frame moves; one plain "moveend" follows when it stops
       const c = map.getCenter();
-      const next = flags.areas.find((a) => a.id === selectedAreaId) ?? (map.getZoom() >= 13.4 ? areaAt(flags, c.lng, c.lat) : null);
+      const selected = flags.areas.find((a) => a.id === selectedAreaId) ?? null;
+      const under = map.getZoom() >= 13.4 ? areaAt(flags, c.lng, c.lat) : null;
+      // Brief 21: with every area drawn, the area under the camera is live (its tab need not be
+      // pressed); zoomed out or between areas, the selected one. A walk or the tour keeps its area.
+      if (allAtOnce && (busy.current.walking || busy.current.touring)) return;
+      const next = allAtOnce ? (under ?? selected) : (selected ?? under);
       setArea((old) => (old?.id === next?.id ? old : next));
     };
     decide();
@@ -230,13 +246,15 @@ export default function MapNext(props: MapNextProps) {
     return () => {
       map.off("moveend", decide);
     };
+    // allAtOnce is part of flags; busy is a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, flags, selectedAreaId]);
 
   /* Section: the area's data. Logic: only once its footprints are on the map; a failed load is
      logged and retried on the next visit to the area (areaData.ts does not cache failures). */
   const hasFootprints = Boolean(area && footprints?.features.some((f) => f.properties?.area === area.id));
   useEffect(() => {
-    if (!area || !hasFootprints || !footprints) return;
+    if (allAtOnce || !area || !hasFootprints || !footprints) return;
     let active = true;
     loadArea(area, footprints.features)
       .then((loaded) => {
@@ -253,6 +271,71 @@ export default function MapNext(props: MapNextProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [area, hasFootprints]);
 
+  /**
+   * @summary Every area's data, in the background (brief 21).
+   * Syntax: an async loop inside an effect; `active` stops it when the effect re-runs. `loadArea`
+   *   caches one promise per area (areaData.ts), so asking again is free.
+   * Logic: the live area first, then the others in config order, one at a time: each join is
+   *   itself sliced into ~6 ms pieces (buildings.ts), so the frames stay smooth while it runs. An
+   *   area is asked for only once its footprints are on the map. A failed area is logged and
+   *   asked again the next time this effect runs.
+   * Connection: `indexes` feeds `index`, the merged index for focus and roof cards, the building
+   *   types for the game look and the pickers below.
+   */
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!allAtOnce || !footprints) return;
+    let active = true;
+    const order = [...flags.areas].sort((a, b) => Number(b.id === area?.id) - Number(a.id === area?.id));
+    void (async () => {
+      for (const a of order) {
+        if (!active) return;
+        if (asked.current.has(a.id) || !footprints.features.some((f) => f.properties?.area === a.id)) continue;
+        try {
+          const loaded = await loadArea(a, footprints.features);
+          if (!active) return;
+          asked.current.add(a.id);
+          setIndexes((old) => ({ ...old, [a.id]: loaded }));
+          log("area ready:", a.id, loaded.counts);
+        } catch (error) {
+          log("area data unavailable:", a.id, String(error));
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [allAtOnce, footprints, flags, area]);
+  /* Syntax: useMemo over the loaded indexes. Logic: one index of every loaded area (buildings and
+     parcels by id), so a roof card opens in any area, and which area each building is in.
+     Connection: focus, openBuilding, the roof card and the game look's building types. */
+  const cityIndex = useMemo<AreaIndex | null>(() => {
+    const list = Object.values(indexes);
+    if (!list.length) return null;
+    const buildings = new Map<string, AreaBuilding>(), byParcel = new Map<string, string>();
+    const counts = { footprints: 0, withParcel: 0, withHomes: 0, homes: 0, nonHousingHomes: 0 };
+    for (const one of list) {
+      for (const [id, b] of one.buildings) buildings.set(id, b);
+      for (const [id, f] of one.byParcel) byParcel.set(id, f);
+      for (const k of Object.keys(counts) as (keyof typeof counts)[]) counts[k] += one.counts[k];
+    }
+    return { areaId: CITY_ID, buildings, byParcel, counts };
+  }, [indexes]);
+  const areaOf = useMemo(() => {
+    const out = new Map<string, AreaConfig>();
+    for (const [id, one] of Object.entries(indexes)) {
+      const a = flags.areas.find((x) => x.id === id);
+      if (a) for (const b of one.buildings.keys()) out.set(b, a);
+    }
+    return out;
+  }, [indexes, flags]);
+  // The index that focus, cards and the roof tag read: every loaded area, or the live one.
+  const anyIndex = allAtOnce ? cityIndex : index;
+  const cityRef = useRef<AreaIndex | null>(null);
+  useEffect(() => {
+    cityRef.current = cityIndex;
+  }, [cityIndex]);
+
   /* Section: the arrival. Syntax: `arrived` remembers the areas already flown into on this
      page view; `easeTo` is MapLibre's interruptible camera move (any drag or wheel stops it).
      Logic: CityMap opens an area fitted whole, at city zoom, where the painted buildings are a
@@ -265,6 +348,8 @@ export default function MapNext(props: MapNextProps) {
   useEffect(() => {
     // `index.areaId` must match: for a moment after a switch the old area's data is still here.
     if (!flags.features.arrival || !props.arrival || !area || !index || index.areaId !== area.id || arrived.current.has(area.id)) return;
+    // Brief 21: only the tab the visitor picked flies in; panning into another area never takes the camera.
+    if (allAtOnce && area.id !== selectedAreaId) return;
     arrived.current.add(area.id);
     /* CityMap fits the camera to the whole area when it is picked, and that move can still be
        running (or about to start) when the data arrives. So: wait a moment, then wait for the
@@ -291,13 +376,22 @@ export default function MapNext(props: MapNextProps) {
     };
     // `props.arrival` is fixed for a page; busy is a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [area, index, map, flags, reduceMotion]);
+  }, [area, index, map, flags, reduceMotion, selectedAreaId]);
 
-  /* Section: building focus (feature A). */
+  /* Section: building focus (feature A). Brief 21: with every area drawn, focus reads the merged
+     index through a ref (so an area finishing its data in the background does not close an open
+     card) and the city's focus zoom; otherwise the live area's index, as before. */
+  const focusZoom = allAtOnce ? city.focusZoom : area?.focusZoom;
+  const hasCity = cityIndex !== null;
   useEffect(() => {
-    if (!index || !area || !flags.features.roofCard) return;
-    const controller = createFocus(map, index, {
-      focusZoom: area.focusZoom,
+    const focusIndex: AreaIndex | null = allAtOnce
+      ? hasCity
+        ? { areaId: CITY_ID, get buildings() { return cityRef.current?.buildings ?? new Map(); }, get byParcel() { return cityRef.current?.byParcel ?? new Map(); }, counts: { footprints: 0, withParcel: 0, withHomes: 0, homes: 0, nonHousingHomes: 0 } }
+        : null
+      : index;
+    if (!focusIndex || focusZoom === undefined || !flags.features.roofCard) return;
+    const controller = createFocus(map, focusIndex, {
+      focusZoom,
       reducedMotion: reduceMotion,
       enabled: () => !busy.current.walking && !busy.current.touring,
       onCandidate: setCandidate,
@@ -320,17 +414,19 @@ export default function MapNext(props: MapNextProps) {
       setCandidate(null);
       setOpen(null);
     };
-  }, [map, scene, index, area, flags, reduceMotion]);
+    // allAtOnce is part of flags.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, scene, allAtOnce ? hasCity : index, focusZoom, flags, reduceMotion]);
   const closeCard = () => focus.current?.open(null);
   const areaFootprints = useMemo(() => (area && footprints ? footprints.features.filter((f) => f.properties?.area === area.id) : []), [area, footprints]);
   /** Opens a building's card by City parcel id or footprint id; `visitor` false keeps keyboard focus where it is (the tour). */
   const openBuilding = (id: string, visitor = true) => {
-    const footprintId = index?.byParcel.get(id) ?? id;
+    const footprintId = anyIndex?.byParcel.get(id) ?? id;
     byVisitor.current = visitor;
     focus.current?.open(footprintId);
     // Narrow map (Ask NestQ open): the card docks to the bottom, so bring the building into the part above it.
     const el = stage.current,
-      b = index?.buildings.get(footprintId);
+      b = anyIndex?.buildings.get(footprintId);
     if (visitor && el && b && el.clientWidth < DOCK_BELOW) map.easeTo({ center: b.anchor, offset: [0, -el.clientHeight * 0.26], duration: reduceMotion ? 0 : 500 });
   };
 
@@ -361,7 +457,7 @@ export default function MapNext(props: MapNextProps) {
     return () => off.forEach((remove) => remove());
     // openBuilding reads refs and the current index; candidate, open and area are the triggers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, area, candidate, open, index, reduceMotion]);
+  }, [map, area, candidate, open, anyIndex, reduceMotion]);
 
   /* Section: Esc closes the card while focus is on the map. Syntax: capture phase, so this runs
      before CityMap's own Esc (which closes the selected-home card). */
@@ -387,8 +483,10 @@ export default function MapNext(props: MapNextProps) {
     props.onOwnsWeather(false);
     setTier((t) => (t === "full" ? "lite" : t));
   };
+  /* Brief 21: with every area drawn the scene is the whole city, made once; otherwise the live area's, as before. */
+  const hostArea = allAtOnce ? city : area;
   useEffect(() => {
-    if (tier !== "full" || !area) return;
+    if (tier !== "full" || !hostArea) return;
     let active = true;
     scene.setErrorHandler((error) => dropToLite("a 3D layer failed while drawing: " + String(error)));
     const lost = () => dropToLite("the WebGL context was lost");
@@ -399,7 +497,7 @@ export default function MapNext(props: MapNextProps) {
         module.createHost({
           map,
           scene,
-          area,
+          area: hostArea,
           flags,
           reduceMotion,
           log,
@@ -429,7 +527,7 @@ export default function MapNext(props: MapNextProps) {
     };
     // dropToLite reads only refs and stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tier, area, map, scene, flags, reduceMotion]);
+  }, [tier, hostArea, map, scene, flags, reduceMotion]);
 
   /* Section: the watchdog. Syntax: one requestAnimationFrame loop counts frames; once a second the
      count goes through the pure reducer in tiers.ts. Logic: paused while the tab is hidden; an
@@ -492,17 +590,18 @@ export default function MapNext(props: MapNextProps) {
 
   /* Section: world state for the 3D layers. Logic: plain values pushed to the host when they
      change (the hour, the weather, the trains, the focused building); the host never reads React. */
-  const openBuildingData = open && index ? index.buildings.get(open.id) ?? null : null;
+  const openBuildingData = open && anyIndex ? anyIndex.buildings.get(open.id) ?? null : null;
   // footprint id → the City's building type, for the game look's choice of roof and ground floor.
   const types = useMemo(() => {
     const out = new Map<string, string>();
-    if (index) for (const b of index.buildings.values()) {
+    if (anyIndex) for (const b of anyIndex.buildings.values()) {
       const type = b.parcels[0]?.building.buildingType.value;
       if (type) out.set(b.footprintId, type);
     }
     return out;
-  }, [index]);
-  const candidateData = candidate && index && candidate !== open?.id ? index.buildings.get(candidate) ?? null : null;
+  }, [anyIndex]);
+  const typedAreas = useMemo(() => Object.keys(indexes), [indexes]);
+  const candidateData = candidate && anyIndex && candidate !== open?.id ? anyIndex.buildings.get(candidate) ?? null : null;
   useEffect(() => {
     const h = host.current;
     if (!h) return;
@@ -515,20 +614,22 @@ export default function MapNext(props: MapNextProps) {
       focus: openBuildingData ? { anchor: openBuildingData.anchor, height: openBuildingData.height, footprintId: openBuildingData.footprintId } : null,
       walking: props.walking || freeWalking,
       types,
+      typedAreas,
     };
     // Each layer's handler is guarded inside the host: one that throws is switched off by itself.
     h.setWorld(world);
     map.triggerRepaint();
     // `activeLayers` changes when the host arrives, so the first world state is pushed then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLayers.length > 0, props.phase, props.weather, props.windy, props.vehicles, footprints, openBuildingData, props.walking, freeWalking, types]);
+  }, [activeLayers.length > 0, props.phase, props.weather, props.windy, props.vehicles, footprints, openBuildingData, props.walking, freeWalking, types, typedAreas]);
 
   /* Section: the game look's small, fast-changing state (brief 17 B).
      Syntax: `host.setLook` reaches only the layer that draws the buildings. Logic: the hovered
      building and the "Colour by" colours; kept apart from the world state so a pointer move
      does not make every layer (or the shadow map) update. Connection: three/layers/buildings.ts. */
   useEffect(() => {
-    host.current?.setLook({ hover: candidate, tint: tint?.colours ?? null, noData: noDataColour });
+    // tintArea (brief 21): "Colour by" colours the live area; the other areas keep their own walls.
+    host.current?.setLook({ hover: candidate, tint: tint?.colours ?? null, noData: noDataColour, tintArea: tint ? area?.id ?? null : null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLayers.length > 0, candidate, tint]);
 
@@ -550,7 +651,7 @@ export default function MapNext(props: MapNextProps) {
     return () => ground.dispose();
   }, [map, gameGround]);
   useEffect(() => {
-    if (!index || !footprints) return;
+    if (allAtOnce || !index || !footprints) return;
     const mine = footprints.features.filter((f) => index.buildings.has(String(f.properties?.id)));
     picker.current = gameLookOn ? createPicker(mine, index.buildings) : null;
     if (!flags.layers.gameLook) return;
@@ -563,6 +664,48 @@ export default function MapNext(props: MapNextProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, gameLookOn, types]);
+  /**
+   * @summary The same for every loaded area at once (brief 21): one picker per area, asked together.
+   * Syntax: refs hold what is already done, so each area is worked on once, when its data arrives.
+   *   `hit` (pick.ts) gives the distance along the pointer's ray, so the nearest of all areas wins.
+   * Logic: a click or hover finds the building in whichever area it is; the lite picture's wall
+   *   colours (`skin`) are set per area as it arrives, never all 14,000 again.
+   * Connection: focus.ts asks `picker.current`; blockPaint.ts reads `skin`.
+   */
+  const pickers = useRef(new Map<string, Picker>());
+  useEffect(() => {
+    if (!allAtOnce || !footprints) return;
+    for (const [id, one] of Object.entries(indexes)) {
+      if (pickers.current.has(id)) continue;
+      const mine = footprints.features.filter((f) => one.buildings.has(String(f.properties?.id)));
+      pickers.current.set(id, createPicker(mine, one.buildings));
+      if (flags.layers.gameLook)
+        for (const f of mine) {
+          const fid = String(f.properties?.id);
+          map.setFeatureState({ source: "footprints", id: fid }, { skin: lookOf(f, types.get(fid)).colour });
+        }
+    }
+    const all = [...pickers.current.values()];
+    const combined: Picker = {
+      count: all.reduce((n, p) => n + p.count, 0),
+      hit(ray) {
+        let best: { id: string; t: number } | null = null;
+        for (const p of all) {
+          const h = p.hit(ray);
+          if (h && (!best || h.t < best.t)) best = h;
+        }
+        return best;
+      },
+      pick(ray) {
+        return this.hit(ray)?.id ?? null;
+      },
+    };
+    picker.current = gameLookOn ? combined : null;
+    return () => {
+      picker.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [indexes, gameLookOn, footprints]);
 
   /* Section: state for tests and for Ved's console, as data attributes on CityMap's stage. */
   useEffect(() => {
@@ -571,6 +714,8 @@ export default function MapNext(props: MapNextProps) {
     el.setAttribute("data-nx", "on");
     el.setAttribute("data-nx-tier", tier);
     el.setAttribute("data-nx-area", index ? index.areaId : "");
+    // Brief 21: which areas' data has loaded (all of them, a few seconds after the first).
+    if (allAtOnce) el.setAttribute("data-nx-areas", typedAreas.join(","));
     el.setAttribute("data-nx-open", open?.id ?? "");
     el.setAttribute("data-nx-candidate", candidate ?? "");
     el.setAttribute("data-nx-layers", activeLayers.join(","));
@@ -578,9 +723,11 @@ export default function MapNext(props: MapNextProps) {
     if (walkKind) el.setAttribute("data-nx-walking", walkKind);
     else el.removeAttribute("data-nx-walking");
     return () => {
-      for (const name of ["data-nx", "data-nx-tier", "data-nx-area", "data-nx-open", "data-nx-candidate", "data-nx-layers", "data-nx-fps", "data-nx-walking"]) el.removeAttribute(name);
+      for (const name of ["data-nx", "data-nx-tier", "data-nx-area", "data-nx-areas", "data-nx-open", "data-nx-candidate", "data-nx-layers", "data-nx-fps", "data-nx-walking"]) el.removeAttribute(name);
     };
-  }, [stage, tier, index, open, candidate, activeLayers, walkKind]);
+    // allAtOnce is part of flags, fixed for the visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, tier, index, open, candidate, activeLayers, walkKind, typedAreas]);
   useEffect(() => {
     // Syntax: a handle on `window` for Ved's console and the screenshot scripts; no UI uses it.
     const w = window as unknown as { __nestqMap?: unknown };
@@ -697,11 +844,11 @@ export default function MapNext(props: MapNextProps) {
           Open this building
         </button>
       )}
-      {openBuildingData && area && (
+      {openBuildingData && (area || allAtOnce) && (
         <RoofCard
           key={openBuildingData.footprintId}
           building={openBuildingData}
-          areaName={area.name}
+          areaName={(allAtOnce ? areaOf.get(openBuildingData.footprintId)?.name : area?.name) ?? area?.name ?? ""}
           scene={scene}
           stage={stage}
           takeFocus={open?.byVisitor ?? false}

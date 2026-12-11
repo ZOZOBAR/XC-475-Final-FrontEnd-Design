@@ -15,9 +15,11 @@ export type Tier = "full" | "lite" | "simplified";
    "gamepad" the game controller, "timeWeather" the time and weather picker, "places" the shop and
    restaurant cards, "liveLegend" the list of live layers with their sources.
    "photo" is the save-a-picture button and "firstHint" the one-time hint for a first visit.
+   "allAreasAtOnce" (brief 21) draws every enabled area at once on the Neighborhoods map, with its
+   data, instead of only the selected one.
    Connection: each is one switch in `features` below. */
-export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk" | "streetWalk" | "gamepad" | "timeWeather" | "places" | "liveLegend" | "photo" | "firstHint" | "areaTints" | "arrival";
-export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow" | "gameLook" | "birds" | "buses" | "bikes" | "places";
+export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk" | "streetWalk" | "gamepad" | "timeWeather" | "places" | "liveLegend" | "photo" | "firstHint" | "areaTints" | "arrival" | "allAreasAtOnce";
+export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow" | "gameLook" | "birds" | "buses" | "bikes" | "places" | "farAreas";
 /** Every "Colour by" mode; each is defined, with its source and legend, in colourModes.ts. */
 export type ColourMode = "rent" | "rentVsFair" | "violations" | "openCode" | "housing" | "tickets" | "flag" | "type" | "condition" | "year" | "tStop" | "bu" | "noise" | "owner";
 
@@ -73,7 +75,8 @@ export type NextConfig = {
 export const nextConfig: NextConfig = {
   enabled: import.meta.env.VITE_MAP_NEXT === "on",
   maxTier: "full",
-  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true, streetWalk: true, gamepad: true, timeWeather: true, places: true, liveLegend: true, photo: true, firstHint: true, areaTints: true, arrival: true },
+  // allAreasAtOnce (brief 21): every enabled area drawn, with its data, wherever the camera is. Off = one area at a time, as before.
+  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true, streetWalk: true, gamepad: true, timeWeather: true, places: true, liveLegend: true, photo: true, firstHint: true, areaTints: true, arrival: true, allAreasAtOnce: true },
   layers: {
     probe: false, // T0 test beacon: on only with ?layers=probe
     focusGlow: true,
@@ -90,6 +93,7 @@ export const nextConfig: NextConfig = {
     buses: true, // live MBTA buses (brief 18 §4b)
     bikes: true, // Bluebikes docks with live counts (brief 18 §4b)
     places: true, // shop, restaurant and hotel markers (brief 18 §4c)
+    farAreas: true, // with allAreasAtOnce: the game look of the areas the camera is not in; the watchdog drops it first (brief 21)
   },
   colourModes: ["rent", "rentVsFair", "violations", "openCode", "housing", "tickets", "flag", "type", "condition", "year", "owner", "tStop", "bu", "noise"],
   planes: { source: "live", sampleLabel: "Sample flight paths near Logan, not live aircraft" },

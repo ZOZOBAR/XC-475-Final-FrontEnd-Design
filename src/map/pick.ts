@@ -52,7 +52,8 @@ export function createPicker(features: GeoJSON.Feature[], ids: { has(id: string)
   };
   return {
     count: prisms.length,
-    pick(ray: Ray): string | null {
+    /** The building hit first along the ray and where (0 = the ray's start, 1 = its end); null for none. Brief 21: lets MapNext ask several areas' pickers and keep the nearest. */
+    hit(ray: Ray): { id: string; t: number } | null {
       const [x0, y0, z0] = ray.from;
       const dx = ray.to[0] - x0, dy = ray.to[1] - y0, dz = ray.to[2] - z0;
       if (Math.abs(dz) < 1e-18) return null;
@@ -81,7 +82,10 @@ export function createPicker(features: GeoJSON.Feature[], ids: { has(id: string)
           best = p.id;
         }
       }
-      return best;
+      return best === null ? null : { id: best, t: bestT };
+    },
+    pick(ray: Ray): string | null {
+      return this.hit(ray)?.id ?? null;
     },
   };
 }

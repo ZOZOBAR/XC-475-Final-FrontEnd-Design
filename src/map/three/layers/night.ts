@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { LayerContext, NextLayer, WorldState } from "../types";
 import { SIZE_GLSL, featurePolygons, hash } from "./shared";
+import { CITY_ID } from "../../cityArea";
 
 /**
  * @summary T4. Lit windows at dusk and night: thousands of warm lights on the real building
@@ -30,8 +31,18 @@ function build(world: WorldState) {
   const position: number[] = [], seed: number[] = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   let fi = 0;
+  /* Brief 21: for the whole city the cap counts per area (each area gets up to MAX lights, as it
+     did alone); otherwise the first areas in the file order would take every light. */
+  const city = area.id === CITY_ID;
+  const perArea = new Map<string, number>();
+  let cap = MAX * 3;
   for (const f of world.footprints) {
     fi++;
+    if (city) {
+      const key = String(f.properties?.area ?? "");
+      if (!perArea.has(key)) perArea.set(key, position.length);
+      cap = perArea.get(key)! + MAX * 3;
+    }
     const height = Number(f.properties?.height) || 10;
     for (const poly of featurePolygons(f)) {
       const ring = poly[0];
@@ -41,7 +52,7 @@ function build(world: WorldState) {
       for (let i = 0; i < ring.length - 1; i++) area2 += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
       const out = area2 > 0 ? 1 : -1;
       const floors = Math.max(1, Math.floor((height - 2) / 3.2));
-      for (let i = 0; i < ring.length - 1 && position.length < MAX * 3; i++) {
+      for (let i = 0; i < ring.length - 1 && position.length < cap; i++) {
         ctx.toScene(ring[i][0], ring[i][1], 0, a);
         ctx.toScene(ring[i + 1][0], ring[i + 1][1], 0, b);
         const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);

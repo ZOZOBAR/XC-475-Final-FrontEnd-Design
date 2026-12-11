@@ -552,7 +552,15 @@ export function CityMap({
    *   day, dusk and night plus `ci`, the palette index the night-window pattern is keyed on.
    * Connection: scripts/download-footprints.mjs writes the files; the "blocks" layer renders them.
    */
-  const neededIds = area === "All areas" ? footprintIds : assetUrl(id) ? [id] : [];
+  /* Syntax: a second subscription to the remote switch's store (the first is further down; the
+     order of hooks is fixed either way). Logic (brief 21): with the living map on and its
+     `allAreasAtOnce` switch, the Neighborhoods map loads every enabled area's footprints: the
+     selected one first, then all the others together (`allIds`, in config order, so changing tabs
+     later changes nothing). Connection: src/map/nextConfig.ts; the fetch effect below. */
+  const remoteNow = useSyncExternalStore(subscribeRemote, remoteState);
+  const allAtOnce = nxOn && mapNext.features.allAreasAtOnce && (mapNext.forced || remoteNow === "on") && Boolean(assetUrl(id));
+  const allIds = [...new Set([...mapNext.areas.map((a) => a.id).filter((key) => assetUrl(key)), id])];
+  const neededIds = area === "All areas" ? footprintIds : allAtOnce ? (loaded[id] ? allIds : [id]) : assetUrl(id) ? [id] : [];
   const neededKey = neededIds.join(",");
   // Memoised so the blocks source and marker effects only re-run when the merged set changes.
   const footprints = useMemo<GeoJSON.FeatureCollection | null>(
@@ -580,6 +588,11 @@ export function CityMap({
   }, [footprints]);
   useEffect(() => {
     const controller = new AbortController();
+    /* Brief 21: the background areas arrive as ONE state change (one MapLibre setData and one
+       rebuild of the merged list) instead of one per file; the selected area still arrives alone. */
+    const batch = allAtOnce && Boolean(loaded[id]);
+    const arrived: Record<string, GeoJSON.FeatureCollection> = {};
+    const waits: Promise<void>[] = [];
     for (const key of neededIds) {
       for (const suffix of ["", "-amenities"]) {
         if (loaded[key + suffix]) continue;
@@ -589,7 +602,7 @@ export function CityMap({
         // Logic: a stalled download or a file that is not a FeatureCollection is dropped; the
         //   map then draws without those blocks instead of waiting or crashing (review F9).
         // Connection: files are hashed Vite assets from backend/data/footprints/.
-        fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
+        const wait = fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
           .then((r) => (r.ok ? r.json() : Promise.reject(new Error("footprints"))))
           .then((fc: GeoJSON.FeatureCollection) => {
             if (!Array.isArray(fc?.features)) throw new Error("footprints");
@@ -604,17 +617,23 @@ export function CityMap({
                   colorNight: phaseColor(palette[ci], "night"),
                 };
               }
-            setLoaded((prev) => (prev[key + suffix] ? prev : { ...prev, [key + suffix]: fc }));
+            if (batch) arrived[key + suffix] = fc;
+            else setLoaded((prev) => (prev[key + suffix] ? prev : { ...prev, [key + suffix]: fc }));
           })
           .catch(() => {
             /* Blocks and sprites are decoration; the map still works without them. */
           });
+        waits.push(wait);
       }
     }
+    if (batch && waits.length)
+      void Promise.all(waits).then(() => {
+        if (!controller.signal.aborted && Object.keys(arrived).length) setLoaded((prev) => ({ ...arrived, ...prev }));
+      });
     return () => controller.abort();
-    // neededIds is derived from `area`/`id`; listing them would re-run on every render.
+    // neededIds is derived from `area`/`id` (and, brief 21, `allAtOnce`); listing them would re-run on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [area, id, loaded]);
+  }, [area, id, loaded, allAtOnce]);
   /**
    * Map creation, once per mount. dragRotate off and touch rotation disabled keep the isometric
    * bearing; maxPitch 65 keeps the camera above the roofs.

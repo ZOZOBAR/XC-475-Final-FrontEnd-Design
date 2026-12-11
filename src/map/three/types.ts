@@ -31,9 +31,12 @@ export type WorldState = {
   walking: boolean;
   /** footprint id → the City's building type, for the game look's choice of roof and ground floor. */
   types: Map<string, string>;
+  /** Brief 21, whole-city scene: the areas whose building types are in `types` (their data has loaded). */
+  typedAreas?: string[];
 };
-/** What the pointer and "Colour by" are doing to the buildings; pushed often, so it is kept apart from WorldState. */
-export type LookState = { hover: string | null; tint: Map<string, string> | null; noData: string };
+/** What the pointer and "Colour by" are doing to the buildings; pushed often, so it is kept apart from WorldState.
+ *  `tintArea` (brief 21): the area the "Colour by" colours belong to; the other areas keep their own walls. */
+export type LookState = { hover: string | null; tint: Map<string, string> | null; noData: string; tintArea?: string | null };
 export type FrameState = {
   /** Seconds since the host started, and since the previous frame (capped). */
   time: number;
@@ -86,6 +89,8 @@ export type Host = SceneHost & {
   disable(id: string): void;
   setWorld(world: WorldState): void;
   setLook(look: LookState): void;
+  /** Brief 21: build numbers of the whole-city buildings (empty for one area). */
+  stats?(): Record<string, unknown>;
 };
 export type HostOptions = {
   map: MapLibreMap;

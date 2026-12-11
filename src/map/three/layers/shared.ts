@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { LayerContext } from "../types";
+import { CITY_ID } from "../../cityArea";
 
 /**
  * @summary Small helpers the three.js layers share: polygons from the map's vector tiles,
@@ -77,6 +78,18 @@ export const toPlan = (ctx: LayerContext, rings: Rings) => {
     return new ctx.THREE.Vector2(v.x, v.z);
   }));
 };
+/**
+ * @summary How far from the scene's origin (metres, each axis) the live layers keep asking their feed.
+ * Syntax: reads ctx.area.bounds through toScene. Logic (brief 21): one area keeps the old 2,600 m;
+ *   the whole city (cityArea.ts) reaches its own edges plus 1.5 km, so Brighton's buses are asked
+ *   for too. Connection: buses.ts and bikes.ts update().
+ */
+export function liveReach(ctx: LayerContext): number {
+  if (ctx.area.id !== CITY_ID) return 2600;
+  const [w, s, e, n] = ctx.area.bounds;
+  const a = ctx.toScene(w, s), b = ctx.toScene(e, n);
+  return Math.max(Math.abs(a.x), Math.abs(b.x), Math.abs(a.z), Math.abs(b.z)) + 1500;
+}
 export const SIZE_GLSL = `
 uniform vec2 uViewport;
 float nxPixels(vec3 world, float size) {

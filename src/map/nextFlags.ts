@@ -33,7 +33,7 @@ export type NextFlags = {
 };
 const tierRank: Record<Tier, number> = { simplified: 0, lite: 1, full: 2 };
 
-export function resolveFlags(config: NextConfig, search: string): NextFlags {
+export function resolveFlags(config: NextConfig, search: string, viewportWidth = Infinity): NextFlags {
   const q = new URLSearchParams(search);
   /* Syntax: three inputs, strongest first. Logic (RUN-overnight safety net 2): ?map=classic gives
      the old map for this visit and ?map=next the new one, whatever the build says; otherwise the
@@ -57,7 +57,15 @@ export function resolveFlags(config: NextConfig, search: string): NextFlags {
     on,
     tierCap: tierRank[tierCap] > tierRank[config.maxTier] && askedTier !== "full" ? config.maxTier : tierCap,
     forced: asked === "next",
-    features: { ...config.features },
+    /* Brief 21. Syntax: `viewportWidth` defaults to Infinity, so a caller without a window keeps the
+       switch. Logic: ?areas=one gives one area at a time for this visit (Ved's before / after
+       checks); a phone-width screen (under 700 px, the same line tiers.ts uses to start phones in
+       lite) also keeps one area, so a phone never downloads the other four areas' outlines.
+       Connection: MapNext.tsx (indexes, city host) and CityMap.tsx (which footprints to fetch). */
+    features: {
+      ...config.features,
+      allAreasAtOnce: config.features.allAreasAtOnce && q.get("areas") !== "one" && viewportWidth >= 700,
+    },
     layers,
     weather: wx === "snow" || wx === "rain" || wx === "fog" || wx === "cloudy" || wx === "clear" ? wx : null,
     time: time === "auto" || time === "day" || time === "dusk" || time === "night" ? time : null,
@@ -71,7 +79,7 @@ export function resolveFlags(config: NextConfig, search: string): NextFlags {
 let cached: NextFlags | null = null;
 /** Syntax: module-level cache. Logic: the URL is read once, so the flags cannot change mid-visit. */
 export function nextFlags(): NextFlags {
-  return (cached ??= resolveFlags(nextConfig, typeof window === "undefined" ? "" : window.location.search));
+  return (cached ??= resolveFlags(nextConfig, typeof window === "undefined" ? "" : window.location.search, typeof window === "undefined" ? Infinity : window.innerWidth));
 }
 
 /** Syntax: a bounds test on [lng, lat]. Logic: which enabled area, if any, a point belongs to.

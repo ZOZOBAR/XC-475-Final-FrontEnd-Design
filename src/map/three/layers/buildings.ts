@@ -4,6 +4,7 @@ import { FOCUS_COLOUR, HOVER_COLOUR } from "../../blockPaint";
 import type { LayerContext, LookState, NextLayer, WorldState } from "../types";
 import { featurePolygons, hash, toPlan, triangulate } from "./shared";
 import { sceneFlags } from "./state";
+import { CITY_ID } from "../../cityArea";
 
 /**
  * @summary B (brief 17). The game-map look: every building of the area as part of ONE merged
@@ -31,11 +32,11 @@ import { sceneFlags } from "./state";
  * Connection: three/host.ts; WorldState.types and LookState from MapNext.tsx; clicks are found
  *   by pick.ts; shadows.ts reads sceneFlags.buildings3d; switch `layers.gameLook`.
  */
-const KIND_CODE: Record<LookKind, number> = { row: 0, block: 1, shop: 2, tower: 3, civic: 4 };
-const LIFT_M = 4;
-const LIFT_STEP = 0.05;
+export const KIND_CODE: Record<LookKind, number> = { row: 0, block: 1, shop: 2, tower: 3, civic: 4 };
+export const LIFT_M = 4;
+export const LIFT_STEP = 0.05;
 
-type Parts = { position: number[]; normal: number[]; uv: number[]; meta: number[]; index: number[] };
+export type Parts = { position: number[]; normal: number[]; uv: number[]; meta: number[]; index: number[] };
 type Built = {
   ids: string[];
   at: Map<string, number>;
@@ -53,13 +54,13 @@ let lift = 0;
 let phase = "day";
 let snow = 0;
 
-const hexBytes = (hex: string): [number, number, number] => {
+export const hexBytes = (hex: string): [number, number, number] => {
   const n = parseInt(hex.replace("#", ""), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
 /** Syntax: pushes a flat four-corner face. Logic: the corner order is fixed here from the wanted normal, so no face is ever inside out. */
-function quad(parts: Parts, p: number[][], n: [number, number, number], uv: number[][], meta: number[]) {
+export function quad(parts: Parts, p: number[][], n: [number, number, number], uv: number[][], meta: number[]) {
   const base = parts.position.length / 3;
   for (let i = 0; i < 4; i++) {
     parts.position.push(p[i][0], p[i][1], p[i][2]);
@@ -80,7 +81,7 @@ function quad(parts: Parts, p: number[][], n: [number, number, number], uv: numb
  * Logic: used for the parapet's inner edge, the cornice's outer edge and the contact shadow.
  *   The mitre is capped so a very sharp corner does not shoot away.
  */
-function offsetRing(ring: THREE.Vector2[], out: { x: number; y: number }[], d: number): { x: number; y: number }[] {
+export function offsetRing(ring: THREE.Vector2[], out: { x: number; y: number }[], d: number): { x: number; y: number }[] {
   const n = ring.length;
   return ring.map((p, i) => {
     const a = out[(i + n - 1) % n], b = out[i];
@@ -511,7 +512,8 @@ function clear() {
 export const buildingsLayer: NextLayer = {
   id: "gameLook",
   cost: 2,
-  enabledFor: () => true,
+  // Brief 21: the whole-city scene draws its buildings with cityBuildings.ts instead.
+  enabledFor: (area) => area.id !== CITY_ID,
   attach(context) {
     ctx = context;
   },
@@ -571,7 +573,7 @@ export const buildingsLayer: NextLayer = {
   },
 };
 
-const VERTEX_PARS = /* glsl */ `
+export const VERTEX_PARS = /* glsl */ `
 attribute vec4 aUv; attribute vec4 aMeta; uniform sampler2D uData;
 varying vec4 vUvN; varying vec4 vMetaN; varying vec3 vBaseN; varying vec3 vStateN; varying vec3 vWorldN; varying vec3 vNrmN;`;
 const VERTEX_BEGIN = /* glsl */ `
@@ -580,7 +582,7 @@ ivec2 nxAt = ivec2(int(aMeta.y + 0.5), 0);
 vec4 nxState = texelFetch(uData, nxAt + ivec2(0, 1), 0);
 transformed.y += nxState.a * 255.0 * ${LIFT_STEP.toFixed(2)} * step(0.5, position.y);
 vBaseN = texelFetch(uData, nxAt, 0).rgb; vStateN = nxState.rgb; vUvN = aUv; vMetaN = aMeta; vWorldN = transformed; vNrmN = normal;`;
-const FRAGMENT_PARS = /* glsl */ `
+export const FRAGMENT_PARS = /* glsl */ `
 uniform vec3 uEye; uniform vec3 uSun; uniform float uNight; uniform float uSnow; uniform vec3 uHover; uniform vec3 uFocus; uniform vec3 uAccent[6];
 varying vec4 vUvN; varying vec4 vMetaN; varying vec3 vBaseN; varying vec3 vStateN; varying vec3 vWorldN; varying vec3 vNrmN;
 vec3 nxEmissive = vec3(0.0);
@@ -590,7 +592,7 @@ float nxBox(vec2 f, vec2 lo, vec2 hi, vec2 aa) {
   return a.x * a.y;
 }`;
 /* The painting. Part 0 wall, 1 roof deck, 2 trim (parapet, cornice), 3 awning. Kind 0 row, 1 block, 2 shop, 3 tower, 4 civic. */
-const FRAGMENT_PAINT = /* glsl */ `
+export const FRAGMENT_PAINT = /* glsl */ `
 {
   float part = vMetaN.x, seed = vMetaN.z, kind = vMetaN.w;
   float tinted = step(0.5, vStateN.b);
@@ -656,7 +658,7 @@ const FRAGMENT_PAINT = /* glsl */ `
   col = mix(col, uFocus, vStateN.g * 0.78);
   diffuseColor.rgb = col;
 }`;
-const FRAGMENT_FINISH = /* glsl */ `
+export const FRAGMENT_FINISH = /* glsl */ `
 {
   vec3 nxN = normalize(vNrmN);
   float rim = pow(1.0 - clamp(dot(nxN, normalize(uEye - vWorldN)), 0.0, 1.0), 3.0);

@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { LayerContext, NextLayer, WorldState } from "../types";
 import { featurePolygons, hash, inRings, tilePolygons, toPlan, triangulate } from "./shared";
+import { CITY_ID } from "../../cityArea";
 
 /**
  * @summary T2. Two kinds of code-built models: the ballpark on its real footprint, and trees
@@ -188,7 +189,8 @@ function cdsFromParts(): boolean {
 }
 
 function buildCds() {
-  if (!ctx || cdsBuilt || ctx.area.id !== "fenway") return;
+  // Brief 21: "the area holds CDS" instead of "the area is Fenway", so the whole-city scene builds it too (same answer for one area).
+  if (!ctx || cdsBuilt || !inBox(CDS.lng, CDS.lat, ctx.area.bounds)) return;
   const { THREE, root, map } = ctx;
   if (map.getZoom() >= 14.5 && cdsFromParts()) {
     cdsBuilt = true;
@@ -299,15 +301,33 @@ function buildCds() {
   ctx.repaint();
 }
 
+const inBox = (lng: number, lat: number, b: [number, number, number, number]) => lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3];
+/**
+ * @summary Which box the trees are planted in: the area's, or (whole city, brief 21) the enabled
+ *   area the camera is over, one area at a time, each planted once.
+ * Syntax: a Set of planted area ids. Logic: planting the whole 9 km city box at once tests about
+ *   40,000 grid spots against every park polygon (seconds); one area costs what it did before.
+ * Connection: buildTrees() below, run on the map's "idle".
+ */
+const planted = new Set<string>();
+function treeArea(): { id: string; bounds: [number, number, number, number] } | null {
+  if (!ctx) return null;
+  if (ctx.area.id !== CITY_ID) return trees.length ? null : ctx.area;
+  const c = ctx.map.getCenter();
+  return ctx.flags.areas.find((a) => !planted.has(a.id) && inBox(c.lng, c.lat, a.bounds)) ?? null;
+}
 function buildTrees() {
   if (!ctx) return;
-  const { THREE, root, map, area } = ctx;
+  const { THREE, root, map } = ctx;
   if (map.getZoom() < 13.5) return;
+  const area = treeArea();
+  if (!area) return;
   // Parks, plus the grass and woods of the land-cover layer (the Fens are drawn from there).
   const parks = [...tilePolygons(map, "park", area.bounds), ...tilePolygons(map, "landcover", area.bounds, ["grass", "wood", "park"])];
   const key = parks.length + "@" + Math.floor(map.getZoom());
-  if (!parks.length || key === treesFor || trees.length) return;
+  if (!parks.length || key === treesFor) return;
   treesFor = key;
+  planted.add(area.id);
   const water = tilePolygons(map, "water", area.bounds);
   const [w, s, e, n] = area.bounds;
   const sw = ctx.toScene(w, s), ne = ctx.toScene(e, n);
@@ -347,7 +367,7 @@ function buildTrees() {
     mesh.castShadow = true;
     root.add(mesh);
   }
-  trees = puffs ? [trunks, crowns, puffs] : [trunks, crowns];
+  trees = [...trees, ...(puffs ? [trunks, crowns, puffs] : [trunks, crowns])];
   ctx.log("trees:", spots.length);
   ctx.shadowsDirty();
   ctx.repaint();
@@ -393,6 +413,7 @@ export const modelsLayer: NextLayer = {
     cdsTries = 0;
     treesFor = "";
     trees = [];
+    planted.clear();
     lamps = null;
     onIdle = null;
   },
