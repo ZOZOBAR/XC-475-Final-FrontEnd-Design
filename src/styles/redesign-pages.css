@@ -2685,4 +2685,6 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
    Logic: small and muted, so it reads as an offer, never as a step in the way.
    Connection: src/components/AboutYouLink.tsx. Provisional: no Figma frame; needs Siyu. */
 .ai-box-general, #main-view .ai-box .ai-box-general { margin: 0; font-size: 14px; line-height: 20px; }
-.ai-box-general .text-link, #main-view .ai-box .ai-box-general .text-link { font-size: inherit; line-height: inherit; }
+/* Syntax: inline-flex + min-height gives a 44 px touch target; the negative block margin keeps
+   the line's own height (the same trick as .persona-words .text-link above). */
+.ai-box-general .text-link, #main-view .ai-box .ai-box-general .text-link { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; vertical-align: middle; font-size: inherit; line-height: inherit; }
