@@ -3,7 +3,7 @@ import { loadBuildingIndex, loadZip } from "../data/buildingLookup";
 import { getAllListingHomes } from "../data/demo";
 import { evidenceFor, loadAreaEvidence, loadCardEvidence } from "../data/listingEvidence";
 import { loadIsdViolations } from "../data/isdViolations";
-import { buildAreaIndex, type AreaIndex } from "./buildings";
+import { buildAreaIndexSliced, type AreaIndex } from "./buildings";
 import type { AreaConfig } from "./nextConfig";
 
 /**
@@ -39,7 +39,7 @@ export function loadArea(area: AreaConfig, footprints: GeoJSON.Feature[]): Promi
         for (const row of z.value.rows) if (row[areaColumn] === area.id) parcels.push(rowToBuilding(z.value.columns, row, index.value));
       }
       const homes = getAllListingHomes().filter((h) => h.area === area.name);
-      return buildAreaIndex(area.id, footprints, parcels, homes, evidenceFor);
+      return buildAreaIndexSliced(area.id, footprints, parcels, homes, evidenceFor);
     })();
     p.catch(() => loads.delete(area.id));
     loads.set(area.id, p);

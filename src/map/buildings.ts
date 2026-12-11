@@ -122,13 +122,40 @@ function roofAnchor(f: GeoJSON.Feature): Coord {
   return c ?? [0, 0];
 }
 
-export function buildAreaIndex(
+/**
+ * @summary The join, written so it can pause: the same steps as before, as a generator.
+ * Syntax: `function*` with a `yield` wherever more than `SLICE_MS` have passed; the finished
+ *   index is the generator's return value. buildAreaIndex() runs it in one go (same result as
+ *   always); buildAreaIndexSliced() gives the browser a frame between slices.
+ * Logic (brief 19 §2): Brighton's join (6,600 footprints, 4,300 parcels) took a tenth of a
+ *   second in one piece, which is a visible hitch while the camera is flying in.
+ * Connection: areaData.ts awaits buildAreaIndexSliced().
+ */
+const SLICE_MS = 6;
+export function buildAreaIndex(...args: Parameters<typeof indexSteps>): AreaIndex {
+  const steps = indexSteps(...args);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+export async function buildAreaIndexSliced(...args: Parameters<typeof indexSteps>): Promise<AreaIndex> {
+  const steps = indexSteps(...args);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+    await new Promise((resume) => setTimeout(resume, 0));
+  }
+}
+function* indexSteps(
   areaId: string,
   footprints: GeoJSON.Feature[],
   parcels: Building[],
   homes: Home[],
   evidenceFor: (id: string) => ListingEvidence | undefined,
-): AreaIndex {
+): Generator<void, AreaIndex, void> {
+  let sliceStart = performance.now();
+  const due = () => performance.now() - sliceStart > SLICE_MS;
   const mine = footprints.filter((f) => f.properties?.area === areaId);
   const all = boxes(mine);
   const buildings = new Map<string, AreaBuilding>();
@@ -143,9 +170,17 @@ export function buildAreaIndex(
       parcels: [],
       homes: [],
     });
+    if (due()) {
+      yield;
+      sliceStart = performance.now();
+    }
   }
   const byParcel = new Map<string, string>();
   for (const raw of parcels) {
+    if (due()) {
+      yield;
+      sliceStart = performance.now();
+    }
     const hit = locate([raw.location.lon, raw.location.lat], all, NEAR_PARCEL_M);
     if (!hit) continue;
     buildings.get(hit.id)!.parcels.push({ building: cleanBuilding(raw), join: hit.how });
@@ -153,6 +188,7 @@ export function buildAreaIndex(
   }
   const residential = new Set(parcels.map((p) => p.id));
   let attached = 0, nonHousing = 0;
+  yield;
   for (const home of homes) {
     if (!home.listing) continue;
     const evidence = evidenceFor(home.id) ?? home.evidence;
@@ -175,6 +211,7 @@ export function buildAreaIndex(
       attached++;
     }
   }
+  yield;
   let withParcel = 0, withHomes = 0;
   for (const b of buildings.values()) {
     b.homes.sort((x, y) => x.home.rent - y.home.rent);

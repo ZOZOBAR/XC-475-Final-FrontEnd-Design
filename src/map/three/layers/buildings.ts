@@ -168,6 +168,7 @@ function* buildSteps(world: WorldState): Generator<void, void, void> {
     new THREE.Matrix4().compose(tr.set(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), sc.set(sx, sy, sz));
 
   // First pass: which buildings, how tall, which look. No geometry yet.
+  let passStart = performance.now();
   const todo: { polys: ReturnType<typeof featurePolygons>; H: number; style: ReturnType<typeof lookOf> }[] = [];
   for (const f of world.footprints) {
     const id = String(f.properties?.id ?? "");
@@ -179,6 +180,11 @@ function* buildSteps(world: WorldState): Generator<void, void, void> {
     todo.push({ polys, H: Math.max(3.5, Number(f.properties?.height) || 10), style });
     ids.push(id);
     skins.push(...hexBytes(style.colour));
+    // 6,500 buildings are too many to list in one frame as well.
+    if (performance.now() - passStart > SLICE_MS) {
+      yield;
+      passStart = performance.now();
+    }
   }
   if (!ids.length) return;
   clear();
