@@ -522,7 +522,12 @@ const FRAGMENT_PAINT = /* glsl */ `
     float du = abs(u - (doorBay + 0.5) * cell);
     float door = (1.0 - smoothstep(0.55, 0.62, du)) * (1.0 - smoothstep(2.25, 2.32, v)) * step(4.0, len) * (1.0 - tower) * fade;
     col = mix(col, uAccent[accent], door * (1.0 - tinted * 0.7));
-    nxEmissive = mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.9, 0.66), fract(r * 7.0)) * step(r, uNight * 0.45) * win * fade * 0.9 * (1.0 - tinted * 0.6);
+    // Lit windows (brief 18 §4.2): 45 % at night, decided by Ved. A plain random number per window
+    // leaves dark and bright blotches, so the choice walks a golden-ratio lattice across the wall
+    // (every run of a few windows holds its share of lit ones), shifted per building and loosened
+    // by a little randomness so no pattern shows. Every building looks lived in.
+    float litAt = fract(nxHash(vec2(seed * 17.0, 3.0)) + id.x * 0.7548777 + id.y * 0.5698403 + (r - 0.5) * 0.28);
+    nxEmissive = mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.9, 0.66), fract(r * 7.0)) * step(litAt, uNight * 0.45) * win * fade * 0.9 * (1.0 - tinted * 0.6);
   } else if (part < 1.5) {
     vec3 roof = mix(vec3(0.60, 0.56, 0.50), vec3(0.80, 0.75, 0.66), fract(seed * 13.0));
     // A few roofs in painted tin: sage green or slate blue, as on Boston's older blocks.

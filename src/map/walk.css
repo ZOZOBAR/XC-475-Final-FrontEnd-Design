@@ -188,3 +188,22 @@
 .nx-tw-note .nx-pick-off:hover {
   background: rgba(255, 255, 255, 0.16);
 }
+
+/* Section: the Ask NestQ sidebar beside the full-screen map (brief 18 §4.4).
+   Syntax: `:has(.nx-overlay)` limits every rule to a map that runs the upgrade; `--assistant-w`
+     is the sidebar's width, set on <html> by src/AiHelper.tsx (0px when closed).
+   Logic: in full screen the map card is fixed over the whole page at z-index 2000, which hid the
+     sidebar and the bird launcher behind it. Here the map gives the sidebar its width, exactly
+     as the page does, and the sidebar and launcher are lifted above the map.
+   Connection: CityMap.tsx makes the page (not the card) the browser's full-screen element when
+     the upgrade is on, so these outside elements can be seen at all. */
+#main-view .city-panel.is-fullscreen:has(.nx-overlay),
+.city-panel.is-fullscreen:has(.nx-overlay) {
+  /* The page rule sets the width with an id selector; the same weight plus this later place wins.
+     --assistant-w already animates (280 ms), so the width follows it frame by frame. */
+  width: calc(100vw - var(--assistant-w, 0px)) !important;
+}
+html:has(.city-panel.is-fullscreen .nx-overlay) .assistant-sidebar,
+html:has(.city-panel.is-fullscreen .nx-overlay) .helper {
+  z-index: 2100;
+}

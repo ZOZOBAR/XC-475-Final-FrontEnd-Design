@@ -1,4 +1,5 @@
 import { nextConfig, type AreaConfig, type FeatureId, type LayerId, type NextConfig, type Tier } from "./nextConfig";
+import { lastRemote } from "./remoteSwitch";
 
 /**
  * @summary Resolves the owner config plus Ved's URL overrides into the flags one visit runs with.
@@ -14,6 +15,8 @@ import { nextConfig, type AreaConfig, type FeatureId, type LayerId, type NextCon
  */
 export type NextFlags = {
   on: boolean;
+  /** True when ?map=next asked for the upgrade: the owner's remote off switch does not apply to that visit. */
+  forced: boolean;
   tierCap: Tier;
   features: Record<FeatureId, boolean>;
   layers: Record<LayerId, boolean>;
@@ -32,10 +35,16 @@ const tierRank: Record<Tier, number> = { simplified: 0, lite: 1, full: 2 };
 
 export function resolveFlags(config: NextConfig, search: string): NextFlags {
   const q = new URLSearchParams(search);
-  const on = config.enabled || q.get("map") === "next";
-  const asked = q.get("tier");
+  /* Syntax: three inputs, strongest first. Logic (RUN-overnight safety net 2): ?map=classic gives
+     the old map for this visit and ?map=next the new one, whatever the build says; otherwise the
+     build's default applies unless the owner's remote switch said "off" the last time this
+     browser looked (remoteSwitch.ts keeps that answer in localStorage and refreshes it on every
+     page load). Connection: src/map/remoteSwitch.ts, public/site-flags.json. */
+  const asked = q.get("map");
+  const on = asked === "classic" ? false : asked === "next" ? true : config.enabled && lastRemote() !== "off";
+  const askedTier = q.get("tier");
   const tierCap: Tier =
-    asked === "lite" || asked === "simplified" ? asked : asked === "full" ? "full" : config.maxTier;
+    askedTier === "lite" || askedTier === "simplified" ? askedTier : askedTier === "full" ? "full" : config.maxTier;
   const layers = { ...config.layers };
   for (const raw of (q.get("layers") ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
     const off = raw.startsWith("-");
@@ -46,7 +55,8 @@ export function resolveFlags(config: NextConfig, search: string): NextFlags {
   const time = q.get("time");
   return {
     on,
-    tierCap: tierRank[tierCap] > tierRank[config.maxTier] && asked !== "full" ? config.maxTier : tierCap,
+    tierCap: tierRank[tierCap] > tierRank[config.maxTier] && askedTier !== "full" ? config.maxTier : tierCap,
+    forced: asked === "next",
     features: { ...config.features },
     layers,
     weather: wx === "snow" || wx === "rain" || wx === "fog" || wx === "cloudy" || wx === "clear" ? wx : null,

@@ -1,5 +1,5 @@
 import { safeHttpUrl, streetViewUrl } from "../data/safe";
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -48,6 +48,7 @@ import {
 } from "./mapGame";
 import { nextFlags } from "../map/nextFlags";
 import { act, isWalkMove } from "../map/actions";
+import { remoteState, startRemoteSwitch, subscribeRemote } from "../map/remoteSwitch";
 import "./GeographyMap.css";
 import "./CityMap.css";
 /**
@@ -426,7 +427,11 @@ export function CityMap({
     type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
     type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
     const doc = document as FsDoc;
-    const el = panel.current as FsEl | null;
+    /* Brief 18 §4.4 (map upgrade only): the Ask NestQ sidebar and its launcher live outside the
+       map card, and a browser shows nothing but the full-screen element. So with the upgrade on,
+       the PAGE goes full screen and the card fills it by CSS (.is-fullscreen), which lets the
+       sidebar open beside the map (rules in src/map/walk.css). With the upgrade off: the card, as before. */
+    const el = (mapNext.on ? document.documentElement : panel.current) as FsEl | null;
     try {
       const go = el?.requestFullscreen?.bind(el) ?? el?.webkitRequestFullscreen?.bind(el);
       const result = go?.();
@@ -1038,6 +1043,14 @@ export function CityMap({
     useMemo(() => areaStations.slice(0, 25).map((s) => s.id), [areaStations]),
     centreStop?.place.id ?? null,
   );
+  /* Syntax: `useSyncExternalStore` re-renders when the small store in remoteSwitch.ts changes.
+     Logic: the owner's no-rebuild off switch for the map upgrade (public/site-flags.json). The
+     check starts only when the upgrade is on in this build; "off" unmounts the upgrade below.
+     Connection: src/map/remoteSwitch.ts; RELEASE-KIT.md tells Ved how to flip it. */
+  const remoteSwitch = useSyncExternalStore(subscribeRemote, remoteState);
+  useEffect(() => {
+    if (mapNext.on && !mapNext.forced) startRemoteSwitch();
+  }, []);
   const liveWeather = live.weather.data?.preset ?? "clear";
   const weather = weatherPreview ?? liveWeather;
   const blocksReady = Boolean(footprints);
@@ -2405,7 +2418,7 @@ export function CityMap({
             component; CityMap only hands it the map and what it already knows.
           Connection: src/map/MapNext.tsx; switch in src/map/nextConfig.ts (VITE_MAP_NEXT, ?map=next).
         */}
-        {mapNext.on && ready && nextMap && (
+        {mapNext.on && ready && nextMap && (mapNext.forced || remoteSwitch === "on") && (
           <Suspense fallback={null}>
             <MapNext
               map={nextMap}
