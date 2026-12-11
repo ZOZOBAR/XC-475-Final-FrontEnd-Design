@@ -236,7 +236,7 @@
       "source": "osm"
      }
     },
-    "description": "Dunkin' is a fast-food spot serving donuts and coffee at 550 Huntington Avenue in Fenway, Boston.",
+    "description": "Dunkin' is a fast-food spot serving donuts and coffee at 550 Huntington Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -245,12 +245,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "Dunkin' is a fast-food spot serving donuts and coffee at 550 Huntington Avenue in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Dunkin' is a fast-food spot serving donuts and coffee at 550 Huntington Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "Dunkin' is a fast-food spot serving donuts and coffee at 550 Huntington Avenue in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -368,7 +375,7 @@
       "source": "https://www.wollastonsmarket.com/StoreLocator/Store/?L=10286&S="
      }
     },
-    "description": "Wollaston's Market is a family-run supermarket and deli on Huntington Avenue in Fenway. It stocks fresh produce, sauces, spices, dairy, and drinks such as local kombucha and cold brew coffee.",
+    "description": "Wollaston's Market is a family-run supermarket and deli on Huntington Avenue in Boston. It stocks fresh produce, sauces, spices, dairy, and drinks such as local kombucha and cold brew coffee.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -376,9 +383,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Wollaston's Market is a family-run supermarket and deli on Huntington Avenue in Boston. It stocks fresh produce, sauces, spices, dairy, and drinks such as local kombucha and cold brew coffee.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -428,7 +442,7 @@
       "source": "osm"
      }
     },
-    "description": "MassArt Film Society is a cinema in the Fenway area of Boston. It holds film screenings.",
+    "description": "MassArt Film Society is a cinema in Boston. It holds film screenings.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": []
@@ -436,13 +450,20 @@
    "retried": true,
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "any mention of listings, sources, passages, phone numbers or what is 'listed'"
-    ],
-    "description": "MassArt Film Society is a cinema in the Fenway area of Boston. It holds film screenings.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10",
-    "retried": true
+    "description": "MassArt Film Society is a cinema in Boston. It holds film screenings.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "any mention of listings, sources, passages, phone numbers or what is 'listed'"
+     ],
+     "description": "MassArt Film Society is a cinema in the Fenway area of Boston. It holds film screenings.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10",
+     "retried": true
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -571,7 +592,7 @@
       "source": "https://www.restaurantji.com/ma/boston/starbucks-39/"
      }
     },
-    "description": "This Starbucks coffee shop sits on Longwood Avenue in the Fenway area of Boston. It serves coffee, breakfast and brunch items, and cafe fare.",
+    "description": "This Starbucks coffee shop sits on Longwood Avenue in Boston. It serves coffee, breakfast and brunch items, and cafe fare.",
     "dropped": [
      "hours"
     ],
@@ -582,9 +603,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This Starbucks coffee shop sits on Longwood Avenue in Boston. It serves coffee, breakfast and brunch items, and cafe fare.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -872,7 +900,7 @@
       "source": "https://maps.apple.com/place?place-id=ICB5E81BEC183E80E"
      }
     },
-    "description": "This Starbucks coffee shop on Brookline Avenue in Fenway serves freshly brewed coffee and tea. It also offers breakfast sandwiches, snacks, bakery items and lunch options.",
+    "description": "This Starbucks coffee shop on Brookline Avenue in Boston serves freshly brewed coffee and tea. It also offers breakfast sandwiches, snacks, bakery items and lunch options.",
     "dropped": [
      "hours"
     ],
@@ -882,9 +910,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This Starbucks coffee shop on Brookline Avenue in Boston serves freshly brewed coffee and tea. It also offers breakfast sandwiches, snacks, bakery items and lunch options.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1209,7 +1244,7 @@
       "source": "https://www.sweetgreen.com/locations/longwood-medical"
      }
     },
-    "description": "Sweetgreen is a salad spot serving healthy salads, grain bowls and warm plates, and it offers catering. It is at 360 Longwood Avenue in the Fenway area of Boston.",
+    "description": "Sweetgreen is a salad spot serving healthy salads, grain bowls and warm plates, and it offers catering. It is at 360 Longwood Avenue in Boston.",
     "dropped": [
      "kind"
     ],
@@ -1220,12 +1255,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "Sweetgreen is a fast-casual restaurant"
-    ],
-    "description": "Sweetgreen is a salad spot serving healthy salads, grain bowls and warm plates, and it offers catering. It is at 360 Longwood Avenue in the Fenway area of Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Sweetgreen is a salad spot serving healthy salads, grain bowls and warm plates, and it offers catering. It is at 360 Longwood Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "Sweetgreen is a fast-casual restaurant"
+     ],
+     "description": "Sweetgreen is a salad spot serving healthy salads, grain bowls and warm plates, and it offers catering. It is at 360 Longwood Avenue in the Fenway area of Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1340,7 +1382,7 @@
       "source": "https://www.restaurantji.com/ma/boston/mcdonalds-8/"
      }
     },
-    "description": "This is a fast food restaurant known for burgers and coffee, located in the food court of the Longwood Galleria on Longwood Avenue in Boston's Fenway area. It is part of the Longwood Galleria shopping complex.",
+    "description": "This is a fast food restaurant known for burgers and coffee, located in the food court of the Longwood Galleria on Longwood Avenue in Boston. It is part of the Longwood Galleria shopping complex.",
     "dropped": [
      "kind"
     ],
@@ -1352,9 +1394,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This is a fast food restaurant known for burgers and coffee, located in the food court of the Longwood Galleria on Longwood Avenue in Boston. It is part of the Longwood Galleria shopping complex.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1460,7 +1509,7 @@
       "source": "osm"
      }
     },
-    "description": "Dunkin' is a donut and coffee shop located on Longwood Avenue in the Fenway area of Boston. It serves coffee, tea and baked goods. The address is 350 Longwood Avenue.",
+    "description": "Dunkin' is a donut and coffee shop located on Longwood Avenue in Boston. It serves coffee, tea and baked goods. The address is 350 Longwood Avenue.",
     "dropped": [
      "hours"
     ],
@@ -1470,9 +1519,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "Dunkin' is a donut and coffee shop located on Longwood Avenue in Boston. It serves coffee, tea and baked goods. The address is 350 Longwood Avenue.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1680,7 +1736,7 @@
       "source": "https://www.cvs.com/store-locator/boston-ma-pharmacies/350-longwood-avenue-boston-ma-02115/storeid=524"
      }
     },
-    "description": "This is a CVS Pharmacy store on Longwood Avenue in the Fenway area of Boston. It sells vitamins, beauty products and over-the-counter medicine, and has an in-store pharmacy.",
+    "description": "This is a CVS Pharmacy store on Longwood Avenue in Boston. It sells vitamins, beauty products and over-the-counter medicine, and has an in-store pharmacy.",
     "dropped": [
      "hours"
     ],
@@ -1690,9 +1746,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "This is a CVS Pharmacy store on Longwood Avenue in Boston. It sells vitamins, beauty products and over-the-counter medicine, and has an in-store pharmacy.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1787,7 +1850,7 @@
       "source": "osm"
      }
     },
-    "description": "Dunkin' is a fast food donut and coffee shop at 457 Brookline Avenue in Fenway, Boston.",
+    "description": "Dunkin' is a fast food donut and coffee shop at 457 Brookline Avenue in Boston.",
     "dropped": [],
     "descriptionProblems": [],
     "usedSources": [
@@ -1796,13 +1859,20 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "It serves donuts.",
-     "It serves coffee drinks."
-    ],
-    "description": "Dunkin' is a fast food donut and coffee shop at 457 Brookline Avenue in Fenway, Boston.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Dunkin' is a fast food donut and coffee shop at 457 Brookline Avenue in Boston.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "read against the stored passages by hand (site walk, Dec 11)",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "It serves donuts.",
+      "It serves coffee drinks."
+     ],
+     "description": "Dunkin' is a fast food donut and coffee shop at 457 Brookline Avenue in Fenway, Boston.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -1919,7 +1989,7 @@
       "source": "https://www.restaurantji.com/ma/boston/panera-bread-7/"
      }
     },
-    "description": "Panera Bread is a cafe in Boston's Fenway area, serving bakery items, soups, salads, sandwiches and coffee. It is located at 75 Francis Street.",
+    "description": "Panera Bread is a cafe in Boston, serving bakery items, soups, salads, sandwiches and coffee. It is located at 75 Francis Street.",
     "dropped": [
      "hours",
      "kind"
@@ -1932,12 +2002,19 @@
    },
    "review": {
     "verdict": "rewritten",
-    "claims": [
-     "Panera Bread is a fast-casual cafe"
-    ],
-    "description": "Panera Bread is a cafe in Boston's Fenway area, serving bakery items, soups, salads, sandwiches and coffee. It is located at 75 Francis Street.",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "description": "Panera Bread is a cafe in Boston, serving bakery items, soups, salads, sandwiches and coffee. It is located at 75 Francis Street.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "named Fenway, which no stored passage says; the neighbourhood name is taken out",
+    "previous": {
+     "verdict": "rewritten",
+     "claims": [
+      "Panera Bread is a fast-casual cafe"
+     ],
+     "description": "Panera Bread is a cafe in Boston's Fenway area, serving bakery items, soups, salads, sandwiches and coffee. It is located at 75 Francis Street.",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    },
    "copiedFrom": "fenway"
   },
@@ -2619,14 +2696,12 @@
      "kind": {
       "text": "Liquor store",
       "source": "https://maps.apple.com/place?place-id=IDD819C3B52AE9698"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://maps.apple.com/place?place-id=IDD819C3B52AE9698"
      }
     },
     "description": "Dara's Wine & Spirits is a liquor store on Huntington Avenue in Mission Hill. It sells craft and domestic beer, red and white wines, champagne, and spirits such as whiskey, tequila and vodka, along with mixers, snacks and party supplies.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://maps.apple.com/place?place-id=IDD819C3B52AE9698",
@@ -3209,14 +3284,12 @@
      "kind": {
       "text": "Irish pub",
       "source": "https://www.bu.edu/articles/2014/nightlife-the-squealing-pig"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://foursquare.com/v/the-squealing-pig/41a27d80f964a520411e1fe3/menu"
      }
     },
     "description": "The Squealing Pig is a bar at 134 Smith Street in Mission Hill, Boston.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://foursquare.com/v/the-squealing-pig/41a27d80f964a520411e1fe3/menu",

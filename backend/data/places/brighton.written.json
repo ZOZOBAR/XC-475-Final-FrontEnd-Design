@@ -14635,21 +14635,17 @@
      "address": {
       "text": "14 Tremont St, Brighton, MA 02135",
       "source": "https://www.newhongkongbrighton.com/"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://maps.apple.com/place?place-id=I93FAEBCB2F558334"
      }
     },
     "description": "New Hong Kong is a Chinese fast food place at 14 Tremont St in Brighton, Boston. Its menu includes General Tso's Chicken, Sesame Chicken and several fried rice options.",
     "dropped": [
-     "kind"
+     "kind",
+     "price"
     ],
     "descriptionProblems": [],
     "usedSources": [
      "https://www.newhongkongbrighton.com/order",
-     "https://www.newhongkongbrighton.com/",
-     "https://maps.apple.com/place?place-id=I93FAEBCB2F558334"
+     "https://www.newhongkongbrighton.com/"
     ]
    },
    "review": {
@@ -15787,19 +15783,16 @@
      "kind": {
       "text": "Hunan restaurant",
       "source": "https://www.menupix.com/boston/restaurants/31894319/My-Happy-Hunan-Kitchen-Brighton-MA"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://wanderlog.com/place/details/2434562/my-happy-hunan-kitchen"
      }
     },
     "description": "My Happy Hunan Kitchen is a Hunan-style Chinese restaurant on Beacon Street in Brighton. It serves dishes such as appetizers, cold noodles and steamed items, and offers takeout and delivery. The nearest transit stop is Cleveland Circle on the Green Line.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://maps.apple.com/place?place-id=IE11DD43E81F531CD",
-     "https://www.menupix.com/boston/restaurants/31894319/My-Happy-Hunan-Kitchen-Brighton-MA",
-     "https://wanderlog.com/place/details/2434562/my-happy-hunan-kitchen"
+     "https://www.menupix.com/boston/restaurants/31894319/My-Happy-Hunan-Kitchen-Brighton-MA"
     ]
    },
    "review": {
@@ -15925,21 +15918,17 @@
      "address": {
       "text": "328 Washington St, Brighton, MA 02135",
       "source": "https://www.opentable.com/r/brighton-bodega-brighton"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://maps.apple.com/place?address=328+Washington+St%2C+Brighton%2C+MA+02135%2C+United+States&coordinate=42.3488787%2C-71.1521623&name=Brighton+Bodega&place-id=IB1D345D25DCC3109&_provider=9902"
      }
     },
     "description": "Brighton Bodega is a restaurant on Washington Street in Brighton Center, Boston. It serves a small-plate menu that changes with the seasons, along with craft beer, cocktails and weekend brunch.",
     "dropped": [
-     "kind"
+     "kind",
+     "price"
     ],
     "descriptionProblems": [],
     "usedSources": [
      "https://brighton-bodega.placejoys.com/",
-     "https://www.opentable.com/r/brighton-bodega-brighton",
-     "https://maps.apple.com/place?address=328+Washington+St%2C+Brighton%2C+MA+02135%2C+United+States&coordinate=42.3488787%2C-71.1521623&name=Brighton+Bodega&place-id=IB1D345D25DCC3109&_provider=9902"
+     "https://www.opentable.com/r/brighton-bodega-brighton"
     ]
    },
    "review": {
@@ -19121,7 +19110,7 @@
       "source": "https://www.bc.edu/bc-web/offices/aux-services/sites/dining/locations/the-bean-counter.html"
      }
     },
-    "description": "The Bean Counter is a coffee spot inside Fulton Hall on the Boston College campus, serving drip coffee, tea, and hot chocolate. It also sells snacks, candy, and a small selection of other items. It is located on Lake Street in Brighton.",
+    "description": "The Bean Counter is a coffee spot inside Fulton Hall on the Boston College campus, serving drip coffee, tea, and hot chocolate. It also sells snacks, candy, and a small selection of other items.",
     "dropped": [
      "kind"
     ],
@@ -19131,9 +19120,16 @@
     ]
    },
    "review": {
-    "verdict": "supported",
-    "model": "claude-haiku-5-5",
-    "at": "2026-12-10"
+    "verdict": "rewritten",
+    "description": "The Bean Counter is a coffee spot inside Fulton Hall on the Boston College campus, serving drip coffee, tea, and hot chocolate. It also sells snacks, candy, and a small selection of other items.",
+    "by": "person",
+    "at": "2026-12-11",
+    "reason": "read against the stored passages by hand (site walk, Dec 11)",
+    "previous": {
+     "verdict": "supported",
+     "model": "claude-haiku-5-5",
+     "at": "2026-12-10"
+    }
    }
   },
   "n13917832805": {
@@ -19849,19 +19845,16 @@
      "kind": {
       "text": "Supermarket and meat market",
       "source": "https://www.mapquest.com/us/massachusetts/cheema-supermarket-535547835"
-     },
-     "price": {
-      "text": "$$$$",
-      "source": "https://maps.apple.com/place?place-id=I2B5882161458F3C0"
      }
     },
     "description": "Cheema's Super Market is a grocery store on Cambridge Street in Allston that also operates as a meat market. It sells halal and kosher meats, fresh produce, and international grocery items.",
-    "dropped": [],
+    "dropped": [
+     "price"
+    ],
     "descriptionProblems": [],
     "usedSources": [
      "https://www.yellowpages.com/allston-ma/mip/cheemas-supermarket-11073842",
-     "https://www.mapquest.com/us/massachusetts/cheema-supermarket-535547835",
-     "https://maps.apple.com/place?place-id=I2B5882161458F3C0"
+     "https://www.mapquest.com/us/massachusetts/cheema-supermarket-535547835"
     ]
    },
    "copiedFrom": "allston",
