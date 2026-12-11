@@ -92,6 +92,82 @@ function buildStadium(world: WorldState) {
   ctx.shadowsDirty();
 }
 
+/**
+ * @summary The BU Center for Computing & Data Sciences (665 Commonwealth Ave), code-built.
+ * Syntax: `ctx.toScene(lng, lat)` gives the anchor in scene metres; every block is a BoxGeometry
+ *   inside one Group turned to Commonwealth Avenue's direction (`rotation.y`).
+ * Logic (Dec 11, Demo Day is held in this building): the City footprints predate it (finished
+ *   2022), so the map showed an empty lot. This is a stylised stand-in, not a survey: a five-storey
+ *   podium and a tower of stacked, offset "neighbourhood" blocks with green terraces on the
+ *   exposed roofs, topped by an open three-storey pavilion. Published facts it follows: 19 storeys,
+ *   305 ft (93 m) tall, five-storey podium, staggered green-roofed terraces (BU, BPDA, STRUCTURE
+ *   magazine). Plan sizes and offsets are estimates. Anchor: the Saxbys café on its ground floor
+ *   (OpenStreetMap point in public/places/fenway.json), moved a little north into the block.
+ * Connection: called from `world()` below when the area is Fenway; switch `layers.models`.
+ */
+const CDS = { lng: -71.10335, lat: 42.35021, turn: -0.18 };
+let cdsBuilt = false;
+function buildCds() {
+  if (!ctx || cdsBuilt || ctx.area.id !== "fenway") return;
+  cdsBuilt = true;
+  const { THREE, root } = ctx;
+  const glass = new THREE.MeshLambertMaterial({ color: 0x9fb1ba });
+  const podiumGlass = new THREE.MeshLambertMaterial({ color: 0xb7aa9b });
+  const band = new THREE.MeshLambertMaterial({ color: 0x5f6a70 });
+  const green = new THREE.MeshLambertMaterial({ color: 0x7fa86b });
+  const frame = new THREE.MeshLambertMaterial({ color: 0xd9d4cc });
+  const group = new THREE.Group();
+  const FLOOR = 4.6;
+  // A block: glass box, a dark line at every floor, a green roof if `terrace`.
+  const block = (w: number, d: number, floors: number, y: number, x: number, z: number, mat: THREE.Material, terrace: boolean) => {
+    const h = floors * FLOOR;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    box.position.set(x, y + h / 2, z);
+    group.add(box);
+    for (let f = 1; f < floors; f++) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), band);
+      line.position.set(x, y + f * FLOOR, z);
+      group.add(line);
+    }
+    if (terrace) {
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 1, 0.6, d - 1), green);
+      roof.position.set(x, y + h + 0.3, z);
+      group.add(roof);
+    }
+    return y + h;
+  };
+  // Podium: five storeys, wider than the tower, along the avenue.
+  let y = block(66, 40, 5, 0, 0, 4, podiumGlass, true);
+  // Tower: stacked neighbourhoods, each shifted so its roof edge shows as a terrace.
+  const stack: [number, number, number, number, number][] = [
+    [42, 26, 3, -6, -2],
+    [40, 25, 3, 4, -4],
+    [42, 26, 3, -3, -1],
+    [38, 24, 3, 6, -3],
+  ];
+  for (const [w, d, floors, x, z] of stack) y = block(w, d, floors, y, x, z, glass, true);
+  // Pavilion: three storeys of open frame (posts and a roof), about 93 m at the top.
+  const PAV = 3 * FLOOR;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(36, 1, 22), frame);
+  roof.position.set(1, y + PAV, -3);
+  group.add(roof);
+  for (const [px, pz] of [[-16, -13], [18, -13], [-16, 7], [18, 7], [1, -13], [1, 7]]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(1, PAV, 1), frame);
+    post.position.set(px, y + PAV / 2, pz);
+    group.add(post);
+  }
+  const at = ctx.toScene(CDS.lng, CDS.lat);
+  group.position.set(at.x, 0, at.z);
+  group.rotation.y = CDS.turn;
+  group.traverse((o) => {
+    o.frustumCulled = false;
+    o.castShadow = true;
+  });
+  group.name = "cds";
+  root.add(group);
+  ctx.shadowsDirty();
+}
+
 function buildTrees() {
   if (!ctx) return;
   const { THREE, root, map, area } = ctx;
@@ -163,6 +239,7 @@ export const modelsLayer: NextLayer = {
   },
   world(world) {
     buildStadium(world);
+    buildCds();
     // Tower lamps: pale by day, lit after dusk.
     lamps?.color.set(world.phase === "day" ? 0xd9d2c6 : 0xfff2c9);
   },
@@ -176,6 +253,7 @@ export const modelsLayer: NextLayer = {
     }
     ctx = null;
     stadiumBuilt = false;
+    cdsBuilt = false;
     treesFor = "";
     trees = [];
     lamps = null;
