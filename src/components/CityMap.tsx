@@ -918,7 +918,12 @@ export function CityMap({
         map.getLayer(layer) ? (map.queryRenderedFeatures(point, { layers: [layer] })[0]?.properties ?? null) : null;
       map.on("mousemove", (e) => {
         const props = hit(e.point, "nb-fill");
-        if (props) popup.setLngLat(e.lngLat).setDOMContent(textNode(String(props.name ?? ""))).addTo(map);
+        /* Syntax: `mapNext.on && map.getZoom() >= 14` is true only when the upgrade draws this map close in.
+           Logic: close in, the upgraded map shows buildings, places and its own cards, and the visitor already
+             chose the area, so an area name trailing the pointer is noise. Zoomed out it still names each area.
+           Connection: the classic map (upgrade off) is unchanged; the names when zoomed out come from
+             src/map/areaTints.ts as well. */
+        if (props && !(mapNext.on && map.getZoom() >= 14)) popup.setLngLat(e.lngLat).setDOMContent(textNode(String(props.name ?? ""))).addTo(map);
         else popup.remove();
       });
       map.on("mouseout", () => popup.remove());

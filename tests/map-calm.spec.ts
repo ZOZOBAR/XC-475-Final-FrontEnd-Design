@@ -109,7 +109,11 @@ test("search finds a home by its street and selects it; no match says so", async
   await expect(preview(page)).toBeVisible();
   await search.fill("zzzz-no-such-street");
   await expect(map.locator(".map-search-empty")).toHaveText("No listed homes match ‘zzzz-no-such-street’.");
-  await expect(map.getByRole("option")).toHaveCount(0);
+  // Syntax: `.map-search` scopes the count to the search's own list.
+  // Logic: with the map upgrade on, the map also holds native <select>s (Colour by, Time, Weather)
+  //   whose <option>s have the same role; the claim here is only that the search lists nothing.
+  // Connection: src/components/MapSearch.tsx renders the list; src/map/TimeWeather.tsx the selects.
+  await expect(map.locator(".map-search").getByRole("option")).toHaveCount(0);
 });
 
 test("a cluster click zooms in gently, keeps the bearing and lists its homes", async ({ page }) => {

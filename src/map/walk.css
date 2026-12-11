@@ -181,6 +181,12 @@
   font: 500 12px / 16px var(--font-system);
   box-shadow: 0 4px 12px rgba(46, 46, 46, 0.2);
 }
+/* Syntax: the id in the selector outranks the page's own paragraph rules (#main-view p ..., #686868).
+   Logic: those rules turned the note grey on its dark pill, 2.6:1, which fails contrast; white is 13:1.
+   Connection: found by the axe scan in tests/visual-smoke.spec.ts when the upgrade is on by default. */
+#main-view .nx-tw-note {
+  color: #fff;
+}
 .nx-tw-note .nx-pick-off {
   color: #fff;
   text-decoration: underline;
