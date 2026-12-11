@@ -802,8 +802,10 @@ export function CityMap({
     const pilot = data.coverage;
     const polygons: GeoJSON.FeatureCollection = {
       type: "FeatureCollection",
+      // Brief 19: an area that has the map upgrade but is not in the data coverage list (Back Bay)
+      // still needs its outline here, for its colour when zoomed out and for the click that picks it.
       features: data.neighborhoods.features.filter((f) =>
-        pilot.includes(f.properties.id) || f.properties.id === id,
+        pilot.includes(f.properties.id) || f.properties.id === id || (mapNext.on && mapNext.areas.some((a) => a.id === f.properties.id)),
       ),
     };
     const stationPoints: GeoJSON.FeatureCollection = {

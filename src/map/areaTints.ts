@@ -3,9 +3,9 @@ import { interfaceAreas } from "../data/pilotAreas";
 import type { AreaConfig } from "./nextConfig";
 
 /**
- * @summary Zoomed out, each area that has the upgrade wears its own colour (brief 19 §3), so a
+ * @summary Zoomed out, each area that has the upgrade wears its own colour and name (brief 19 §3), so a
  *   visitor sees at a glance where there is something to fly into; a click flies there.
- * Syntax: two MapLibre style layers on CityMap's existing "neighborhoods" source; `match` picks
+ * Syntax: three MapLibre style layers (fill, outline, name) on CityMap's existing "neighborhoods" source; `match` picks
  *   the colour by area id; `interpolate` over zoom fades the tint out as the camera comes down,
  *   so close up the buildings carry the picture and the ground is not coloured.
  * Logic: colours are Siyu's five area colours from src/data/pilotAreas.ts (one place, not
@@ -18,6 +18,7 @@ import type { AreaConfig } from "./nextConfig";
  */
 const FILL = "nx-area-tint";
 const LINE = "nx-area-tint-line";
+const NAME = "nx-area-tint-name";
 
 export function installAreaTints(map: maplibregl.Map, areas: AreaConfig[], reduceMotion: boolean): () => void {
   const colourOf = (id: string) => interfaceAreas.find((a) => a.id === id)?.color ?? "#6E5546";
@@ -31,6 +32,20 @@ export function installAreaTints(map: maplibregl.Map, areas: AreaConfig[], reduc
     const before = map.getLayer("nb-line") ? "nb-line" : undefined;
     map.addLayer({ id: FILL, type: "fill", source: "neighborhoods", filter: only, paint: { "fill-color": colour, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.3, 13.4, 0.16, 14.4, 0] } }, before);
     map.addLayer({ id: LINE, type: "line", source: "neighborhoods", filter: only, paint: { "line-color": colour, "line-width": 2, "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.9, 14.4, 0.35, 15.5, 0] } }, before);
+    // The area's name on its colour, only while zoomed out (close up, CityMap's own labels take over).
+    // Its own point source (the area centres from nextConfig.ts): a name placed on the polygon
+    // itself is cut by map tiles and went missing for Brighton.
+    if (!map.getSource(NAME)) {
+      map.addSource(NAME, { type: "geojson", data: { type: "FeatureCollection", features: areas.map((a) => ({ type: "Feature", geometry: { type: "Point", coordinates: a.center }, properties: { id: a.id, name: a.name } })) } });
+    }
+    map.addLayer({
+      id: NAME,
+      type: "symbol",
+      source: NAME,
+      maxzoom: 13.4,
+      layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-letter-spacing": 0.04, "text-allow-overlap": true },
+      paint: { "text-color": colour, "text-halo-color": "#FFFDF8", "text-halo-width": 2 },
+    });
   };
   const click = (e: maplibregl.MapMouseEvent) => {
     if (map.getZoom() >= 13.4 || !map.getLayer(FILL)) return;
@@ -55,6 +70,8 @@ export function installAreaTints(map: maplibregl.Map, areas: AreaConfig[], reduc
     try {
       if (map.getLayer(FILL)) map.removeLayer(FILL);
       if (map.getLayer(LINE)) map.removeLayer(LINE);
+      if (map.getLayer(NAME)) map.removeLayer(NAME);
+      if (map.getSource(NAME)) map.removeSource(NAME);
     } catch {
       /* the map is closing */
     }
