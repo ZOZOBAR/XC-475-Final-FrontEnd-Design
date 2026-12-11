@@ -2,7 +2,7 @@
  * @summary Pre-writes the place cards of one map area with Claude and web search, checks every
  *   fact and description automatically, and builds the static files the map loads (brief 18 §4c).
  * Syntax: `node scripts/prewrite-places.mjs [area] [--limit N] [--max-usd 7] [--concurrency 3]
- *   [--build-only | --verify [--retry-dropped]]`. Top-level await; `@anthropic-ai/sdk` `client.messages.create`, first with
+ *   [--selection] [--build-only | --verify [--retry-dropped]]`. Top-level await; `@anthropic-ai/sdk` `client.messages.create`, first with
  *   Anthropic's server-side `web_search` tool, then with a JSON Schema as `output_config.format`
  *   (structured outputs: the answer is schema-checked JSON, never parsed from prose).
  * Logic: 1) read the OSM place list (scripts/import-places.mjs wrote it, nearest a listed home
@@ -419,7 +419,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const key = apiKey();
     if (!key) throw new Error("No ANTHROPIC_API_KEY in the environment or .dev.vars");
     const client = new Anthropic({ apiKey: key, maxRetries: 2, timeout: 120000 });
-    const todo = osm.places.filter((p) => !written.places[p.id]).slice(0, LIMIT);
+    /* Syntax: `--selection` reads the ordered ids scripts/select-places.mjs chose for this area.
+       Logic: with it, only those places are written, in that order (most useful first, spread
+       over the area); every other place stays an OpenStreetMap-only card. Without the flag the
+       whole list is written in file order, as Fenway was. */
+    const order = args.includes("--selection") ? JSON.parse(readFileSync(`backend/data/places/${areaId}.selection.json`, "utf8")).ids : null;
+    const queue = order ? order.map((id) => osm.places.find((p) => p.id === id)).filter(Boolean) : osm.places;
+    const todo = queue.filter((p) => !written.places[p.id]).slice(0, LIMIT);
     const capMicro = MAX_USD * 1e6;
     let reserved = 0, done = 0, failed = 0, stopped = false;
     console.log(`${areaId}: ${Object.keys(written.places).length} written, ${todo.length} to do, $${(written.spentMicroUsd / 1e6).toFixed(3)} spent so far, cap $${MAX_USD}, model ${MODEL}`);

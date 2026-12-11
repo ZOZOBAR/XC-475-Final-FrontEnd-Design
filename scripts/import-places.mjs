@@ -21,6 +21,9 @@ export const AREA_BOUNDS = {
   allston: { name: "Allston", bounds: [-71.148, 42.343, -71.11, 42.368] },
   brighton: { name: "Brighton", bounds: [-71.175, 42.33, -71.135, 42.362] },
   "mission-hill": { name: "Mission Hill", bounds: [-71.116, 42.324, -71.092, 42.339] },
+  // Back Bay (brief 19): on the map though not in the data coverage list; it has no listed homes,
+  // so its places keep OSM id order (nearestHomeM is null for all of them).
+  "back-bay": { name: "Back Bay", bounds: [-71.0917, 42.3415, -71.0699, 42.357] },
 };
 export const OSM_LICENCE = "© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright";
 // The main Overpass server first, then two public mirrors of it: each is asked once, in turn, only

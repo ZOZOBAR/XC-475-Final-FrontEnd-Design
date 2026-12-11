@@ -998,3 +998,21 @@ No route and no Worker change: the place cards are static files the site fetches
 - The rules are in `backend/places-check.mjs`; `npm run test:backend` runs `backend/places-check.test.mjs`.
 - Model: `AI_MODEL` from the environment, else the Worker's default (`claude-haiku-5-5`); prices and the per-search price come from `backend/ai-model.mjs`.
 - Not built: "Ask about this place". The chat route takes a listing id and reads facts from D1; a place chat needs the place facts on the server (a D1 table or a bundled file), not sent by the browser. See the report `terminal-knowledge-transfer/2026-12-10_*_overnight-p1-places.md`.
+
+## Place cards for four more areas — December 10 (brief 19)
+
+No route and no Worker change. Allston, Brighton, Mission Hill and Back Bay now have the same static files as Fenway (`public/places/<area>.json`, one row each in `public/places/manifest.json`). `src/map/Places.tsx` already fetches the file by area id, so no map code changed.
+
+| Step | Command (Node 24, from the repo root) | Writes |
+| --- | --- | --- |
+| 1. Place list | `node scripts/import-places.mjs <area>` | `backend/data/places/<area>.osm.json` (Back Bay's bounds were added to `AREA_BOUNDS`) |
+| 2. Share and choose | `node scripts/select-places.mjs <area> --count 185` | copies cards another area already holds for the same OpenStreetMap id into `<area>.written.json` (free), then writes `<area>.selection.json`: the ordered ids to write |
+| 3. Pre-write the chosen | `node scripts/prewrite-places.mjs <area> --selection --max-usd 2.3 --concurrency 3` | as before, but only the chosen places, in that order |
+| 4. Second look, rebuild, check | as for Fenway (`--verify`, `--verify --retry-dropped`, `--build-only`, `scripts/check-places.mjs <area>`) | as for Fenway |
+
+- **Why a choice:** the money limit was 9 dollars for four areas, and one web search costs 1 cent, so about 700 places could be written out of 1,480. `scripts/select-places.mjs` weighs a place by its kind (supermarkets, pharmacies, laundries, hardware first; cafés, bakeries and restaurants next; bars and everyday shops; niche shops and hotels last), puts places inside the area's own boundary (`backend/data/neighborhoods.json`) before those only inside its box, and lowers the weight of a 250 m square each time a place in it is picked. A second run with `--count N` adds N more to the saved choice.
+- **Places not chosen** ship as OpenStreetMap-only cards (name, kind, OSM address and hours when tagged; the card says "From OpenStreetMap only; no AI text for this place yet"). Nothing is written about them.
+- **Shared places:** the areas' boxes overlap. After all areas are written, `node scripts/select-places.mjs <area> --share-only` then `--build-only` gives each area the cards its neighbours paid for. A copied record is marked `copiedFrom`.
+- **Running areas side by side** is fine for step 3, but both manifests are rewritten at the end of every run, so finish with one `--build-only` per area, one after another.
+- The place list still holds only what Fenway's did (food, drink, shops, pharmacies, hotels, venues). Gyms, libraries and banks are not in the Overpass query and have no marker kind yet.
+
