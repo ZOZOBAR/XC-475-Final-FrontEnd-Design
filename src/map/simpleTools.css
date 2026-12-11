@@ -124,3 +124,18 @@
     display: none;
   }
 }
+
+/* Section: full screen (Dec 11). Syntax: CityMap's full-screen layer puts its dark "Exit full
+   screen" pill at the map's top left, where "Map tools" also starts. Logic: in full screen the
+   tools step right so the two sit side by side on one row, never on top of each other.
+   Connection: .city-panel.is-fullscreen and .map-full-exit in src/components/CityMap.css. */
+.city-panel.is-fullscreen .nx-tools {
+  margin-top: 16px;
+  margin-left: 196px;
+}
+@media (max-width: 740px) {
+  .city-panel.is-fullscreen .nx-tools {
+    margin-top: 12px;
+    margin-left: 188px;
+  }
+}
