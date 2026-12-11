@@ -106,6 +106,9 @@ export function createEngine(options: EngineOptions): Engine {
   let mode = options.mode;
   let net: RoadNet | null = null;
   let collider: Collider | null = null;
+  let stall = 0;
+  const stallAt: [number, number] = [0, 0];
+  let ghost = false;
   const start = map.getCenter();
   // Walker position (metres) and, in street mode, where on which street piece it is.
   let [x, y] = frameOf.toLocal(start.lng, start.lat);
@@ -329,6 +332,42 @@ export function createEngine(options: EngineOptions): Engine {
         let nx = x + (vx * vF + vy * vS) * dt, ny = y + (vy * vF - vx * vS) * dt;
         if (mode === "free" && collider) {
           collider.resolve(x, y, nx, ny, slid);
+          /* Syntax: the step is turned by 40, then 80 degrees to each side and tried again.
+             Logic: walking straight at a wall, or into an inside corner, left the walker
+             standing still with the key held, which reads as "broken" (found by
+             tests/map-walk-pad.spec.ts at 58 Queensberry St). The first turned step that is free
+             is taken, so the walker slips round the corner the way the visitor was heading. */
+          // "Held" = less than a fifth of the wanted step was made (a wall met head-on slides almost nothing).
+          const want = Math.hypot(nx - x, ny - y);
+          const held = () => Math.hypot(slid[0] - x, slid[1] - y) < want * 0.2;
+          if (held()) {
+            const dx = nx - x, dy = ny - y;
+            for (const turn of [0.7, -0.7, 1.4, -1.4]) {
+              const c = Math.cos(turn), sn = Math.sin(turn);
+              collider.resolve(x, y, x + dx * c - dy * sn, y + dx * sn + dy * c, slid);
+              if (!held()) break;
+            }
+          }
+          /* Never trapped. Syntax: `stallAt` is where the walker last made real progress and
+             `stall` the seconds pushed since without getting 1.5 m from it. Logic: a sliver
+             between two footprints, a courtyard with no way out or a tight inside corner can
+             hold the walker even with the turned steps above. After 0.6 s of pushing without
+             progress the walls are ignored (`ghost`) until the walker stands on open ground
+             again: the same rule as a walk that starts inside a building. */
+          if (Math.hypot(slid[0] - stallAt[0], slid[1] - stallAt[1]) > 1.5) {
+            stallAt[0] = slid[0];
+            stallAt[1] = slid[1];
+            stall = 0;
+          } else stall += dt;
+          if (stall > 0.6) ghost = true;
+          if (ghost) {
+            slid[0] = nx;
+            slid[1] = ny;
+            if (collider.open(nx, ny, 1.5)) {
+              ghost = false;
+              stall = 0;
+            }
+          }
           nx = slid[0];
           ny = slid[1];
         }
