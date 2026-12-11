@@ -30,6 +30,8 @@ import { installAreaTints } from "./areaTints";
 import { Places } from "./Places";
 import { LiveLegend } from "./LiveLegend";
 import "./mapNext.css";
+// Last on purpose: the compact-map rules must come after every other map stylesheet to win at equal weight.
+import "./compact.css";
 
 /**
  * @summary The map upgrade's single entry point: CityMap mounts this one component inside its
@@ -112,6 +114,43 @@ export default function MapNext(props: MapNextProps) {
   // The "Colour by" picture in force, so the three.js buildings take the same colours.
   const [tint, setTint] = useState<Paint | null>(null);
   const [touring, setTouring] = useState(false);
+  /* Syntax: one boolean of React state. Logic: on a small map (a phone, or Explore's map beside
+     the list) the six tools would cover most of it, so they start folded behind one "Map tools"
+     button; a large map never reads this (the button is hidden there and the fold rule needs
+     the stage's `data-nx-compact` attribute, set by the effect below).
+     Connection: the button and `data-open` on .nx-tools below; the rules in compact.css. */
+  const [toolsOpen, setToolsOpen] = useState(false);
+  /**
+   * @summary Marks CityMap's stage as "compact" while it is small, for compact.css.
+   * Syntax: a ResizeObserver calls back whenever the stage's box changes (window resize, the Ask
+   *   NestQ sidebar opening, full screen); `contentRect` is its inner size in CSS pixels.
+   *   Attributes are written straight to the element, so React does not re-render on resize.
+   * Logic: under 700 px wide or under 420 px tall the map is compact ("narrow" under 420 px
+   *   wide, otherwise "wide"); under 420 px tall it is also "short". A large stage carries
+   *   neither attribute. The sizes: a phone's map is about 290 x 460, Explore's map at desktop
+   *   width about 550 x 280, the Neighborhoods map at 1280 px about 1150 x 520 (never compact).
+   * Connection: compact.css is the only reader. Without this effect every map gets the full
+   *   layout, which buries a small map under its own controls.
+   */
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const mark = (w: number, h: number) => {
+      const compact = w < 700 || h < 420;
+      if (compact) el.setAttribute("data-nx-compact", w < 420 ? "narrow" : "wide");
+      else el.removeAttribute("data-nx-compact");
+      if (h < 420) el.setAttribute("data-nx-short", "true");
+      else el.removeAttribute("data-nx-short");
+    };
+    mark(el.clientWidth, el.clientHeight);
+    const watch = new ResizeObserver((entries) => mark(entries[0].contentRect.width, entries[0].contentRect.height));
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      el.removeAttribute("data-nx-compact");
+      el.removeAttribute("data-nx-short");
+    };
+  }, [stage]);
   // Which walk is running: "free", "street" or none. `freeWalking` keeps its old meaning: a walk of this component is on.
   const [walkKind, setWalkKind] = useState<WalkKind | null>(null);
   const freeWalking = walkKind !== null;
@@ -547,7 +586,16 @@ export default function MapNext(props: MapNextProps) {
           (brief 18 §2). Connection: GamepadUi.tsx, gamepadConfig.ts; switch `features.gamepad`. */}
       {flags.features.gamepad && <GamepadUi map={map} busy={props.walking || freeWalking || touring} />}
       {index && area && (flags.features.colourBy || flags.features.tour || flags.features.freeWalk) && !props.walking && (
-        <div className="nx-tools" role="group" aria-label={area.name + " map tools"}>
+        <div className="nx-tools" role="group" aria-label={area.name + " map tools"} data-open={toolsOpen || touring || freeWalking}>
+          {/* Syntax: a button with aria-expanded; CSS shows it only on a compact map (compact.css).
+              Logic: folds and unfolds the tools on a small map. Hidden while the tour or a walk runs:
+              their own bars must stay on screen, so `data-open` above is forced true then.
+              Connection: `toolsOpen`; .nx-tools-toggle and .nx-tools[data-open] in compact.css. */}
+          {!touring && !freeWalking && (
+            <button type="button" className="nx-tool nx-tools-toggle nestq-interactive" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>
+              {toolsOpen ? "Hide tools" : "Map tools"}
+            </button>
+          )}
           {flags.features.tour && area.tour.length > 0 && !freeWalking && (
             <Tour
               map={map}
