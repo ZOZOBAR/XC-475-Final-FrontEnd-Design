@@ -27,6 +27,7 @@ import { isWalkMove, onAction } from "./actions";
 import { FirstHint } from "./FirstHint";
 import { savePhoto } from "./photo";
 import { Places } from "./Places";
+import { LiveLegend } from "./LiveLegend";
 import "./mapNext.css";
 
 /**
@@ -601,6 +602,13 @@ export default function MapNext(props: MapNextProps) {
       {/* Syntax: a second class while walking. Logic: the credits move to the top right corner's
           free space so they never cover the walk bar's "Leave walk" button; they stay visible
           because the MBTA credit is required. Connection: .nx-credits-walk in mapNext.css. */}
+      {/* Section: the "Live" legend (brief 18 §4b). Syntax: one component, mounted behind its owner
+          switch. Logic: lists each live 3D layer that is drawing with its source and age; steps
+          aside (keeping any required credit) while a walk or the tour runs.
+          Connection: src/map/LiveLegend.tsx; stores in src/live/mbtaBuses.ts and bikeDocks.ts. */}
+      {flags.features.liveLegend && area && tier === "full" && (
+        <LiveLegend stage={stage} flags={flags} activeLayers={activeLayers} trains={props.vehicles} areaName={area.name} weather={props.weather} phase={props.phase} preview={props.weatherPreview !== null || props.timeMode !== "auto"} quiet={freeWalking || props.walking || touring} />
+      )}
       <div className={freeWalking ? "nx-credits nx-credits-walk" : "nx-credits"}>
         {/* The MBTA's licence asks for this exact credit wherever its data is shown. Logic: on
             while the 3D trains are drawing and the feed has answered with at least one train. */}
