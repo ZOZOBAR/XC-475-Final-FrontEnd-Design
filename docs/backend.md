@@ -624,7 +624,9 @@ Off until `AI_ENABLED` is `"true"` and the key secret is set, like the review. W
 
 ### `POST /api/ai/chat`
 
-Body `{ visitorId, conversationId, message, persona?, guesses?, page?, shortlist? }`. `message` is 1 to 500 characters. `page` is `{ screen, listingId? }`; `shortlist` is up to 8 listing ids. Any other key is refused (400): the browser cannot send listing facts or earlier messages. Earlier messages of the conversation are read from D1.
+Body `{ visitorId, conversationId, message, persona?, guesses?, page?, shortlist? }`. `message` is 1 to 500 characters. `page` is `{ screen, listingId?, compared? }`; `shortlist` is up to 8 listing ids. Any other key is refused (400): the browser cannot send listing facts or earlier messages. Earlier messages of the conversation are read from D1.
+
+`page.compared` (new on December 11, optional; brief 20, chat context): the ids of the homes laid side by side on the Compare page, in the order shown. It is read only when `page.screen` is `"compare"`, and checked like every other id: each must have the id shape, repeats are dropped, at most 4 are kept (`CHAT.comparedMax`), and each is looked up in D1 with a bound parameter (`in_scope = 1`), so an unknown or out-of-area id finds nothing. The browser sends ids, never facts. A value that is not a list, a list with fewer than two known homes, or the field on any other page is ignored, and the request is then handled exactly as before (same instructions, same JSON). It lives inside `page` on purpose: a Worker deployed before this change ignores unknown keys inside `page`, where a new top-level key would be refused with 400, so the site and the Worker can be released in either order.
 
 Two kinds of answer, both status 200:
 
@@ -640,7 +642,9 @@ Two kinds of answer, both status 200:
 
 ### What the model gets
 
-Fixed instructions (`CHAT_SYSTEM`) and three tools, then one user message of JSON: the offered areas, what the renter said they want, NestQ's guesses, the page, the listing on the page and the shortlist (each read from D1 by id), and the question. The question is data. Tools:
+Fixed instructions (`CHAT_SYSTEM`) and three tools, then one user message of JSON: the offered areas, what the renter said they want, NestQ's guesses, the page, the listing on the page and the shortlist (each read from D1 by id), and the question. The question is data.
+
+Since December 11 (brief 20, chat context) the listing on the page also carries `cityRecords`: the same two sentences the review reads (`reviewPacket()`), the City reports for the parcel with their count, dates and kinds ("City records show 137 reports for this parcel between …") and the building-code violations (open, closed, latest date), with the owner's name removed. Before, the context had only the open building-code count, and the roof card's chat sometimes said NestQ had no count of city reports beside a card showing 137. With two or more compared homes (`page.compared`), the context also has `comparedHomes` (each with the same fields and `cityRecords`, in the order sent), and one paragraph, `COMPARE_RULES`, is added after the instructions: "these", "which one", "the first" and "the second" mean those homes, not the shortlist; each home's figure is given before the conclusion. There are therefore four fixed versions of the instructions (with or without web search, with or without the Compare paragraph); none contains anything from the visitor. Tools:
 
 | Tool | Input | Returns |
 |---|---|---|
@@ -652,7 +656,7 @@ Only the five offered areas are ever read. Every tool input is checked and bound
 
 ### Checks
 
-Each sentence is checked before it is sent: every number must be in the context, an earlier checked answer, the renter's own words or a tool result; no advice, overall score, repair claim, responsibility claim or safe/dangerous verdict. When the answer ends, safety or police figures need "provisional" and "not verified" somewhere in it. A failed check, a refusal, a cut-off turn or an error takes the whole answer back (`discard`). Sentences written before the first lookup ("I'll look that up") are held and dropped if a lookup follows.
+Each sentence is checked before it is sent: every number must be in the context, an earlier checked answer, the renter's own words or a tool result; no advice, overall score, repair claim, responsibility claim or safe/dangerous verdict, and (since December 11, reason `meta`) no sentence in which the model talks to itself instead of to the visitor: planning in the first person ("I should answer from the record"), talk about tools ("without calling a tool", "the tool result shows"), about the visitor's question in the third person ("the user is asking"), about its instructions ("my instructions", "per the rules"), an out-loud correction ("Wait, let me correct that"), or a field name of the data it reads (`SELF_TALK` in `backend/ai-guard.mjs`; chat only, the reviews and boxes are not touched). When the answer ends, safety or police figures need "provisional" and "not verified" somewhere in it. A failed check, a refusal, a cut-off turn or an error takes the whole answer back (`discard`). Sentences written before the first lookup ("I'll look that up") are held and dropped if a lookup follows.
 
 A visitor's own number (decision confirmed by Ved, December 7): the answer may repeat a number the visitor typed, but only to say it differs from the record. The instructions say to give the record's number and say it differs, and never to confirm a number the facts do not support. `checkVisitorNumber()` enforces it: a sentence that agrees ("yes", "correct", "that's right", "confirmed", "as you said") while using a number that is not in the context, an earlier checked answer, a lookup result or a lookup's own filter is taken back (reason `visitor_number`). Limit: the check compares numbers, so a small number that happens to appear elsewhere in the records (a 7 that is also a walk time) is treated as supported.
 
@@ -734,6 +738,7 @@ The organization's limits for `claude-haiku-5-5` come from the `anthropic-rateli
 ```sh
 npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --show'    # all 35 questions, under a cent
 npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --quick'   # 6 questions
+npx -y -p node@24 -c 'node --env-file=.dev.vars scripts/eval-chat.mjs --context --repeat 2 --show'   # the 18 Compare and roof card questions, twice (about 1 cent)
 ```
 
 ### Steps only Ved can do
