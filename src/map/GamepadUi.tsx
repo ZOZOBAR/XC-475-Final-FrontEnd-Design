@@ -127,7 +127,7 @@ export function GamepadUi({ map, busy }: Props) {
               </div>
             ))}
           </dl>
-          <p>The keyboard and mouse keep working. Nothing here is sent anywhere.</p>
+          <p>The keyboard and mouse keep working (<kbd>Q</kbd> <kbd>E</kbd> turn the map). Nothing here is sent anywhere.</p>
         </div>
       )}
     </>

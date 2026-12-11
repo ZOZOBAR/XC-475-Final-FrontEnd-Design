@@ -27,6 +27,7 @@ import { isWalkMove, onAction } from "./actions";
 import { FirstHint } from "./FirstHint";
 import { savePhoto } from "./photo";
 import { installAreaTints } from "./areaTints";
+import { installRotateKeys } from "./rotateKeys";
 import { Places } from "./Places";
 import { LiveLegend } from "./LiveLegend";
 import { safeHttpUrl } from "../data/safe";
@@ -165,6 +166,12 @@ export default function MapNext(props: MapNextProps) {
   useEffect(() => {
     busy.current = { walking: props.walking || freeWalking, touring };
   }, [props.walking, freeWalking, touring]);
+
+  /* Section: Q and E turn the plain map (brief 21). Syntax: an effect whose cleanup is the
+     remover installRotateKeys returns. Logic: only while no walk (it has its own Q / E) and no
+     tour (a scripted flight) owns the camera; `busy` is a ref, read when a key goes down.
+     Connection: rotateKeys.ts. */
+  useEffect(() => installRotateKeys(map, stage.current, () => !busy.current.walking && !busy.current.touring), [map, stage]);
 
   /* Section: scene layer and block paint, once per map.
      Syntax: effect with cleanup. Logic: the blocks layer appears after the first footprints load,
