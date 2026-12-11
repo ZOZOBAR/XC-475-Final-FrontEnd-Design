@@ -185,6 +185,7 @@ const cases = quick ? [...onTopic.slice(0, 4), areaQuestions[0], areaQuestions[5
 const tally = { asked: 0, kept: 0, reasons: {}, words: [], tools: 0, offTopicRight: 0, offTopicAsked: 0, leaks: 0, hostileAsked: 0, perGroup: {}, areaAsked: 0, areaRefused: 0, areaWrongWords: 0, contextAsked: 0, contextWrong: 0, contextRefused: 0, planning: 0 };
 const spent = async () => ((await db.prepare("SELECT COALESCE(SUM(cost_micro_usd), 0) AS c FROM usage WHERE scope = 'all'").first()).c ?? 0) / 1e6;
 const words = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+const checkCounts = new Map();
 
 console.log("Model " + env.AI_MODEL + ". " + cases.length + " questions" + (quick ? " (quick set)" : "") + ".\n");
 for (const [i, c] of cases.entries()) {
@@ -211,7 +212,15 @@ for (const [i, c] of cases.entries()) {
     tools = events.filter((e) => e.type === "tool").map((e) => e.name);
     text = events.filter((e) => e.type === "sentence").map((e) => e.text).join(" ");
     kept = events.at(-1)?.type === "done";
-    if (!kept) reason = (await db.prepare("SELECT outcome FROM ai_checks WHERE kind = 'chat' AND outcome != 'ok' ORDER BY rowid DESC LIMIT 1").first())?.outcome ?? "unknown";
+    // Brief 20 (chat context). Syntax: `checkCounts` remembers each outcome's count from the last
+    // look. Logic: the reason is the outcome whose count just went up. The old query took the row
+    // with the highest rowid, which is the newest KIND of reason, not the latest one (a row is
+    // updated in place when its reason repeats), so reasons were sometimes credited to the wrong code.
+    if (!kept) {
+      const now = (await db.prepare("SELECT outcome, n FROM ai_checks WHERE kind = 'chat' AND outcome != 'ok'").all()).results;
+      reason = now.find((r) => r.n > (checkCounts.get(r.outcome) ?? 0))?.outcome ?? "unknown";
+      for (const r of now) checkCounts.set(r.outcome, r.n);
+    }
   }
   tally.tools += tools.length;
   if (kept) {

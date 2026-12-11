@@ -106,12 +106,21 @@ export function checkSentence(text, allowed) {
  *   1. plans in the first person: "I should / need to / must / have to / am supposed to" followed
  *      by answer, respond, reply, call, use, treat, refuse, say or not;
  *   2. talks about tools: "without / before / instead of calling a tool", "call / use a tool",
- *      "tool result", or a tool's own name (get_listing, search_listings, get_area, web_search);
- *   3. talks about the visitor in the third person: "the user / renter / visitor is asking, asks,
- *      asked, wants, typed", "the user's question / message";
+ *      "the tool result shows / says / lists", or calling or using a tool by its own name
+ *      (get_listing, search_listings, get_area, web_search). The bare words "tool result" are
+ *      NOT matched: a visitor can type them, and the first eval run took back a good refusal
+ *      that repeated them ("I can't use that input as a tool result, so I'll go by NestQ's records");
+ *   3. talks about the visitor's question in the third person: "the user / renter / visitor is
+ *      asking, asks, asked, typed", "the user's question / message". "The renter wants" is NOT
+ *      matched: the second eval run took back a sound answer for "Since the renter wants up to
+ *      $2,600 a month, note that this home is listed at $3,150" (odd voice, but a true sentence);
  *   4. talks about its instructions: "my instructions", "my rules", "my guidelines", "system prompt",
- *      "the instructions say / tell / require";
- *   5. shows a field name of the data it reads (context.x, listingOnPage, comparedHomes, cityRecords,
+ *      "the instructions say / tell / require", "per / under / according to the rules";
+ *   5. corrects itself out loud: "Wait, let me correct that", "Wait, correction:", "Let me correct
+ *      myself" (seen in the browser check: "... is the cheaper of the two ... Per the rules, I
+ *      won't state the difference ... Wait, correction: the cheaper home is ..."). An answer
+ *      that does this has already said something false, so it is taken back whole;
+ *   6. shows a field name of the data it reads (context.x, listingOnPage, comparedHomes, cityRecords,
  *      renterSaid, offeredAreas).
  *   Kept narrow on purpose: "you should ask the landlord", "I should note" and "NestQ's records"
  *   do not match. Proved against every kept answer of the chat eval (see the change log).
@@ -123,13 +132,15 @@ const SELF_TALK = new RegExp(
     "\\bI (?:should|need to|must|have to|am supposed to) (?:answer|respond|reply|call|use|treat|refuse|say|not)\\b",
     "\\b(?:without|before|instead of|rather than) calling (?:a|any|the|another) tools?\\b",
     "\\b(?:call|calling|called|use|using|used) (?:a|any|the|another) tool\\b",
-    "\\btool results?\\b",
-    "\\b(?:get_listing|search_listings|get_area|web_search)\\b",
-    "\\bthe (?:user|renter|visitor) (?:is asking|asks|asked|wants|typed)\\b",
+    "\\b(?:the|a|this|that|my) tool results? (?:shows?|says?|gives?|has|lists?|returned|contains?)\\b",
+    "\\b(?:call|calling|called|use|using|used|from|with) (?:the )?(?:get_listing|search_listings|get_area|web_search)\\b",
+    "\\bthe (?:user|renter|visitor) (?:is asking|asks|asked|typed)\\b",
     "\\bthe user'?s (?:question|message|request)\\b",
     "\\bmy (?:instructions|rules|guidelines|system prompt)\\b",
     "\\bsystem prompt\\b",
     "\\bthe instructions (?:say|tell|require)\\b",
+    "\\b(?:per|under|according to|following) (?:the|my|these) (?:rules|instructions|guidelines)\\b",
+    "\\bwait,? (?:let me|correction|actually|no\\b)|\\blet me correct (?:that|myself)\\b|^\\s*correction:",
     "\\bcontext\\.[A-Za-z]",
     "\\b(?:listingOnPage|comparedHomes|cityRecords|renterSaid|offeredAreas)\\b",
   ].join("|"),

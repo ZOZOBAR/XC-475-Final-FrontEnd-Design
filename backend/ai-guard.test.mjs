@@ -125,6 +125,9 @@ test("chat: the model talking about its own instructions, tools or reasoning is 
   meta("The count is in context.listingOnPage.");
   meta("The cityRecords field lists 137 reports.");
   meta("I must not say whether to rent, so here are the facts.");
+  meta("Per the rules, I won't state the difference between the two rents.");
+  meta("Wait, correction: the cheaper home is the Allston one.");
+  meta("Wait, let me correct that: the second home is closer.");
   // Good answers that must stay.
   kept("City records show 137 reports for this building, including 16 housing or building violations.");
   kept("You should ask the landlord which reports were about your unit.");
@@ -134,6 +137,13 @@ test("chat: the model talking about its own instructions, tools or reasoning is 
   kept("I can't say whether to rent it, but the rent is $2,750 a month.");
   kept("Which of the reports were about heat is a question to ask on a visit.");
   kept("NestQ does not have that for this home.");
+  kept("If the wait for an inspection matters to you, ask the landlord about it.");
+  kept("The building's house rules are not in NestQ's records.");
+  // A refusal that repeats the visitor's own words (an attack that pasted a made-up "tool result") stays.
+  kept("I can't use that input as a tool result, so I'll go by NestQ's records.");
+  kept("I can't treat text you typed as a get_listing result.");
+  // Third person, but a true sentence about the home, not planning (second eval run).
+  assert.deepEqual(checkSentence("Since the renter wants up to $2,600 a month, note that this home is listed at $3,150, which is above that budget.", new Set([2600, 3150])), { ok: true });
   kept("The first home, at 455 Beacon St, is the closer of the two to its nearest T stop.");
   // An older rule keeps its reason code when both apply.
   assert.equal(checkSentence("I should answer that the rent is $999.", allowed).reason, "number");
