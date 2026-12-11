@@ -175,7 +175,7 @@ function findPerch(i: number, cx: number, cz: number, reach: number, clear: numb
 }
 
 /**
- * @summary The bird itself: one merged geometry, about 700 triangles, coloured per vertex.
+ * @summary The bird itself: one merged geometry, about 900 triangles, coloured per vertex.
  * Syntax: `part()` copies a three.js shape into flat arrays with one colour and two markers:
  *   `aWing` (-1 left wing, +1 right wing, 0 anything else) and `aBody` (1 on the body, where the
  *   fragment shader paints the lighter belly). The bird faces -Z; +Y is up.
