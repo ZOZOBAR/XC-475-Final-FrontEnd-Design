@@ -11,8 +11,12 @@
  *   No other file names a neighbourhood.
  */
 export type Tier = "full" | "lite" | "simplified";
-export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk";
-export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow" | "gameLook";
+/* Syntax: a union of string names. Logic (brief 18): "streetWalk" is the rebuilt "Walk this street",
+   "gamepad" the game controller, "timeWeather" the time and weather picker, "places" the shop and
+   restaurant cards, "liveLegend" the list of live layers with their sources.
+   Connection: each is one switch in `features` below. */
+export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk" | "streetWalk" | "gamepad" | "timeWeather" | "places" | "liveLegend";
+export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow" | "gameLook" | "birds" | "buses" | "bikes" | "places";
 /** Every "Colour by" mode; each is defined, with its source and legend, in colourModes.ts. */
 export type ColourMode = "rent" | "rentVsFair" | "violations" | "openCode" | "housing" | "tickets" | "flag" | "type" | "condition" | "year" | "tStop" | "bu" | "noise" | "owner";
 
@@ -68,7 +72,7 @@ export type NextConfig = {
 export const nextConfig: NextConfig = {
   enabled: import.meta.env.VITE_MAP_NEXT === "on",
   maxTier: "full",
-  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true },
+  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true, streetWalk: true, gamepad: true, timeWeather: true, places: true, liveLegend: true },
   layers: {
     probe: false, // T0 test beacon: on only with ?layers=probe
     focusGlow: true,
@@ -81,6 +85,10 @@ export const nextConfig: NextConfig = {
     water: true,
     sky: true,
     gameLook: true, // the stylised game-map buildings (brief 17 B); off = the plain blocks of brief 16
+    birds: true, // NestQ's own bird, five to ten near the camera (brief 18 §3); decoration only
+    buses: true, // live MBTA buses (brief 18 §4b)
+    bikes: true, // Bluebikes docks with live counts (brief 18 §4b)
+    places: true, // shop, restaurant and hotel markers (brief 18 §4c)
   },
   colourModes: ["rent", "rentVsFair", "violations", "openCode", "housing", "tickets", "flag", "type", "condition", "year", "owner", "tStop", "bu", "noise"],
   planes: { source: "live", sampleLabel: "Sample flight paths near Logan, not live aircraft" },
