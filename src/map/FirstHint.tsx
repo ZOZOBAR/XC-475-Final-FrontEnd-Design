@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { touchScreen } from "./touch";
 
 /**
  * @summary A one-time hint for someone seeing the map upgrade for the first time (brief 18 §5):
@@ -39,15 +40,16 @@ export function FirstHint({ done, canWalk, canTour }: { done: boolean; canWalk: 
     }
   }, [done]);
   if (hidden || done) return null;
+  const touch = touchScreen();
   return (
     <aside className="nx-hint" aria-label="How to use this map">
       <ul>
         <li>
-          <strong>Click any building</strong> to open its card: rent, city records, the sources.
+          <strong>{touch ? "Tap" : "Click"} any building</strong> to open its card: rent, city records, the sources.
         </li>
         {canWalk && (
           <li>
-            <strong>Walk freely</strong> drops you to street level. Esc brings you back.
+            <strong>Walk freely</strong> drops you to street level. {touch ? "Leave walk" : "Esc"} brings you back.
           </li>
         )}
         {canTour && (
