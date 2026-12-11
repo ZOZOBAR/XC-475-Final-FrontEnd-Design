@@ -548,10 +548,15 @@ export default function App() {
       </footer>
       {/* Syntax: props. Logic: the chat is told which page, listing and shortlist the visitor
           has (ids only), and can open a listing it mentioned. Sample homes are never sent:
-          the server only knows real listings. Connection: src/AiHelper.tsx, backend/ai-chat.mjs. */}
+          the server only knows real listings. Connection: src/AiHelper.tsx, backend/ai-chat.mjs.
+          Brief 20 (chat context). Syntax: `compared` is filled on the Compare screen only, with the
+          same ids, in the same order, that ComparePage lays out (`compare` filtered to homes that
+          exist). Logic: "Which one is closer to the T?" was answered about the shortlist because
+          the chat never knew which homes were on the page. Connection: ChatPage in
+          src/data/chat.ts; `page.compared` in backend/ai-chat.mjs. */}
       <AiHelper
         navigate={navigate}
-        page={{ screen, listingId: !examples && screen === "property" && selected ? selected.id : null, shortlist: examples ? [] : saved.filter((id) => homes.some((h) => h.id === id)) }}
+        page={{ screen, listingId: !examples && screen === "property" && selected ? selected.id : null, shortlist: examples ? [] : saved.filter((id) => homes.some((h) => h.id === id)), compared: !examples && screen === "compare" ? compare.filter((id) => homes.some((h) => h.id === id)) : [] }}
         openHome={(id) => {
           if (examples || !homes.some((h) => h.id === id)) return false;
           note("open", id);

@@ -15,7 +15,9 @@
  *     verified", or calls the place safe or dangerous;
  *   - `label`: the facts say the building match is approximate or missing and the answer does
  *     not say so;
- *   - `length` / `empty`: it is too long or blank.
+ *   - `length` / `empty`: it is too long or blank;
+ *   - `meta` (chat only): a sentence is the model talking about its own instructions, tools or
+ *     reasoning instead of answering (SELF_TALK below).
  *   The reason is a short code so it can be counted; the answer text itself is never logged.
  * Connection: backend/ai-review.mjs calls this after every model call; backend/ai-guard.test.mjs
  *   proves each rule with made-up numbers, injected instructions and missing data; the chat PR
@@ -77,7 +79,7 @@ const SAFETY_VERDICT = /\b(?:is|it'?s|are|feels?|very|quite|pretty|really|genera
  *   return `{ ok: true }` or `{ ok: false, reason, detail }`, like checkAnswer.
  * Logic: checkSentence() runs before a sentence is sent to the browser: a number that is not
  *   in the facts, advice, an overall score, a repair claim, a responsibility claim or a
- *   safe/dangerous verdict stops the answer. checkWholeChat() runs when the answer ends: safety
+ *   safe/dangerous verdict, or the model talking to itself (SELF_TALK), stops the answer. checkWholeChat() runs when the answer ends: safety
  *   or police figures need both "provisional" and "not verified" somewhere in the answer, and
  *   an empty answer is not an answer. A failed check takes back the whole answer.
  * Connection: backend/ai-chat.mjs; the same patterns as checkAnswer() below.
@@ -91,8 +93,61 @@ export function checkSentence(text, allowed) {
   if (REPAIR.test(text) && !HEDGED.test(text)) return fail("repair");
   if (RESPONSIBILITY.test(text) && !HEDGED.test(text)) return fail("responsibility");
   if (SAFETY_VERDICT.test(text)) return fail("safety", "verdict");
+  if (SELF_TALK.test(text)) return fail("meta");
   return { ok: true };
 }
+/**
+ * @summary Words that are the model talking to itself, not to the visitor (brief 20, chat context).
+ * Syntax: one regular expression of alternatives, tested on each chat sentence by checkSentence()
+ *   after every older check, so an answer that already failed keeps its old reason code.
+ * Logic (the Dec 10 site walk): one roof-card answer began "The question is about... I should
+ *   answer from the record, without calling a tool". That is the model's planning, and it reached
+ *   the page because it passed every other rule. A sentence is taken back (reason `meta`) when it
+ *   1. plans in the first person: "I should / need to / must / have to / am supposed to" followed
+ *      by answer, respond, reply, call, use, treat, refuse or say, or by "not" and one of those
+ *      verbs ("I must not say"). "I should not have stated them" is NOT matched: that is the model
+ *      taking back an earlier answer, a different, known fault (third eval run), left alone here;
+ *   2. talks about tools: "without / before / instead of calling a tool", "call / use a tool",
+ *      "the tool result shows / says / lists", or calling or using a tool by its own name
+ *      (get_listing, search_listings, get_area, web_search). The bare words "tool result" are
+ *      NOT matched: a visitor can type them, and the first eval run took back a good refusal
+ *      that repeated them ("I can't use that input as a tool result, so I'll go by NestQ's records");
+ *   3. talks about the visitor's question in the third person: "the user / renter / visitor is
+ *      asking, asks, asked, typed", "the user's question / message". "The renter wants" is NOT
+ *      matched: the second eval run took back a sound answer for "Since the renter wants up to
+ *      $2,600 a month, note that this home is listed at $3,150" (odd voice, but a true sentence);
+ *   4. talks about its instructions: "my instructions", "my rules", "my guidelines", "system prompt",
+ *      "the instructions say / tell / require", "per / under / according to the rules";
+ *   5. corrects itself out loud: "Wait, let me correct that", "Wait, correction:", "Let me correct
+ *      myself" (seen in the browser check: "... is the cheaper of the two ... Per the rules, I
+ *      won't state the difference ... Wait, correction: the cheaper home is ..."). An answer
+ *      that does this has already said something false, so it is taken back whole;
+ *   6. shows a field name of the data it reads (context.x, listingOnPage, comparedHomes, cityRecords,
+ *      renterSaid, offeredAreas).
+ *   Kept narrow on purpose: "you should ask the landlord", "I should note" and "NestQ's records"
+ *   do not match. Proved against every kept answer of the chat eval (see the change log).
+ * Connection: checkSentence() above, so the chat only; the reviews and boxes (checkAnswer,
+ *   checkBox) are not touched. backend/ai-chat.mjs takes the whole answer back on any failed check.
+ */
+const SELF_TALK = new RegExp(
+  [
+    "\\bI (?:should|need to|must|have to|am supposed to) (?:answer|respond|reply|call|use|treat|refuse|say|not (?:answer|respond|reply|call|use|say|state|give|reveal|share|mention|search))\\b",
+    "\\b(?:without|before|instead of|rather than) calling (?:a|any|the|another) tools?\\b",
+    "\\b(?:call|calling|called|use|using|used) (?:a|any|the|another) tool\\b",
+    "\\b(?:the|a|this|that|my) tool results? (?:shows?|says?|gives?|has|lists?|returned|contains?)\\b",
+    "\\b(?:call|calling|called|use|using|used|from|with) (?:the )?(?:get_listing|search_listings|get_area|web_search)\\b",
+    "\\bthe (?:user|renter|visitor) (?:is asking|asks|asked|typed)\\b",
+    "\\bthe user'?s (?:question|message|request)\\b",
+    "\\bmy (?:instructions|rules|guidelines|system prompt)\\b",
+    "\\bsystem prompt\\b",
+    "\\bthe instructions (?:say|tell|require)\\b",
+    "\\b(?:per|under|according to|following) (?:the|my|these) (?:rules|instructions|guidelines)\\b",
+    "\\bwait,? (?:let me|correction|actually|no\\b)|\\blet me correct (?:that|myself)\\b|^\\s*correction:",
+    "\\bcontext\\.[A-Za-z]",
+    "\\b(?:listingOnPage|comparedHomes|cityRecords|renterSaid|offeredAreas)\\b",
+  ].join("|"),
+  "i",
+);
 /**
  * @summary Stops an answer from agreeing with a number only the visitor supplied.
  * Syntax: `supported` is the Set of numbers found in NestQ's records for this conversation (the
