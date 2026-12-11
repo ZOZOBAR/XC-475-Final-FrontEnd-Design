@@ -1,0 +1,126 @@
+/*
+  @summary Simplified map chrome (Dec 11, Figma "Map UI · simplified" 967:159).
+  Syntax: plain CSS loaded after mapNext.css and compact.css, so equal selectors here win.
+    `:has(> .nx-tools-toggle)` matches the tools only while the fold button is in the markup
+    (it leaves while the tour or a walk runs, so their own bars keep the old layout).
+  Logic: one "Map tools" button folds every tool on every map size, folded by default; open,
+    the tools stand in one white column card. Facts never fold away: an open "Colour by" legend
+    and the time/weather "preview" note stay visible (same rule compact.css already used).
+    The live chip and the first-visit hint shrink to one line each.
+  Connection: MapNext.tsx (toggle, `toolsOpen`), LiveLegend.tsx (chip, row icons),
+    FirstHint.tsx (one-line hint). Deleting this file brings back the previous layout.
+*/
+
+/* Section: the fold button, shown on every map (compact.css hid it on large maps). */
+.nx-tools-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.nx-chevron {
+  font-size: 11px;
+  color: var(--color-muted, #686868);
+}
+
+/* Section: folded. Only the button, plus any fact that must stay on screen. */
+.nx-tools:has(> .nx-tools-toggle)[data-open="false"] > :not(.nx-tools-toggle):not(:has(.nx-legend)):not(:has(.nx-tw-note)) {
+  display: none;
+}
+
+/* Section: open. One white column card under the button. */
+.nx-tools:has(> .nx-tools-toggle)[data-open="true"] {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 10px;
+  width: 300px;
+  max-width: calc(100% - 28px);
+  padding: 12px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(46, 46, 46, 0.16);
+}
+.nx-tools:has(> .nx-tools-toggle)[data-open="true"] > * {
+  order: 0;
+  flex-basis: auto;
+}
+.nx-tools:has(> .nx-tools-toggle)[data-open="true"] > .nx-tools-toggle {
+  order: -1;
+  justify-content: space-between;
+  box-shadow: none;
+}
+.nx-tools:has(> .nx-tools-toggle)[data-open="true"] > button.nx-tool:not(.nx-tools-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  justify-content: flex-start;
+  box-shadow: none;
+  background: transparent;
+}
+.nx-tools:has(> .nx-tools-toggle)[data-open="true"] > button.nx-tool:not(.nx-tools-toggle):hover {
+  background: var(--color-recessed, #f0e6df);
+}
+
+/* Section: Fluent emoji inside tool buttons. */
+.nx-tool img {
+  flex: none;
+}
+
+/* Section: the live chip and its rows. */
+.nx-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.nx-live-panel li > .nx-live-icon {
+  flex: none;
+  margin-top: -2px;
+}
+
+/* Section: the first-visit hint, one line with a close button. */
+.nx-hint.nx-hint-line {
+  bottom: 24px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  gap: 10px;
+  animation: nx-hint-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nx-hint-line p {
+  margin: 0;
+  font: 400 14px / 20px var(--font-system);
+}
+.nx-hint-line .nx-hint-more {
+  color: var(--color-muted, #686868);
+}
+.nx-hint-line .nx-hint-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+}
+@keyframes nx-hint-in {
+  from {
+    opacity: 0;
+    translate: -50% 8px;
+  }
+  to {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-hint.nx-hint-line {
+    animation: none;
+  }
+}
+@container nxmap (max-width: 560px) {
+  .nx-hint.nx-hint-line {
+    flex-direction: row;
+    border-radius: 16px;
+  }
+  .nx-hint-line .nx-hint-more {
+    display: none;
+  }
+}

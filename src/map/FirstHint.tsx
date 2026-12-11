@@ -39,27 +39,24 @@ export function FirstHint({ done, canWalk, canTour }: { done: boolean; canWalk: 
       /* optional */
     }
   }, [done]);
+  /* Syntax: a timer effect, cleared on unmount. Logic (Dec 11, Figma 967:159): the hint is one
+     line now and fades by itself after 8 s, counted as seen, so it never sits on the map.
+     Connection: .nx-hint in simpleTools.css. */
+  useEffect(() => {
+    if (hidden || done) return;
+    const t = window.setTimeout(dismiss, 8000);
+    return () => window.clearTimeout(t);
+  }, [hidden, done]);
   if (hidden || done) return null;
   const touch = touchScreen();
   return (
-    <aside className="nx-hint" aria-label="How to use this map">
-      <ul>
-        <li>
-          <strong>{touch ? "Tap" : "Click"} any building</strong> to open its card: rent, city records, the sources.
-        </li>
-        {canWalk && (
-          <li>
-            <strong>Walk freely</strong> drops you to street level. {touch ? "Leave walk" : "Esc"} brings you back.
-          </li>
-        )}
-        {canTour && (
-          <li>
-            <strong>Play the tour</strong> for a half-minute flight over the area.
-          </li>
-        )}
-      </ul>
-      <button type="button" className="nx-tool" onClick={dismiss}>
-        Got it
+    <aside className="nx-hint nx-hint-line" aria-label="How to use this map">
+      <p>
+        <strong>{touch ? "Tap" : "Click"} a building</strong> for its card
+        {(canWalk || canTour) && <span className="nx-hint-more"> · Map tools for the tour and walks</span>}
+      </p>
+      <button type="button" className="nx-tool nx-hint-close" aria-label="Got it" onClick={dismiss}>
+        ✕
       </button>
     </aside>
   );

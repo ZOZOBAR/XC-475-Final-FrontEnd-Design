@@ -1,3 +1,4 @@
+import { Emoji } from "../components/BrandUi";
 import { useEffect, useRef, useState } from "react";
 import { onAction } from "./actions";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -109,6 +110,7 @@ export function Tour({ map, area, reduceMotion, onRunning, openBuilding }: Props
   if (!stop || step === null)
     return (
       <button type="button" className="nx-tool nestq-interactive" onClick={() => setStep(0)}>
+        <Emoji name="sparkles" size={20} />
         Play the {area.name} tour
       </button>
     );

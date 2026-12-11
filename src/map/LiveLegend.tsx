@@ -1,3 +1,4 @@
+import { Emoji } from "../components/BrandUi";
 import { useEffect, useId, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { MBTA_ATTRIBUTION, type Vehicle } from "../live/mbta";
 import { busesNow, subscribeBuses } from "../live/mbtaBuses";
@@ -49,6 +50,8 @@ export type LiveLegendProps = {
 };
 type Row = { id: string; state: "live" | "down" | "paused" | "sample"; what: string; detail: string; source: ReactNode; age: string };
 type Clock = { wall: number; perf: number };
+/** Fluent 3D emoji per live row id (file stems in public/design/emoji). */
+const ROW_ICON: Record<string, string> = { trains: "metro", buses: "bus", planes: "airplane", bikes: "bicycle", weather: "sun_behind_cloud" };
 
 /** "updated 8 s ago" from an age in milliseconds; minutes after 90 s. Never negative. */
 function ago(ms: number): string {
@@ -186,7 +189,10 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
       {!quiet && (
         <button type="button" className="nx-tool nx-live-chip nestq-interactive" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
           <span className="nx-live-dot" data-state={liveCount > 0 ? "live" : "down"} aria-hidden="true" />
-          {open ? "Hide live list" : "Show live · " + liveCount}
+          {/* Syntax: one short label. Logic (Dec 11, Figma 967:159): the chip just says "Live" with
+              the count; the chevron shows it opens. Connection: .nx-live-chip in liveLegend.css. */}
+          {"Live · " + liveCount}
+          <span className="nx-chevron" aria-hidden="true">{open ? "▴" : "▾"}</span>
           <span className="nx-live-sr"> {open ? "" : "things on the map are live now"}</span>
         </button>
       )}
@@ -204,6 +210,10 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
             {rows.map((row) => (
               <li key={row.id} data-row={row.id} data-state={row.state}>
                 <span className="nx-live-dot" data-state={row.state} aria-hidden="true" />
+                {/* Syntax: Fluent 3D emoji per feed, decorative (alt ""). Logic (Dec 11): colour keeps
+                    one meaning (green = live, grey = paused or down); the icon carries the fun.
+                    Connection: ROW_ICON above; public/design/emoji. */}
+                {ROW_ICON[row.id] && <Emoji name={ROW_ICON[row.id]} size={22} className="nx-live-icon" />}
                 <div>
                   <p className="nx-live-what">
                     <strong>{row.what}</strong>
