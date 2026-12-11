@@ -700,6 +700,14 @@ button.city-chip.is-brand {
   margin: 6px 0 0;
 }
 @media (max-width: 600px) {
+  /* Syntax: `:has()` matches the stage only while the "Walk this street" chip is on screen; the
+     id selector matches the weight of the page rule that places Recenter (redesign-pages.css).
+     Logic: on a phone the chip drops under the zoom buttons, exactly where Recenter sits, and
+     covered half of it; Recenter moves down one row while the chip shows.
+     Connection: .city-street-actions and .city-recenter in CityMap.tsx. Desktop is not touched. */
+  #main-view .city-stage:has(.city-street-actions button) .city-recenter {
+    top: 132px;
+  }
   .city-map {
     height: 460px;
   }
