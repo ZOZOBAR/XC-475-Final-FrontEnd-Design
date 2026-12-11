@@ -320,3 +320,22 @@ Writing them meant reading every shown record, which surfaced three problems for
 - **Files served:** `public/places/allston.json` (472 KB), `brighton.json` (339 KB), `mission-hill.json` (83 KB), `back-bay.json` (709 KB), each fetched only when that area is live with the map upgrade on. Rows `places-osm-<area>` and `places-cards-<area>` in `backend/data/manifest.json`.
 - **Cost:** Allston 2.77, Brighton 2.27, Mission Hill 0.48, Back Bay 2.82: 8.35 dollars in all, test calls included (limit 9).
 
+
+## Review — December 10, 2026: Back Bay building footprints (brief 19)
+
+- **What:** `backend/data/footprints/back-bay.geojson`, 1,843 footprints (861,903 bytes, sha256 `0dc914be3dd0edacb09762008ff012e7b4058dd7eb0c3d360fbb11d39477394a`), so the map upgrade can draw Back Bay like the four pilot areas.
+- **Sources, unchanged:** MassGIS Building Structures (2-D) for the outlines (license "not specified" on the service; published for public use) and the City of Boston Planning "Boston Buildings with Roof Breaks" layer for heights (PDDL). Retrieved 2026-12-11T01:53:19.364Z; the MassGIS layer was last edited 2026-05-22T04:15:03.228Z. Imagery dates in the file run None to None.
+- **How:** `npm run refresh:footprints -- --only=back-bay`. The new `--only` mode downloads only around the named area, clips against the four coverage areas FIRST (a building on a border stays in the file it was already in; 0 ids are shared with `fenway.geojson`), writes only the named file, skips the amenity fetch, and adds a dated entry under `partialRuns` in `backend/data/footprints/manifest.json`. The four existing files and every existing manifest field are byte-for-byte unchanged.
+- **Result:** 3,974 downloaded in the box, 89 under 20 m² dropped, 2,042 outside Back Bay or belonging to another area. Heights: 1,841 from City roofprints (99.9%), 2 at the labelled 10 m default. Measured heights: min 0.2, median 19.8, max 243.5 m.
+- **Still true:** Back Bay is not in `neighborhoods.json` `coverage`: it has no area statistics. The roof card there reads City parcels, listings and City records only, the same files the Landlords page reads.
+- **Join of parcels and listings to footprints, per area (in the browser, `src/map/buildings.ts`):**
+
+| Area | Footprints | With a City residential parcel | With a listed home | Listed homes attached | Listings on non-housing parcels (not attached) |
+| --- | --- | --- | --- | --- | --- |
+| Fenway | 1,144 | 567 | 54 | 97 | 18 |
+| Allston | 2,525 | 1,653 | 108 | 141 | 26 |
+| Brighton | 6,600 | 4,336 | 155 | 250 | 18 |
+| Mission Hill | 1,251 | 866 | 20 | 22 | 4 |
+| Back Bay | 1,843 | 1,295 | 25 | 30 | 1 |
+
+- **Tour stops** for the four new areas were chosen from parcels with a listing and City reports, excluding every parcel on `docs/review/non-housing-matches.csv` and `docs/review/shared-building-matches.csv`. The tour's words ("many", "none", "a few") were checked against the card each stop opens.

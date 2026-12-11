@@ -1016,3 +1016,6 @@ No route and no Worker change. Allston, Brighton, Mission Hill and Back Bay now 
 - **Running areas side by side** is fine for step 3, but both manifests are rewritten at the end of every run, so finish with one `--build-only` per area, one after another.
 - The place list still holds only what Fenway's did (food, drink, shops, pharmacies, hotels, venues). Gyms, libraries and banks are not in the Overpass query and have no marker kind yet.
 
+
+### `npm run refresh:footprints -- --only=<area id>` (Dec 10, 2026)
+Adds footprints for an area outside the data coverage list (first use: `back-bay`) without rewriting the four existing files: same sources and steps, clipped after the coverage areas, written to `backend/data/footprints/<area>.geojson`, recorded under `partialRuns` in the footprints manifest. No API route changes: the files are still bundled as hashed assets and loaded only when their area is picked.
