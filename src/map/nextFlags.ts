@@ -18,7 +18,9 @@ export type NextFlags = {
   features: Record<FeatureId, boolean>;
   layers: Record<LayerId, boolean>;
   /** Test-only weather override for the 3D weather and sky layers. */
-  weather: "snow" | "rain" | "fog" | "cloudy" | null;
+  weather: "snow" | "rain" | "fog" | "cloudy" | "clear" | null;
+  /** ?time=day|dusk|night|auto: the hour the map opens in for this visit (null = the stored or default choice). */
+  time: "auto" | "day" | "dusk" | "night" | null;
   /** Where aircraft come from: the live route, nothing, or (tests only, ?planes=sample) fixed sample paths. */
   planes: "live" | "sample" | "off";
   /** Test-only failure to force: a layer id, "chunk", "context" or "slow". */
@@ -41,12 +43,14 @@ export function resolveFlags(config: NextConfig, search: string): NextFlags {
     if (id in layers) layers[id] = !off;
   }
   const wx = q.get("wx");
+  const time = q.get("time");
   return {
     on,
     tierCap: tierRank[tierCap] > tierRank[config.maxTier] && asked !== "full" ? config.maxTier : tierCap,
     features: { ...config.features },
     layers,
-    weather: wx === "snow" || wx === "rain" || wx === "fog" || wx === "cloudy" ? wx : null,
+    weather: wx === "snow" || wx === "rain" || wx === "fog" || wx === "cloudy" || wx === "clear" ? wx : null,
+    time: time === "auto" || time === "day" || time === "dusk" || time === "night" ? time : null,
     planes: q.get("planes") === "sample" ? "sample" : q.get("planes") === "off" ? "off" : config.planes.source,
     fail: q.get("fail"),
     areas: config.areas.filter((a) => a.enabled),

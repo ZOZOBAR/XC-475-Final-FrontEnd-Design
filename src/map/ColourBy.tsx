@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type RefObject } from "react";
+import { onAction } from "./actions";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { BlockPaint } from "./blockPaint";
 import type { AreaIndex } from "./buildings";
@@ -50,6 +51,18 @@ export function ColourBy({ map, index, area, paint, modes, onPaint }: { map: Map
       onPaint?.(null);
     };
   }, [map, index, picture, paint, onPaint]);
+
+  /* Syntax: a handler on the action bus. Logic: the controller's shoulder buttons step through
+     Off and every mode, wrapping round. Connection: actions.ts, gamepadConfig.ts ("colour"). */
+  useEffect(
+    () =>
+      onAction("colour", (by) => {
+        const list: (ColourMode | null)[] = [null, ...modes];
+        setMode((now) => list[(list.indexOf(now) + (Number(by) || 1) + list.length) % list.length]);
+        return true;
+      }),
+    [modes],
+  );
 
   const info = mode ? MODES[mode] : null;
   return (

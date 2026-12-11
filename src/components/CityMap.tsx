@@ -47,6 +47,7 @@ import {
   turnAngle,
 } from "./mapGame";
 import { nextFlags } from "../map/nextFlags";
+import { act, isWalkMove } from "../map/actions";
 import "./GeographyMap.css";
 import "./CityMap.css";
 /**
@@ -223,7 +224,8 @@ function layoutMarkers(
   items: { marker: maplibregl.Marker; element: HTMLElement; fan: number }[],
   mode: "rows" | "hide",
 ) {
-  const layout = () => {
+  const layout = (e?: unknown) => {
+    if (isWalkMove(e)) return; // skip the walk engine's per-frame moves (src/map/actions.ts)
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     for (const { marker, element, fan } of items) {
       const p = map.project(marker.getLngLat());
@@ -387,9 +389,16 @@ export function CityMap({
     [clusterList, setClusterList] = useState<string[] | null>(null),
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
+      // Brief 18 §4.1 (map upgrade only): ?time= wins for one visit, and "Auto" (Boston's clock) is the default.
+      if (mapNext.on && mapNext.time) return mapNext.time;
       // v4.1: the map is always in the light day palette unless someone picked a time before.
-      return stored && timeModes.includes(stored) ? stored : "day";
+      return stored && timeModes.includes(stored) ? stored : mapNext.on && mapNext.features.timeWeather ? "auto" : "day";
     }),
+    /* Syntax: null means "Live". Logic (brief 18 §4.1, map upgrade only): a weather PREVIEW picked
+       in the map's Time / Weather filter, or ?wx= for one visit; it replaces the live preset for
+       the map's look only, and the filter labels it as a preview.
+       Connection: src/map/TimeWeather.tsx through MapNext's props. */
+    [weatherPreview, setWeatherPreview] = useState<"clear" | "cloudy" | "rain" | "snow" | "fog" | null>(() => (mapNext.on ? mapNext.weather : null)),
     [clock, setClock] = useState(() => new Date()),
     [building, setBuilding] = useState<BuildingFocus | null>(null),
     [evaluation, setEvaluation] = useState<Evaluation | null | "failed">(null),
@@ -658,8 +667,9 @@ export function CityMap({
         corners: [corner(0, h * 0.12), corner(w, h * 0.12), corner(w, h), corner(0, h)],
       });
     };
-    const update = () => {
-      if (!active) return;
+    // `isWalkMove`: the walk engine's per-frame moves are skipped; it fires one plain "moveend" when the walker stops (src/map/actions.ts).
+    const update = (e?: unknown) => {
+      if (!active || isWalkMove(e)) return;
       setZoom(map.getZoom());
       readView();
       const current = dataRef.current;
@@ -680,15 +690,15 @@ export function CityMap({
     });
     map.on("moveend", update);
     // Compass and minimap follow the camera while it moves, at most ten times a second.
-    map.on("move", () => {
+    map.on("move", (e) => {
       const now = performance.now();
-      if (active && now - viewAt > 100) {
+      if (active && now - viewAt > 100 && !isWalkMove(e)) {
         viewAt = now;
         readView();
       }
     });
-    map.on("zoom", () => {
-      if (active) {
+    map.on("zoom", (e) => {
+      if (active && !isWalkMove(e)) {
         zoomRef.current = map.getZoom();
         setZoom(map.getZoom());
       }
@@ -1028,7 +1038,8 @@ export function CityMap({
     useMemo(() => areaStations.slice(0, 25).map((s) => s.id), [areaStations]),
     centreStop?.place.id ?? null,
   );
-  const weather = live.weather.data?.preset ?? "clear";
+  const liveWeather = live.weather.data?.preset ?? "clear";
+  const weather = weatherPreview ?? liveWeather;
   const blocksReady = Boolean(footprints);
   useEffect(() => {
     const map = mapRef.current;
@@ -1277,7 +1288,8 @@ export function CityMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const recluster = () => {
+    const recluster = (e?: unknown) => {
+      if (isWalkMove(e)) return; // skip the walk engine's per-frame moves (src/map/actions.ts)
       // Only real listing records cluster. The five illustrative sample homes keep their own
       // pins (stacked when they overlap), as before, so every sample pin stays directly clickable.
       const listed = homes.filter((h) => h.listing),
@@ -1764,7 +1776,8 @@ export function CityMap({
       );
     }
     if (phase !== "night" || level !== 2 || simplified) return;
-    const compute = () => {
+    const compute = (e?: unknown) => {
+      if (isWalkMove(e)) return; // skip the walk engine's per-frame moves (src/map/actions.ts)
       const counts = new Map<string, number>();
       for (const line of toLines(map.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" })))
         for (const end of [line.coords[0], line.coords[line.coords.length - 1]]) {
@@ -1928,6 +1941,22 @@ export function CityMap({
   const enterWalk = (point: Coord) => {
     const map = mapRef.current;
     if (!map || walkRef.current) return;
+    /* Syntax: `act` returns true when a listener took the request. Logic (brief 18 §1): with the
+       map upgrade on, "Walk this street" is the rebuilt walk in src/map/Walk.tsx (smooth, on the
+       shared engine); it also gets this map's "what lies that way" lines. When the upgrade is
+       off, or that area has no upgrade, nothing answers and the older walk below runs as before.
+       Connection: src/map/actions.ts. */
+    if (
+      mapNext.on &&
+      act("streetWalk", {
+        point,
+        facts: (at: Coord, heading: number) =>
+          directionFacts(at, heading, { stations: dataRef.current?.amenities ?? [], destination, parks: roads.current.parks, homes: homesRef.current.map(samplePosition) }),
+      })
+    ) {
+      setWalkNotice("");
+      return;
+    }
     readRoads(map);
     const pos = findStart(point);
     if (!pos) {
@@ -2393,6 +2422,18 @@ export function CityMap({
               onSimplify={() => setSimplified(true)}
               onHomeOpen={onHomeOpen}
               onOwnsWeather={setNextWeather}
+              timeMode={timeMode}
+              weatherPreview={weatherPreview}
+              liveWeather={liveWeather}
+              onTimeMode={(next) => {
+                setTimeMode(next);
+                try {
+                  localStorage.setItem("nestq-map-time", next);
+                } catch {
+                  /* Optional storage: the choice still applies for this page view. */
+                }
+              }}
+              onWeatherPreview={setWeatherPreview}
             />
           </Suspense>
         )}

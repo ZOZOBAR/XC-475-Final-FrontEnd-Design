@@ -20,7 +20,10 @@ import { startTier, watchdogStart, watchdogStep, type WatchdogState } from "./ti
 import type { Host, WorldState } from "./three/types";
 import { ColourBy } from "./ColourBy";
 import { Tour } from "./Tour";
-import { FreeWalk } from "./FreeWalk";
+import { Walk, type WalkKind } from "./Walk";
+import { GamepadUi } from "./GamepadUi";
+import { TimeWeather, type TimeChoice, type WeatherChoice } from "./TimeWeather";
+import { isWalkMove, onAction } from "./actions";
 import "./mapNext.css";
 
 /**
@@ -56,6 +59,12 @@ export type MapNextProps = {
   onHomeOpen?: (id: string) => void;
   /** Tells CityMap that the 3D weather layer is drawing, so its flat particle canvas can rest. */
   onOwnsWeather: (owns: boolean) => void;
+  /** The hour and weather choices (brief 18 §4.1): CityMap owns them, TimeWeather.tsx shows them. */
+  timeMode: TimeChoice;
+  weatherPreview: WeatherChoice | null;
+  liveWeather: string;
+  onTimeMode: (time: TimeChoice) => void;
+  onWeatherPreview: (weather: WeatherChoice | null) => void;
 };
 
 const log = (...parts: unknown[]) => console.info("[NestQ map]", ...parts);
@@ -96,8 +105,11 @@ export default function MapNext(props: MapNextProps) {
   // The "Colour by" picture in force, so the three.js buildings take the same colours.
   const [tint, setTint] = useState<Paint | null>(null);
   const [touring, setTouring] = useState(false);
-  const [freeWalking, setFreeWalking] = useState(false);
+  // Which walk is running: "free", "street" or none. `freeWalking` keeps its old meaning: a walk of this component is on.
+  const [walkKind, setWalkKind] = useState<WalkKind | null>(null);
+  const freeWalking = walkKind !== null;
   const byVisitor = useRef(true);
+  const walkAllow = useMemo(() => ({ free: flags.features.freeWalk, street: flags.features.streetWalk }), [flags]);
 
   useEffect(() => {
     busy.current = { walking: props.walking || freeWalking, touring };
@@ -141,7 +153,8 @@ export default function MapNext(props: MapNextProps) {
 
   /* Section: which enabled area is live. Logic: CityMap's selection wins; otherwise the camera centre. */
   useEffect(() => {
-    const decide = () => {
+    const decide = (e?: unknown) => {
+      if (isWalkMove(e)) return; // the walk engine's per-frame moves; one plain "moveend" follows when it stops
       const c = map.getCenter();
       const next = flags.areas.find((a) => a.id === selectedAreaId) ?? (map.getZoom() >= 13.4 ? areaAt(flags, c.lng, c.lat) : null);
       setArea((old) => (old?.id === next?.id ? old : next));
@@ -202,6 +215,7 @@ export default function MapNext(props: MapNextProps) {
     };
   }, [map, scene, index, area, flags, reduceMotion]);
   const closeCard = () => focus.current?.open(null);
+  const areaFootprints = useMemo(() => (area && footprints ? footprints.features.filter((f) => f.properties?.area === area.id) : []), [area, footprints]);
   /** Opens a building's card by City parcel id or footprint id; `visitor` false keeps keyboard focus where it is (the tour). */
   const openBuilding = (id: string, visitor = true) => {
     const footprintId = index?.byParcel.get(id) ?? id;
@@ -212,6 +226,35 @@ export default function MapNext(props: MapNextProps) {
       b = index?.buildings.get(footprintId);
     if (visitor && el && b && el.clientWidth < DOCK_BELOW) map.easeTo({ center: b.anchor, offset: [0, -el.clientHeight * 0.26], duration: reduceMotion ? 0 : 500 });
   };
+
+  /* Section: requests from the game controller (actions.ts).
+     Syntax: each onAction returns its remover. Logic: "open" opens the building the map is
+     pointing at (the centre one when there is no pointer); "close" closes the open card;
+     "resetView" flies back to the area's first tour view. A walk answers "open" and "close"
+     itself (Walk.tsx), so these stand down while one runs. */
+  useEffect(() => {
+    const off = [
+      onAction("open", () => {
+        if (busy.current.walking || !candidate) return false;
+        openBuilding(candidate);
+        return true;
+      }),
+      onAction("close", () => {
+        if (!open) return false;
+        focus.current?.open(null);
+        return true;
+      }),
+      onAction("resetView", () => {
+        if (!area || busy.current.walking || busy.current.touring) return false;
+        const first = area.tour[1] ?? area.tour[0];
+        map.flyTo({ center: first?.center ?? area.center, zoom: first?.zoom ?? 15.4, pitch: first?.pitch ?? 55, bearing: first?.bearing ?? -20, duration: reduceMotion ? 0 : 1600 });
+        return true;
+      }),
+    ];
+    return () => off.forEach((remove) => remove());
+    // openBuilding reads refs and the current index; candidate, open and area are the triggers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, area, candidate, open, index, reduceMotion]);
 
   /* Section: Esc closes the card while focus is on the map. Syntax: capture phase, so this runs
      before CityMap's own Esc (which closes the selected-home card). */
@@ -424,10 +467,13 @@ export default function MapNext(props: MapNextProps) {
     el.setAttribute("data-nx-open", open?.id ?? "");
     el.setAttribute("data-nx-candidate", candidate ?? "");
     el.setAttribute("data-nx-layers", activeLayers.join(","));
+    // Present only while one of this component's walks runs: walk.css hides CityMap's street chips then.
+    if (walkKind) el.setAttribute("data-nx-walking", walkKind);
+    else el.removeAttribute("data-nx-walking");
     return () => {
-      for (const name of ["data-nx", "data-nx-tier", "data-nx-area", "data-nx-open", "data-nx-candidate", "data-nx-layers", "data-nx-fps"]) el.removeAttribute(name);
+      for (const name of ["data-nx", "data-nx-tier", "data-nx-area", "data-nx-open", "data-nx-candidate", "data-nx-layers", "data-nx-fps", "data-nx-walking"]) el.removeAttribute(name);
     };
-  }, [stage, tier, index, open, candidate, activeLayers]);
+  }, [stage, tier, index, open, candidate, activeLayers, walkKind]);
   useEffect(() => {
     // Syntax: a handle on `window` for Ved's console and the screenshot scripts; no UI uses it.
     const w = window as unknown as { __nestqMap?: unknown };
@@ -439,6 +485,9 @@ export default function MapNext(props: MapNextProps) {
 
   return (
     <div className="nx-overlay" data-tier={tier}>
+      {/* Syntax: renders nothing until a controller is connected. Logic: the game controller
+          (brief 18 §2). Connection: GamepadUi.tsx, gamepadConfig.ts; switch `features.gamepad`. */}
+      {flags.features.gamepad && <GamepadUi map={map} busy={props.walking || freeWalking || touring} />}
       {index && area && (flags.features.colourBy || flags.features.tour || flags.features.freeWalk) && !props.walking && (
         <div className="nx-tools" role="group" aria-label={area.name + " map tools"}>
           {flags.features.tour && area.tour.length > 0 && !freeWalking && (
@@ -451,13 +500,31 @@ export default function MapNext(props: MapNextProps) {
             />
           )}
           {flags.features.colourBy && !touring && !freeWalking && <ColourBy map={map} index={index} area={area} paint={paint} modes={flags.config.colourModes} onPaint={setTint} />}
-          {flags.features.freeWalk && !touring && (
-            <FreeWalk
+          {/* Syntax: one small component, two selects. Logic: time of day and weather as their own
+              filter beside "Colour by"; anything but Auto and Live is labelled a preview.
+              Connection: TimeWeather.tsx; CityMap.tsx owns the two values. */}
+          {flags.features.timeWeather && !touring && !freeWalking && (
+            <TimeWeather
+              time={props.timeMode}
+              phase={props.phase}
+              weather={props.weatherPreview}
+              liveWeather={props.liveWeather}
+              onTime={props.onTimeMode}
+              onWeather={props.onWeatherPreview}
+            />
+          )}
+          {/* Syntax: one component for both walks. Logic: "Walk freely" starts here; "Walk this
+              street" arrives from CityMap's chip through actions.ts. Connection: Walk.tsx. */}
+          {(flags.features.freeWalk || flags.features.streetWalk) && !touring && (
+            <Walk
               map={map}
               index={index}
-              bounds={area.bounds}
+              area={area}
+              footprints={areaFootprints}
               reduceMotion={reduceMotion}
-              onRunning={setFreeWalking}
+              allow={walkAllow}
+              cardOpen={Boolean(open)}
+              onRunning={setWalkKind}
               openBuilding={(id: string) => openBuilding(id)}
               closeCard={closeCard}
             />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { onAction } from "./actions";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { AreaConfig } from "./nextConfig";
 
@@ -32,6 +33,18 @@ export function Tour({ map, area, reduceMotion, onRunning, openBuilding }: Props
     map.stop();
     setStep(null);
   };
+
+  /* Section: the controller's tour button. Syntax: a handler on the action bus (actions.ts).
+     Logic: start when stopped, stop when running. */
+  useEffect(
+    () =>
+      onAction("tour", () => {
+        map.stop();
+        setStep((s) => (s === null ? 0 : null));
+        return true;
+      }),
+    [map],
+  );
 
   /* Section: tell MapNext while the tour runs; close the card when it ends. */
   useEffect(() => {
