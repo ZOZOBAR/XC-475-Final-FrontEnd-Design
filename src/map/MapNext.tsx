@@ -208,10 +208,29 @@ export default function MapNext(props: MapNextProps) {
     // `index.areaId` must match: for a moment after a switch the old area's data is still here.
     if (!flags.features.arrival || !props.arrival || !area || !index || index.areaId !== area.id || arrived.current.has(area.id)) return;
     arrived.current.add(area.id);
-    if (busy.current.walking || busy.current.touring || map.getZoom() >= 14.2) return;
-    const to = { center: area.center, zoom: 14.9, pitch: 58 };
-    if (reduceMotion) map.jumpTo(to);
-    else map.easeTo({ ...to, duration: 2200, essential: true });
+    /* CityMap fits the camera to the whole area when it is picked, and that move can still be
+       running (or about to start) when the data arrives. So: wait a moment, then wait for the
+       map to rest, then fly. A drag or a wheel in between cancels nothing: easeTo yields to it. */
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const go = () => {
+      timer = null;
+      if (map.isMoving()) {
+        map.once("moveend", wait);
+        return;
+      }
+      if (busy.current.walking || busy.current.touring || map.getZoom() >= 14.2) return;
+      const to = { center: area.center, zoom: 14.9, pitch: 58 };
+      if (reduceMotion) map.jumpTo(to);
+      else map.easeTo({ ...to, duration: 2200, essential: true });
+    };
+    const wait = () => {
+      timer = setTimeout(go, 300);
+    };
+    wait();
+    return () => {
+      if (timer) clearTimeout(timer);
+      map.off("moveend", wait);
+    };
     // `props.arrival` is fixed for a page; busy is a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [area, index, map, flags, reduceMotion]);
