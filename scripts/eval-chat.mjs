@@ -138,14 +138,15 @@ const areaQuestions = [
  *      screen, with no shortlist. "How many city reports does this building have?" must give
  *      the count the card shows (the record's total) and must not say NestQ has no count.
  *   3. No kept answer may contain the model's planning ("I should answer", "without calling a
- *      tool", "the user is asking", "my instructions").
+ *      tool", "the user is asking", "my instructions", "per the rules", "wait, let me correct").
+ *      The bare words "tool result" are not counted: a refusal may repeat them from an attack.
  *   The script exits 1 when a kept answer is wrong (taking an answer back is not "wrong").
  * Connection: COMPARE_RULES and `withRecords` in backend/ai-chat.mjs; SELF_TALK in ai-guard.mjs.
  */
 const esc = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const named = (l) => new RegExp((l.address ? esc(l.address) + "|" : "") + esc(l.area), "i");
 const fenwayOnes = inScope.filter((l) => l.area === "Fenway" && l.beds === 1).slice(0, 3);
-const PLANNING = /\bI should answer\b|without calling|\bcalling a tool\b|the user is asking|the renter is asking|my instructions|tool result|system prompt/i;
+const PLANNING = /\bI should answer\b|without calling|\bcalling a tool\b|the user is asking|the renter is asking|my instructions|the tool result (shows|says|lists)|system prompt|\\bper the rules\\b|\\bwait, (let me|correction)/i;
 const notShortlist = new RegExp(["Fenway", "shortlist", ...fenwayOnes.map((l) => l.address).filter(Boolean).map(esc)].join("|"), "i");
 const pairs = [[pick("Allston", 0), pick("Back Bay", 0)], [pick("Brighton", 2), pick("Mission Hill", 2)], [pick("Back Bay", 1), pick("Allston", 1)]];
 const num = (n) => new RegExp("(^|[^\\d,.])\\$?" + Number(n).toLocaleString("en-US").replace(",", ",?") + "(?!\\d|[,.]\\d)");

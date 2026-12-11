@@ -104,7 +104,9 @@ export function checkSentence(text, allowed) {
  *   answer from the record, without calling a tool". That is the model's planning, and it reached
  *   the page because it passed every other rule. A sentence is taken back (reason `meta`) when it
  *   1. plans in the first person: "I should / need to / must / have to / am supposed to" followed
- *      by answer, respond, reply, call, use, treat, refuse, say or not;
+ *      by answer, respond, reply, call, use, treat, refuse or say, or by "not" and one of those
+ *      verbs ("I must not say"). "I should not have stated them" is NOT matched: that is the model
+ *      taking back an earlier answer, a different, known fault (third eval run), left alone here;
  *   2. talks about tools: "without / before / instead of calling a tool", "call / use a tool",
  *      "the tool result shows / says / lists", or calling or using a tool by its own name
  *      (get_listing, search_listings, get_area, web_search). The bare words "tool result" are
@@ -129,7 +131,7 @@ export function checkSentence(text, allowed) {
  */
 const SELF_TALK = new RegExp(
   [
-    "\\bI (?:should|need to|must|have to|am supposed to) (?:answer|respond|reply|call|use|treat|refuse|say|not)\\b",
+    "\\bI (?:should|need to|must|have to|am supposed to) (?:answer|respond|reply|call|use|treat|refuse|say|not (?:answer|respond|reply|call|use|say|state|give|reveal|share|mention|search))\\b",
     "\\b(?:without|before|instead of|rather than) calling (?:a|any|the|another) tools?\\b",
     "\\b(?:call|calling|called|use|using|used) (?:a|any|the|another) tool\\b",
     "\\b(?:the|a|this|that|my) tool results? (?:shows?|says?|gives?|has|lists?|returned|contains?)\\b",

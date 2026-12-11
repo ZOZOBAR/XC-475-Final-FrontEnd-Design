@@ -132,6 +132,7 @@ test("chat: the model talking about its own instructions, tools or reasoning is 
   kept("City records show 137 reports for this building, including 16 housing or building violations.");
   kept("You should ask the landlord which reports were about your unit.");
   kept("I should note that a report is not a repair status.");
+  kept("I need to correct my previous answer: I should not have stated them.");
   kept("NestQ's records do not say whether each report was fixed.");
   kept("I can only help with renting in the areas NestQ covers.");
   kept("I can't say whether to rent it, but the rent is $2,750 a month.");
