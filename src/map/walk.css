@@ -91,7 +91,7 @@
 /* While walking, the "Ahead" card sits in the bottom left corner, clear of the bar and the junction buttons. */
 .nx-walk-bar ~ .nx-headsup {
   left: 14px;
-  bottom: 62px; /* above the map's own Legend and compass chips */
+  bottom: 104px; /* above the walk bar and the map's own Legend and compass chips (62px overlapped the bar's north dial) */
   translate: none;
   text-align: left;
   width: 220px;
