@@ -35,7 +35,11 @@ const POINTS_BACKGROUND: Readonly<Record<DigSeed["kind"], boolean>> = Object.fre
 export type ChatMessage = { id: number; role: "user" | "assistant"; text: string; state: "writing" | "done" | "removed"; listings: ChatListing[]; web?: WebSource[] | null; /** A short line above the message saying what it is about (a conversation carried over from the map's roof card). */ label?: string; /** Brief 18 item 3: the short points of an AI box, drawn as a list instead of `text`, when the visitor asked a question from the points. */ points?: string[] };
 /** A conversation started somewhere else (the roof card's inline chat), handed to the sidebar. */
 export type ChatHandoff = { conversationId: string; messages: ChatMessage[]; /** The home the conversation is about. */ listingId?: string };
-export type ChatPage = { screen: string; listingId: string | null; shortlist: string[] };
+/** Brief 20 (chat context). Syntax: `compared` is optional, so the roof card's own chat and older
+ *  callers need no change. Logic: the ids of the homes laid side by side on the Compare page, in
+ *  the order shown; without them the chat answered "which one?" about the shortlist. Connection:
+ *  src/App.tsx fills it; ask() below sends it; `page.compared` in backend/ai-chat.mjs. */
+export type ChatPage = { screen: string; listingId: string | null; shortlist: string[]; compared?: string[] };
 
 const REMOVED: Record<string, string> = {
   // Dec 8: "from its records" dropped, because an answer that used the web is checked against its sources too.
@@ -120,7 +124,7 @@ export function useChat(page: ChatPage) {
       { conversationId: conversation.current, message: question, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses, // A conversation carried over from a roof card is still about that home, although the
       // page behind the sidebar (Neighborhoods) has no listing open: without this the model
       // answers "no listing is open on this page". A listing page the visitor opens later wins.
-      screen: now.screen, listingId: now.listingId ?? carried.current, shortlist: now.shortlist, web: webSearchOn() },
+      screen: now.screen, listingId: now.listingId ?? carried.current, shortlist: now.shortlist, compared: now.compared, web: webSearchOn() },
       (event) => {
         if (event.type === "tool") setStatus(LOOKING[event.name] ?? "Looking that up…");
         else {
