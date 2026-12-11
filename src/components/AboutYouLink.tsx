@@ -26,7 +26,7 @@ export function AboutYouLink({ onOpen, fallback = null }: { onOpen?: () => void;
   if (!live || !general) return <>{fallback}</>;
   return (
     <p className="supporting-text ai-box-general">
-      This is the general version, the same for every visitor.{" "}
+      This is the general version.{" "}
       <button type="button" className="text-link" onClick={onOpen ?? (() => window.dispatchEvent(new CustomEvent("nestq:open-persona")))}>
         Make this about you
       </button>

@@ -135,7 +135,10 @@ test("API on: Dig deeper opens Ask NestQ with the full review; a question typed 
   await card(page).getByLabel("Ask about this home").fill("Is heat included?");
   await card(page).getByLabel("Ask about this home").press("Enter");
   await expect(panel.getByText("Heat is not in NestQ's records.")).toBeVisible();
-  expect(digs.length).toBe(2);
+  // Brief 18 item 3: the review is already in this conversation, so the question is simply the
+  // next line; it is not shown or stored a second time (tests/ai-continuation.spec.ts).
+  expect(digs.length).toBe(1);
+  await expect(panel.locator(".helper-chat-answer")).toHaveCount(2);
   expect(chats.length).toBe(1);
   expect(chats[0].message).toBe("Is heat included?");
   expect(chats[0].conversationId).toBe(digs[0].conversationId);
