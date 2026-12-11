@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 import { docksNow, setDocksWanted, startDocks, subscribeDocks } from "../../../live/bikeDocks";
 import type { Dock } from "../../../live/bluebikes";
-import type { LayerContext, NextLayer } from "../types";
+import type { LayerContext, NextLayer, WorldState } from "../types";
 import { createBadges, createHoverTag, lowPoly, type Badges, type HoverTag } from "./liveKit";
 
 /**
@@ -51,10 +51,10 @@ const turns = new Map<string, number>();
  * Connection: attach() below.
  */
 function models(T: typeof THREE) {
-  const blue = 0x2f7fd1,
-    deep = 0x1d4f8c,
-    metal = 0xb9c2c9,
-    plate = 0x8d99a3,
+  const blue = 0x3d95e8,
+    deep = 0x2563a8,
+    metal = 0xd3dade,
+    plate = 0xa9b3bb,
     tyre = 0x2a2623,
     cream = 0xfff6e2;
   const box = (x: number, y: number, z: number) => new T.BoxGeometry(x, y, z);
@@ -207,12 +207,24 @@ export const bikesLayer: NextLayer = {
     for (const mesh of [slots, kiosks, bikes]) {
       mesh.count = 0;
       mesh.frustumCulled = false;
+      // Buildings' shadows fall on the docks (they cast none themselves).
+      mesh.receiveShadow = true;
     }
     badges = createBadges(context, MAX_STATIONS, { fill: "#2f7fd1", ink: "#ffffff", edge: "#ffffff" });
     root.add(slots, kiosks, bikes, badges.object);
     tag = createHoverTag(context.map, "dock", () => (slots?.visible ? shown.map((d) => ({ lng: d.longitude, lat: d.latitude, text: words(d) })) : []));
     stop = startDocks(context.area.bounds);
     unsubscribe = subscribeDocks(() => context.repaint());
+  },
+  /* Syntax: `world` arrives when the hour changes; the three meshes share one material.
+     Logic: at dusk and night the docks get a little light of their own (a cool emissive tint) so
+     they stay readable on the dark streets; a drawing choice. Connection: three/host.ts setWorld(). */
+  world(world: WorldState) {
+    if (!slots) return;
+    const material = slots.material as THREE.MeshLambertMaterial;
+    material.emissive.setHex(0x2b5c96);
+    material.emissiveIntensity = world.phase === "night" ? 0.6 : world.phase === "dusk" ? 0.25 : 0;
+    ctx?.repaint();
   },
   update(frame) {
     if (!ctx || !slots || !kiosks || !bikes || !badges) return false;

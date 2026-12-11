@@ -21,7 +21,7 @@ import "./liveLegend.css";
  *     when the feed is not answering), what it is in plain words, the source as a link, and its
  *     age ("updated 8 s ago"). A feed whose newest report is old is shown as not live with its
  *     true age. Sample aircraft (tests only) and a previewed weather say so.
- *   - Collapsed (the default) it is one quiet chip, "Live · 4". Open, it is a short list.
+ *   - Collapsed (the default) it is one quiet chip, "Show live · 4". Open, it is a short list.
  *   - Required credit: the MBTA asks for "Data provided by MassDOT/MBTA" wherever its data shows.
  *     MapNext's credit line covers the trains. When buses draw and that line is not up (no
  *     trains, or the trains layer is off), this component shows the credit itself as a small
@@ -111,7 +111,7 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
   if (planesOn) {
     if (flags.planes === "sample") rows.push({ id: "planes", state: "sample", what: "Aircraft", detail: "Sample paths, not live aircraft", source: "Sample data", age: "" });
     else if (planes.status === "live" && planes.source)
-      rows.push({ id: "planes", state: stale(clock.perf - planes.receivedAt, 90), what: "Aircraft", detail: planes.planes.length + " over Boston, drawn large and low", source: link(planes.source.url, planes.source.name), age: ago(clock.perf - planes.receivedAt) });
+      rows.push({ id: "planes", state: stale(clock.perf - planes.receivedAt, 90), what: "Aircraft", detail: planes.planes.length + " over Boston, drawn lower than they fly", source: link(planes.source.url, planes.source.name), age: ago(clock.perf - planes.receivedAt) });
     else if (planes.status === "unavailable") rows.push({ id: "planes", state: "down", what: "Aircraft", detail: "Feed not answering", source: "Open aircraft feeds", age: "" });
   }
   if (bikesOn) {
@@ -126,7 +126,7 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
         ? { id: "bikes", state: "down", what: "Bluebikes docks", detail: "Feed not answering", source, age: "" }
         : !docks.wanted
           ? { id: "bikes", state: "paused", what: "Bluebikes docks", detail: "Zoom in on " + areaName + " to see them", source, age: "" }
-          : { id: "bikes", state: stale(clock.wall - (docks.feedAt ?? docks.receivedAt), 600), what: "Bluebikes docks", detail: bikes + " bikes at " + docks.docks.length + " docks. Counts per dock, not moving bikes", source, age: docks.feedAt ? ago(clock.wall - docks.feedAt) : "" },
+          : { id: "bikes", state: stale(clock.wall - (docks.feedAt ?? docks.receivedAt), 600), what: "Bluebikes docks", detail: bikes + " bikes at " + docks.docks.length + " docks (counts, not moving bikes)", source, age: docks.feedAt ? ago(clock.wall - docks.feedAt) : "" },
     );
   }
   const liveCount = rows.filter((r) => r.state === "live").length;
@@ -140,10 +140,10 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
             id: "weather",
             state: "live",
             what: "Weather and daylight",
-            detail: sky + " in Boston. The sun's place is worked out from the clock",
+            detail: sky + " in Boston (daylight from the clock)",
             source: (
               <>
-                {link("https://www.weather.gov/documentation/services-web-api", "National Weather Service")}, or {link("https://open-meteo.com/", "Open-Meteo")} when it is down · checked every 10 min
+                {link("https://www.weather.gov/documentation/services-web-api", "weather.gov")} or {link("https://open-meteo.com/", "Open-Meteo")} · checked every 10 min
               </>
             ),
             age: "",
@@ -182,8 +182,8 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
       {!quiet && (
         <button type="button" className="nx-tool nx-live-chip nestq-interactive" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
           <span className="nx-live-dot" data-state={liveCount > 0 ? "live" : "down"} aria-hidden="true" />
-          {open ? "Hide live list" : "Live · " + liveCount}
-          <span className="nx-live-sr"> {open ? "" : "things on the map are live. Show the list"}</span>
+          {open ? "Hide live list" : "Show live · " + liveCount}
+          <span className="nx-live-sr"> {open ? "" : "things on the map are live now"}</span>
         </button>
       )}
       {!quiet && open && (
@@ -217,7 +217,7 @@ export function LiveLegend({ stage, flags, activeLayers, trains, areaName, weath
               </li>
             ))}
           </ul>
-          <p className="nx-live-foot">Positions are real. Models are drawn larger than life so you can see them.</p>
+          <p className="nx-live-foot">Real positions, drawn larger than life.</p>
         </section>
       )}
     </div>

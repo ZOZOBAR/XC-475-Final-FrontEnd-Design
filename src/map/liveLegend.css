@@ -95,7 +95,7 @@
   }
 }
 .nx-live-panel {
-  width: 300px;
+  width: 330px;
   max-width: 100%;
   max-height: calc(100cqh - 124px);
   min-height: 120px;
@@ -164,6 +164,7 @@
   color: #5d5650;
   background: #f4efe9;
 }
+.nx-live-panel li[data-state="down"] .nx-live-age,
 .nx-live-panel li[data-state="down"] strong,
 .nx-live-panel li[data-state="down"] .nx-live-detail {
   color: #6b655f;
@@ -199,4 +200,11 @@
 .nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-live-chip,
 .nx-overlay:has(.nx-roof-card[data-docked="true"]) .nx-live-panel {
   display: none;
+}
+/* A narrow map (about 385 px beside the Ask NestQ sidebar): while the list is open the top-left
+   tools step aside, as they already do for the "Colour by" legend, so nothing overlaps. */
+@container nxmap (max-width: 560px) {
+  .nx-overlay:has(.nx-live[data-open="true"]) .nx-tools {
+    display: none;
+  }
 }

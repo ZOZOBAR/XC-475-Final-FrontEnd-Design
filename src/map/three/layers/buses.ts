@@ -1,12 +1,13 @@
 import type * as THREE from "three";
 import { BUS_POLL_MS, busesNow, setBusesWanted, startBuses, subscribeBuses, type Bus } from "../../../live/mbtaBuses";
-import type { LayerContext, NextLayer } from "../types";
+import type { LayerContext, NextLayer, WorldState } from "../types";
 import { createBadges, createHoverTag, lowPoly, type Badges, type HoverTag } from "./liveKit";
 
 /**
  * @summary The MBTA's live buses as small low-poly 3D buses that glide between reports
  *   (brief 18 §4b).
- * Syntax: one `THREE.InstancedMesh` draws every bus with one geometry and one draw call; each
+ * Syntax: one `THREE.InstancedMesh` draws every bus with one geometry and one draw call (a second
+ *   one draws the soft patch under each bus, and one `Points` object the route badges); each
  *   bus is one 4 x 4 matrix (`setMatrixAt`). The bus model is built nose-forward along +X, so a
  *   compass bearing b (0 = north, clockwise) is a turn of PI/2 - b about the up axis, exactly as
  *   the trains do it. `subscribeBuses` calls back when the store has a new answer.
@@ -21,6 +22,8 @@ import { createBadges, createHoverTag, lowPoly, type Badges, type HoverTag } fro
  *   Asking stops when the camera is zoomed out past about 14 or away from the area (`wanted`).
  *   The route number rides above each bus as a badge (one extra draw, no DOM); pointing at a bus
  *   shows "Route 57 bus" in a small tag.
+ *   At dusk and at night the buses carry a little light of their own (a warm emissive tint), so
+ *   they do not sink into the dark streets; a drawing choice.
  * Connection: three/host.ts; data and budget in src/live/mbtaBuses.ts; switch `layers.buses`;
  *   the legend row and the MBTA credit in map/LiveLegend.tsx.
  */
@@ -46,6 +49,7 @@ type Glider = {
 };
 let ctx: LayerContext | null = null;
 let mesh: THREE.InstancedMesh | null = null;
+let shade: THREE.InstancedMesh | null = null;
 let badges: Badges | null = null;
 let tag: HoverTag | null = null;
 let stop: (() => void) | null = null;
@@ -148,15 +152,38 @@ export const busesLayer: NextLayer = {
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    // Buildings' shadows fall on the buses (read from the shared shadow map; the buses cast none,
+    // because a moving caster would redraw the 4096 px shadow map every frame).
+    mesh.receiveShadow = true;
+    /* Syntax: a second InstancedMesh that SHARES the first one's matrices (`instanceMatrix`), so it
+       costs one draw and no extra bookkeeping. Logic: a soft dark patch under each bus grounds it
+       on the street, standing in for the shadow it does not cast. Connection: update() sets both counts. */
+    const patch = new T.PlaneGeometry(17.5, 6.6);
+    patch.rotateX(-Math.PI / 2);
+    patch.translate(0.6, 0.12, 0.5);
+    shade = new T.InstancedMesh(patch, new T.MeshBasicMaterial({ color: 0x1c1410, transparent: true, opacity: 0.2, depthWrite: false }), CAPACITY);
+    shade.instanceMatrix = mesh.instanceMatrix;
+    shade.count = 0;
+    shade.frustumCulled = false;
+    root.add(shade);
     badges = createBadges(context, CAPACITY, { fill: "#fffdfa", ink: "#2a2420", edge: "#f2b632" });
     root.add(mesh, badges.object);
     matrix = new T.Matrix4();
     spin = new T.Quaternion();
     size = new T.Vector3();
     up = new T.Vector3(0, 1, 0);
-    tag = createHoverTag(context.map, "bus", () => (mesh?.visible ? [...buses.values()].map((g) => ({ lng: g.lngLat[0], lat: g.lngLat[1], text: "Route " + g.route + " bus · live" })) : []));
+    tag = createHoverTag(context.map, "bus", () => (mesh?.visible ? [...buses.values()].map((g) => ({ lng: g.lngLat[0], lat: g.lngLat[1], text: "Route " + g.route + " bus" })) : []));
     stop = startBuses(context.area.bounds);
     unsubscribe = subscribeBuses(() => context.repaint());
+  },
+  /* Syntax: `world` arrives when the hour or weather changes. Logic: by day the bus is lit by the
+     shared sun only; at dusk and night a warm emissive tint is added so it stays readable.
+     Connection: three/host.ts setWorld(). */
+  world(world: WorldState) {
+    if (!mesh) return;
+    const material = mesh.material as THREE.MeshLambertMaterial;
+    material.emissive.setHex(0x8a5a14);
+    material.emissiveIntensity = world.phase === "night" ? 0.55 : world.phase === "dusk" ? 0.25 : 0;
   },
   update(frame) {
     if (!ctx || !mesh || !badges || !matrix || !spin || !size || !up) return false;
@@ -169,6 +196,7 @@ export const busesLayer: NextLayer = {
       take(now.status === "live" ? now.buses : []);
     }
     mesh.visible = near && buses.size > 0;
+    if (shade) shade.visible = mesh.visible;
     badges.setFade(near ? Math.max(0, Math.min(1, (frame.zoom - 15) / 0.6)) : 0);
     if (!mesh.visible) {
       // No buses (feed down, or none nearby): the badges of the last answer must go too.
@@ -204,6 +232,7 @@ export const busesLayer: NextLayer = {
     }
     badges.end();
     mesh.count = i;
+    if (shade) shade.count = i;
     mesh.instanceMatrix.needsUpdate = true;
     tag?.follow();
     return moving;
@@ -215,6 +244,7 @@ export const busesLayer: NextLayer = {
     stop = unsubscribe = null;
     tag = null;
     mesh = null;
+    shade = null;
     badges = null;
     buses.clear();
     applied = -1;
