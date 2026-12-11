@@ -336,6 +336,7 @@ export function CityMap({
   onHomeSelect,
   onHomeOpen,
   areaClickChangesArea = true,
+  livingMap = true,
   savedHomeIds,
   onToggleSave,
 }: {
@@ -354,9 +355,17 @@ export function CityMap({
    * Connection: ExplorePage passes all three; the Neighborhoods page passes none.
    */
   areaClickChangesArea?: boolean;
+  /**
+   * Syntax: optional, `= true` above. Logic (Dec 11): false keeps this map classic even when the
+   *   living-map switch is on: Explore's map is for picking homes, and the living map's tools,
+   *   live chip and aircraft crowded it. Connection: `nxOn` below; ExplorePage passes false.
+   */
+  livingMap?: boolean;
   savedHomeIds?: string[];
   onToggleSave?: (id: string, heart: HTMLElement) => void;
 }) {
+  /** The living map is on for this map: the site-wide switch and this caller both allow it. */
+  const nxOn = mapNext.on && livingMap;
   const node = useRef<HTMLDivElement>(null),
     panel = useRef<HTMLElement>(null),
     stage = useRef<HTMLDivElement>(null),
@@ -391,15 +400,15 @@ export function CityMap({
     [timeMode, setTimeMode] = useState<TimeMode>(() => {
       const stored = readStored("nestq-map-time") as TimeMode | null;
       // Brief 18 §4.1 (map upgrade only): ?time= wins for one visit, and "Auto" (Boston's clock) is the default.
-      if (mapNext.on && mapNext.time) return mapNext.time;
+      if (nxOn && mapNext.time) return mapNext.time;
       // v4.1: the map is always in the light day palette unless someone picked a time before.
-      return stored && timeModes.includes(stored) ? stored : mapNext.on && mapNext.features.timeWeather ? "auto" : "day";
+      return stored && timeModes.includes(stored) ? stored : nxOn && mapNext.features.timeWeather ? "auto" : "day";
     }),
     /* Syntax: null means "Live". Logic (brief 18 §4.1, map upgrade only): a weather PREVIEW picked
        in the map's Time / Weather filter, or ?wx= for one visit; it replaces the live preset for
        the map's look only, and the filter labels it as a preview.
        Connection: src/map/TimeWeather.tsx through MapNext's props. */
-    [weatherPreview, setWeatherPreview] = useState<"clear" | "cloudy" | "rain" | "snow" | "fog" | null>(() => (mapNext.on ? mapNext.weather : null)),
+    [weatherPreview, setWeatherPreview] = useState<"clear" | "cloudy" | "rain" | "snow" | "fog" | null>(() => (nxOn ? mapNext.weather : null)),
     [clock, setClock] = useState(() => new Date()),
     [building, setBuilding] = useState<BuildingFocus | null>(null),
     [evaluation, setEvaluation] = useState<Evaluation | null | "failed">(null),
@@ -431,7 +440,7 @@ export function CityMap({
        map card, and a browser shows nothing but the full-screen element. So with the upgrade on,
        the PAGE goes full screen and the card fills it by CSS (.is-fullscreen), which lets the
        sidebar open beside the map (rules in src/map/walk.css). With the upgrade off: the card, as before. */
-    const el = (mapNext.on ? document.documentElement : panel.current) as FsEl | null;
+    const el = (nxOn ? document.documentElement : panel.current) as FsEl | null;
     try {
       const go = el?.requestFullscreen?.bind(el) ?? el?.webkitRequestFullscreen?.bind(el);
       const result = go?.();
@@ -467,7 +476,7 @@ export function CityMap({
         }
       }
     };
-  }, [full]);
+  }, [full, nxOn]);
   const roads = useRef<{ lines: RoadLine[]; names: NamedLine[]; parks: Coord[] }>({ lines: [], names: [], parks: [] }),
     savedCamera = useRef<{ center: Coord; zoom: number; pitch: number; bearing: number } | null>(null),
     walkRef = useRef<WalkState | null>(null),
@@ -690,7 +699,7 @@ export function CityMap({
     map.on("load", () => {
       if (!active) return;
       setReady(true);
-      if (mapNext.on) setNextMap(map);
+      if (nxOn) setNextMap(map);
       readView();
     });
     map.on("moveend", update);
@@ -805,7 +814,7 @@ export function CityMap({
       // Brief 19: an area that has the map upgrade but is not in the data coverage list (Back Bay)
       // still needs its outline here, for its colour when zoomed out and for the click that picks it.
       features: data.neighborhoods.features.filter((f) =>
-        pilot.includes(f.properties.id) || f.properties.id === id || (mapNext.on && mapNext.areas.some((a) => a.id === f.properties.id)),
+        pilot.includes(f.properties.id) || f.properties.id === id || (nxOn && mapNext.areas.some((a) => a.id === f.properties.id)),
       ),
     };
     const stationPoints: GeoJSON.FeatureCollection = {
@@ -920,12 +929,12 @@ export function CityMap({
         map.getLayer(layer) ? (map.queryRenderedFeatures(point, { layers: [layer] })[0]?.properties ?? null) : null;
       map.on("mousemove", (e) => {
         const props = hit(e.point, "nb-fill");
-        /* Syntax: `mapNext.on && map.getZoom() >= 14` is true only when the upgrade draws this map close in.
+        /* Syntax: `nxOn && map.getZoom() >= 14` is true only when the upgrade draws this map close in.
            Logic: close in, the upgraded map shows buildings, places and its own cards, and the visitor already
              chose the area, so an area name trailing the pointer is noise. Zoomed out it still names each area.
            Connection: the classic map (upgrade off) is unchanged; the names when zoomed out come from
              src/map/areaTints.ts as well. */
-        if (props && !(mapNext.on && map.getZoom() >= 14)) popup.setLngLat(e.lngLat).setDOMContent(textNode(String(props.name ?? ""))).addTo(map);
+        if (props && !(nxOn && map.getZoom() >= 14)) popup.setLngLat(e.lngLat).setDOMContent(textNode(String(props.name ?? ""))).addTo(map);
         else popup.remove();
       });
       map.on("mouseout", () => popup.remove());
@@ -939,7 +948,7 @@ export function CityMap({
         }
         // Street level: a click on an extruded block focuses that building (brief 04 §B10).
         // Brief 16: with the map upgrade on, a building click opens its roof card (src/map/focus.ts) instead.
-        if (zoomRef.current >= STREET_ZOOM && !(mapNext.on && mapNext.features.roofCard)) {
+        if (zoomRef.current >= STREET_ZOOM && !(nxOn && mapNext.features.roofCard)) {
           const block = hit(e.point, "blocks");
           if (block?.id) {
             focusBuildingRef.current(String(block.id));
@@ -973,7 +982,7 @@ export function CityMap({
     for (const layer of ["stations-circle", "stations-t", "stations-name"])
       map.setLayoutProperty(layer, "visibility", stations ? "visible" : "none");
     map.setLayoutProperty("records-circle", "visibility", records ? "visible" : "none");
-  }, [data, ready, id, area, records, stations]);
+  }, [data, ready, id, area, records, stations, nxOn]);
   /**
    * Extruded blocks for the selected area at their real heights, coloured by a hash of the id.
    * Syntax: `["get", "height"]` reads each footprint's own height (City of Boston roofprints,
@@ -1056,8 +1065,8 @@ export function CityMap({
      Connection: src/map/remoteSwitch.ts; RELEASE-KIT.md tells Ved how to flip it. */
   const remoteSwitch = useSyncExternalStore(subscribeRemote, remoteState);
   useEffect(() => {
-    if (mapNext.on && !mapNext.forced) startRemoteSwitch();
-  }, []);
+    if (nxOn && !mapNext.forced) startRemoteSwitch();
+  }, [nxOn]);
   const liveWeather = live.weather.data?.preset ?? "clear";
   const weather = weatherPreview ?? liveWeather;
   const blocksReady = Boolean(footprints);
@@ -1967,7 +1976,7 @@ export function CityMap({
        off, or that area has no upgrade, nothing answers and the older walk below runs as before.
        Connection: src/map/actions.ts. */
     if (
-      mapNext.on &&
+      nxOn &&
       act("streetWalk", {
         point,
         facts: (at: Coord, heading: number) =>
@@ -2447,7 +2456,7 @@ export function CityMap({
             component; CityMap only hands it the map and what it already knows.
           Connection: src/map/MapNext.tsx; switch in src/map/nextConfig.ts (VITE_MAP_NEXT, ?map=next).
         */}
-        {mapNext.on && ready && nextMap && (mapNext.forced || remoteSwitch === "on") && (
+        {nxOn && ready && nextMap && (mapNext.forced || remoteSwitch === "on") && (
           <Suspense fallback={null}>
             <MapNext
               map={nextMap}
@@ -2641,7 +2650,7 @@ export function CityMap({
               >
                 Walk this street
               </button>
-              {!(mapNext.on && mapNext.features.roofCard) && (
+              {!(nxOn && mapNext.features.roofCard) && (
                 <button className="city-chip nestq-interactive" onClick={inspectCentre}>
                   Inspect building
                 </button>

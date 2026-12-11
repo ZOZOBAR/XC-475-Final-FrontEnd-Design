@@ -60,6 +60,7 @@ export function GeographyMap({
   /** Syntax: optional props the 3D map (CityMap) uses. Logic: accepted here so both maps share one
    * prop type; the flat v1 map ignores them and behaves as before. Connection: NeighborhoodMap.tsx. */
   areaClickChangesArea?: boolean;
+  livingMap?: boolean;
   savedHomeIds?: string[];
   onToggleSave?: (id: string, heart: HTMLElement) => void;
 }) {

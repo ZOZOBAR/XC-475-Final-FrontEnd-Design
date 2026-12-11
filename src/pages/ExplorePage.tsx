@@ -338,11 +338,14 @@ export function ExplorePage(context: DemoContext) {
             <NeighborhoodMap
               area={preferences.area}
               onAreaChange={context.setAreaFilter}
-              /* Syntax: three props added in brief 14 §A. Logic: on Explore a click on empty map
+              /* Dec 11: `livingMap={false}` keeps this map classic (the living map stays on
+                 Neighborhoods), so picking homes is not crowded by its tools.
+                 Syntax: three props added in brief 14 §A. Logic: on Explore a click on empty map
                  never changes the area (the area is chosen in the filters), and the map's home card
                  gets the same save heart as the list, bird flight included.
                  Connection: CityMap.tsx props; context.saved / toggleSave from App.tsx. */
               areaClickChangesArea={false}
+              livingMap={false}
               savedHomeIds={context.saved}
               onToggleSave={(id, heart) => {
                 if (!context.saved.includes(id)) flyBirdToShortlist(heart);

@@ -39,3 +39,9 @@ Siyu: the living map (PR #69) has too many controls on screen; fold them the way
 - CDS now lines up with the real map: OpenStreetMap already maps it as 18 stacked parts with their own bottom and top heights (0–5 m up to 74–89 m, colour tag #5a81a0). The model raises each part from the basemap tiles, so outline, offsets and heights are OSM's, not estimates; exposed lower tops are green terraces. The drawn version stays only as a fallback if the parts are not found.
 - Merged demo-day (PR #69 was merged); PR #70 now targets demo-day.
 - Checks: tsc, eslint, build pass. The 3D view itself still needs a look on a real GPU.
+
+## Update 10:50
+- Explore keeps the classic map: new `livingMap` prop on CityMap (default true); ExplorePage passes false. The living map's tools, live chip, aircraft credit and hint had crowded the small Explore map. Neighborhoods keeps the living map.
+- Narrow map cards: layer pills turn icon-only (words still read by screen readers); no stretching to the search width.
+- Why the Explore map looked worse locally: the list column had been dragged wider (saved per browser as `nestq-explore-list`), so the map card was narrow and its header wrapped; plus the living map's extras. Default list width is 560 px.
+- Checks: tsc, eslint (0 warnings on changed files), build; map-calm + brief14 Explore specs 8/8.
