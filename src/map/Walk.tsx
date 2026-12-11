@@ -168,6 +168,34 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
     made.setCollider(buildCollider(area.center, footprints));
     (window as unknown as { __nestqWalk?: Engine }).__nestqWalk = made;
 
+    /**
+     * @summary Zoom inside a walk (brief 21): the wheel, a trackpad pinch, the + and - buttons.
+     * Syntax: a "wheel" listener in the capture phase on the map's outer element runs before
+     *   MapLibre's own (on an inner element); `stopPropagation` keeps MapLibre's scroll zoom out
+     *   of it and `preventDefault` keeps the page still (`passive: false` allows that). A
+     *   trackpad pinch arrives as a wheel event with `ctrlKey` set. `deltaMode` 1 is lines, 2 pages.
+     * Logic: the walk engine eases the camera to its own zoom every frame, so MapLibre's zoom was
+     *   eased straight back ("zooming out does not work"). Each wheel step now moves the engine's
+     *   aim instead (MapLibre's own rates: 450 px a level for a wheel, 100 for a pinch), and the
+     *   engine eases there and stays. Like the keys, the wheel belongs to the walk while it runs,
+     *   even when MapLibre's "use Ctrl + scroll" guard is on: the walk's start button unmounts and
+     *   takes the map's focus with it, which switched that guard back on in the middle of a walk.
+     * Connection: engine.zoomBy() in walk/engine.ts; "zoom" comes from CityMap's zoomTo through
+     *   actions.ts. Removed in this effect's cleanup.
+     */
+    const onWheel = (ev: WheelEvent) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const px = ev.deltaMode === 1 ? ev.deltaY * 40 : ev.deltaMode === 2 ? ev.deltaY * 800 : ev.deltaY;
+      made.zoomBy(Math.max(-1, Math.min(1, -px / (ev.ctrlKey ? 100 : 450))));
+    };
+    const box = map.getContainer();
+    box.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    const offZoom = onAction("zoom", (direction) => {
+      made.zoomBy(Number(direction) > 0 ? 0.8 : -0.8);
+      return true;
+    });
+
     /* The street network. Syntax: "sourcedata" fires when tiles of a source arrive. Logic: read
        once now; read again (at most every 1.5 s) when the road tiles change, so a long walk
        never runs off the end of what was loaded at the start. */
@@ -230,6 +258,8 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
 
     return () => {
       made.dispose();
+      box.removeEventListener("wheel", onWheel, { capture: true });
+      offZoom();
       engine.current = null;
       delete (window as unknown as { __nestqWalk?: Engine }).__nestqWalk;
       window.clearTimeout(roadTimer);
@@ -306,11 +336,11 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
         <p className="nx-walk-keys">
           {street ? (
             <>
-              <kbd>W</kbd> <kbd>S</kbd> walk · <kbd>A</kbd> <kbd>D</kbd> look and turn · <kbd>Esc</kbd> leave
+              <kbd>W</kbd> <kbd>S</kbd> walk · <kbd>A</kbd> <kbd>D</kbd> look and turn · scroll to zoom · <kbd>Esc</kbd> leave
             </>
           ) : (
             <>
-              <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> leave
+              <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>Q</kbd> <kbd>E</kbd> turn · scroll to zoom · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> leave
             </>
           )}
         </p>

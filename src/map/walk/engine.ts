@@ -71,6 +71,8 @@ export type Engine = {
   steer(heading: number): void;
   /** Ease the camera to this zoom and tilt (the descent into a walk); the right stick adjusts it afterwards. */
   aim(zoom: number, pitch: number, instant?: boolean): void;
+  /** Zoom in (+) or out (-) by this many levels, eased, within the walk's range (wheel, pinch, the + and - buttons). */
+  zoomBy(levels: number): void;
   hud(): Hud;
   /** Frame-time numbers since the engine started: for tests and the report. */
   stats(): { frames: number; worstMs: number; over25: number };
@@ -92,7 +94,13 @@ export const WALK = {
   alignRate: 2.2,
   takeBranchDot: 0.3, // a branch must be within about 72° of the view to be taken without asking
   flyPixels: 460, // fly mode: screen pixels a second at full trigger
+  /* Dec 11 (brief 21): a walker may zoom out from the street to a view of the surrounding
+     blocks (16) and back in. Before, 17.4 was the floor and every outside zoom was eased back. */
+  walkZoomOut: 16,
+  walkZoomIn: 19.6,
 };
+/** Syntax: a tuple. Logic: the zoom range of each engine mode. Connection: frame() and zoomBy(). */
+const zoomRange = (mode: EngineMode): [number, number] => (mode === "fly" ? [11.5, 19.5] : [WALK.walkZoomOut, WALK.walkZoomIn]);
 
 const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 const typing = () => {
@@ -120,6 +128,7 @@ export function createEngine(options: EngineOptions): Engine {
   let pending: number | null = null; // a heading picked with steer()
   let aim: { zoom: number; pitch: number } | null = null; // where the camera's zoom and tilt are easing to
   let setBearing = bearing; // the bearing this engine last gave the map, to notice a mouse drag
+  let setZoom = map.getZoom(); // the zoom this engine last gave the map, to notice a pinch or wheel it did not make
   let waiting = false, deadEnd = false;
   const input: WalkInput = { forward: 0, strafe: 0, turn: 0, tilt: 0, zoom: 0, fast: 0 };
   const slid: [number, number] = [0, 0];
@@ -285,6 +294,15 @@ export function createEngine(options: EngineOptions): Engine {
     const mapBearing = map.getBearing();
     if (Math.abs(wrap(mapBearing - setBearing)) > 0.01) sinceTurn = 0;
     bearing = mapBearing;
+    /* Syntax: same idea as the bearing above, for the zoom. Logic (brief 21): a zoom the engine
+       did not make (a touch pinch, MapLibre's own wheel zoom) becomes the new aim, so the engine
+       never eases it back. Connection: Walk.tsx sends the wheel and the + and - buttons through
+       zoomBy(), which moves the aim directly. */
+    const mapZoom = map.getZoom();
+    if (aim && Math.abs(mapZoom - setZoom) > 0.001) {
+      const [lo, hi] = zoomRange(mode);
+      aim.zoom = Math.max(lo, Math.min(hi, mapZoom));
+    }
     if (mode !== "street") {
       const c = map.getCenter();
       [x, y] = frameOf.toLocal(c.lng, c.lat);
@@ -395,7 +413,7 @@ export function createEngine(options: EngineOptions): Engine {
       }
     }
     const camera: { center: [number, number]; bearing: number; pitch?: number; zoom?: number } = { center: [lng, lat], bearing };
-    const [zLo, zHi] = mode === "fly" ? [11.5, 19.5] : [17.4, 19.6];
+    const [zLo, zHi] = zoomRange(mode);
     const pLo = mode === "fly" ? 0 : 35;
     if (aim) {
       // The descent into a walk, and stick adjustments afterwards, ease toward `aim`.
@@ -421,6 +439,7 @@ export function createEngine(options: EngineOptions): Engine {
       // Marked as a walk move (actions.ts): the map's "camera stopped" work waits until the walker stops.
       map.jumpTo(camera, WALK_MOVE);
       setBearing = map.getBearing();
+      setZoom = map.getZoom();
       movedAt = now;
       unsettled = true;
     } else if (unsettled && now - movedAt > 160) {
@@ -479,6 +498,21 @@ export function createEngine(options: EngineOptions): Engine {
     aim(zoom, pitch, instant) {
       aim = { zoom, pitch };
       if (instant) map.jumpTo({ zoom, pitch });
+      setZoom = map.getZoom();
+    },
+    /**
+     * @summary Zoom the walk's view in or out, smoothly, without leaving the walk.
+     * Syntax: `??=` assigns only when `aim` is still null; Math.max/min clamp to the range.
+     * Logic: moves the target the frame loop already eases toward (about 0.2 s), so the wheel,
+     *   a trackpad pinch, the + and - buttons and the controller all share one smooth zoom, and
+     *   nothing snaps back. W A S D, the turn keys, the heads-up card and Enter do not depend on
+     *   the zoom, so they keep working anywhere in the range.
+     * Connection: Walk.tsx (wheel listener and the "zoom" action from CityMap's buttons).
+     */
+    zoomBy(levels) {
+      const [lo, hi] = zoomRange(mode);
+      aim ??= { zoom: map.getZoom(), pitch: map.getPitch() };
+      aim.zoom = Math.max(lo, Math.min(hi, aim.zoom + levels));
     },
     hud: () => hud,
     stats: () => ({ ...stats }),

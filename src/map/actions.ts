@@ -24,7 +24,8 @@ export type ActionName =
   | "weather" // detail: +1 | -1, step through the weather previews
   | "tour" // start or stop the tour
   | "help" // show or hide the controller help
-  | "resetView"; // camera back to the area's opening view
+  | "resetView" // camera back to the area's opening view
+  | "zoom"; // detail: +1 | -1, CityMap's + and - buttons; a walk answers it with its own smooth zoom (brief 21)
 
 /** What CityMap hands over when the visitor presses "Walk this street". */
 export type StreetWalkRequest = {

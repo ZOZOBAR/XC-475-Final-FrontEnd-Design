@@ -2237,6 +2237,10 @@ export function CityMap({
   const zoomTo = (direction: 1 | -1) => {
     const map = mapRef.current;
     if (!map) return;
+    // Syntax: act() returns true when a handler took the request. Logic (brief 21): inside the
+    // living map's walk the walk engine owns the camera, so it zooms itself, smoothly, instead of
+    // this easeTo (which it would ease back). Connection: src/map/Walk.tsx registers "zoom".
+    if (act("zoom", direction)) return;
     if (direction === 1 && level === 1) {
       const target = subAreas[id]?.[0];
       map.easeTo({
