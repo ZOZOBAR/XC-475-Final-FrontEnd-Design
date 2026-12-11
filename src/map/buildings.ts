@@ -68,9 +68,37 @@ function boxes(features: GeoJSON.Feature[]): Box[] {
 }
 /** About 0.0004 degrees is 33 to 45 m in Boston: the pad for "near" bounding-box candidates. */
 const PAD = 0.0004;
+/**
+ * @summary A coarse grid over the footprints, so a point is tested against the few boxes near
+ *   it instead of every building of the area.
+ * Syntax: `WeakMap` keeps one grid per box list and lets it be freed with the list; a cell is
+ *   0.002 degrees (about 160 to 220 m); each box is filed, padded, in every cell it touches.
+ * Logic (brief 19 §2): Brighton is 4,300 parcels against 6,600 footprints: 28 million box tests
+ *   froze the page for a tenth of a second. Each cell's list keeps the file order, so the
+ *   answer ("the first footprint that contains the point, else the nearest") is unchanged.
+ * Connection: locate() below.
+ */
+const CELL = 0.002;
+const grids = new WeakMap<Box[], Map<string, Box[]>>();
+function gridOf(all: Box[]): Map<string, Box[]> {
+  let grid = grids.get(all);
+  if (grid) return grid;
+  grid = new Map();
+  for (const b of all) {
+    for (let x = Math.floor((b.minX - PAD) / CELL); x <= Math.floor((b.maxX + PAD) / CELL); x++)
+      for (let y = Math.floor((b.minY - PAD) / CELL); y <= Math.floor((b.maxY + PAD) / CELL); y++) {
+        const key = x + ":" + y;
+        const cell = grid.get(key);
+        if (cell) cell.push(b);
+        else grid.set(key, [b]);
+      }
+  }
+  grids.set(all, grid);
+  return grid;
+}
 function locate(point: Coord, all: Box[], nearM: number): { id: string; how: "inside" | "nearest" } | null {
   let best: { id: string; d: number } | null = null;
-  for (const b of all) {
+  for (const b of gridOf(all).get(Math.floor(point[0] / CELL) + ":" + Math.floor(point[1] / CELL)) ?? []) {
     if (point[0] < b.minX - PAD || point[0] > b.maxX + PAD || point[1] < b.minY - PAD || point[1] > b.maxY + PAD) continue;
     const id = String(b.f.properties?.id);
     if (insideFootprint(point, b.f.geometry)) return { id, how: "inside" };

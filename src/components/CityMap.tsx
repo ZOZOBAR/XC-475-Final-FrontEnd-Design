@@ -2183,12 +2183,34 @@ export function CityMap({
   const property = data?.properties.find(
     (p) => p.id === selected && (area === "All areas" || p.neighborhoodId === id),
   );
-  const properties =
-    data?.properties.filter(
-      (p) =>
-        (area === "All areas" || p.neighborhoodId === id) &&
-        (!inView || inView.includes(p.id)),
-    ) ?? [];
+  /*
+   * Syntax: `useMemo` keeps the list (and the <option> elements made from it) between renders
+   *   until the data, the area or the set of addresses in view changes; `new Set` makes the
+   *   "is it in view" test one lookup instead of a scan.
+   * Logic (brief 19 §2): the same result as before. Brighton has thousands of recorded addresses;
+   *   filtering them with `inView.includes` and rebuilding thousands of <option>s on EVERY render
+   *   of this component was the freeze when switching to Brighton (profiled Dec 10).
+   * Connection: the "Recorded addresses in this map view" select below.
+   */
+  const properties = useMemo(() => {
+    const seen = inView ? new Set(inView) : null;
+    return (
+      data?.properties.filter(
+        (p) =>
+          (area === "All areas" || p.neighborhoodId === id) &&
+          (!seen || seen.has(p.id)),
+      ) ?? []
+    );
+  }, [data, area, id, inView]);
+  const propertyOptions = useMemo(
+    () =>
+      properties.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.address}
+        </option>
+      )),
+    [properties],
+  );
   // No planning polygon (Brookline) means the MBTA join never ran there: unknown, not zero.
   const stationCount = data
     ? area === "All areas"
@@ -3006,11 +3028,7 @@ export function CityMap({
                   onChange={(e) => setSelected(e.target.value)}
                 >
                   <option value="">Select a public-record address</option>
-                  {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.address}
-                    </option>
-                  ))}
+                  {propertyOptions}
                 </select>
               </label>
               {property && (
