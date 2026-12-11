@@ -4,6 +4,7 @@ import { getPersona } from "../data/persona";
 import { aiReady, fetchBox, useAiApiOn, type BoxSubject } from "../data/aiApi";
 import { digDeeper } from "../data/assistant";
 import { AiBox } from "./AiBox";
+import { AboutYouLink } from "./AboutYouLink";
 
 /**
  * @summary The tour, Compare and Neighborhoods boxes (brief 13 PR 3): rules first, Claude when ready.
@@ -103,7 +104,9 @@ export function PageAiBox({
         fullText={current.text}
         askLabel={askLabel}
         placeholder={placeholder}
-        onDig={(question) => digDeeper({ ...subject, text: current.text, question })}
+        // Brief 18 item 3: the points on screen go with the seed, so a typed question opens the
+        // sidebar on exactly what the visitor was reading (useChat().dig in src/data/chat.ts).
+        onDig={(question) => digDeeper({ ...subject, text: current.text, points: current.points, question })}
         notice={
           waiting ? (
             <p className="review-notice" role="status">
@@ -114,7 +117,12 @@ export function PageAiBox({
             </p>
           ) : null
         }
-      />
+      >
+        {/* Brief 18 item 5. Logic: a visitor with no stated wants gets the general box; one quiet
+            line says so and offers the persona panel. Drawn only with AI on and no persona.
+            Connection: src/components/AboutYouLink.tsx; "nestq:open-persona" in src/App.tsx. */}
+        <AboutYouLink />
+      </AiBox>
     </div>
   );
 }

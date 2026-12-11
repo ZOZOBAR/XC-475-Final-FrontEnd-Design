@@ -16,6 +16,7 @@ import { postedLabel } from "../pages/HomeCard";
 import type { AreaBuilding, AttachedHome } from "./buildings";
 import { pinToRoof, type CardFrame } from "./roofAnchor";
 import type { SceneLayer } from "./sceneLayer";
+import "./roofCardSources.css";
 
 /**
  * @summary React side of the roof anchor: hands the elements to roofAnchor.ts once they exist.
@@ -341,7 +342,15 @@ export function RoofCard({
           <li>
             <Emoji name="clipboard" size={20} />
             {b ? (
-              <span><strong>{reports}</strong> {reports === 1 ? "city report" : "city reports"} since {since(b.records.rentsmart.violationsSince ?? meta?.maintenanceWindowStart)}</span>
+              <span>
+                <strong>{reports}</strong> {reports === 1 ? "city report" : "city reports"} since {since(b.records.rentsmart.violationsSince ?? meta?.maintenanceWindowStart)}
+                {/* Brief 18 item 6. Syntax: a small second line inside the fact. Logic: this count and the
+                    building-code line below come from two different City datasets, and the AI review
+                    and chat quote both ("137 City reports, including 16 housing violations" beside
+                    "0 open, 1 closed" read as a contradiction). Each figure now names its source.
+                    Connection: .nx-src in roofCardSources.css; the Sources tab lists the same two. */}
+                <span className="nx-src">{meta?.sources.rentsmart?.label ?? "City of Boston RentSmart"}: violations, complaints and service requests of every kind</span>
+              </span>
             ) : (
               <span>No residential City record joined to this building</span>
             )}
@@ -349,7 +358,10 @@ export function RoofCard({
           {b && isd && (
             <li>
               <Emoji name="wrench" size={20} />
-              <span>Building-code violations: {isd.open + isd.closed === 0 ? "none on record" : isd.open + " open, " + isd.closed + " closed"}</span>
+              <span>
+                Building-code violations: {isd.open + isd.closed === 0 ? "none on record" : isd.open + " open, " + isd.closed + " closed"}
+                <span className="nx-src">City Inspectional Services cases{isdWindow() ? ", " + isdWindow()!.from.slice(0, 4) + " to " + isdWindow()!.to.slice(0, 4) : ""}. A separate record from the city reports above, so the two counts differ.</span>
+              </span>
             </li>
           )}
           {building.parcels.length > 1 && (

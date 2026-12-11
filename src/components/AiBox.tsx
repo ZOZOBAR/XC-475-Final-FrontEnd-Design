@@ -29,8 +29,10 @@ export type AiBoxThread = {
  *   1. 2 to 4 points, one line each, in Siyu's green-dot list, so the box can be scanned.
  *   2. "Dig deeper" opens the Ask NestQ panel with the full answer behind the points as NestQ's
  *      first message; the visitor carries on from there.
- *   3. A small question box. Typing a question and pressing Enter opens the panel the same way
- *      and sends the question there, after the full answer. One conversation, never a second
+ *   3. A small question box. Typing a question and pressing Enter opens the panel and sends
+ *      the question there. Since brief 18 (item 3) the panel then opens on what the visitor was
+ *      reading: these points as NestQ's first message, then the question (see dig() in
+ *      src/data/chat.ts for what the server is given). One conversation, never a second
  *      chat inside the card (Ved's choice offered in brief 13; reasons in the PR).
  *   When the chat is not available (AI off for this build or the server), there is nowhere to
  *   continue a conversation: "Dig deeper" opens the full text inside the card instead, and the
@@ -59,6 +61,7 @@ export function AiBox({
   onDig,
   notice,
   placeholder = "Is heat included?",
+  sourceLine,
   chat = "sidebar",
   thread,
   children,
@@ -74,6 +77,8 @@ export function AiBox({
   notice?: ReactNode;
   /** Brief 13 PR 3: an example question for this box (each page has its own). */
   placeholder?: string;
+  /** Brief 18 item 5: the source line in full, when neither of the two usual ones is the whole truth. */
+  sourceLine?: string;
   /** Where a conversation happens: in the Ask NestQ sidebar (default) or inside this box. */
   chat?: "sidebar" | "inline";
   /** The conversation to draw when `chat` is "inline". */
@@ -146,7 +151,7 @@ export function AiBox({
           )}
           {live || !inline ? "Dig deeper" : "Show less"}
         </button>
-        <span className="supporting-text ai-box-source">{byClaude ? "Powered by Claude" : "From NestQ's records"}</span>
+        <span className="supporting-text ai-box-source">{sourceLine ?? (byClaude ? "Powered by Claude" : "From NestQ's records")}</span>
       </div>
       {!live && inline && fullText && <p className="ai-box-full">{fullText}</p>}
       {/* Section: the conversation inside the box (chat="inline"). Syntax: role="log" announces
@@ -156,7 +161,11 @@ export function AiBox({
       {started && (
         <>
           <div className="ai-box-thread" ref={log} role="log" aria-live="polite" aria-label="Conversation about this home">
-            <ChatMessages messages={thread.messages} />
+            {/* Brief 18 item 3. Syntax: filter() drops the message that stands for the points.
+                Logic: in the box the points are already on screen just above, so the thread starts
+                with the visitor's question; the message stays in the conversation and is the first
+                thing shown after "Continue in sidebar". Connection: useChat().dig() in chat.ts. */}
+            <ChatMessages messages={thread.messages.filter((m) => !m.points)} />
             {thread.unavailable && <p className="ai-box-unavailable" role="status">{thread.unavailable}</p>}
           </div>
           <p className="helper-chat-status" role="status" aria-live="polite">
