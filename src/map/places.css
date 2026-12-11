@@ -110,22 +110,22 @@
   z-index: 2;
 }
 .nxp-cluster {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: 2px solid #fffdfa;
   background: #f3e9df;
   box-shadow: 0 0 0 1px rgba(46, 46, 46, 0.3), 0 3px 8px rgba(46, 46, 46, 0.24);
-  font-size: 13px;
+  font-size: 12px;
   transition: scale 150ms ease-out;
 }
 .nxp-cluster[data-size="m"] {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
 }
 .nxp-cluster[data-size="l"] {
-  width: 48px;
-  height: 48px;
+  width: 38px;
+  height: 38px;
   font-size: 14px;
 }
 .nxp-cluster:hover {

@@ -59,6 +59,8 @@ export type MapNextProps = {
   vehicles: Vehicle[];
   walking: boolean;
   simplified: boolean;
+  /** True on pages where the map is the subject (Neighborhoods), false where it must keep every home in view (Explore). */
+  arrival?: boolean;
   reduceMotion: boolean;
   onSimplify: () => void;
   onHomeOpen?: (id: string) => void;
@@ -201,6 +203,26 @@ export default function MapNext(props: MapNextProps) {
     // footprints identity changes when another area's file arrives; the area id is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [area, hasFootprints]);
+
+  /* Section: the arrival. Syntax: `arrived` remembers the areas already flown into on this
+     page view; `easeTo` is MapLibre's interruptible camera move (any drag or wheel stops it).
+     Logic: CityMap opens an area fitted whole, at city zoom, where the painted buildings are a
+     small patch. On the Neighborhoods page the map is the subject, so once the area's data is
+     in, the camera comes down to where the buildings read, one time per area. Not on Explore
+     (every home must stay in view), not while a walk or tour runs, and not if the visitor has
+     already zoomed in. With reduced motion the camera is placed, not flown.
+     Connection: `arrival` prop from CityMap.tsx; switch `features.arrival` in nextConfig.ts. */
+  const arrived = useRef(new Set<string>());
+  useEffect(() => {
+    if (!flags.features.arrival || !props.arrival || !area || !index || arrived.current.has(area.id)) return;
+    arrived.current.add(area.id);
+    if (busy.current.walking || busy.current.touring || map.getZoom() >= 14.2) return;
+    const to = { center: area.center, zoom: 14.9, pitch: 58 };
+    if (reduceMotion) map.jumpTo(to);
+    else map.easeTo({ ...to, duration: 2200, essential: true });
+    // `props.arrival` is fixed for a page; busy is a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area, index, map, flags, reduceMotion]);
 
   /* Section: building focus (feature A). */
   useEffect(() => {
