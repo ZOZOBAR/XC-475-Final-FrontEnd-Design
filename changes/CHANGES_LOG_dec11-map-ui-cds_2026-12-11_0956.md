@@ -33,3 +33,9 @@ Siyu: the living map (PR #69) has too many controls on screen; fold them the way
 ## Notes
 - Base is `feat/overnight-release-candidate` (PR #69), not `demo-day`: the living map exists only there. The PR targets that branch.
 - Production aircraft still need the Worker deployed (Ved).
+
+## Update 10:38
+- Full screen: "Exit full screen" and "Map tools" share one height (40 px), one top line and a 10 px gap (phones: the exit pill is icon-only, name kept for screen readers). Checked by screenshot.
+- CDS now lines up with the real map: OpenStreetMap already maps it as 18 stacked parts with their own bottom and top heights (0–5 m up to 74–89 m, colour tag #5a81a0). The model raises each part from the basemap tiles, so outline, offsets and heights are OSM's, not estimates; exposed lower tops are green terraces. The drawn version stays only as a fallback if the parts are not found.
+- Merged demo-day (PR #69 was merged); PR #70 now targets demo-day.
+- Checks: tsc, eslint, build pass. The 3D view itself still needs a look on a real GPU.

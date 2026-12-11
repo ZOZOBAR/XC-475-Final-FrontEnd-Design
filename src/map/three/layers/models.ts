@@ -93,79 +93,210 @@ function buildStadium(world: WorldState) {
 }
 
 /**
- * @summary The BU Center for Computing & Data Sciences (665 Commonwealth Ave), code-built.
- * Syntax: `ctx.toScene(lng, lat)` gives the anchor in scene metres; every block is a BoxGeometry
- *   inside one Group turned to Commonwealth Avenue's direction (`rotation.y`).
+ * @summary The BU Center for Computing & Data Sciences (665 Commonwealth Ave), code-built on its
+ *   real outline.
+ * Syntax: `tilePolygons(map, "building", box)` reads OpenStreetMap building outlines from the
+ *   basemap tiles already on screen; `inRings` picks the one that contains the anchor point.
+ *   The longest edge gives the building's direction; the outline is turned into that frame to get
+ *   its length and depth, and the tower blocks are laid out in it (one Group, `rotation.y`).
  * Logic (Dec 11, Demo Day is held in this building): the City footprints predate it (finished
- *   2022), so the map showed an empty lot. This is a stylised stand-in, not a survey: a five-storey
- *   podium and a tower of stacked, offset "neighbourhood" blocks with green terraces on the
- *   exposed roofs, topped by an open three-storey pavilion. Published facts it follows: 19 storeys,
- *   305 ft (93 m) tall, five-storey podium, staggered green-roofed terraces (BU, BPDA, STRUCTURE
- *   magazine). Plan sizes and offsets are estimates. Anchor: the Saxbys café on its ground floor
- *   (OpenStreetMap point in public/places/fenway.json), moved a little north into the block.
- * Connection: called from `world()` below when the area is Fenway; switch `layers.models`.
+ *   2022), so the map drew nothing there. The podium is the real OSM outline raised five storeys
+ *   (so it lines up with the streets and its neighbours); above it a stylised tower of stacked,
+ *   offset blocks with green terraces and an open pavilion, 93 m at the top. Published facts it
+ *   follows: 19 storeys, 305 ft (93 m), five-storey podium, staggered green-roofed terraces (BU,
+ *   BPDA, STRUCTURE magazine). Tower sizes and offsets are estimates, not a survey. Until close-up
+ *   tiles are loaded it waits; if no outline is found by zoom 16 it falls back to an estimated
+ *   rectangle at the anchor. Anchor: the Saxbys café on its ground floor (OSM point in
+ *   public/places/fenway.json).
+ * Connection: `world()` and the map's "idle" event below, only in Fenway; switch `layers.models`.
  */
-const CDS = { lng: -71.10335, lat: 42.35021, turn: -0.18 };
+const CDS = { lng: -71.103321, lat: 42.350023, turn: -0.18 };
 let cdsBuilt = false;
-function buildCds() {
-  if (!ctx || cdsBuilt || ctx.area.id !== "fenway") return;
-  cdsBuilt = true;
-  const { THREE, root } = ctx;
-  const glass = new THREE.MeshLambertMaterial({ color: 0x9fb1ba });
-  const podiumGlass = new THREE.MeshLambertMaterial({ color: 0xb7aa9b });
-  const band = new THREE.MeshLambertMaterial({ color: 0x5f6a70 });
-  const green = new THREE.MeshLambertMaterial({ color: 0x7fa86b });
-  const frame = new THREE.MeshLambertMaterial({ color: 0xd9d4cc });
-  const group = new THREE.Group();
-  const FLOOR = 4.6;
-  // A block: glass box, a dark line at every floor, a green roof if `terrace`.
-  const block = (w: number, d: number, floors: number, y: number, x: number, z: number, mat: THREE.Material, terrace: boolean) => {
-    const h = floors * FLOOR;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    box.position.set(x, y + h / 2, z);
-    group.add(box);
-    for (let f = 1; f < floors; f++) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), band);
-      line.position.set(x, y + f * FLOOR, z);
-      group.add(line);
-    }
-    if (terrace) {
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 1, 0.6, d - 1), green);
-      roof.position.set(x, y + h + 0.3, z);
-      group.add(roof);
-    }
-    return y + h;
-  };
-  // Podium: five storeys, wider than the tower, along the avenue.
-  let y = block(66, 40, 5, 0, 0, 4, podiumGlass, true);
-  // Tower: stacked neighbourhoods, each shifted so its roof edge shows as a terrace.
-  const stack: [number, number, number, number, number][] = [
-    [42, 26, 3, -6, -2],
-    [40, 25, 3, 4, -4],
-    [42, 26, 3, -3, -1],
-    [38, 24, 3, 6, -3],
-  ];
-  for (const [w, d, floors, x, z] of stack) y = block(w, d, floors, y, x, z, glass, true);
-  // Pavilion: three storeys of open frame (posts and a roof), about 93 m at the top.
-  const PAV = 3 * FLOOR;
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(36, 1, 22), frame);
-  roof.position.set(1, y + PAV, -3);
-  group.add(roof);
-  for (const [px, pz] of [[-16, -13], [18, -13], [-16, 7], [18, 7], [1, -13], [1, 7]]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(1, PAV, 1), frame);
-    post.position.set(px, y + PAV / 2, pz);
-    group.add(post);
+let cdsTries = 0;
+/**
+ * @summary CDS from OpenStreetMap's own building parts (preferred path).
+ * Syntax: `querySourceFeatures` on the basemap's "building" layer; each part carries
+ *   `render_min_height` and `render_height` in metres and the OSM `colour` tag.
+ * Logic: OSM maps CDS as stacked parts, all tagged colour #5a81a0. Every such part whose centre is
+ *   within 80 m of the anchor is raised from its own bottom to its own top, so the model has the
+ *   real outline, offsets and heights and sits exactly on the basemap streets. Tiles repeat a
+ *   feature at their edges, so parts are de-duplicated by their first point and heights. Exposed
+ *   tops below the highest are drawn green (the terraces). Returns false if fewer than 3 parts.
+ * Connection: buildCds() below; Map data © OpenStreetMap contributors (credited in the map's ⓘ).
+ */
+function cdsFromParts(): boolean {
+  if (!ctx) return false;
+  const { THREE, root, map } = ctx;
+  let features: GeoJSON.Feature[];
+  try {
+    features = map.querySourceFeatures("openmaptiles", { sourceLayer: "building" }) as unknown as GeoJSON.Feature[];
+  } catch {
+    return false;
   }
-  const at = ctx.toScene(CDS.lng, CDS.lat);
-  group.position.set(at.x, 0, at.z);
-  group.rotation.y = CDS.turn;
-  group.traverse((o) => {
+  const seen = new Set<string>();
+  const parts: { ring: [number, number][]; lo: number; hi: number }[] = [];
+  for (const f of features) {
+    if (String(f.properties?.colour ?? "").toLowerCase() !== "#5a81a0") continue;
+    for (const rings of featurePolygons(f)) {
+      const ring = rings[0];
+      if (!ring || ring.length < 4) continue;
+      const cx = ring.reduce((a, q) => a + q[0], 0) / ring.length, cy = ring.reduce((a, q) => a + q[1], 0) / ring.length;
+      if (Math.hypot((cx - CDS.lng) * 82000, (cy - CDS.lat) * 111000) > 80) continue;
+      const lo = Number(f.properties?.render_min_height ?? 0), hi = Number(f.properties?.render_height ?? 0);
+      const key = ring[0].map((n) => n.toFixed(6)).join(",") + "|" + lo + "|" + hi;
+      if (hi <= lo || seen.has(key)) continue;
+      seen.add(key);
+      parts.push({ ring, lo, hi });
+    }
+  }
+  if (parts.length < 3) return false;
+  const top = Math.max(...parts.map((q) => q.hi));
+  const glassA = new THREE.MeshLambertMaterial({ color: 0x9fb1ba, side: THREE.DoubleSide });
+  const glassB = new THREE.MeshLambertMaterial({ color: 0x8ea2ad, side: THREE.DoubleSide });
+  const green = new THREE.MeshLambertMaterial({ color: 0x7fa86b, side: THREE.DoubleSide });
+  const roofTop = new THREE.MeshLambertMaterial({ color: 0xd9d4cc, side: THREE.DoubleSide });
+  const all = new THREE.Group();
+  all.name = "cds";
+  parts.forEach(({ ring, lo, hi }, k) => {
+    const plan = toPlan(ctx!, [ring])[0];
+    const r = plan.length > 1 && plan[0].equals(plan[plan.length - 1]) ? plan.slice(0, -1) : plan;
+    const v: number[] = [];
+    r.forEach((p, i) => {
+      const q = r[(i + 1) % r.length];
+      v.push(p.x, lo, p.y, p.x, hi, p.y, q.x, lo, q.y, p.x, hi, p.y, q.x, hi, q.y, q.x, lo, q.y);
+    });
+    const walls = new THREE.BufferGeometry();
+    walls.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+    walls.computeVertexNormals();
+    all.add(new THREE.Mesh(walls, k % 2 ? glassA : glassB));
+    const { points, triangles } = triangulate(THREE, [r]);
+    if (!triangles.length) return;
+    const cap = new THREE.BufferGeometry();
+    cap.setAttribute("position", new THREE.Float32BufferAttribute(points.flatMap((p) => [p.x, hi + 0.05, p.y]), 3));
+    cap.setIndex(triangles.flat());
+    cap.computeVertexNormals();
+    all.add(new THREE.Mesh(cap, hi >= top - 0.5 ? roofTop : green));
+  });
+  all.traverse((o) => {
     o.frustumCulled = false;
     o.castShadow = true;
   });
-  group.name = "cds";
-  root.add(group);
+  root.add(all);
   ctx.shadowsDirty();
+  ctx.repaint();
+  return true;
+}
+
+function buildCds() {
+  if (!ctx || cdsBuilt || ctx.area.id !== "fenway") return;
+  const { THREE, root, map } = ctx;
+  if (map.getZoom() >= 14.5 && cdsFromParts()) {
+    cdsBuilt = true;
+    return;
+  }
+  const d = 0.0012;
+  const outline = tilePolygons(map, "building", [CDS.lng - d, CDS.lat - d, CDS.lng + d, CDS.lat + d]).find((rings) => inRings(CDS.lng, CDS.lat, rings));
+  if (!outline) {
+    // Close-up tiles may not be in yet: try again on the next idle, then fall back.
+    if (map.getZoom() < 16 || ++cdsTries < 3) return;
+  }
+  cdsBuilt = true;
+  // Plan of the outline in scene x/z (or an estimated rectangle around the anchor).
+  const at = ctx.toScene(CDS.lng, CDS.lat);
+  let ring: THREE.Vector2[];
+  if (outline) {
+    const r = toPlan(ctx, outline)[0];
+    ring = r.length > 1 && r[0].equals(r[r.length - 1]) ? r.slice(0, -1) : r;
+  } else {
+    const [c, sn] = [Math.cos(-CDS.turn), Math.sin(-CDS.turn)];
+    ring = [[-33, -16], [33, -16], [33, 24], [-33, 24]].map(([u, v]) => new THREE.Vector2(at.x + u * c - v * sn, at.z + u * sn + v * c));
+  }
+  // Direction: the longest edge. Frame: u along it, v across it.
+  let angle = 0, longest = 0;
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    const len = p.distanceTo(q);
+    if (len > longest) [longest, angle] = [len, Math.atan2(q.y - p.y, q.x - p.x)];
+  });
+  const [ca, sa] = [Math.cos(angle), Math.sin(angle)];
+  let [u0, u1, v0, v1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const p of ring) {
+    const u = p.x * ca + p.y * sa, v = -p.x * sa + p.y * ca;
+    [u0, u1, v0, v1] = [Math.min(u0, u), Math.max(u1, u), Math.min(v0, v), Math.max(v1, v)];
+  }
+  const L = u1 - u0, W = v1 - v0;
+  const [cu, cv] = [(u0 + u1) / 2, (v0 + v1) / 2];
+  const centre = new THREE.Vector2(cu * ca - cv * sa, cu * sa + cv * ca);
+
+  const glass = new THREE.MeshLambertMaterial({ color: 0x9fb1ba });
+  const podiumGlass = new THREE.MeshLambertMaterial({ color: 0xb7aa9b, side: THREE.DoubleSide });
+  const band = new THREE.MeshLambertMaterial({ color: 0x5f6a70 });
+  const green = new THREE.MeshLambertMaterial({ color: 0x7fa86b, side: THREE.DoubleSide });
+  const frame = new THREE.MeshLambertMaterial({ color: 0xd9d4cc });
+  const FLOOR = 4.6;
+  const all = new THREE.Group();
+  all.name = "cds";
+
+  // Podium: the outline itself, five storeys, green roof.
+  const PODIUM = 5 * FLOOR;
+  const wallV: number[] = [];
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    wallV.push(p.x, 0, p.y, p.x, PODIUM, p.y, q.x, 0, q.y, p.x, PODIUM, p.y, q.x, PODIUM, q.y, q.x, 0, q.y);
+  });
+  const wallG = new THREE.BufferGeometry();
+  wallG.setAttribute("position", new THREE.Float32BufferAttribute(wallV, 3));
+  wallG.computeVertexNormals();
+  all.add(new THREE.Mesh(wallG, podiumGlass));
+  const { points, triangles } = triangulate(THREE, [ring]);
+  const roofG = new THREE.BufferGeometry();
+  roofG.setAttribute("position", new THREE.Float32BufferAttribute(points.flatMap((p) => [p.x, PODIUM + 0.3, p.y]), 3));
+  roofG.setIndex(triangles.flat());
+  roofG.computeVertexNormals();
+  all.add(new THREE.Mesh(roofG, green));
+
+  // Tower in the building's own frame, centred on the outline.
+  const tower = new THREE.Group();
+  const block = (w: number, dd: number, floors: number, y: number, x: number, z: number) => {
+    const h = floors * FLOOR;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), glass);
+    box.position.set(x, y + h / 2, z);
+    tower.add(box);
+    for (let f = 1; f < floors; f++) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.35, dd + 0.3), band);
+      line.position.set(x, y + f * FLOOR, z);
+      tower.add(line);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 1, 0.6, dd - 1), green);
+    roof.position.set(x, y + h + 0.3, z);
+    tower.add(roof);
+    return y + h;
+  };
+  // Four stacked "neighbourhoods", each shifted along and across so its edge reads as a terrace.
+  const tw = Math.min(L * 0.62, 44), td = Math.min(W * 0.7, 27);
+  let y = PODIUM;
+  for (const [fw, fd, du, dv] of [[1, 1, -0.08, 0.04], [0.95, 0.96, 0.06, -0.06], [1, 1, -0.04, 0.02], [0.9, 0.92, 0.08, -0.04]])
+    y = block(tw * fw, td * fd, 3, y, du * tw, dv * td);
+  // Pavilion: three storeys of open frame on top, about 93 m.
+  const PAV = 3 * FLOOR;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(tw * 0.85, 1, td * 0.85), frame);
+  top.position.set(0, y + PAV, 0);
+  tower.add(top);
+  for (const [px, pz] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42], [0, -0.42], [0, 0.42]]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(1, PAV, 1), frame);
+    post.position.set(px * tw, y + PAV / 2, pz * td);
+    tower.add(post);
+  }
+  tower.position.set(centre.x, 0, centre.y);
+  tower.rotation.y = -angle;
+  all.add(tower);
+  all.traverse((o) => {
+    o.frustumCulled = false;
+    o.castShadow = true;
+  });
+  root.add(all);
+  ctx.shadowsDirty();
+  ctx.repaint();
 }
 
 function buildTrees() {
@@ -230,6 +361,11 @@ export const modelsLayer: NextLayer = {
     ctx = context;
     onIdle = () => {
       try {
+        buildCds();
+      } catch (error) {
+        context.log("CDS skipped:", String(error));
+      }
+      try {
         buildTrees();
       } catch (error) {
         context.log("trees skipped:", String(error));
@@ -254,6 +390,7 @@ export const modelsLayer: NextLayer = {
     ctx = null;
     stadiumBuilt = false;
     cdsBuilt = false;
+    cdsTries = 0;
     treesFor = "";
     trees = [];
     lamps = null;
