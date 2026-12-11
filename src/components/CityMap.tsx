@@ -2424,6 +2424,7 @@ export function CityMap({
               map={nextMap}
               stage={stage}
               selectedAreaId={id}
+              arrival={areaClickChangesArea}
               footprints={footprints}
               phase={phase}
               weather={weather}

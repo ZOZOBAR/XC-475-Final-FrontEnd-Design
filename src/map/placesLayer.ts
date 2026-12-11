@@ -21,7 +21,10 @@ import { KINDS, type Place, type PlaceKind } from "./placesData";
  * Connection: Places.tsx owns the instance; styles in places.css (.nxp-*). Removing this file
  *   removes the markers only; the card still opens from the list in the legend.
  */
-export const PLACES_MIN_ZOOM = 13.4;
+// Lead's decision (Dec 10, after seeing the whole area at once): below street level the count
+// bubbles covered the painted buildings, so places start at 15.6, where a visitor is looking at
+// streets and asking "what is here". The "Places N" chip still says they exist.
+export const PLACES_MIN_ZOOM = 15.6;
 const NO_GROUP_ZOOM = 17.5;
 const LABEL_ZOOM = 16.9;
 const PAD = 120; // px around the viewport in which markers are kept ready
