@@ -1,0 +1,62 @@
+import type * as maplibregl from "maplibre-gl";
+import { interfaceAreas } from "../data/pilotAreas";
+import type { AreaConfig } from "./nextConfig";
+
+/**
+ * @summary Zoomed out, each area that has the upgrade wears its own colour (brief 19 §3), so a
+ *   visitor sees at a glance where there is something to fly into; a click flies there.
+ * Syntax: two MapLibre style layers on CityMap's existing "neighborhoods" source; `match` picks
+ *   the colour by area id; `interpolate` over zoom fades the tint out as the camera comes down,
+ *   so close up the buildings carry the picture and the ground is not coloured.
+ * Logic: colours are Siyu's five area colours from src/data/pilotAreas.ts (one place, not
+ *   copied). The tint is strongest at zoom 12 and gone by 14.4, where the buildings read by
+ *   themselves. A click on a tinted area, while zoomed out, flies to its centre; it waits a
+ *   moment first, because on the Neighborhoods page the same click already changes the area and
+ *   CityMap moves the camera itself: then this does nothing.
+ * Connection: installed by MapNext.tsx behind `features.areaTints`; removed with the upgrade
+ *   (`?map=classic` never loads this file). The layers sit under "nb-line", above "nb-fill".
+ */
+const FILL = "nx-area-tint";
+const LINE = "nx-area-tint-line";
+
+export function installAreaTints(map: maplibregl.Map, areas: AreaConfig[], reduceMotion: boolean): () => void {
+  const colourOf = (id: string) => interfaceAreas.find((a) => a.id === id)?.color ?? "#6E5546";
+  const ids = areas.map((a) => a.id);
+  const colour = ["match", ["get", "id"], ...ids.flatMap((id) => [id, colourOf(id)]), "#6E5546"] as unknown as maplibregl.ExpressionSpecification;
+  const only = ["in", ["get", "id"], ["literal", ids]] as unknown as maplibregl.FilterSpecification;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const add = () => {
+    if (map.getLayer(FILL) || !map.getSource("neighborhoods") || !ids.length) return;
+    const before = map.getLayer("nb-line") ? "nb-line" : undefined;
+    map.addLayer({ id: FILL, type: "fill", source: "neighborhoods", filter: only, paint: { "fill-color": colour, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.3, 13.4, 0.16, 14.4, 0] } }, before);
+    map.addLayer({ id: LINE, type: "line", source: "neighborhoods", filter: only, paint: { "line-color": colour, "line-width": 2, "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.9, 14.4, 0.35, 15.5, 0] } }, before);
+  };
+  const click = (e: maplibregl.MapMouseEvent) => {
+    if (map.getZoom() >= 13.4 || !map.getLayer(FILL)) return;
+    const id = String(map.queryRenderedFeatures(e.point, { layers: [FILL] })[0]?.properties?.id ?? "");
+    const area = areas.find((a) => a.id === id);
+    if (!area) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (map.isMoving()) return; // CityMap is already taking the camera there
+      const to = { center: area.center, zoom: 15.2, pitch: 58 };
+      if (reduceMotion) map.jumpTo(to);
+      else map.flyTo({ ...to, duration: 2200, essential: true });
+    }, 350);
+  };
+  add();
+  map.on("styledata", add);
+  map.on("click", click);
+  return () => {
+    if (timer) clearTimeout(timer);
+    map.off("styledata", add);
+    map.off("click", click);
+    try {
+      if (map.getLayer(FILL)) map.removeLayer(FILL);
+      if (map.getLayer(LINE)) map.removeLayer(LINE);
+    } catch {
+      /* the map is closing */
+    }
+  };
+}

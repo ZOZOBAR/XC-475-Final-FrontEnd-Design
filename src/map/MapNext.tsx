@@ -26,6 +26,7 @@ import { TimeWeather, type TimeChoice, type WeatherChoice } from "./TimeWeather"
 import { isWalkMove, onAction } from "./actions";
 import { FirstHint } from "./FirstHint";
 import { savePhoto } from "./photo";
+import { installAreaTints } from "./areaTints";
 import { Places } from "./Places";
 import "./mapNext.css";
 
@@ -155,6 +156,14 @@ export default function MapNext(props: MapNextProps) {
       scene.detach();
     };
   }, [map, scene]);
+
+  /* Section: area colours when zoomed out (brief 19 §3). Syntax: an effect whose cleanup removes
+     the two style layers. Logic: only areas that are switched on are tinted, so the colour means
+     "the 3D map is here". Connection: areaTints.ts; switch `features.areaTints`. */
+  useEffect(() => {
+    if (!flags.features.areaTints) return;
+    return installAreaTints(map, flags.areas, reduceMotion);
+  }, [map, flags, reduceMotion]);
 
   /* Section: which enabled area is live. Logic: CityMap's selection wins; otherwise the camera centre. */
   useEffect(() => {
