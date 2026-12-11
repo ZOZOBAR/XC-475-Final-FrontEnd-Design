@@ -1,3 +1,4 @@
+import { Emoji } from "../components/BrandUi";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { relativeArrow } from "../components/mapGame";
@@ -279,6 +280,7 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
   if (!walking)
     return allow.free ? (
       <button type="button" className="nx-tool nestq-interactive" onClick={() => setMode("free")}>
+        <Emoji name="person_walking" size={20} />
         Walk freely
       </button>
     ) : null;

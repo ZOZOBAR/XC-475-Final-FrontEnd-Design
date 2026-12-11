@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { openStore } from "./store.mjs";
 import { route, InputError, SECURITY_HEADERS } from "./api.mjs";
 import { loadDatasets } from "./datasets.mjs";
+import { livePlanes, PLANES_PATH, PLANES_CACHE_SECONDS } from "./live-planes.mjs";
 const store = openStore();
 if (!store.load())
   store.save(
@@ -61,6 +62,24 @@ const server = createServer((req, res) => {
     if (req.url.length > 2048) throw new InputError("URL too long");
     if (!req.url.startsWith("/") || req.url.startsWith("//"))
       throw new InputError("Invalid request target");
+    // Section: live aircraft (Dec 11). Syntax: livePlanes() is async, so this branch answers
+    // through a promise and returns early. Logic: the same fixed-box, fails-soft route the
+    // Cloudflare Worker serves, so `npm run api` shows real aircraft too (before, only the Worker
+    // had it and the local map said "Feed not answering"). Connection: live-planes.mjs,
+    // cf-handler.mjs (the Worker's copy), src/map/livePlanes.ts (the caller).
+    if (new URL(req.url, "http://localhost").pathname === PLANES_PATH) {
+      livePlanes(fetch).then(
+        (body) => {
+          res.writeHead(200, { ...headers, "Cache-Control": "public, max-age=" + PLANES_CACHE_SECONDS });
+          res.end(JSON.stringify(body));
+        },
+        () => {
+          res.writeHead(200, { ...headers, "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ planes: [], source: null }));
+        },
+      );
+      return;
+    }
     if (store.version() !== data.capturedAt)
       data = { ...store.load(), ...datasets };
     const body = route(new URL(req.url, "http://localhost"), data);

@@ -33,6 +33,8 @@ import { safeHttpUrl } from "../data/safe";
 import "./mapNext.css";
 // Last on purpose: the compact-map rules must come after every other map stylesheet to win at equal weight.
 import "./compact.css";
+import "./simpleTools.css";
+import { Emoji } from "../components/BrandUi";
 
 /**
  * @summary The map upgrade's single entry point: CityMap mounts this one component inside its
@@ -594,7 +596,12 @@ export default function MapNext(props: MapNextProps) {
               Connection: `toolsOpen`; .nx-tools-toggle and .nx-tools[data-open] in compact.css. */}
           {!touring && !freeWalking && (
             <button type="button" className="nx-tool nx-tools-toggle nestq-interactive" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>
-              {toolsOpen ? "Hide tools" : "Map tools"}
+              {/* Syntax: a Fluent 3D emoji (Emoji, BrandUi.tsx) then the word and a chevron.
+                  Logic (Dec 11, Figma 967:159): one button folds every tool on every map size;
+                  folded is the default so the map shows first. Connection: simpleTools.css. */}
+              <Emoji name="world_map" size={20} />
+              Map tools
+              <span className="nx-chevron" aria-hidden="true">{toolsOpen ? "▴" : "▾"}</span>
             </button>
           )}
           {flags.features.tour && area.tour.length > 0 && !freeWalking && (
@@ -635,6 +642,7 @@ export default function MapNext(props: MapNextProps) {
                 })
               }
             >
+              <Emoji name="camera" size={20} />
               Save a photo
             </button>
           )}

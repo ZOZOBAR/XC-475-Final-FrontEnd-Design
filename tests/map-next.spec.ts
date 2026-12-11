@@ -91,6 +91,8 @@ test("brief 17: the card resizes by keyboard; colour modes have legends with a N
   await card.focus();
   await page.keyboard.press("Escape");
 
+  // Dec 11: the map tools are folded behind "Map tools" on every map size (behaviour changed by design).
+  await page.locator(".nx-tools-toggle").click();
   const pick = page.getByLabel("Colour by");
   expect(await pick.locator("optgroup").count()).toBe(4);
   expect(await pick.locator("option").count()).toBeGreaterThanOrEqual(13);

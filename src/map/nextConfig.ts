@@ -108,6 +108,7 @@ export const nextConfig: NextConfig = {
         { title: "Into Fenway", line: "Down into Fenway, between the ballpark and the Fens.", center: [-71.0972, 42.3455], zoom: 15.6, pitch: 60, bearing: -52, fly: 5, hold: 1.5 },
         { title: "58 Queensberry St", line: "Close to a building, its roof card opens: many City reports on record here.", center: [-71.097529, 42.342362], zoom: 17.5, pitch: 62, bearing: -18, fly: 5, hold: 5.5, openParcel: "0504285000" },
         { title: "231 Park Dr", line: "A second building for contrast: one report on record. Same sources, same dates.", center: [-71.101542, 42.34246], zoom: 17.5, pitch: 62, bearing: -62, fly: 5, hold: 5.5, openParcel: "2100029000" },
+        { title: "BU Computing & Data Sciences", line: "665 Commonwealth Ave, where we're presenting today: 19 storeys of stacked, terraced floors. A drawn model; the City footprints predate it.", center: [-71.10335, 42.35021], zoom: 16.9, pitch: 64, bearing: -40, fly: 5, hold: 5 },
         { title: "Back out", line: "Back out over the Fens. Zoom into any building to open its card.", center: [-71.0965, 42.3438], zoom: 14.9, pitch: 55, bearing: -30, fly: 4.5, hold: 0.5 },
       ],
     },

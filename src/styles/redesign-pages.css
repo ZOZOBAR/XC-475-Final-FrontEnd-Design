@@ -2688,3 +2688,13 @@ img.nq-emoji { aspect-ratio: auto !important; border-radius: 0 !important; objec
 /* Syntax: inline-flex + min-height gives a 44 px touch target; the negative block margin keeps
    the line's own height (the same trick as .persona-words .text-link above). */
 .ai-box-general .text-link, #main-view .ai-box .ai-box-general .text-link { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; vertical-align: middle; font-size: inherit; line-height: inherit; }
+
+/* Section: map header on a narrower map card (Dec 11). Syntax: a container query on .city-panel
+   (container-type set above). Logic (Siyu): no stretching to match the search; when the card is
+   narrow the layer pills turn icon-only (font-size 0 hides the word on screen, screen readers
+   still read it), so the row stays short and tidy. Wide cards keep the original header.
+   Connection: CityMap.tsx .city-toolbar / .map-layer-pills. */
+@container (max-width: 640px) {
+  #main-view .city-panel .city-toolbar > .map-layer-pills > button { font-size: 0; gap: 0; padding: 8px 10px; }
+  #main-view .city-panel .city-toolbar > .map-layer-pills > button img { width: 20px; height: 20px; }
+}

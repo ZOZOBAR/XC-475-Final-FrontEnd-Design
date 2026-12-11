@@ -105,6 +105,8 @@ test("walks: Walk freely moves with W, switches to the street and back, and Esc 
   const stage = await openFenway(page, "map=next&tier=lite&time=day");
   await page.evaluate(() => (window as unknown as Handle).__nestqMap.map.jumpTo({ center: [-71.0975, 42.3424], zoom: 16.4, pitch: 55, bearing: -20 }));
   await page.waitForTimeout(800);
+  // Dec 11: the map tools are folded behind "Map tools" on every map size (behaviour changed by design).
+  await page.locator(".nx-tools-toggle").click();
   await page.getByRole("button", { name: "Walk freely" }).click();
   await expect(stage).toHaveAttribute("data-nx-walking", "free", { timeout: 10_000 });
   await page.waitForTimeout(3000); // the camera flies down to street level first; keys act once it has landed
