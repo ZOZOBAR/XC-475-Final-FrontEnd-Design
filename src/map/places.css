@@ -143,6 +143,11 @@
   gap: 8px;
   max-width: min(300px, calc(100% - 28px));
 }
+/* CityMap's own legend opens upward from the chip just below ours; while it is open ours steps
+   aside so it never covers that panel's rows (the pulse switch and the time-of-day chip). */
+.city-stage:has(.city-legend-toggle[aria-expanded="true"]) .nxp-legend {
+  display: none;
+}
 .nxp-legend-toggle {
   min-height: 36px;
   padding: 8px 14px;
@@ -227,6 +232,8 @@
   background: #fffdfa;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 18px 44px rgba(46, 46, 46, 0.2);
   color: var(--color-ink, #2e2e2e);
+  /* Same level as the roof card: above the tools, the credit lines and the roof tag. */
+  z-index: 3;
   animation: nxp-in 200ms ease-out both;
 }
 @keyframes nxp-in {
@@ -380,8 +387,24 @@
     left: 10px;
     bottom: 40px;
   }
+  /* While the docked card is open there is no room for the tools, the roof tag and the notes:
+     they step aside, exactly as they do for a docked roof card (mapNext.css). */
+  .nx-overlay:has(.nxp-card) .nx-tools,
+  .nx-overlay:has(.nxp-card) .nx-credits,
+  .nx-overlay:has(.nxp-card) .nx-roof-tag,
+  .nx-overlay:has(.nxp-card) .nx-stem {
+    display: none;
+  }
   .nxp-legend-panel ul {
     grid-template-columns: 1fr;
+  }
+}
+/* A short map as well (Explore's map beside the sidebar is about 386 × 280 px): the card takes
+   the whole map, like the roof card does there; closing it gives the map back. */
+@container nxmap (max-width: 620px) and (max-height: 440px) {
+  .nxp-card {
+    top: 8px;
+    max-height: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -391,5 +414,22 @@
   .nxp-dot,
   .nxp-cluster {
     transition: none;
+  }
+}
+/* Touch screens: 44 px targets (.ux-profile.md), without making the markers look bigger. */
+@media (pointer: coarse) {
+  .nxp-marker::before {
+    left: -9px;
+    top: -9px;
+    width: 44px;
+    height: 44px;
+  }
+  .nxp-kind,
+  .nxp-legend-toggle {
+    min-height: 44px;
+  }
+  .nxp-card .nx-card-close {
+    width: 44px;
+    height: 44px;
   }
 }

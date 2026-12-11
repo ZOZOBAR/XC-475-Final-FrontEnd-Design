@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { AreaConfig } from "./nextConfig";
 import { KINDS, dayText, loadPlaces, type AreaPlaces, type PlaceKind } from "./placesData";
-import { installPlaces, PLACES_MIN_ZOOM, type PlacesLayer } from "./placesLayer";
+import { installPlaces, type PlacesLayer } from "./placesLayer";
 import { PlaceCard, type FromHere } from "./PlaceCard";
 import "./places.css";
 
@@ -152,7 +152,7 @@ export function Places({ map, stage, area, hidden, reduceMotion, building, onPla
                 ))}
               </ul>
               <p className="nxp-legend-note">
-                Places from OpenStreetMap, {dayText(data?.osmRetrievedAt)}. Card text written by AI from web sources. Markers show from zoom {PLACES_MIN_ZOOM}; zoom in to see each place.
+                Places from OpenStreetMap, {dayText(data?.osmRetrievedAt)}. Card text written by AI from web sources. A dashed marker is a place reported closed or not confirmed. Zoom in to see each place.
               </p>
             </div>
           )}
