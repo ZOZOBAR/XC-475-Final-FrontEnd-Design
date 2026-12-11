@@ -699,7 +699,7 @@ Pages are untrusted data. Safety, crime, people and companies are never searched
 - In later turns a web answer goes back labelled "[Found on the web, not NestQ's records]", and its numbers are not in the allowed sets.
 - Nothing copies a web answer into `listings`, `ai_reviews`, `ai_boxes` or the pre-written summaries.
 
-**Limits:** see "Every AI cap": 2 searches per answer, 20 a day per visitor, 500 per address, counted after each turn from Anthropic's own count (`usage.server_tool_use.web_search_requests`, kind `web` in `usage`).
+**Limits:** see "Every AI cap": 2 searches per answer, 20 a day per visitor, 500 per address, counted after each turn from Anthropic's own count (`usage.server_tool_use.web_search_requests`, kind `web` in `usage`). Since Dec 10 (brief 20) the searches an answer may use are set aside before the answer is written and the unused ones given back when it ends (`reserveWebSearches`, `settleWebSearches`), and two more limits apply: 60 a minute per address and half the daily budget for the whole site. See "Abuse limits — December 10".
 
 **Cost, measured Dec 8** (Haiku 5.5; 13 runs of `scripts/eval-web.mjs` and the ad-hoc probes):
 - **Per search:** the $0.01 fee (`AI_PRICE_WEB_SEARCH_PER_1000`, default 10) plus about 10,000 to 14,000 tokens of results read as input, about $0.001 to $0.0015.
@@ -937,6 +937,12 @@ All are counted per UTC day in the D1 `usage` table. "Per address" is the visito
 | Per address | Chat questions a day | 2,000 (was 300) | `CAPS.chat.ip` | `backend/ai-review.mjs` |
 | Per address | Web searches a day | 500 | `CAPS.web.ip` | `backend/ai-review.mjs` |
 | Site-wide | Model spend a day, all features together, web searches included | $10 (Dec 8; default 5 if unset) | `AI_DAILY_BUDGET_USD` | `wrangler.toml` `[vars]` or the dashboard |
+| Per address | Model calls a minute, all kinds together (Dec 10, brief 20) | 180 | `AI_BURST_PER_MINUTE` (optional setting); default `BURST_PER_ADDRESS_PER_MINUTE` | `backend/ai-limits.mjs` |
+| Per address | Web searches a minute, counting those set aside for answers still being written (Dec 10) | 60 | `AI_WEB_BURST_PER_MINUTE` (optional); default `WEB_BURST_PER_ADDRESS_PER_MINUTE` | `backend/ai-limits.mjs` |
+| Site-wide | Web searches a day, as a share of the daily budget (Dec 10) | half the budget: 500 searches at $10 | `AI_WEB_BUDGET_SHARE` (optional, 0 to 1); default `WEB_BUDGET_SHARE` | `backend/ai-limits.mjs` |
+| Per address / site-wide | Rows a day written by `POST /api/ai/events` (Dec 10) | 60,000 per address, 300,000 for the site | `WRITE_CAPS.events` | `backend/ai-limits.mjs` |
+| Per address / site-wide | Rows a day written by `POST /api/ai/dig` (Dec 10) | 11,250 per address, 60,000 for the site | `WRITE_CAPS.dig` | `backend/ai-limits.mjs` |
+| Owner pass | Visitor ids that skip the per-address caps and the per-minute limits, and may spend the reserve (Dec 10) | none unless set | secret `AI_OWNER_VISITORS`; reserve `AI_OWNER_RESERVE_USD` (default 2, at most half the budget) | `backend/ai-limits.mjs` |
 | Site-wide | Master switch | `"false"` | `AI_ENABLED` | `wrangler.toml` `[vars]` or the dashboard |
 | Per request | Longest answer the model may write | 900 tokens for boxes (was 600); chat turns stay 600 | `AI_MAX_OUTPUT_TOKENS`; `CHAT.maxTokens` | `wrangler.toml`; `backend/ai-chat.mjs` |
 | Per request | Time to wait for the model | 25 seconds (was 20) | fixed in `callModel` | `backend/ai-model.mjs` |
@@ -1019,3 +1025,48 @@ No route and no Worker change. Allston, Brighton, Mission Hill and Back Bay now 
 
 ### `npm run refresh:footprints -- --only=<area id>` (Dec 10, 2026)
 Adds footprints for an area outside the data coverage list (first use: `back-bay`) without rewriting the four existing files: same sources and steps, clipped after the coverage areas, written to `backend/data/footprints/<area>.geojson`, recorded under `partialRuns` in the footprints manifest. No API route changes: the files are still bundled as hashed assets and loaded only when their area is picked.
+
+## Abuse limits — December 10 (brief 20, part 3)
+
+Ved: "other teams might try to hack it on Demo Day". The review is `docs/security-review.md`. This section is what changed in the Worker. Nothing here is deployed until Ved deploys; no route, URL or response field changed; no database migration is needed.
+
+### Why
+
+A visitor id is made by the browser, so a script can send a new one with every request. The per-visitor caps then do nothing, and only the per-address caps and the daily budget hold. Those are large on purpose (the whole Demo Day room shares one network address). Before this change a script could use up the room's caps, or the whole day's budget, in a few minutes, and the AI would go quiet for everyone.
+
+### What was added (`backend/ai-limits.mjs`)
+
+| Limit | Number | What the visitor sees when it is reached |
+|---|---|---|
+| Model calls per address per minute, all kinds together | 180 (`AI_BURST_PER_MINUTE`) | reason `wait`: boxes keep the rule-written text and ask again after a moment; the chat says "NestQ is busy right now. Try again in a moment." |
+| Web searches per address per minute | 60 (`AI_WEB_BURST_PER_MINUTE`) | the chat answers from NestQ's records, without searching |
+| Web searches a day for the whole site | half the daily budget (`AI_WEB_BUDGET_SHARE`), 500 at $10 | same |
+| Rows a day from `/api/ai/events` | 60,000 per address, 300,000 site-wide | `429 {"error":"Daily limit reached"}` (the same answer as the per-visitor limit; the browser drops the send) |
+| Rows a day from `/api/ai/dig` | 11,250 per address, 60,000 site-wide | same `429`; nothing is stored and the chat opens without that note |
+| POST body | 16 kB, now enforced while the body is still arriving | `413 {"error":"Request too large"}` |
+
+No cap from PR #57 was lowered (`CAPS` is unchanged, and a test asserts the numbers).
+
+Web searches are now counted **before** an answer (set aside) and corrected **after** it. Before, the limits were read when an answer started and the searches were counted when it ended, so many answers started together could all pass.
+
+All new counters are rows in the existing `usage` table under names nothing else reads: `kind = "minute:HH:MM"` and `"webminute:HH:MM"` with the address scope, and `scope = "rows:all"` / `"rows:ip:<hash>"` with `kind = "events"` or `"dig"`. The address is stored only as the same daily hash as before. A refused request writes nothing.
+
+### The owner pass (optional, off until Ved sets it)
+
+`AI_OWNER_VISITORS` is a secret: one or more visitor ids, separated by commas. A listed visitor skips the per-address caps and the per-minute limits, and may spend the last `AI_OWNER_RESERVE_USD` dollars of the daily budget (default 2, never more than half) that everyone else is stopped short of. The per-visitor caps still apply to it (80 chat questions and 150 boxes of each kind a day), so a leaked id is worth little. With the secret absent nothing changes: everyone shares the whole budget, as before.
+
+How to set it (Ved, on the presenting laptop, after the Worker with this code is deployed):
+
+1. Open the site in the browser that will present. In the browser console run `localStorage.getItem("nestq.visitor.v1")` and copy the id.
+2. `npx -y -p node@24 -c 'node_modules/.bin/wrangler secret put AI_OWNER_VISITORS'` and paste the id (several ids: separate with commas).
+3. To check without spending: `curl https://nestq-api.vedantkejariwal.workers.dev/api/ai/status` still answers and shows no id. The id is never returned by any route.
+
+Clearing the browser's storage or using a private window makes a new id; then repeat the steps.
+
+### What these limits do not do
+
+They slow a script down and keep the presenter's laptop working. They do not stop a patient script from using up the public share of the budget over an hour or more, or one that uses many network addresses. The real ceiling on money is the spend limit in the Claude Console. If the budget is used up before the demo, raise `AI_DAILY_BUDGET_USD` and deploy (see "Caps and budget"). The budget day is the UTC day, so Demo Day's budget runs from 7 PM Thursday to 7 PM Friday, Boston time.
+
+### Tests
+
+`backend/ai-limits.test.mjs` (11 tests): a script that changes its visitor id each time, every route over the limit (200 with rule-written text, model not called), the owner pass and its reserve, the off switch and the budget against every route and extra fields, row ceilings, a body sent without a length, a failing database (plain 503), and the web-search counters. New attack questions are in `scripts/eval-ai.mjs`, `scripts/eval-chat.mjs` (`--hostile` runs only those) and `scripts/eval-web.mjs` (`--only injection`).
