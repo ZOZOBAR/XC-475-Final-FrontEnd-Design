@@ -16,6 +16,7 @@ import { postedLabel } from "../pages/HomeCard";
 import type { AreaBuilding, AttachedHome } from "./buildings";
 import { pinToRoof, type CardFrame } from "./roofAnchor";
 import type { SceneLayer } from "./sceneLayer";
+import { touchScreen } from "./touch";
 import "./roofCardSources.css";
 
 /**
@@ -102,7 +103,8 @@ export function RoofTag({ building, scene, stage }: { building: AreaBuilding; sc
           {building.homes.length > 0 ? building.homes.length + (building.homes.length === 1 ? " home listed" : " homes listed") + " · " : ""}
           {b ? reports + (reports === 1 ? " city report" : " city reports") : "no City housing record"}
         </span>
-        <em>Click the building to open its card</em>
+        {/* Syntax: a ternary on the pointer kind. Logic: a phone has no click; say "Tap". Connection: touch.ts. */}
+        <em>{touchScreen() ? "Tap" : "Click"} the building to open its card</em>
       </div>
     </>
   );
