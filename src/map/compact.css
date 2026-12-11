@@ -44,6 +44,17 @@
   display: none;
 }
 
+/* An open legend needs the room. The "Colour by" legend keeps only its own row of tools (the
+   large layout already does this under 560 px; a compact map can be wider than that), and the
+   map's own Legend list, which opens upward from the bottom left, sends the tools away while
+   it is open so it never lies across the fold button. */
+.city-stage[data-nx-compact] .nx-tools:has(.nx-legend) > :not(.nx-colour) {
+  display: none;
+}
+.city-stage[data-nx-compact]:has(.city-legend-toggle[aria-expanded="true"]) .nx-tools {
+  display: none;
+}
+
 /* Section: the first-visit hint. Logic: on a short map it would cover everything, so it waits for
    a bigger one (it is not marked as seen). On a tall narrow map (a phone) it lies along the
    bottom edge and the chips there wait behind it for the one time it shows. */
