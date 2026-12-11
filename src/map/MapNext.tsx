@@ -21,6 +21,7 @@ import type { Host, WorldState } from "./three/types";
 import { ColourBy } from "./ColourBy";
 import { Tour } from "./Tour";
 import { FreeWalk } from "./FreeWalk";
+import { Places } from "./Places";
 import "./mapNext.css";
 
 /**
@@ -463,6 +464,21 @@ export default function MapNext(props: MapNextProps) {
             />
           )}
         </div>
+      )}
+      {/* Section: places (brief 18 §4c). Syntax: one component, mounted only when the area is
+          live and both switches are on. Logic: shop, restaurant and hotel markers and their card;
+          hidden while walking or touring; opening a place closes the roof card and the other
+          way round. Connection: Places.tsx; `features.places` and `layers.places` in nextConfig.ts. */}
+      {area && flags.features.places && flags.layers.places && (
+        <Places
+          map={map}
+          stage={stage}
+          area={area}
+          hidden={touring || freeWalking || props.walking}
+          reduceMotion={reduceMotion}
+          building={openBuildingData ? { id: openBuildingData.footprintId, label: openBuildingData.parcels[0]?.building.address ?? "the building you opened", anchor: openBuildingData.anchor } : null}
+          onPlaceOpen={closeCard}
+        />
       )}
       {candidateData && !touring && !freeWalking && !props.walking && <RoofTag building={candidateData} scene={scene} stage={stage} />}
       {candidateData && !open && !touring && !freeWalking && !props.walking && (

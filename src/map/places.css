@@ -1,0 +1,395 @@
+/*
+  Styles for the places feature (brief 18 §4c): markers, count bubbles, the legend and the card.
+  Syntax: plain CSS with the site's tokens (--color-*, --font-system); `--nxp-c` is a marker's
+    kind colour, set by placesLayer.ts. The card follows the map's width with the `nxmap`
+    container query that mapNext.css already defines on .nx-overlay.
+  Logic: a marker is a small raised round button (one border, one soft shadow); a count bubble is
+    the same shape in the paper colour. The card is the roof card's family: same paper, radius,
+    border and head classes, but fixed to the right edge (wide map) or the bottom (narrow map),
+    with one scrolling body and nothing raised inside it. Sizes are provisional (no Figma frame).
+  Connection: classes written by placesLayer.ts (.nxp-layer, .nxp-marker, .nxp-cluster),
+    Places.tsx (.nxp-legend*) and PlaceCard.tsx (.nxp-card and inside). Imported by Places.tsx.
+*/
+.nxp-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nxp-marker,
+.nxp-cluster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 12px / 16px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+.nxp-marker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* A 36 px hit area around the 26 px dot, without changing how the marker looks. */
+.nxp-marker::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.nxp-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fffdfa;
+  background: var(--nxp-c);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(46, 46, 46, 0.28), 0 3px 8px rgba(46, 46, 46, 0.28);
+  transition: scale 150ms ease-out;
+}
+.nxp-marker:hover .nxp-dot,
+.nxp-marker:focus-visible .nxp-dot {
+  scale: 1.15;
+}
+.nxp-marker[data-selected] .nxp-dot {
+  scale: 1.25;
+  box-shadow: 0 0 0 2px #2e2e2e, 0 0 0 5px #f6d48b, 0 3px 8px rgba(46, 46, 46, 0.28);
+}
+.nxp-marker:focus-visible,
+.nxp-cluster:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+/* Closed or unconfirmed: a hollow, dashed marker, so the difference is shape and not colour alone. */
+.nxp-marker[data-status="closed"] .nxp-dot,
+.nxp-marker[data-status="unconfirmed"] .nxp-dot {
+  background: #fffdfa;
+  color: var(--nxp-c);
+  border: 2px dashed var(--nxp-c);
+}
+.nxp-name {
+  display: none;
+  max-width: 150px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: rgba(255, 253, 250, 0.96);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+/* Names show when zoomed in close and there is room (placesLayer.ts decides), and always for
+   the open place and the one under the pointer. */
+.nxp-marker[data-label] .nxp-name,
+.nxp-marker[data-selected] .nxp-name,
+.nxp-marker:hover .nxp-name,
+.nxp-marker:focus-visible .nxp-name {
+  display: block;
+}
+/* With the name visible the marker is wider than the dot: keep the dot on the map point. */
+.nxp-marker {
+  translate: calc(50% - 13px) 0;
+}
+.nxp-marker:hover,
+.nxp-marker:focus-visible,
+.nxp-marker[data-selected] {
+  z-index: 2;
+}
+.nxp-cluster {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #fffdfa;
+  background: #f3e9df;
+  box-shadow: 0 0 0 1px rgba(46, 46, 46, 0.3), 0 3px 8px rgba(46, 46, 46, 0.24);
+  font-size: 13px;
+  transition: scale 150ms ease-out;
+}
+.nxp-cluster[data-size="m"] {
+  width: 40px;
+  height: 40px;
+}
+.nxp-cluster[data-size="l"] {
+  width: 48px;
+  height: 48px;
+  font-size: 14px;
+}
+.nxp-cluster:hover {
+  scale: 1.1;
+}
+
+/* Section: the legend and kind filter, bottom left of the map. */
+.nxp-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 44px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(300px, calc(100% - 28px));
+}
+.nxp-legend-toggle {
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.nxp-count {
+  color: var(--color-muted, #686868);
+  font-weight: 500;
+}
+.nxp-legend-panel {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 10px 28px rgba(46, 46, 46, 0.16);
+  font: 400 13px / 18px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+}
+.nxp-legend-panel ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nxp-kind {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 17px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fff;
+  font: 500 13px / 18px var(--font-system);
+  color: var(--color-ink, #2e2e2e);
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(46, 46, 46, 0.1);
+}
+.nxp-kind[aria-pressed="true"] {
+  background: var(--color-tan, #f0e6df);
+  box-shadow: inset 0 2px 4px rgba(46, 46, 46, 0.14);
+}
+.nxp-kind[aria-pressed="false"] {
+  color: var(--color-muted, #686868);
+  text-decoration: line-through;
+}
+.nxp-kind:focus-visible,
+.nxp-legend-toggle:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: 2px;
+}
+.nxp-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.nxp-kind[aria-pressed="false"] .nxp-swatch {
+  opacity: 0.35;
+}
+.nxp-legend-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-muted, #686868);
+}
+
+/* Section: the place card. */
+.nxp-card {
+  position: absolute;
+  right: 60px;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100% - 28px));
+  max-height: calc(100% - 70px);
+  border-radius: 20px;
+  border: 1px solid var(--color-line, #e8e1da);
+  background: #fffdfa;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 18px 44px rgba(46, 46, 46, 0.2);
+  color: var(--color-ink, #2e2e2e);
+  animation: nxp-in 200ms ease-out both;
+}
+@keyframes nxp-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.nxp-card:focus-visible {
+  outline: 3px solid var(--color-green, #1f6b45);
+  outline-offset: 2px;
+}
+.nxp-head {
+  cursor: default;
+  align-items: flex-start;
+}
+.nxp-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.nxp-badge {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 8px;
+  border-radius: 50%;
+}
+.nxp-body {
+  overflow-y: auto;
+  padding: 4px 20px 16px;
+  font: 400 14px / 20px var(--font-system);
+}
+.nxp-flag {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #d9b98a;
+  background: #fbf1df;
+  font-size: 13px;
+  line-height: 18px;
+}
+.nxp-facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.nxp-facts dt {
+  font: 600 12px / 16px var(--font-system);
+  color: var(--color-muted, #686868);
+}
+.nxp-facts dd {
+  margin: 2px 0 0;
+}
+.nxp-from {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-muted, #686868);
+  text-transform: none;
+}
+.nxp-from a,
+.nxp-links a {
+  color: var(--color-ink, #2e2e2e);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.nxp-card a:focus-visible {
+  outline: 3px solid var(--color-ink, #2e2e2e);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.nxp-now {
+  margin: 0 0 4px;
+}
+.nxp-now[data-open="true"] strong {
+  color: var(--color-green, #1f6b45);
+}
+.nxp-week {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 18px;
+}
+.nxp-week th {
+  width: 40%;
+  padding: 1px 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-muted, #686868);
+}
+.nxp-week td {
+  padding: 1px 0;
+}
+.nxp-week tr[data-today="true"] th,
+.nxp-week tr[data-today="true"] td {
+  font-weight: 600;
+  color: var(--color-ink, #2e2e2e);
+  background: var(--color-tan, #f0e6df);
+}
+.nxp-week tr[data-today="true"] th {
+  padding-left: 6px;
+  border-radius: 6px 0 0 6px;
+}
+.nxp-week tr[data-today="true"] td {
+  border-radius: 0 6px 6px 0;
+}
+.nxp-text {
+  margin: 12px 0 0;
+}
+.nxp-unknown,
+.nxp-here {
+  color: var(--color-muted, #686868);
+}
+.nxp-here {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.nxp-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.nxp-foot {
+  margin-top: 12px;
+}
+.nxp-ai {
+  margin: 0;
+  font: 600 12px / 17px var(--font-system);
+}
+.nxp-foot .helper-chat-web {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+/* Narrow map (the Ask NestQ sidebar is open, or a phone): the card docks to the bottom edge. */
+@container nxmap (max-width: 620px) {
+  .nxp-card {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+    max-height: 58%;
+    border-radius: 16px;
+  }
+  .nxp-legend {
+    left: 10px;
+    bottom: 40px;
+  }
+  .nxp-legend-panel ul {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nxp-card {
+    animation: none;
+  }
+  .nxp-dot,
+  .nxp-cluster {
+    transition: none;
+  }
+}
