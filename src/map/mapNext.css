@@ -414,11 +414,19 @@
      heads-up card inside it can place themselves against the whole map. */
   margin: 14px;
   width: fit-content;
+  /* Brief 18: the buttons (tour, photo, walk) share the first row; "Colour by" and the time and
+     weather pickers each take a row of their own under it (`order` and a full-width basis). */
   display: flex;
-  flex-direction: column;
+  flex-flow: row wrap;
   align-items: flex-start;
   gap: 8px;
-  max-width: calc(100% - 90px);
+  max-width: min(calc(100% - 90px), 430px);
+}
+.nx-tools > .nx-colour,
+.nx-tools > .nx-tw,
+.nx-tools > .nx-tour {
+  flex-basis: 100%;
+  order: 1;
 }
 .nx-open-candidate {
   position: absolute;

@@ -14,8 +14,9 @@ export type Tier = "full" | "lite" | "simplified";
 /* Syntax: a union of string names. Logic (brief 18): "streetWalk" is the rebuilt "Walk this street",
    "gamepad" the game controller, "timeWeather" the time and weather picker, "places" the shop and
    restaurant cards, "liveLegend" the list of live layers with their sources.
+   "photo" is the save-a-picture button and "firstHint" the one-time hint for a first visit.
    Connection: each is one switch in `features` below. */
-export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk" | "streetWalk" | "gamepad" | "timeWeather" | "places" | "liveLegend";
+export type FeatureId = "roofCard" | "colourBy" | "tour" | "freeWalk" | "streetWalk" | "gamepad" | "timeWeather" | "places" | "liveLegend" | "photo" | "firstHint";
 export type LayerId = "probe" | "planes" | "models" | "trains" | "weather" | "night" | "shadows" | "water" | "sky" | "focusGlow" | "gameLook" | "birds" | "buses" | "bikes" | "places";
 /** Every "Colour by" mode; each is defined, with its source and legend, in colourModes.ts. */
 export type ColourMode = "rent" | "rentVsFair" | "violations" | "openCode" | "housing" | "tickets" | "flag" | "type" | "condition" | "year" | "tStop" | "bu" | "noise" | "owner";
@@ -72,7 +73,7 @@ export type NextConfig = {
 export const nextConfig: NextConfig = {
   enabled: import.meta.env.VITE_MAP_NEXT === "on",
   maxTier: "full",
-  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true, streetWalk: true, gamepad: true, timeWeather: true, places: true, liveLegend: true },
+  features: { roofCard: true, colourBy: true, tour: true, freeWalk: true, streetWalk: true, gamepad: true, timeWeather: true, places: true, liveLegend: true, photo: true, firstHint: true },
   layers: {
     probe: false, // T0 test beacon: on only with ?layers=probe
     focusGlow: true,

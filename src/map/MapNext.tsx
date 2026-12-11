@@ -24,6 +24,8 @@ import { Walk, type WalkKind } from "./Walk";
 import { GamepadUi } from "./GamepadUi";
 import { TimeWeather, type TimeChoice, type WeatherChoice } from "./TimeWeather";
 import { isWalkMove, onAction } from "./actions";
+import { FirstHint } from "./FirstHint";
+import { savePhoto } from "./photo";
 import "./mapNext.css";
 
 /**
@@ -109,6 +111,8 @@ export default function MapNext(props: MapNextProps) {
   const [walkKind, setWalkKind] = useState<WalkKind | null>(null);
   const freeWalking = walkKind !== null;
   const byVisitor = useRef(true);
+  // True once a building card has been opened in this visit: the first-visit hint is then done.
+  const [usedCard, setUsedCard] = useState(false);
   const walkAllow = useMemo(() => ({ free: flags.features.freeWalk, street: flags.features.streetWalk }), [flags]);
 
   useEffect(() => {
@@ -202,6 +206,7 @@ export default function MapNext(props: MapNextProps) {
         return ray ? picker.current.pick(ray) : null;
       },
       onOpen: (id) => {
+        if (id) setUsedCard(true);
         setOpen(id ? { id, byVisitor: byVisitor.current } : null);
         byVisitor.current = true;
       },
@@ -513,6 +518,24 @@ export default function MapNext(props: MapNextProps) {
               onWeather={props.onWeatherPreview}
             />
           )}
+          {/* Syntax: a plain button; savePhoto returns a promise. Logic: photo mode, a clean picture
+              of the map with a caption strip (where, when, "preview" if the hour or weather is
+              not the real one, and the sources). Connection: photo.ts; switch `features.photo`. */}
+          {flags.features.photo && !touring && !freeWalking && (
+            <button
+              type="button"
+              className="nx-tool nestq-interactive"
+              onClick={() =>
+                void savePhoto(map, {
+                  area: area.name,
+                  preview: props.weatherPreview || props.timeMode !== "auto" ? "preview: " + [props.timeMode !== "auto" ? props.timeMode : "", props.weatherPreview ?? ""].filter(Boolean).join(", ") : null,
+                  sources: "Buildings and records: City of Boston · Map: OpenStreetMap, OpenFreeMap · Transit: MBTA · Listings: MAPC snapshot",
+                })
+              }
+            >
+              Save a photo
+            </button>
+          )}
           {/* Syntax: one component for both walks. Logic: "Walk freely" starts here; "Walk this
               street" arrives from CityMap's chip through actions.ts. Connection: Walk.tsx. */}
           {(flags.features.freeWalk || flags.features.streetWalk) && !touring && (
@@ -530,6 +553,11 @@ export default function MapNext(props: MapNextProps) {
             />
           )}
         </div>
+      )}
+      {/* Syntax: renders once per browser. Logic: the first-visit hint; gone as soon as the visitor
+          opens a building, walks or starts the tour. Connection: FirstHint.tsx. */}
+      {flags.features.firstHint && index && area && !props.walking && !open && (
+        <FirstHint done={touring || freeWalking || usedCard} canWalk={flags.features.freeWalk} canTour={flags.features.tour && area.tour.length > 0} />
       )}
       {candidateData && !touring && !freeWalking && !props.walking && <RoofTag building={candidateData} scene={scene} stage={stage} />}
       {candidateData && !open && !touring && !freeWalking && !props.walking && (

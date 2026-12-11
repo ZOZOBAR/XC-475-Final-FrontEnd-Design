@@ -73,6 +73,7 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
   const [ahead, setAhead] = useState<AreaBuilding | null>(null);
   const [view, setView] = useState<View>({ street: null, ways: [], inMetres: null, waiting: false, deadEnd: false });
   const engine = useRef<Engine | null>(null);
+  const north = useRef<HTMLElement | null>(null);
   const keys = useRef(new Set<string>());
   const aheadId = useRef<string | null>(null);
   const request = useRef<StreetWalkRequest | null>(null);
@@ -140,6 +141,8 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
     const onHud = (hud: Hud) => {
       /* Syntax: called five times a second with one reused object. Logic: build the few strings
          the bar shows and set React state only when they differ from the last ones. */
+      // The north needle: turned by hand here (a ref, no React state), five times a second; CSS smooths it.
+      if (north.current) north.current.style.rotate = -hud.bearing + "deg";
       const facts = request.current?.facts;
       const ways: Way[] = hud.choices.map((c) => {
         const extra = facts ? facts(hud.lngLat, (c.heading + 360) % 360).slice(0, 1) : [];
@@ -294,6 +297,9 @@ export function Walk({ map, index, area, footprints, reduceMotion, allow, cardOp
         data-waiting={view.waiting}
         data-dead-end={view.deadEnd}
       >
+        <span className="nx-walk-north" role="img" aria-label="North">
+          <i ref={north} />
+        </span>
         <strong className="nx-walk-where">{street ? view.street ?? "Unnamed street" : "Walking freely"}</strong>
         <p className="nx-walk-keys">
           {street ? (
