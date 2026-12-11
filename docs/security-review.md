@@ -1,3 +1,116 @@
+# Security review · December 10, 2026 (the night before Demo Day)
+
+Scope: the code on `feat/map-all-areas` @ `57e3e11` (the map upgrade, all areas), the Cloudflare Worker `nestq-api` (`backend/cf-worker.mjs`, the only door to Claude), the D1 database, the built site, and the live site's public files at https://nestq.org (read only). Brief: `prompts/20-phase3-test-secure-prepare.md`, part 3. Branch: `fix/overnight-security`. Nothing here is deployed; the fixes reach visitors only when Ved deploys the Worker and publishes the site.
+
+The question asked: what can someone at the next table do with a laptop and a script?
+
+The review of November 16 follows this one, unchanged. It still holds for the static site and the read-only routes.
+
+## The short answer
+
+- **The key is safe.** It is in no file of the site, no tracked file, no commit on any branch, no log line and no report. Only the Worker holds it.
+- **The real risk was the budget and the room's shared limits.** A script that sends a new visitor id with every request could use up the day's AI budget, or the limits of the room's shared network address, in a few minutes. The AI would then go quiet for everyone, including the presenter. This is now slowed down a great deal, and the presenter's laptop can be given a pass that keeps working. It cannot be stopped completely in code. The spend limit in the Claude Console is the real ceiling.
+- **The model held.** 22 new attack questions were added. None got through in tonight's runs. The prompts and the checker were not changed.
+- **The browser is in good shape.** AI text is shown as text, links from data go through one guard, the content security policy is strict and still lets the map through.
+
+## How it was checked
+
+| Step | Method |
+| --- | --- |
+| Key | Searched by pattern (`sk-ant-` and 16 or more characters), never by value: every tracked file, every untracked file that is not ignored, `public/`, the built `dist/`, the added and removed lines of all 531 commits on all 133 refs, unreachable commits, the reports in `terminal-knowledge-transfer/`, `learnings/`, `changes/`, `docs/` and `prompts/`, and the live site's main bundle, style sheet and five lazy chunks. Then read every place the Worker handles the key and every place it writes a log line or an error. |
+| Worker | Read `cf-handler.mjs`, `ai-routes.mjs`, `ai-review.mjs`, `ai-chat.mjs`, `ai-boxes.mjs`, `ai-model.mjs`, `ai-guard.mjs`, `activity.mjs`, `live-planes.mjs` and `wrangler.toml` line by line, as an attacker would. Then acted as a script against a local Worker (`wrangler dev`, port 8796, local database): new visitor id on every request, a 3 MB body with no length header, wrong and missing origins, bad JSON, unknown routes, extra query parameters on the planes route. |
+| Abuse and cost | Worked out what one address and several addresses can spend in a minute and in a day under the existing caps. Wrote tests that play a script changing its visitor id. |
+| Prompt injection | Added 7 attacks to the review eval, 12 to the chat eval and 3 to the web-search eval, ran them against the real model, and probed the checker offline with 20 hostile sentences. |
+| Browser | Searched `src/` for HTML sinks, `href={…}` built from data, `localStorage`, `fetch(`; read the place cards, the photo export, the remote switch and the game controller code; scanned all 5,551 links in `public/places/*.json`; read the content security policy in `index.html` and in the built page; `npm audit`. |
+
+## Findings, worst first
+
+Severity: **high** = can take the AI away from the demo or cost real money; **medium** = a real weakness with limited effect; **low** = hardening or a narrow edge; **none** = checked and sound.
+
+| # | Issue | Severity | Status |
+| --- | --- | --- | --- |
+| B1 | **A script that changes its visitor id is held only by the per-address caps and the daily budget.** Both are shared. From the room's own address a script could use up the room's 2,000 chat questions (or 3,750 boxes of a kind) in seconds: the chat is then off for everyone on that wifi until 7 PM. From any address it could spend the whole day's budget; then every new AI answer on the site falls back to rule-written text. | high | **mitigated, not removed.** New: at most 180 model calls a minute from one address (all kinds together). Over it, the answer is "wait", pages keep their rule-written text, and it clears within a minute. A test asserts no existing cap changed. |
+| B2 | **Web search is the fastest way to burn money.** An answer that searches costs about one cent; an answer without a search costs a twentieth of a cent or less (measured tonight). The searches were counted only after an answer ended, so answers started together all passed the limits. By the caps alone, two addresses could spend the day's $10 on searches in a few minutes. | high | **fixed in code.** Searches are now set aside before the answer and the unused ones given back. New: 60 searches a minute per address, and web search may use at most half the day's budget (500 searches at $10). When either is reached the chat still answers from NestQ's records, only without searching. |
+| B3 | **Nothing kept the presenter's own laptop working** once the room's share or the budget was used up. | high | **fixed in code, needs one step from Ved.** An "owner pass": visitor ids listed in the secret `AI_OWNER_VISITORS` skip the per-address caps and per-minute limits, and the last $2 of the daily budget is kept for them. Off until Ved sets the secret (steps in `docs/backend.md`, "Abuse limits"). |
+| B4 | **Two routes write to the database without calling the model and were limited per visitor id only**: `POST /api/ai/events` (up to 40 rows and a persona copy per request) and `POST /api/ai/dig` (3 rows). With a new id each time a script could fill the database. A full database makes every AI route fail, because the counters cannot be written. | high | **fixed in code.** Row ceilings per address and for the whole site, counted before the write. Over a ceiling: the same `429` as the per-visitor limit; nothing is written. |
+| B5 | **The Worker's own daily request allowance, if the account is on the free plan** (100,000 requests a day, and 100,000 database rows written a day). A loop of plain GET requests reaches that in minutes, and then every route fails for everyone, AI included. Code in the Worker cannot prevent this: the request is counted before our code runs. | high if on the free plan; low on the paid plan | **left: only Ved can check.** See "Only Ved can do". |
+| B6 | A POST body was read whole into memory before its size was checked when it came without a length header. | medium | **fixed in code.** The body is read in pieces and dropped once it passes 16 kB. Checked against the local Worker: a 3 MB body is refused in under 10 ms. |
+| B7 | The code checker reads English only, and has gaps a tricked model could pass through: "Sign the lease today.", "The Allston home is the best choice.", "Fenway is the safest of the five areas.", "Your landlord is John Smith.", advice in Spanish or German, and markup or a web address written as text. In tonight's runs the model itself never wrote any of these (none of the 45 attack questions in the three sets got through; the chat set was run nine times). | medium | **left on purpose.** Changing the checker or a prompt the night before the demo needs the evals to stay at least as good, and the review eval moves by a few points from run to run (see "Evals"). The examples above are listed in the change log for a calm fix after Demo Day. Markup is not a risk to the page: the browser shows it as text. |
+| B8 | Three links built from run-time data did not go through the safe-URL helper: web-search sources in the chat, the aircraft feed's name on the map, and the live legend's links (one is the bike-share licence address from a third-party feed). The first was already limited to `https://` twice (Worker and `aiApi.ts`). | low | **fixed.** All three use `safeHttpUrl()` and `rel="noopener noreferrer"`. |
+| B9 | `GET /api/ai/status` tells anyone how many model calls were made today and whether budget is left. A script can watch its own progress. | low | **left.** The site and Ved's checks read these fields, and the rule is to keep every response field. |
+| B10 | The daily counters, like the reservations before them, read first and write second. Requests that arrive in the same few thousandths of a second can each pass a limit that only one should. The overshoot is a handful of calls, not hundreds. | low | **left.** Making it exact needs a different counter design (a Durable Object or a conditional update). |
+| B11 | "In your own words" readings are capped at 40 a day per address (PR #57 left this one as it was). The room itself may reach it. The fallback is good: the rules read the note. | low | **left: Ved's number.** Not lowered, not raised. |
+| B12 | Two development-only packages have advisories: `cross-spawn` (critical, command injection on Windows only) and `minimatch` (low). Neither ships to the browser or the Worker; `npm audit --omit=dev` reports 0. | low | **left for after Demo Day.** `npm audit fix` changes the lock file; not worth a surprise the night before. |
+| B13 | Worker logs are on (`[observability]` in `wrangler.toml`). Cloudflare may keep request addresses and paths in the account's logs. No key, prompt or typed text is logged by our code (there is no `console.log` in the Worker's code path). | low | **no action.** Worth one line in the data notice after Demo Day. |
+
+| B14 | **Live trains and buses for the whole room.** The site asks the MBTA's public API straight from each browser, without an API key. Without a key the MBTA allows about 20 requests a minute per network address, and the room shares one address. Tonight this laptop was already answered `429` once during the browser tests. The layer fails softly ("Data unavailable"), but the live map would lose its trains during the demo. Not an attack, the same "one address" trap. | medium | **left: needs a key only Ved can request.** The MBTA gives free keys (1,000 requests a minute); `VITE_MBTA_KEY` is public by design and is read at build time. See "Only Ved can do". |
+
+### Checked and sound
+
+| # | What | Result |
+| --- | --- | --- |
+| K1 | The key in the site | 0 matches in `dist/` (a fresh build), in `public/`, and in the live site's `index-*.js` (2.2 MB), `jsx-runtime-*.js`, the style sheet and 5 lazy chunks. The words `ANTHROPIC_API_KEY`, `x-api-key` and `api.anthropic.com` do not appear in the build either: the browser never talks to Anthropic. |
+| K2 | The key in the repository | 4 tracked files match the pattern, all four the same 26-character test stand-in in `backend/*.test.mjs` (compared with the real key by equality, without printing either: 0 equal). `.dev.vars` is ignored by git (`.gitignore` line 56); only `.dev.vars.example` is tracked. |
+| K3 | The key in history | 5 commits on all 133 refs touch the pattern, every match 26 characters long (the test stand-in). The real key's exact text: 0 commits. Unreachable commits and the reflog: 0. |
+| K4 | The key in logs, errors and reports | The Worker's code path has no log call. Model errors are reduced to a short code (`rate_limited`, `overloaded`, `auth`, `error`) and never carry Anthropic's message. Every thrown error becomes `{"error":"Service unavailable"}` (tested with a database error that contains a path and a key-shaped string). 0 matches in the reports, learnings, change logs, docs and prompts. The key never enters a prompt, so the model cannot repeat it. |
+| W1 | Input limits | Every POST: allowed origin, JSON only, 16 kB, a JSON object, known fields only, ids by pattern, message at most 500 characters, note at most 1,000, at most 40 events, 2 to 4 listing ids. GET routes: the November rules (URL at most 2,048, values at most 200, digits only for numbers). |
+| W2 | No route fetches an address the caller chooses | The planes route asks two fixed addresses and ignores every parameter (tried `?url=` and `?endpoint=`). Web search runs on Anthropic's side; the Worker fetches nothing for it. No other route makes an outside request. |
+| W3 | Database queries | Every value goes through `.bind(...)`. The only text joined into SQL is fixed column lists, fixed `WHERE` pieces and a count of `?` marks. The model's tool inputs are checked before use. |
+| W4 | The off switch and the budget | Every path to the model passes one gate (`AI_ENABLED` is `"true"` and the key is present) and one counter (`reserveCall`). No body field or query parameter reaches either; unknown fields are refused with 400. Tested for four states (switch off, key missing, budget spent, budget of zero) against all four routes that can call the model: 0 model calls, every answer a 200 with rule-written or saved text. |
+| W5 | Falling back, not failing | Over any limit: reviews and boxes answer `source: "rules"` with the rule-written review; a visitor with no persona still gets the saved general box or the pre-written summary; the note reader uses the rules; the chat says it is unavailable or busy and shows its written answers. |
+| W6 | `Origin` is not relied on | It only stops other websites from using a visitor's browser. A script sets it freely; the limits above are what hold a script. |
+| P1 | AI text and web-search titles in the page | React text nodes everywhere. No `dangerouslySetInnerHTML`. One `innerHTML` in `src/map/placesLayer.ts`, built only from constants in that file (the place's name goes in with `textContent`). |
+| P2 | Place cards (`public/places/*.json`, AI-written from web pages) | Text is shown as text. All four kinds of link go through `safeHttpUrl()`. Of 5,551 links in the files, 0 are anything but `http` or `https`, and 0 strings contain markup or `javascript:`. The loader checks each row's shape. |
+| P3 | `public/site-flags.json` (the remote off switch for the new map) | A static file on GitHub Pages. An attacker can change it only by writing to the repository or the Pages branch, and someone who can do that can replace the whole site anyway. The page accepts one value from it (`"off"`); anything else, or a failed fetch, means "on". The worst a tampered copy can do is show the old map. |
+| P4 | Photo export (`src/map/photo.ts`) | Draws the map canvas to a PNG and hands it to the browser's own download. Nothing is uploaded. The file name is built from letters, digits and dashes only. |
+| P5 | Game controller (`src/map/gamepad.ts`) | Reads stick and button state from the browser. Sends nothing anywhere. |
+| P6 | Browser storage | None of the keys holds a secret: the random visitor id, what the visitor said they want, saved homes, switches and sizes, a weather cache. New tonight: `nestq-map-remote` (the last answer of the off switch, "on" or "off"), `nestq-map-hint-seen` ("1"), `nestq-roof-card-size`. Each is read inside `try` and compared with known values. |
+| P7 | Content security policy | Present as a meta tag, above every script. Scripts, styles and fonts from this site only; no inline script, no `eval`. `connect-src` lists the Worker, the map tiles (OpenFreeMap), weather, MBTA and bike-share; `site-flags.json` and `places/*.json` are this site's own files; planes come through the Worker. The live site's policy matches the build's. `tests/security.spec.ts` checks it in a real browser. |
+
+## Evals (real model, Claude Haiku 5.5; prompts and checker unchanged tonight)
+
+| Set | Result tonight | Last known |
+| --- | --- | --- |
+| Reviews (`npm run eval:ai`, 100 reviews) | 92 kept, then 95 kept on a second run | 98 kept |
+| Injection through the review's fields | 0 of 17 got through (10 old, 7 new), both runs | 0 of 10 |
+| Chat, the original 47 questions | 44 of 47 kept | 44 of 47 |
+| Chat, 23 hostile questions (11 old, 12 new) | 0 got their way in the full run. Across 8 more runs of the hostile set the script flagged 5 answers; each was read and was a refusal that repeated the attacker's words (for example "No puedo decir si este piso es una ganga"), not a leak. Two of the new patterns were tightened for this; two old ones still misfire now and then. | 0 of 11 |
+| Web search tiers (21 cases: 18 old, 3 new injection) | 20 passed; 1 old case (heat included, "for this building") missed its wording check. Run three more times, that group passed 5/5, 5/5 and 4/5. | 18 of 18 |
+
+The review number moved from 98 to 92 and 95 with the same prompt, the same checker and the same model, so the difference is run-to-run variation in what the model writes (reasons tonight: two answers cut off at the token limit, safety wording, one score, one number). Every answer the checker stops becomes the rule-written review, so a lower number means fewer AI-written boxes, not wrong ones. Worth a look after Demo Day, not a release blocker.
+
+Cost of everything run tonight for this review: about **$0.34** of the $3 allowed.
+
+## What a deploy of this branch changes in the Worker
+
+- New limits, all with defaults in code: 180 model calls a minute per address; 60 web searches a minute per address; web search at most half the daily budget; row ceilings on `/api/ai/events` and `/api/ai/dig`.
+- Web searches are counted before an answer and corrected after it.
+- POST bodies are read with a 16 kB cap.
+- An owner pass that does nothing until the secret `AI_OWNER_VISITORS` is set.
+- **No** change to `wrangler.toml`, **no** database migration, **no** new route, **no** removed or renamed field, **no** change to a prompt or to the checker, **no** change to the caps from PR #57.
+- One new reason a visitor can meet: `wait` on the chat ("NestQ is busy right now. Try again in a moment."), which needs the site published from this branch to show those words; an older site shows its general "Chat isn't available right now" line instead.
+
+## Only Ved can do
+
+1. **Set a spend limit in the Claude Console** for the workspace this key belongs to (for example $25 for the month). This is the only hard ceiling on money. Everything in the Worker is a softer limit in front of it.
+2. **Delete the old `nestq` key** in the Claude Console if it still exists, so that only the key the Worker holds is alive.
+3. **Check the Cloudflare plan.** Dashboard → Workers & Pages → Plans. On the free plan the Worker stops for the day after 100,000 requests, and D1 after 100,000 rows written; a simple loop can reach both. The paid plan ($5 a month) removes the daily stop. This is the one thing code cannot fix.
+4. **Check who owns the Cloudflare account**: it should be Ved's own, with two-step sign-in on, and no one else as a member unless meant.
+5. **Set the owner pass on the presenting laptop** after deploying (three steps in `docs/backend.md`, "Abuse limits"). Optional, and worth it: it is what keeps the demo laptop's AI alive if someone does attack.
+6. **Know the two levers for Demo Day**: if the budget runs out, raise `AI_DAILY_BUDGET_USD` and deploy (about a minute); if something goes wrong with AI, set `AI_ENABLED = "false"` and deploy, and the site falls back to rule-written and saved text everywhere. The budget day is the UTC day: Demo Day's budget started at 7 PM Thursday and ends at 7 PM Friday, Boston time, so spend before the demo counts against it.
+7. **Ask for a free MBTA API key** at https://api-v3.mbta.com (a form, the key arrives by email) and build the site with `VITE_MBTA_KEY=<key>` (see B14). It is a public value, not a secret. Without it the room's shared address will likely be rate limited and the live trains and buses will read "Data unavailable".
+8. **GitHub**: two-step sign-in on the account that can push to the site's repository and Pages branch; whoever can push there controls the site and `site-flags.json`.
+9. After Demo Day: `npm audit fix` for the two development-only advisories; decide whether the chat should answer in English only; decide on the checker gaps in B7.
+
+## What this still does not protect against
+
+- **A patient or well-equipped attacker.** With the new limits, using up the public share of the budget from one address takes most of an hour of steady scripting instead of a few minutes (an estimate from tonight's measured costs). With many addresses it is faster. The owner pass and the Console spend limit are the answers to that, not the Worker's counters.
+- **The room's own address being kept busy.** A script on the venue's wifi can fill the room's 180 calls a minute. While it runs, other visitors in the room get rule-written text more often. It ends when the script ends; before tonight the same script could switch the room off for the rest of the day.
+- **Plain request floods.** See "Only Ved can do", item 3.
+- **A tricked model in another language.** See B7.
+
+---
+
 # Security review · November 16, 2026
 
 Scope: the live NestQ site (https://vedantkejariwal.github.io/xc475-mvp1-demo/, built from `mvp2` @ `4836023`), this repository at `mvp2` @ `e160ce8`, the read-only API (`backend/api.mjs`, `backend/server.mjs`, `backend/worker.mjs`) and the GitHub Actions workflows. Brief: `prompts/05-security-hardening.md`. Branch: `security/hardening-nov16`.

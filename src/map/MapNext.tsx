@@ -29,6 +29,7 @@ import { savePhoto } from "./photo";
 import { installAreaTints } from "./areaTints";
 import { Places } from "./Places";
 import { LiveLegend } from "./LiveLegend";
+import { safeHttpUrl } from "../data/safe";
 import "./mapNext.css";
 
 /**
@@ -673,7 +674,10 @@ export default function MapNext(props: MapNextProps) {
         {tier === "full" && activeLayers.includes("planes") && flags.planes === "live" && planes.status === "live" && planes.source && planes.planes.length > 0 && (
           <p className="nx-note nx-note-live">
             {planes.planes.length} aircraft<span className="nx-wide"> over Boston now, drawn large and lower than they fly</span> ·{" "}
-            <a href={planes.source.url} target="_blank" rel="noreferrer">
+            {/* Syntax: safeHttpUrl() returns the address only when it is http(s). Logic: the feed's name and
+                address arrive from the Worker at run time, so the link gets the same guard as every other
+                data link. Connection: src/data/safe.ts; backend/live-planes.mjs PLANE_FEEDS. */}
+            <a href={safeHttpUrl(planes.source.url)} target="_blank" rel="noopener noreferrer">
               {planes.source.name}
             </a>
           </p>

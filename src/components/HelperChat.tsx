@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useWebSearchOffered } from "../data/aiApi";
+import { safeHttpUrl } from "../data/safe";
 import { CHAT_MAX, setWebSearchOn, webSearchOn, type ChatMessage, type useChat } from "../data/chat";
 
 /**
@@ -82,7 +83,11 @@ export function ChatMessages({ messages, openHome }: { messages: ChatMessage[]; 
                   m.web.map((s) => (
                     <li key={s.url}>
                       {s.cited === false ? "Searched the web" : "Found on the web"} ·{" "}
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" title={s.title}>
+                      {/* Syntax: safeHttpUrl() gives the address back only when it is http(s), else undefined (plain text).
+                          Logic: a web-search result's address comes from the internet through the Worker; the Worker and
+                          aiApi.ts already keep https only, and this is the same guard every other data link uses.
+                          Connection: src/data/safe.ts; docs/security-review.md (December 10). */}
+                      <a href={safeHttpUrl(s.url)} target="_blank" rel="noopener noreferrer" title={s.title}>
                         {s.site}
                         <span className="sr-only"> (opens in a new tab)</span>
                       </a>{" "}
