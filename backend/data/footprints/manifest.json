@@ -234,6 +234,12 @@
       "features": 2525,
       "bytes": 1236058,
       "sha256": "bdb895f07bee311c42f14eb24a6873886a951b69a51f24530a2931bc7aa1cf48"
+    },
+    "back-bay": {
+      "file": "backend/data/footprints/back-bay.geojson",
+      "features": 1843,
+      "bytes": 861903,
+      "sha256": "0dc914be3dd0edacb09762008ff012e7b4058dd7eb0c3d360fbb11d39477394a"
     }
   },
   "amenities": {
@@ -299,5 +305,119 @@
         "sha256": "63249f79ebabf6c5791d9a7705fb475814599ffd352092c1ec6f54114fee6bc2"
       }
     }
-  }
+  },
+  "partialRuns": [
+    {
+      "areas": [
+        "back-bay"
+      ],
+      "retrievedAt": "2026-12-11T01:53:19.364Z",
+      "sourceUrl": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Building_Structures/FeatureServer/0",
+      "sourceLastEdited": "2026-05-22T04:15:03.228Z",
+      "method": "ArcGIS FeatureServer query, 2,000-row pages inside the named areas' bounding box; clipped to the named planning polygons after the coverage polygons (a border building stays with the coverage area); the same filters and rounding as the full run.",
+      "downloaded": 3974,
+      "droppedSmall": 89,
+      "outsideOrOtherArea": 2042,
+      "sources": {
+        "bostonRoofprints": {
+          "status": "ok",
+          "source": "City of Boston Planning Department: Boston Buildings with Roof Breaks (Building Roofprints layer)",
+          "sourceUrl": "https://gis.bostonplans.org/hosting/rest/services/Boston_Building_Roofprints/FeatureServer/15",
+          "itemUrl": "https://www.arcgis.com/sharing/rest/content/items/08e73b746cac46efbf12a3ea37ad49cd",
+          "docsUrl": "https://data.boston.gov/dataset/boston-buildings-with-roof-breaks",
+          "field": "Bld_Height_Ft (alias Build_Height_Feet), feet converted to metres (× 0.3048), rounded to 0.1 m",
+          "license": "Open Data Commons Public Domain Dedication and License (PDDL).",
+          "attribution": "City of Boston Planning Department GIS, Infotech Enterprises, CyberCity3D, Nearmap.",
+          "publisherDescription": "This layer provides planimetric 2D polygon geometry representing building roofprints, internal roof breaks, and elevation/height attributes for structures throughout the City of Boston. Buildings Data Dictionary Data Sources Originally photogrammetrically interpreted by Infotech from 2011 orthoimagery. Updated using 3D building models from CyberCity3D and the Urban Design Division's in-house models. New buildings and updates generated using the Esri 3D Basemaps solution and Nearmap elevation data (latest integration: 2025). Maintained by the Planning Department GIS team. Updated periodically following major aerial survey releases and large development project completions.",
+          "retrievedAt": "2026-12-11T01:53:19.364Z",
+          "sourceLastEdited": "2026-11-20T21:37:57.000Z",
+          "itemModified": "2026-12-07T19:32:13.000Z",
+          "observedAt": null,
+          "observedAtNote": "The layer publishes no per-feature survey date. See publisherDescription for the publisher's own statement of data sources and years.",
+          "heightSource": "boston-roofprints",
+          "downloadedParts": 4654,
+          "usableParts": 4651,
+          "discarded": {
+            "noGeometry": 0,
+            "noHeight": 0,
+            "implausible": 3
+          },
+          "join": {
+            "sourceCentroidInFootprint": 1836,
+            "footprintCentroidInSource": 5,
+            "unmatched": 2
+          }
+        },
+        "osmBuildings": {
+          "status": "ok",
+          "source": "OpenStreetMap buildings via the Overpass API",
+          "sourceUrl": "https://overpass-api.de/api/interpreter",
+          "query": "way/relation[building] with a height or building:levels tag inside the pilot bounding box",
+          "rule": "height tag (metres, or feet converted) when it parses, else building:levels × 3.2 m; rounded to 0.1 m",
+          "license": "Open Data Commons Open Database License (ODbL) 1.0",
+          "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+          "attribution": "© OpenStreetMap contributors",
+          "retrievedAt": "2026-12-11T01:53:19.364Z",
+          "observedAt": "2026-12-11T01:53:40Z",
+          "observedAtNote": "OSM database timestamp reported by Overpass; individual tags may be older.",
+          "downloadedElements": 542,
+          "usablePolygons": 542,
+          "discarded": {
+            "noGeometry": 0,
+            "unparseable": 0,
+            "implausible": 0
+          },
+          "join": {
+            "sourceCentroidInFootprint": 0,
+            "footprintCentroidInSource": 0,
+            "unmatched": 2
+          }
+        }
+      },
+      "heightStats": {
+        "back-bay": {
+          "features": 1843,
+          "bySource": {
+            "boston-roofprints": {
+              "count": 1841,
+              "percent": 99.9
+            },
+            "osm-height": {
+              "count": 0,
+              "percent": 0
+            },
+            "osm-levels": {
+              "count": 0,
+              "percent": 0
+            },
+            "default": {
+              "count": 2,
+              "percent": 0.1
+            }
+          },
+          "measuredHeightM": {
+            "min": 0.2,
+            "median": 19.8,
+            "max": 243.5
+          }
+        }
+      },
+      "observedAt": {
+        "earliest": null,
+        "latest": null,
+        "withDate": 0,
+        "withoutDate": 1843,
+        "format": "YYYYMMDD from the MassGIS SOURCEDATE field"
+      },
+      "files": {
+        "back-bay": {
+          "file": "backend/data/footprints/back-bay.geojson",
+          "features": 1843,
+          "bytes": 861903,
+          "sha256": "0dc914be3dd0edacb09762008ff012e7b4058dd7eb0c3d360fbb11d39477394a"
+        }
+      },
+      "note": "Footprints only. These areas are not in neighborhoods.json `coverage`: they have no area statistics."
+    }
+  ]
 }
