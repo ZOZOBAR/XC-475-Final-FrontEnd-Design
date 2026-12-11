@@ -46,6 +46,8 @@ for (const area of AREAS) {
   test(`${area.tab}: the area is live, its tour building opens a card, and it has a Play tour button`, async ({ page }) => {
     const stage = await openArea(page, "map=next&tier=lite&time=day", area.tab);
     await expect(stage).toHaveAttribute("data-nx-area", area.id, { timeout: 40_000 });
+    // Dec 11: the map tools are folded behind "Map tools" on every map size (behaviour changed by design).
+    await page.locator(".nx-tools-toggle").click({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: `Play the ${area.tab} tour` })).toBeVisible({ timeout: 30_000 });
     await page.evaluate((id) => (window as unknown as Handle).__nestqMap.openBuilding(id), area.parcel);
     const card = page.locator(".nx-roof-card");

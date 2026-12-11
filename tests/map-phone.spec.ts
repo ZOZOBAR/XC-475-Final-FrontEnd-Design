@@ -41,9 +41,12 @@ test("small map: tools fold behind one button, chips do not overlap, and a walk 
   const walk = stage.getByRole("button", { name: "Walk freely" });
 
   if (!phone) {
-    // A large map: no compact mark, no fold button, the full tools at once.
+    // A large map: no compact mark. Dec 11: the map tools are folded behind "Map tools" on every map size (behaviour changed by design).
+    // Folded first, then one click shows the tools.
     await expect(stage).not.toHaveAttribute("data-nx-compact", /.+/);
-    await expect(toggle).toBeHidden();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(walk).toBeHidden();
+    await toggle.click();
     await expect(walk).toBeVisible();
     await expect(stage.getByRole("button", { name: /Play the Fenway tour/ })).toBeVisible();
     return;
