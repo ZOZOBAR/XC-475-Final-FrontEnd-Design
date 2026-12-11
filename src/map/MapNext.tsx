@@ -205,7 +205,8 @@ export default function MapNext(props: MapNextProps) {
      Connection: `arrival` prop from CityMap.tsx; switch `features.arrival` in nextConfig.ts. */
   const arrived = useRef(new Set<string>());
   useEffect(() => {
-    if (!flags.features.arrival || !props.arrival || !area || !index || arrived.current.has(area.id)) return;
+    // `index.areaId` must match: for a moment after a switch the old area's data is still here.
+    if (!flags.features.arrival || !props.arrival || !area || !index || index.areaId !== area.id || arrived.current.has(area.id)) return;
     arrived.current.add(area.id);
     if (busy.current.walking || busy.current.touring || map.getZoom() >= 14.2) return;
     const to = { center: area.center, zoom: 14.9, pitch: 58 };
