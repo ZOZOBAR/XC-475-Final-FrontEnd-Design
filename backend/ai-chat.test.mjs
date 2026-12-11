@@ -2,7 +2,7 @@ import test from "node:test";
 import { errorOutcome, costMicroUsd } from "./ai-model.mjs";
 import assert from "node:assert/strict";
 import { createHandler, PAGES_ORIGIN } from "./cf-handler.mjs";
-import { asksAboutSafety, CHAT, CHAT_SYSTEM, CHAT_TOOLS, runTool, takeSentences, webDate, webAnswerParts } from "./ai-chat.mjs";
+import { asksAboutSafety, CHAT, CHAT_SYSTEM, CHAT_TOOLS, COMPARE_RULES, webSystem, runTool, takeSentences, webDate, webAnswerParts } from "./ai-chat.mjs";
 import { CAPS } from "./ai-review.mjs";
 import { checkSentence, checkVisitorNumber, checkWholeChat, numbersIn } from "./ai-guard.mjs";
 import { emptyPersona } from "./persona.mjs";
@@ -466,4 +466,90 @@ test("talk about checking the web is dropped too (live, Dec 8: \"I won't check t
   const t = await setup([say("NestQ does not have that. I won't check the web for this figure, since NestQ's record is the one to use.")], { AI_WEB_SEARCH: "true" });
   const events = await lines(await t.post(ask("What is the rent?")));
   assert.deepEqual(events.filter((e) => e.type === "sentence").map((e) => e.text), ["NestQ does not have that."]);
+});
+
+/**
+ * Syntax: node:test with the scripted model (`setup`, `say`); `sent` is the JSON the model read.
+ * Logic (brief 20, chat context; the Dec 10 site walk: "Which one is closer to the T?" on Compare
+ *   was answered about the shortlist). With `page.compared` on the Compare page the two homes'
+ *   records are in `context.comparedHomes`, in the order sent, and the instructions gain the
+ *   Compare paragraph. The ids are checked like every other id: unknown, out-of-area, repeated
+ *   and extra ids are dropped, the browser's own "facts" are never read, and the field counts
+ *   only on the Compare page. Without two known compared homes the request is exactly the old one.
+ * Connection: cleanChatBody(), chatRoute() and COMPARE_RULES in backend/ai-chat.mjs.
+ */
+test("Compare: the compared homes travel by id, their facts come from D1, and the instructions say what 'which one' means", async () => {
+  const a = inScope.find((l) => l.area === "Allston" && l.beds === 0);
+  const b = inScope.find((l) => l.area === "Back Bay" && l.beds === 0);
+  const others = inScope.filter((l) => l.area === "Fenway" && l.beds === 1).slice(0, 3);
+  const t = await setup([say((r) => "NestQ has both homes on record.")]);
+  const ask = async (page, extra = {}) => {
+    const events = await lines(await t.post(body({ message: "Which one is closer to the T?", page, shortlist: others.map((l) => l.id), ...extra })));
+    assert.equal(events.at(-1).type, "done");
+    const request = t.requests.at(-1);
+    return { system: request.system, context: JSON.parse(request.messages.at(-1).content).context };
+  };
+
+  const compare = await ask({ screen: "compare", compared: [a.id, b.id] });
+  assert.deepEqual(compare.context.comparedHomes.map((h) => [h.id, h.area, h.rentPerMonth, h.nearestTStop, h.walkToTStopMinutes]), [a, b].map((l) => [l.id, l.area, l.rent, l.t_stop, l.t_stop_walk_min]));
+  assert.ok(compare.context.comparedHomes.every((h) => Array.isArray(h.cityRecords) && h.cityRecords.length >= 1));
+  assert.equal(compare.context.page, "compare");
+  assert.deepEqual(compare.context.shortlist.map((h) => h.id), others.map((l) => l.id), "the shortlist is still sent, as before");
+  assert.equal(compare.system, CHAT_SYSTEM + "\n\n" + COMPARE_RULES);
+  assert.match(COMPARE_RULES, /'which one'/);
+  assert.match(COMPARE_RULES, /They do not mean the shortlist/);
+
+  // Bad ids, an out-of-area listing, repeats, client "facts" and too many ids: only known ids, in order, at most CHAT.comparedMax.
+  const many = inScope.filter((l) => l.area === "Brighton").slice(0, CHAT.comparedMax + 2).map((l) => l.id);
+  // The count is cut to CHAT.comparedMax before the lookup (as the shortlist's is), so the two bad ids use two of the four places.
+  const messy = await ask({ screen: "compare", compared: ["no-such-id", outOfScope.id, a.id, a.id, { id: b.id, rent: 1 }, "'; DROP TABLE listings; --", b.id, ...many], rent: 1 });
+  assert.deepEqual(messy.context.comparedHomes.map((h) => [h.id, h.rentPerMonth]), [[a.id, a.rent], [b.id, b.rent]]);
+  const tooMany = await ask({ screen: "compare", compared: many });
+  assert.deepEqual(tooMany.context.comparedHomes.map((h) => h.id), many.slice(0, CHAT.comparedMax));
+  assert.equal((await t.db.prepare("SELECT COUNT(*) AS n FROM listings").first()).n, load.listings.length);
+
+  // Exactly as before when there is nothing to compare: no field, one known home, another page, or a value that is not a list.
+  const before = await ask({ screen: "compare" });
+  assert.equal(before.system, CHAT_SYSTEM);
+  assert.ok(!("comparedHomes" in before.context));
+  for (const page of [{ screen: "compare", compared: [a.id] }, { screen: "compare", compared: [a.id, "no-such-id"] }, { screen: "shortlist", compared: [a.id, b.id] }, { screen: "compare", compared: a.id }, { screen: "compare", compared: [] }]) {
+    const same = await ask(page);
+    assert.equal(same.system, CHAT_SYSTEM, JSON.stringify(page));
+    assert.deepEqual(same.context, { ...before.context, page: page.screen }, JSON.stringify(page));
+  }
+  // A top-level `compared` is still an unknown field (ids travel inside `page`).
+  assert.equal((await t.post(body({ compared: [a.id, b.id] }))).status, 400);
+
+  // With web search on, the Compare paragraph follows the web version of the instructions.
+  const web = await setup([say("NestQ has both homes on record.")], { AI_WEB_SEARCH: "true" });
+  await lines(await web.post(body({ message: "Which one is closer to the T?", page: { screen: "compare", compared: [a.id, b.id] } })));
+  assert.equal(web.requests[0].system, webSystem() + "\n\n" + COMPARE_RULES);
+});
+
+/**
+ * Syntax: node:test with the scripted model; `home` is the listing matched to the Queensberry St
+ *   building the site walk opened (137 city reports on its roof card).
+ * Logic (brief 20, chat context): the roof card's chat sends its home as `page.listingId`. The
+ *   context now carries that home's City report sentence, so the count on the card (the same
+ *   record) can be given without a lookup and passes the number check; a planted planning
+ *   sentence takes the whole answer back, like every other failed check, and is not stored.
+ * Connection: chatRoute() `withRecords`; SELF_TALK in backend/ai-guard.mjs; src/map/RoofCard.tsx.
+ */
+test("roof card chat: the building's city-report count is in the context, and planning text is taken back", async () => {
+  const home = inScope.find((l) => JSON.parse(l.facts_json).records?.rentsmart?.total > 20 && l.match === "verified");
+  const total = JSON.parse(home.facts_json).records.rentsmart.total;
+  const t = await setup([say("City records show " + total + " reports for this building. A report is not a repair status.")]);
+  const events = await lines(await t.post(body({ message: "How many city reports does this building have?", page: { screen: "neighborhoods", listingId: home.id } })));
+  assert.deepEqual(events.map((e) => e.type), ["sentence", "sentence", "done"], "the count is a number the context holds, with no lookup");
+  const sent = JSON.parse(t.requests[0].messages[0].content).context;
+  assert.match(sent.listingOnPage.cityRecords.join(" "), new RegExp("City records show " + total + " reports for this parcel"));
+  assert.ok(!sent.listingOnPage.cityRecords.join(" ").includes(JSON.parse(home.facts_json).nearestParcel?.ownerOfRecord?.value ?? "\u0000"), "no owner name");
+  assert.equal(t.requests[0].system, CHAT_SYSTEM, "the instructions are unchanged off the Compare page");
+
+  const planning = await setup([say("The question is about city reports. I should answer from the record, without calling a tool. City records show " + total + " reports for this building.")]);
+  const taken = await lines(await planning.post(body({ message: "How many city reports does this building have?", page: { screen: "neighborhoods", listingId: home.id } })));
+  assert.deepEqual(taken.at(-1), { type: "discard", reason: "check_failed" });
+  assert.ok(!taken.some((e) => e.type === "sentence" && /I should answer|without calling/.test(e.text)), "the planning sentence is never sent");
+  assert.equal((await planning.db.prepare("SELECT n FROM ai_checks WHERE kind = 'chat' AND outcome = 'check:meta'").first()).n, 1);
+  assert.equal((await planning.db.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE role = 'assistant'").first()).n, 0);
 });
