@@ -47,7 +47,7 @@ migrations_dir = "backend/d1/migrations"
 ALLOWED_ORIGINS = "https://vedantkejariwal.github.io,https://nestq.org,https://www.nestq.org"
 AI_ENABLED = "true"
 AI_MODEL = "claude-haiku-5-5"
-AI_DAILY_BUDGET_USD = "10"
+AI_DAILY_BUDGET_USD = "30"
 # Brief 13 D: web search in the Ask NestQ chat. On by default (Ved, Dec 8); "false" turns it off
 #   for everyone without a deploy of the site. Each visitor can also turn it off in the sidebar.
 AI_WEB_SEARCH = "true"
