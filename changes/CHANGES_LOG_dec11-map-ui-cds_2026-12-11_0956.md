@@ -1,0 +1,35 @@
+# Dec 11 · Map UI simplified, CDS model, local planes
+
+## What was asked
+Siyu: the living map (PR #69) has too many controls on screen; fold them the way the Figma page "Map UI · simplified" (967:159) shows. Use Fluent 3D emoji. Make the aircraft work. Model BU's Center for Computing & Data Sciences, where Demo Day is held.
+
+## Files changed
+- `src/map/simpleTools.css` (new): "Map tools" folds every tool on every map size; open, one white column card; one-line hint; live chip layout.
+- `src/map/MapNext.tsx`: fold button with Fluent icon and chevron; camera icon on Save a photo.
+- `src/map/Tour.tsx`, `src/map/Walk.tsx`: Fluent icons on Play the tour and Walk freely.
+- `src/map/LiveLegend.tsx`: chip reads "Live · N"; a Fluent icon per feed (train, bus, airplane, bicycle, weather).
+- `src/map/FirstHint.tsx`: one line, ✕ to close (still named "Got it"), fades after 8 s.
+- `src/map/three/layers/models.ts`: code-built CDS (podium + four offset tower blocks with green terraces + open pavilion, 93 m).
+- `src/map/nextConfig.ts`: a Fenway tour stop at CDS.
+- `backend/server.mjs`: serves `/api/live/planes` locally, same function as the Worker.
+- `public/design/emoji/`: camera, person_walking, artist_palette, airplane, bus (Microsoft Fluent Emoji, MIT); README rows added.
+- `tests/map-next|map-walk-pad|map-phone|map-areas.spec.ts`: open "Map tools" first (behaviour changed by design).
+
+## Logic
+- Folded is the default. Facts never fold: an open "Colour by" legend and the time/weather "preview" note stay visible.
+- While the tour or a walk runs the fold button leaves the markup, so their bars keep the old layout.
+- Colour keeps one meaning in the live list (green live, grey paused/down); the icons add the fun.
+- CDS is a stylised stand-in, not a survey. Published facts: 19 storeys, 305 ft / 93 m, five-storey podium, staggered green-roofed terraces (BU, BPDA, STRUCTURE magazine). Plan sizes and offsets are estimates. Anchor from the OSM point of the Saxbys café on its ground floor. The City footprints predate the building (finished 2022), so nothing was drawn there before.
+
+## What worked / what didn't
+- Folding checked by screenshot at 1440 (folded and open).
+- The 3D model and live chip only draw in the full tier; headless Chrome steps down to "simplified", so they still need a look on a real GPU (Siyu's Mac).
+
+## Tests run
+- `npx tsc -b`: pass. `eslint` on changed files: pass. `npm run build`: pass.
+- `playwright test map-next map-walk-pad map-phone map-areas`: 15 passed, 15 skipped by design, 2 failed. The 2 (map-next lite tier, fallback) fail the same way on the untouched release branch here: the frame-rate watchdog steps down on this slow machine (also noted in PR #64).
+- Full `npm run verify` not run (time before Demo Day).
+
+## Notes
+- Base is `feat/overnight-release-candidate` (PR #69), not `demo-day`: the living map exists only there. The PR targets that branch.
+- Production aircraft still need the Worker deployed (Ved).
