@@ -25,6 +25,9 @@ export type DigSeed = {
   area?: string;
   /** What the box showed as its full answer, shown at once while the server confirms it. */
   text: string;
+  /** Brief 18 item 3: the short points the box was showing. With a typed `question` they, not
+   *  the full answer, are the first message the visitor sees (useChat().dig in chat.ts). */
+  points?: string[];
   /** A question typed into the box, sent right after the answer is in place. */
   question?: string;
 };

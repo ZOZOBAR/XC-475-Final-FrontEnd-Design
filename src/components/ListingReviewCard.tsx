@@ -7,6 +7,7 @@ import { reviewPoints } from "../data/boxRules";
 import { continueInSidebar, digDeeper } from "../data/assistant";
 import { useChat } from "../data/chat";
 import { AiBox } from "./AiBox";
+import { AboutYouLink } from "./AboutYouLink";
 
 /**
  * @summary The review on a listing page, as an AI box (brief 12 part C, reshaped by brief 13).
@@ -147,6 +148,11 @@ export function ListingReviewCard({ evidence, openPersona, chat = "sidebar", sub
         title={personal ? "How this home fits what you want" : "About this home"}
         points={shown.points}
         byClaude={shown.byClaude}
+        // Brief 18 item 5. Syntax: undefined keeps AiBox's own two labels. Logic: when the general
+        // box could not be written, the server sends the summary Claude wrote ahead of time as the
+        // full text and no points, so the points here are the rules' ("from NestQ's records") and
+        // the text behind "Dig deeper" is Claude's. The line says both instead of only the first.
+        sourceLine={shown.source === "summary" && !shown.byClaude ? "Points from NestQ's records · full review written by Claude" : undefined}
         live={live}
         fullText={shown.text}
         askLabel="Ask about this home"
@@ -169,7 +175,9 @@ export function ListingReviewCard({ evidence, openPersona, chat = "sidebar", sub
           },
         }}
         onDig={(question) => {
-          const seed = { kind: "review" as const, listingId: evidence.listingId, text: shown.text, question };
+          // Brief 18 item 3: `points` are what is on screen now; with a typed question they are the
+          // conversation's first message instead of the full review (useChat().dig in chat.ts).
+          const seed = { kind: "review" as const, listingId: evidence.listingId, text: shown.text, points: shown.points, question };
           if (chat !== "inline" || !live) return digDeeper(seed);
           // Inline: the first step puts the full review into the conversation; later questions just ask.
           if (talk.messages.length === 0) void talk.dig(seed);
@@ -180,7 +188,9 @@ export function ListingReviewCard({ evidence, openPersona, chat = "sidebar", sub
             {/* Section: a personal version that arrived while the visitor was reading. */}
             {pending && (
               <div className="review-update">
-                <span>A version written for what you want is ready.</span>
+                {/* Brief 18 item 5: only a personal version ("ai") is "written for what you want";
+                    the general one, which a visitor with no stated wants gets, says what it is. */}
+                <span>{pending.source === "ai" ? "A version written for what you want is ready." : "A version written by Claude is ready."}</span>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -239,7 +249,11 @@ export function ListingReviewCard({ evidence, openPersona, chat = "sidebar", sub
             )}
           </div>
         </details>
-        <button type="button" className="text-link" onClick={openPersona}>See what NestQ thinks you want</button>
+        {/* Brief 18 item 5. Syntax: AboutYouLink draws its line, or `fallback` when it does not apply.
+            Logic: a visitor with no stated wants reads the general review; the same link to the
+            persona panel then says so and offers to make it personal. Everyone else, and every
+            AI-off build, keeps the link as it was. Connection: src/components/AboutYouLink.tsx. */}
+        <AboutYouLink onOpen={openPersona} fallback={<button type="button" className="text-link" onClick={openPersona}>See what NestQ thinks you want</button>} />
       </AiBox>
     </div>
   );

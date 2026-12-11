@@ -12,7 +12,10 @@ import { getPersona } from "./persona";
  * Connection: called by src/AiHelper.tsx; talks to POST /api/ai/chat through askNestq().
  */
 export const CHAT_MAX = 500;
-export type ChatMessage = { id: number; role: "user" | "assistant"; text: string; state: "writing" | "done" | "removed"; listings: ChatListing[]; web?: WebSource[] | null; /** A short line above the message saying what it is about (a conversation carried over from the map's roof card). */ label?: string };
+/** Brief 18 item 3: for this many questions after a box put its answer into a conversation, another
+ *  question from the same box is just asked (the server still has the answer in its last 6 exchanges). */
+const SEED_KEEPS = 4;
+export type ChatMessage = { id: number; role: "user" | "assistant"; text: string; state: "writing" | "done" | "removed"; listings: ChatListing[]; web?: WebSource[] | null; /** A short line above the message saying what it is about (a conversation carried over from the map's roof card). */ label?: string; /** Brief 18 item 3: the short points of an AI box, drawn as a list instead of `text`, when the visitor asked a question from the points. */ points?: string[] };
 /** A conversation started somewhere else (the roof card's inline chat), handed to the sidebar. */
 export type ChatHandoff = { conversationId: string; messages: ChatMessage[]; /** The home the conversation is about. */ listingId?: string };
 export type ChatPage = { screen: string; listingId: string | null; shortlist: string[] };
@@ -71,9 +74,18 @@ export function useChat(page: ChatPage) {
   useEffect(() => {
     pageRef.current = page;
   });
+  /* Brief 18 item 3. Syntax: two refs (values kept between renders without redrawing): how many
+     questions this chat has sent, and which box last put its answer into this conversation.
+     Logic: a second question typed in the same box must read as the next line of the same
+     conversation, not start with the box's answer again. The server keeps the last
+     CHAT.historyMessages (6) exchanges, so within SEED_KEEPS questions the box's full answer is
+     still behind the model. Connection: dig() below; cleared by reset() and adopt(). */
+  const asked = useRef(0);
+  const seeded = useRef<{ key: string; asked: number } | null>(null);
 
   async function ask(question: string) {
     if (busy) return;
+    asked.current++;
     const userId = nextId.current++;
     const answerId = nextId.current++;
     setUnavailable("");
@@ -112,16 +124,30 @@ export function useChat(page: ChatPage) {
    *   the server's copy when it arrives (the same text unless the box changed meanwhile).
    * Logic: the server stores the exchange first (postDig), so the question sent next is
    *   answered with that review in its history. Ignored while an answer is being written.
-   * Connection: AiHelper calls it when src/data/assistant.ts receives a new seed.
+   *   Brief 18 item 3 (Ved: "it must feel like a continuation"): what the visitor SEES as
+   *   NestQ's first message is what they were looking at.
+   *   1. A question typed from the short points (`seed.question` and `seed.points`): the first
+   *      message is those points, as a list, then the question, then the answer. The full
+   *      answer is still stored on the server by the same postDig call, as background for the
+   *      model; it is not drawn, and the server's copy does not replace the points.
+   *   2. "Dig deeper" (no question): the full answer is the message, as before.
+   *   3. Another question from the same box soon after (see `seeded` above): only the question
+   *      is sent; nothing is repeated and nothing is stored twice.
+   * Connection: AiHelper calls it when src/data/assistant.ts receives a new seed;
+   *   ListingReviewCard.tsx calls it for the roof card's inline chat; ChatMessages draws `points`.
    */
   async function dig(seed: DigSeed) {
     if (busy) return;
+    const key = JSON.stringify([seed.kind, seed.listingId, seed.listingIds, seed.area]);
+    if (seed.question && seeded.current?.key === key && asked.current - seeded.current.asked < SEED_KEEPS) return ask(seed.question);
+    const fromPoints = !!seed.question && !!seed.points?.length;
     const answerId = nextId.current++;
     setUnavailable("");
-    setMessages((old) => [...old, { id: answerId, role: "assistant", text: seed.text, state: "done", listings: [] }]);
+    setMessages((old) => [...old, { id: answerId, role: "assistant", text: fromPoints ? seed.points!.join(". ") : seed.text, points: fromPoints ? seed.points : undefined, state: "done", listings: [] }]);
     const persona = getPersona();
     const stored = await postDig({ conversationId: conversation.current, kind: seed.kind, listingId: seed.listingId, listingIds: seed.listingIds, area: seed.area, persona, guesses: personaFacts(persona, new Date().toISOString()).guesses });
-    if (stored) setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, text: stored.text } : m)));
+    if (stored) seeded.current = { key, asked: asked.current };
+    if (stored && !fromPoints) setMessages((old) => old.map((m) => (m.id === answerId ? { ...m, text: stored.text } : m)));
     if (seed.question) await ask(seed.question);
   }
   /**
@@ -137,6 +163,7 @@ export function useChat(page: ChatPage) {
     if (busy) return;
     conversation.current = handoff.conversationId;
     carried.current = handoff.listingId ?? null;
+    seeded.current = null;
     nextId.current = handoff.messages.reduce((max, m) => Math.max(max, m.id), 0) + 1;
     setMessages(handoff.messages.filter((m) => m.state !== "writing"));
     setUnavailable("");
@@ -147,6 +174,7 @@ export function useChat(page: ChatPage) {
     if (busy) return;
     conversation.current = crypto.randomUUID();
     carried.current = null;
+    seeded.current = null;
     setMessages([]);
     setUnavailable("");
   }

@@ -44,7 +44,18 @@ export function ChatMessages({ messages, openHome }: { messages: ChatMessage[]; 
         ) : (
           <div key={m.id} className={"helper-chat-answer" + (m.state === "removed" ? " is-removed" : "")}>
             {m.label && <p className="helper-chat-context">{m.label}</p>}
-            {m.text ? <p>{m.text}</p> : <p className="helper-chat-wait" aria-hidden="true" />}
+            {/* Brief 18 item 3. Syntax: `m.points` is set only on a message that stands for an AI
+                box's short points. Logic: the visitor asked from those points, so the conversation
+                opens with the same list they were reading (the box's own green-dot list), not the
+                long review. Connection: useChat().dig() in src/data/chat.ts; .helper-chat-points
+                in src/styles/redesign.css. */}
+            {m.points ? (
+              <ul className="dot-list helper-chat-points">
+                {m.points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            ) : m.text ? <p>{m.text}</p> : <p className="helper-chat-wait" aria-hidden="true" />}
             {m.state === "done" && m.listings.length > 0 && (
               <ul className="helper-chat-homes" aria-label="Homes in this answer">
                 {m.listings.map((l) => (
