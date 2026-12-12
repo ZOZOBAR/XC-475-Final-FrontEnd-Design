@@ -54,6 +54,9 @@ export function FirstHint({ done, canWalk, canTour }: { done: boolean; canWalk: 
       <p>
         <strong>{touch ? "Tap" : "Click"} a building</strong> for its card
         {(canWalk || canTour) && <span className="nx-hint-more"> · Map tools for the tour and walks</span>}
+        {/* Syntax: a span shown only without a touch screen. Logic (brief 21): Q and E turn the
+            map. Connection: rotateKeys.ts; .nx-hint-more is hidden on a compact map. */}
+        {!touch && <span className="nx-hint-more"> · <kbd>Q</kbd> <kbd>E</kbd> turn</span>}
       </p>
       <button type="button" className="nx-tool nx-hint-close" aria-label="Got it" onClick={dismiss}>
         ✕

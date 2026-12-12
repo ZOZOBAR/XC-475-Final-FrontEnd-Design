@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import { BUS_POLL_MS, busesNow, setBusesWanted, startBuses, subscribeBuses, type Bus } from "../../../live/mbtaBuses";
 import type { LayerContext, NextLayer, WorldState } from "../types";
 import { createBadges, createHoverTag, lowPoly, type Badges, type HoverTag } from "./liveKit";
+import { liveReach } from "./shared";
 
 /**
  * @summary The MBTA's live buses as small low-poly 3D buses that glide between reports
@@ -188,7 +189,8 @@ export const busesLayer: NextLayer = {
   update(frame) {
     if (!ctx || !mesh || !badges || !matrix || !spin || !size || !up) return false;
     // Asked for only when the camera is near enough to see a bus and looking at this area (plus about 1.5 km).
-    const near = frame.zoom >= MIN_ZOOM && Math.abs(frame.target.x) < 2600 && Math.abs(frame.target.z) < 2600;
+    const reach = liveReach(ctx); // brief 21: the whole city when every area is drawn
+    const near = frame.zoom >= MIN_ZOOM && Math.abs(frame.target.x) < reach && Math.abs(frame.target.z) < reach;
     setBusesWanted(near);
     const now = busesNow();
     if (now.receivedAt !== applied) {

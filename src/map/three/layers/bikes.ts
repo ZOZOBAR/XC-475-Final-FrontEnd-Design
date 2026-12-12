@@ -3,6 +3,7 @@ import { docksNow, setDocksWanted, startDocks, subscribeDocks } from "../../../l
 import type { Dock } from "../../../live/bluebikes";
 import type { LayerContext, NextLayer, WorldState } from "../types";
 import { createBadges, createHoverTag, lowPoly, type Badges, type HoverTag } from "./liveKit";
+import { liveReach } from "./shared";
 
 /**
  * @summary Bluebikes stations as small 3D docks whose bikes are the live count (brief 18 §4b).
@@ -228,7 +229,8 @@ export const bikesLayer: NextLayer = {
   },
   update(frame) {
     if (!ctx || !slots || !kiosks || !bikes || !badges) return false;
-    const near = frame.zoom >= MIN_ZOOM && Math.abs(frame.target.x) < 2600 && Math.abs(frame.target.z) < 2600;
+    const reach = liveReach(ctx); // brief 21: the whole city when every area is drawn
+    const near = frame.zoom >= MIN_ZOOM && Math.abs(frame.target.x) < reach && Math.abs(frame.target.z) < reach;
     setDocksWanted(near);
     const now = docksNow();
     // Far out a dock would be a speck: draw it larger, in steps so the rail is laid out again only now and then.

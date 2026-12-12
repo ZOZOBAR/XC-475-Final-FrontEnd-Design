@@ -99,7 +99,12 @@ export class SceneLayer {
   }
   /** Keeps the scene on top of layers CityMap adds later (the blocks arrive after the first load). */
   raise() {
-    if (this.map?.getLayer(this.id)) this.map.moveLayer(this.id);
+    /* Syntax: `moveLayer(id, beforeId)` puts the layer just under `beforeId`. Logic (brief 21):
+       the zoomed-out area names ("nx-area-tint-name", areaTints.ts, shown below zoom 13.4 only)
+       stay above the scene; with every area's buildings drawn in 3D they were hidden under them.
+       Connection: everything else stays under the scene, as before. */
+    const names = this.map?.getLayer("nx-area-tint-name") ? "nx-area-tint-name" : undefined;
+    if (this.map?.getLayer(this.id)) this.map.moveLayer(this.id, names);
   }
   onFrame(listener: () => void): () => void {
     this.frameListeners.add(listener);

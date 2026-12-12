@@ -2,6 +2,8 @@ import * as THREE from "three";
 import * as maplibregl from "maplibre-gl";
 import { sunPosition } from "../sunPosition";
 import { allLayers } from "./layers";
+import { CITY_ID } from "../cityArea";
+import { cityBuildingStats } from "./layers/cityBuildings";
 import type { FrameState, Host, HostOptions, LayerContext, LookState, NextLayer, WorldState } from "./types";
 
 /**
@@ -76,6 +78,15 @@ export async function createHost(options: HostOptions): Promise<Host> {
   scene.add(ambient, light, light.target);
   const sun = { direction: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), up: true, light, ambient };
   let shadowsDirty = true;
+  /* Syntax: a point in scene metres and a half-width. Logic (brief 21): for one area the sun's
+     shadow box covers the whole area from its centre. For the whole city (cityArea.ts) that box
+     would be 9 km wide and every shadow a blur, so the box follows the camera instead: centred on
+     the point the camera looks at, sized from the zoom (a power of two, so it changes in steps),
+     moved when the camera has gone a quarter of the box away, at most five times a second.
+     Connection: followShadow() in render(); aimSun() aims at `shadowAt`. */
+  const follow = area.id === CITY_ID;
+  const shadowAt = new THREE.Vector3();
+  let shadowHalf = half, shadowMovedAt = 0;
   /* Syntax: `phase` is the hour the map is showing (real, or the visitor's Day / Dusk / Night choice).
      Logic: when the real sun agrees with that hour, the light uses the real sun, to the minute.
      When the visitor has chosen an hour the real sky does not have (Day after sunset, say), the
@@ -99,8 +110,8 @@ export async function createHost(options: HostOptions): Promise<Host> {
     light.intensity = phase === "night" ? 0.5 : phase === "dusk" ? 1.5 : 2.2;
     light.color.set(phase === "night" ? 0xaab4d8 : phase === "dusk" ? 0xffc9a0 : 0xfff1dc);
     ambient.intensity = phase === "night" ? 0.55 : phase === "dusk" ? 0.9 : 1.15;
-    light.position.copy(sun.direction).multiplyScalar(2500);
-    light.target.position.set(0, 0, 0);
+    light.position.copy(sun.direction).multiplyScalar(2500).add(shadowAt);
+    light.target.position.copy(shadowAt);
     light.target.updateMatrixWorld();
     light.shadow.camera.updateProjectionMatrix();
     shadowsDirty = true;
@@ -191,6 +202,21 @@ export async function createHost(options: HostOptions): Promise<Host> {
   const started = performance.now();
   let lastTime = started;
   const eye = new THREE.Vector4();
+  const followShadow = (now: number) => {
+    const mpp = (78271.517 * Math.cos((area.center[1] * Math.PI) / 180)) / Math.pow(2, frame.zoom);
+    const wanted = Math.pow(2, Math.round(Math.log2(Math.min(4096, Math.max(256, mpp * 1100)))));
+    const away = Math.hypot(frame.target.x - shadowAt.x, frame.target.z - shadowAt.z);
+    if ((wanted === shadowHalf && away < shadowHalf * 0.25) || now - shadowMovedAt < 200) return;
+    shadowMovedAt = now;
+    shadowHalf = wanted;
+    shadowAt.set(frame.target.x, 0, frame.target.z);
+    Object.assign(light.shadow.camera, { left: -wanted - 60, right: wanted + 60, top: wanted + 60, bottom: -wanted - 60 });
+    light.position.copy(sun.direction).multiplyScalar(2500).add(shadowAt);
+    light.target.position.copy(shadowAt);
+    light.target.updateMatrixWorld();
+    light.shadow.camera.updateProjectionMatrix();
+    shadowsDirty = true;
+  };
 
   return {
     render(mapMatrix, slot) {
@@ -215,6 +241,7 @@ export async function createHost(options: HostOptions): Promise<Host> {
         if (Math.abs(eye.w) > 1e-12) frame.camera.set(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
         const c = map.getCenter();
         toScene(c.lng, c.lat, 0, frame.target);
+        if (follow) followShadow(now);
         for (const [id, entry] of [...live]) {
           guard(id, "drawing", () => {
             entry.frames++;
@@ -237,6 +264,8 @@ export async function createHost(options: HostOptions): Promise<Host> {
       return animating;
     },
     layers: () => [...live.values()].map((entry) => ({ id: entry.layer.id, cost: entry.layer.cost })),
+    // Brief 21: numbers for the report and Ved's console (window.__nestqMap.host().stats()).
+    stats: () => (follow ? { ...cityBuildingStats(), shadowHalfMetres: shadowHalf } : {}),
     active: () => [...live.keys()],
     disable(id) {
       drop(id, "switched off to keep the map smooth");
