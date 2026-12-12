@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { LayerContext, NextLayer, WorldState } from "../types";
 import { tilePolygons, toPlan, triangulate } from "./shared";
+import { CITY_ID } from "../../cityArea";
 
 /**
  * @summary T6. Moving water: the Charles and the Muddy River get slow ripples and a glint
@@ -27,7 +28,12 @@ let onIdle: (() => void) | null = null;
 function build() {
   if (!ctx || !material) return;
   const { THREE, root, map, area } = ctx;
-  if (map.getZoom() < 12.5) return;
+  /* Syntax: CITY_ID marks the whole-city scene (cityArea.ts). Logic (brief 21): below 14.2 the
+     ripples and glint fade to nothing (uNear), so the mesh only repeats the map's flat water; for
+     the 9 km city box, reading and triangulating every water polygon of every tile at city zoom
+     cost about 0.7 s of main thread in the first seconds (measured). So the city scene builds the
+     water from zoom 14. Connection: one area keeps its 12.5 line. */
+  if (map.getZoom() < (area.id === CITY_ID ? 14 : 12.5)) return;
   const polys = tilePolygons(map, "water", area.bounds);
   const key = polys.length + "@" + Math.floor(map.getZoom());
   if (key === builtFor) return;

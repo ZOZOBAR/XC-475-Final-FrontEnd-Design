@@ -192,6 +192,13 @@ function buildCds() {
   // Brief 21: "the area holds CDS" instead of "the area is Fenway", so the whole-city scene builds it too (same answer for one area).
   if (!ctx || cdsBuilt || !inBox(CDS.lng, CDS.lat, ctx.area.bounds)) return;
   const { THREE, root, map } = ctx;
+  /* Syntax: `getBounds().contains` tests a point against the visible map. Logic (brief 21): the
+     whole-city scene starts at city zoom, where reading every basemap building in every tile took
+     60 to 80 ms (one frame); and with the camera in another area at street zoom the CDS tiles are
+     not loaded, so "no outline found" would wrongly build the estimated rectangle. So the city
+     scene looks for CDS only close up (14.5, where the building parts are read anyway) and with
+     CDS on screen. Connection: one area (Fenway) behaves as before. */
+  if (ctx.area.id === CITY_ID && (map.getZoom() < 14.5 || !map.getBounds().contains([CDS.lng, CDS.lat]))) return;
   if (map.getZoom() >= 14.5 && cdsFromParts()) {
     cdsBuilt = true;
     return;
@@ -395,7 +402,12 @@ export const modelsLayer: NextLayer = {
   },
   world(world) {
     buildStadium(world);
-    buildCds();
+    /* Syntax: CITY_ID marks the whole-city scene (cityArea.ts). Logic (brief 21): there the world
+       state changes once per area as each area's data arrives, and each buildCds() before CDS is
+       found decodes every basemap building in every loaded tile (a 70 to 100 ms frame during
+       load, measured). The map's "idle" event above still builds it, when nothing is moving.
+       Connection: one area keeps calling it here, as before. */
+    if (ctx?.area.id !== CITY_ID) buildCds();
     // Tower lamps: pale by day, lit after dusk.
     lamps?.color.set(world.phase === "day" ? 0xd9d2c6 : 0xfff2c9);
   },
