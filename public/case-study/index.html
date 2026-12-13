@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Syntax: runs before anything loads. Logic: images use relative paths (img/...), which only work
+     when the address ends in "/". If someone opens /case-study without the slash, add it.
+     No <base> tag, so in-page links (#overview ...) stay on this page locally and online.
+     Connection: served from public/case-study/ of the front-end repo. -->
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestQ · Case study</title>
+<meta name="claude:search" content="A long-form design case study for NestQ, a student housing website for Boston. Readers scroll through eight sections: overview, problem, research, process, design decisions, final screens, reflections and team credits. Warm beige page with brown and green accents, product screenshots, Figma process boards, an animated timeline and a before and after slider. A portfolio case study or project write-up.">
+<meta name="description" content="How a three-person BU Spark! team designed NestQ, a site that helps students moving to Boston understand a neighborhood before they sign a lease.">
+<meta property="og:title" content="NestQ · Case study">
+<meta property="og:description" content="Know the neighborhood before you sign the lease. The design story behind NestQ, BU Spark! XC475, Fall 2026.">
+<meta property="og:image" content="img/poster-a.webp">
+<link rel="icon" href="img/nestq-mark.svg" type="image/svg+xml">
+<!--
+  Syntax: one static page. Styles live in <style>, behaviour in one <script> at the end.
+  Logic: the tokens below copy NestQ's own (src/styles/redesign.css in the product repo):
+    warm page #f8f4f0, brown #6e5546 for the nav and brand, forest green #1f6b45 for actions,
+    the Apple system font, one easing curve. So the case study reads as part of the product.
+  Connection: images in img/ (exported from the team Figma file and the product README).
+-->
+<style>
+:root{
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --ink:#2e2e2e; --muted:#5f5b57; --faint:#6e6a65; --line:#e8e1da;
+  --brown:#6e5546; --brown-d:#5a4539; --tan:#f0e6df; --sand:#e5d1c4; --orange:#daa275;
+  --green:#1f6b45; --green-h:#185a39; --green-p:#134a2e; --green-t:#e6f0ea;
+  --page:#f8f4f0; --card:#fff; --cream:#fbf6ee;
+  --ease: cubic-bezier(.22,1,.36,1);
+  --shadow: 0 1px 0 rgba(0,0,0,.03), 0 12px 32px rgba(0,0,0,.05);
+  --r: 20px; --wrap: 1120px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:96px}
+body{margin:0; font:400 17px/1.65 var(--font); color:var(--ink); background:var(--page); -webkit-font-smoothing:antialiased}
+img{display:block; max-width:100%; height:auto}
+a{color:var(--green); text-underline-offset:3px}
+a:focus-visible, button:focus-visible, input:focus-visible{outline:3px solid var(--green); outline-offset:3px; border-radius:8px}
+.wrap{width:min(var(--wrap), calc(100% - 48px)); margin-inline:auto}
+.narrow{max-width:720px}
+.skip{position:absolute; left:-999px; top:8px; background:#fff; padding:8px 14px; border-radius:10px; z-index:99}
+.skip:focus{left:16px}
+
+/* Syntax: fixed bar whose width is set from JS (scaleX). Logic: shows how far you have read. */
+.progress{position:fixed; inset:0 0 auto 0; height:3px; background:var(--green); transform-origin:0 50%; transform:scaleX(0); z-index:60}
+
+/* Nav: a copy of the product's floating island (src/TopNav.tsx + redesign.css section 3).
+   Syntax: fixed, centred with auto margins; .hid slides it up; .open shows the phone menu.
+   Logic: same brown bar, mark-only logo, 16px links, orange underline under the current item,
+   a label behind a hairline (the product shows "Boston, MA"), hide on scroll down, show on scroll up.
+   Connection: <nav class="top-nav"> below; the script moves .nav-underline and toggles .hid / .open. */
+.top-nav{position:fixed; top:16px; left:0; right:0; z-index:500; width:fit-content; max-width:calc(100% - 32px); margin:0 auto;
+  display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-height:56px; padding:4px 8px 4px 24px;
+  background:#6e5546; border:1px solid rgba(255,255,255,.08); border-radius:999px;
+  box-shadow:0 10px 28px rgba(89,69,58,.22), 0 2px 6px rgba(89,69,58,.16), inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform 250ms cubic-bezier(.22,1,.36,1), box-shadow 500ms var(--ease)}
+.top-nav.hid{transform:translateY(calc(-100% - 24px)); box-shadow:none}
+.top-nav:focus-within{transform:none}
+.top-nav .wordmark{display:inline-flex; align-items:center; min-height:44px; margin-right:12px}
+.top-nav .wordmark img{display:block; height:40px; width:auto}
+.top-nav .nav-links{position:relative; display:flex; flex-wrap:nowrap; align-items:center; gap:4px; margin:0; padding:0; list-style:none}
+.top-nav .nav-links a{position:relative; display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:999px;
+  color:rgba(255,255,255,.9); font:500 16px/24px var(--font); text-decoration:none; white-space:nowrap; transition:background-color 150ms var(--ease)}
+@media (hover:hover) and (pointer:fine){ .top-nav .nav-links a:hover{background:rgba(255,255,255,.12)} }
+.top-nav .nav-links a:active{background:rgba(255,255,255,.2)}
+.top-nav .nav-links a[aria-current="true"]{color:#fff}
+.top-nav a:focus-visible,.top-nav button:focus-visible{outline:2px solid #fff; outline-offset:2px}
+.top-nav .nav-underline{position:absolute; left:0; bottom:6px; width:20px; height:2px; margin-left:-10px; border-radius:1px; background:var(--orange);
+  pointer-events:none; opacity:0; transition:transform 320ms cubic-bezier(.2,.8,.2,1), opacity 160ms var(--ease)}
+.top-nav .nav-location{display:inline-flex; align-items:center; min-height:24px; margin-left:8px; padding:0 16px; border-left:1px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.86); font:400 16px/24px var(--font); white-space:nowrap}
+.top-nav .nav-menu{display:none}
+@media (min-width:741px) and (max-width:1040px){ .top-nav .nav-location{display:none} .top-nav .nav-links a{padding:0 11px} }
+@media (max-width:740px){
+  .top-nav{width:calc(100% - 32px); justify-content:space-between; padding:8px 8px 8px 20px; flex-wrap:wrap; border-radius:28px}
+  .top-nav .wordmark img{height:32px}
+  .top-nav .nav-location{display:none}
+  .top-nav .nav-menu{display:grid; place-items:center; width:40px; height:40px; border:0; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; font-size:18px; cursor:pointer}
+  .top-nav .nav-links{display:none}
+  .top-nav.open .nav-links{order:2; display:flex; flex-direction:column; align-items:stretch; flex-basis:100%; padding:8px 0 4px}
+  .top-nav.open .nav-links a{border-radius:16px}
+  .top-nav .nav-links a[aria-current="true"]{background:rgba(255,255,255,.12)}
+  .top-nav .nav-underline{display:none}
+}
+
+/* Type: one big title, section heading, sub heading, body, caption. */
+.kicker{color:var(--green); font:600 15px/1.4 var(--font); margin:0 0 14px}
+h1{font:650 clamp(40px,6.4vw,76px)/1.04 var(--font); letter-spacing:-.035em; margin:0}
+h1 .g{color:var(--green)}
+h2{font:650 clamp(30px,3.6vw,44px)/1.12 var(--font); letter-spacing:-.025em; margin:0 0 18px}
+h3{font:600 22px/1.3 var(--font); letter-spacing:-.01em; margin:0 0 8px}
+.lead{font-size:clamp(19px,1.8vw,22px); line-height:1.55; color:var(--muted); margin:22px 0 0}
+p{margin:0 0 16px}
+.num{display:inline-flex; align-items:center; gap:10px; color:var(--brown); font:600 14px/1 var(--font); margin-bottom:16px}
+.num::before{content:""; width:28px; height:2px; background:var(--brown); border-radius:2px}
+figcaption, .cap{font-size:14.5px; line-height:1.55; color:var(--faint); margin-top:12px}
+figcaption b{color:var(--ink); font-weight:600}
+figure{margin:0}
+
+section{padding:clamp(72px,10vw,128px) 0 0}
+.divider{height:1px; background:var(--line); margin-top:clamp(72px,10vw,128px)}
+
+/* Cards: white, hairline border, soft shadow (the product's v3 card). */
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow)}
+.shot{background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; cursor:zoom-in; transition:transform .5s var(--ease), box-shadow .5s var(--ease)}
+.shot:hover{transform:translateY(-3px); box-shadow:0 2px 0 rgba(0,0,0,.03), 0 22px 44px rgba(60,40,30,.10)}
+.shot img{width:100%}
+.browser{border-radius:var(--r); overflow:hidden; background:#fff; border:1px solid var(--line); box-shadow:0 30px 80px rgba(60,40,30,.14)}
+.browser .bar{display:flex; align-items:center; gap:7px; padding:12px 16px; border-bottom:1px solid var(--line); background:#fbf9f7}
+.browser .bar i{width:11px; height:11px; border-radius:50%; background:#e3d9d0}
+.browser .bar span{margin:0 auto; font-size:12.5px; color:var(--faint); background:var(--tan); padding:4px 14px; border-radius:999px}
+
+/* Hero */
+.hero{padding-top:150px}
+.hero-grid{display:grid; gap:56px}
+.meta{display:grid; grid-template-columns:repeat(4,1fr); gap:0; margin-top:44px; border-top:1px solid var(--line)}
+.meta div{padding:18px 20px 0 0}
+.meta dt{font:600 13px/1.4 var(--font); color:var(--faint); margin-bottom:6px}
+.meta dd{margin:0; font-size:15.5px; line-height:1.5}
+.btns{display:flex; flex-wrap:wrap; gap:12px; margin-top:32px}
+.btn{display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 22px; border-radius:999px; font:600 16px/1 var(--font); text-decoration:none;
+  transition:transform .1s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease)}
+.btn.p{background:var(--green); color:#fff; box-shadow:0 1px 0 rgba(0,0,0,.05), 0 6px 16px rgba(31,107,69,.25)}
+.btn.p:hover{background:var(--green-h); box-shadow:0 1px 0 rgba(0,0,0,.05), 0 10px 22px rgba(31,107,69,.3)}
+.btn.p:active{background:var(--green-p); transform:translateY(1px); box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+.btn.s{background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow)}
+.btn.s:hover{box-shadow:0 2px 0 rgba(0,0,0,.03),0 16px 30px rgba(0,0,0,.08)}
+.btn.s:active{transform:translateY(1px); box-shadow:inset 0 2px 4px rgba(0,0,0,.08)}
+.btn img{width:22px; height:22px}
+
+/* Two-column text + figure rows */
+.row{display:grid; grid-template-columns:1fr 1.25fr; gap:56px; align-items:center; margin-top:56px}
+.row.flip{grid-template-columns:1.25fr 1fr}
+.row.flip > :first-child{order:2}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:40px}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:40px}
+
+/* Problem questions */
+.q{padding:28px}
+.q img{width:52px; height:52px; margin-bottom:18px}
+.q h3{font-size:20px}
+.q p{color:var(--muted); margin:0; font-size:16px}
+.constraints{margin-top:28px; padding:28px 32px; background:var(--cream)}
+.constraints ul{margin:12px 0 0; padding-left:20px; columns:2; column-gap:40px}
+.constraints li{margin-bottom:8px; break-inside:avoid}
+
+/* Quote */
+.quote{font:600 clamp(26px,3.2vw,40px)/1.22 var(--font); letter-spacing:-.02em; margin:0; color:var(--brown)}
+.quote-src{margin-top:16px; color:var(--faint); font-size:15px}
+
+/* Narrowing bars */
+.narrow-bars{display:grid; gap:10px; margin-top:20px}
+.nb{position:relative; height:48px; border-radius:12px; background:var(--tan); overflow:hidden}
+.nb span{position:absolute; inset:0 auto 0 0; display:flex; align-items:center; padding:0 18px; border-radius:12px; font-size:15.5px; font-weight:500; white-space:nowrap; width:var(--w); background:var(--sand);
+  transform-origin:0 50%; transform:scaleX(.001); transition:transform 1s var(--ease) var(--d,0s)}
+.nb span em{font-style:normal; opacity:0; transition:opacity .4s ease calc(var(--d,0s) + .5s)}
+.nb.last span{background:var(--green); color:#fff}
+.in .nb span{transform:none}
+.in .nb span em{opacity:1}
+
+/* Research table */
+.rounds{margin-top:36px; display:grid; gap:16px}
+.round{display:grid; grid-template-columns:150px 1fr 1fr; gap:28px; padding:26px 28px; align-items:start}
+.round .when{font:600 15px/1.4 var(--font)}
+.round .when small{display:block; color:var(--faint); font-weight:400; font-size:14px; margin-top:4px}
+.round h4{font:600 13px/1.4 var(--font); color:var(--faint); margin:0 0 6px}
+.round p{margin:0; font-size:16px}
+.round .chg{border-left:3px solid var(--green); padding-left:18px}
+.note{font-size:14.5px; color:var(--faint); margin-top:18px}
+
+/* Timeline */
+.tl{position:relative; display:grid; grid-template-columns:repeat(5,1fr); gap:20px; margin-top:48px; padding-top:34px}
+.tl::before{content:""; position:absolute; top:9px; left:0; right:0; height:4px; border-radius:4px; background:var(--tan)}
+.tl::after{content:""; position:absolute; top:9px; left:0; right:0; height:4px; border-radius:4px; background:var(--green); transform-origin:0 50%; transform:scaleX(0); transition:transform 1.6s var(--ease)}
+.tl.in::after{transform:none}
+.tl li{list-style:none; position:relative; opacity:0; transform:translateY(12px); transition:opacity .6s var(--ease), transform .6s var(--ease); transition-delay:calc(var(--i) * .22s + .2s)}
+.tl.in li{opacity:1; transform:none}
+.tl li::before{content:""; position:absolute; top:-33px; left:0; width:14px; height:14px; border-radius:50%; background:#fff; border:3px solid var(--sand)}
+.tl.in li::before{border-color:var(--green)}
+.tl li:last-child::before{width:20px; height:20px; top:-36px; background:var(--green)}
+.tl .d{font:600 13px/1 var(--font); color:var(--faint)}
+.tl .n{font:650 26px/1.2 var(--font); letter-spacing:-.02em; margin:8px 0 6px}
+.tl .n.x{color:#9b9189; text-decoration:line-through; text-decoration-thickness:2px; text-decoration-color:rgba(155,145,137,.5)}
+.tl p{font-size:15px; color:var(--muted); margin:0}
+
+/* Keep / Rethink / Evolve */
+.kre{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:32px}
+.kre .card{padding:26px 26px 22px}
+.kre h3{display:flex; align-items:center; gap:10px; font-size:19px}
+.kre h3::before{content:""; width:10px; height:10px; border-radius:50%; background:var(--c)}
+.kre ul{margin:10px 0 0; padding:0; list-style:none}
+.kre li{padding:9px 0; border-top:1px solid var(--line); font-size:15.5px}
+
+/* Phase chips */
+.phase{display:inline-block; font:600 13px/1 var(--font); color:var(--brown); background:var(--tan); padding:7px 12px; border-radius:999px; margin-bottom:14px}
+
+/* Before / after slider */
+.ba{position:relative; overflow:hidden; border-radius:var(--r); border:1px solid var(--line); box-shadow:0 30px 70px rgba(60,40,30,.12); aspect-ratio:3/2; background:#fff; margin-top:40px; user-select:none}
+.ba img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top left}
+.ba .after{clip-path:inset(0 0 0 var(--x,50%))}
+.ba .handle{position:absolute; top:0; bottom:0; left:var(--x,50%); width:3px; margin-left:-1.5px; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.1); pointer-events:none}
+.ba .handle::after{content:""; position:absolute; top:50%; left:50%; width:44px; height:44px; transform:translate(-50%,-50%); border-radius:50%; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,.18);
+  background-image:linear-gradient(90deg,transparent 14px,var(--brown) 14px,var(--brown) 16px,transparent 16px,transparent 27px,var(--brown) 27px,var(--brown) 29px,transparent 29px); background-size:44px 14px; background-repeat:no-repeat; background-position:center}
+.ba input{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:ew-resize; margin:0}
+.ba .tag{position:absolute; top:16px; font:600 13px/1 var(--font); padding:8px 12px; border-radius:999px; background:rgba(255,255,255,.94); border:1px solid var(--line)}
+.ba .tag.l{left:16px} .ba .tag.r{right:16px; background:var(--green); color:#fff; border-color:var(--green)}
+
+/* Decisions */
+.dec{display:grid; grid-template-columns:1fr 1.3fr; gap:48px; align-items:center; padding:clamp(28px,4vw,48px); margin-top:28px}
+.dec.flip{grid-template-columns:1.3fr 1fr}
+.dec.flip > :first-child{order:2}
+.dec .k{font:600 13px/1 var(--font); color:var(--green); margin-bottom:12px}
+.dec .why{margin-top:16px; padding:14px 16px; background:var(--cream); border-radius:12px; font-size:15px; color:var(--muted)}
+.dec .why b{color:var(--ink)}
+.dec .shot{box-shadow:none}
+
+/* Data funnel */
+.funnel{padding:clamp(28px,4vw,44px); margin-top:40px}
+.fbar{margin-top:18px}
+.fbar .t{font-size:15px; color:var(--muted); margin-bottom:8px}
+.fbar .b{height:56px; border-radius:14px; background:var(--green); display:flex; align-items:center; padding-left:20px; color:#fff; font:650 26px/1 var(--font); letter-spacing:-.02em;
+  width:var(--w); transform-origin:0 50%; transform:scaleX(.02); transition:transform 1.3s var(--ease) var(--d,0s)}
+.fbar.f1 .b{background:#9cc8ad; color:#173d2a} .fbar.f2 .b{background:#4f9a72}
+.in .fbar .b{transform:none}
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:34px; padding-top:28px; border-top:1px solid var(--line)}
+.stats b{display:block; font:650 36px/1.1 var(--font); letter-spacing:-.025em}
+.stats span{font-size:15px; color:var(--muted)}
+
+/* Status words */
+.status{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.status span{font:500 13.5px/1 var(--font); padding:8px 12px; border-radius:999px; background:var(--tan); color:var(--brown-d)}
+
+/* Tour */
+.tour{display:grid; grid-template-columns:repeat(2,1fr); gap:40px 32px; margin-top:44px}
+.tour .wide{grid-column:1/-1}
+.phones{display:flex; gap:28px; justify-content:center; align-items:flex-end; flex-wrap:wrap}
+.phone{width:240px; border-radius:36px; padding:9px; background:#2e2e2e; box-shadow:0 30px 60px rgba(0,0,0,.18)}
+.phone img{border-radius:28px; cursor:zoom-in}
+
+/* Reflection */
+.ref{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:36px}
+.ref .card{padding:28px}
+.ref h3{display:flex; align-items:center; gap:10px}
+.ref h3 img{width:30px; height:30px}
+.ref ul{margin:12px 0 0; padding-left:18px; color:var(--muted); font-size:16px}
+.ref li{margin-bottom:10px}
+.next{margin-top:24px; padding:clamp(28px,4vw,44px); background:var(--brown); color:#fff; border-radius:var(--r); display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center}
+.next h3{font-size:26px; color:#fff}
+.next ol{margin:0; padding-left:22px; color:rgba(255,255,255,.9)}
+.next li{margin-bottom:8px}
+.next .btn.s{border-color:transparent}
+
+/* Team */
+.team{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:36px}
+.team .card{padding:28px}
+.team .who{font:650 21px/1.3 var(--font); margin-bottom:2px}
+.team .role{color:var(--green); font-weight:600; font-size:15px; margin-bottom:14px}
+.team ul{margin:0; padding-left:18px; color:var(--muted); font-size:15.5px}
+.team li{margin-bottom:6px}
+.credits{font-size:14px; color:var(--faint); margin-top:36px; line-height:1.7}
+footer{padding:80px 0 60px; text-align:center; color:var(--faint); font-size:14px}
+footer img{width:40px; margin:0 auto 14px}
+
+
+/* Personas, alternatives and annotation pins (added Dec 12).
+   Syntax: plain grid cards; .pin is an absolutely placed numbered dot over a screenshot.
+   Logic: the rubric asks for persona boards, competitive analysis and annotated visuals.
+   Connection: markup in sections 03 and 05; numbers match the .key lists beside each picture. */
+.personas{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:28px}
+.persona{padding:0 0 24px; overflow:hidden}
+.persona .ph{background:var(--c); height:190px; display:flex; align-items:flex-end; justify-content:center}
+.persona .ph img{height:180px; width:auto}
+.persona .body{padding:20px 24px 0}
+.persona .who{font:650 20px/1.3 var(--font)}
+.persona .tag{font-size:14.5px; color:var(--brown); font-weight:600; margin:2px 0 14px}
+.persona dl{margin:0}
+.persona dt{font:600 13px/1.4 var(--font); color:var(--faint); margin-top:12px}
+.persona dd{margin:2px 0 0; font-size:15.5px}
+.primary{display:grid; grid-template-columns:1fr 1fr; gap:36px; padding:clamp(26px,4vw,40px); margin-top:20px; background:var(--cream)}
+.primary .job{font:600 21px/1.4 var(--font); color:var(--brown); margin:6px 0 0}
+.primary ul{margin:8px 0 0; padding-left:18px; font-size:15.5px; color:var(--muted)}
+.primary li{margin-bottom:6px}
+.primary h4{font:600 14px/1.4 var(--font); color:var(--green); margin:18px 0 0}
+.primary h4:first-child{margin-top:0}
+.alts{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:28px}
+.alt{padding:22px 22px 18px}
+.alt .type{display:inline-block; font:600 12.5px/1 var(--font); color:var(--brown-d); background:var(--tan); padding:6px 10px; border-radius:999px; margin-bottom:12px}
+.alt h4{font:600 17px/1.35 var(--font); margin:0 0 10px}
+.alt p{font-size:15px; margin:0 0 8px; color:var(--muted)}
+.alt p b{color:var(--ink); font-weight:600}
+.gap{display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:20px}
+.gap .card{padding:26px 28px; border-left:4px solid var(--green)}
+.gap .card:last-child{border-left-color:var(--orange)}
+.pin-wrap{position:relative}
+.pin{position:absolute; width:28px; height:28px; margin:-14px 0 0 -14px; border-radius:50%; background:var(--green); color:#fff; border:2px solid #fff;
+  display:grid; place-items:center; font:700 13px/1 var(--font); box-shadow:0 4px 12px rgba(0,0,0,.25); transform:scale(0); transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.in .pin{transform:scale(1)}
+.in .pin:nth-child(3){transition-delay:.15s} .in .pin:nth-child(4){transition-delay:.3s}
+ol.key{list-style:none; margin:16px 0 0; padding:0; counter-reset:k}
+ol.key li{counter-increment:k; position:relative; padding:6px 0 6px 36px; font-size:15.5px}
+ol.key li::before{content:counter(k); position:absolute; left:0; top:5px; width:24px; height:24px; border-radius:50%; background:var(--green); color:#fff; display:grid; place-items:center; font:700 12px/1 var(--font)}
+@media (max-width:860px){ .personas,.alts{grid-template-columns:1fr} .primary,.gap{grid-template-columns:1fr; gap:20px} }
+
+/* Reveal on scroll. Syntax: .rv starts hidden; JS adds .in when it enters the viewport. */
+.rv{opacity:0; transform:translateY(22px); transition:opacity .8s var(--ease), transform .8s var(--ease); transition-delay:var(--d,0s)}
+.rv.in{opacity:1; transform:none}
+.hero .word{display:inline-block; opacity:0; transform:translateY(.4em); animation:rise .9s var(--ease) forwards; animation-delay:calc(var(--i) * 70ms + 100ms)}
+@keyframes rise{to{opacity:1; transform:none}}
+
+/* Lightbox */
+dialog.lb{border:0; padding:0; background:transparent; max-width:min(1400px,94vw); max-height:92vh}
+dialog.lb::backdrop{background:rgba(35,28,24,.82)}
+dialog.lb img{max-height:86vh; width:auto; border-radius:14px; margin:0 auto}
+dialog.lb p{color:#f3ece6; text-align:center; font-size:14.5px; margin:12px 0 0}
+dialog.lb button{position:fixed; top:18px; right:18px; width:48px; height:48px; border-radius:50%; border:0; background:#fff; font-size:22px; cursor:pointer}
+
+@media (max-width:860px){
+  body{font-size:16.5px}
+  .row,.row.flip,.dec,.dec.flip,.grid2,.next{grid-template-columns:1fr; gap:28px}
+  .row.flip > :first-child,.dec.flip > :first-child{order:0}
+  .grid3,.kre,.ref,.team{grid-template-columns:1fr}
+  .meta{grid-template-columns:1fr 1fr}
+  .round{grid-template-columns:1fr; gap:14px}
+  .tl{grid-template-columns:1fr; gap:26px; padding:0 0 0 34px}
+  .tl::before,.tl::after{top:0; bottom:0; left:9px; right:auto; width:4px; height:auto}
+  .tl::after{transform-origin:50% 0; transform:scaleY(0)}
+  .tl li::before{top:4px; left:-33px}
+  .tl li:last-child::before{top:2px; left:-36px}
+  .tour{grid-template-columns:1fr}
+  .constraints ul{columns:1}
+  .stats{grid-template-columns:1fr}
+  .ba{aspect-ratio:4/3}
+}
+@media (prefers-reduced-motion:reduce){
+  .pin{transform:none}
+  *,*::before,*::after{animation:none!important; transition:none!important; scroll-behavior:auto!important}
+  .rv,.hero .word,.tl li{opacity:1; transform:none}
+  .nb span,.fbar .b,.tl::after{transform:none}
+  .nb span em{opacity:1}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to the case study</a>
+<div class="progress" aria-hidden="true"></div>
+
+<!-- Syntax: <nav> with in-page links. Logic: the script marks the section you are reading with aria-current.
+     Connection: each href matches a <section id> below. -->
+<nav class="top-nav" aria-label="Case study sections">
+  <a class="wordmark" href="#top" aria-label="NestQ case study, back to top"><img src="img/nestq-mark-nav.svg" alt=""></a>
+  <ul class="nav-links">
+    <li class="nav-underline" aria-hidden="true"></li>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#research">Research</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#decisions">Decisions</a></li>
+    <li><a href="#solution">Solution</a></li>
+    <li><a href="#reflection">Reflection</a></li>
+    <li><a href="#team">Team</a></li>
+  </ul>
+  <span class="nav-location">Case study</span>
+  <button class="nav-menu" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+</nav>
+
+<main id="top">
+
+<!-- ============ 1. Title and overview ============ -->
+<header class="hero wrap">
+  <p class="kicker rv">Case study · BU Spark! XC475 · Fall 2026</p>
+  <h1 aria-label="Know the neighborhood before you sign the lease.">
+    <span class="word" style="--i:0">Know</span> <span class="word" style="--i:1">the</span> <span class="word" style="--i:2">neighborhood</span><br>
+    <span class="word g" style="--i:3">before</span> <span class="word g" style="--i:4">you</span> <span class="word g" style="--i:5">sign</span> <span class="word g" style="--i:6">the</span> <span class="word g" style="--i:7">lease.</span>
+  </h1>
+  <p class="lead narrow rv" style="--d:.5s">NestQ helps students moving to Boston, often from far away, choose a neighborhood before they choose an apartment. Listing sites show apartments. NestQ shows the neighborhood around them, and says plainly what it does not know.</p>
+  <div class="btns rv" style="--d:.6s">
+    <a class="btn p" href="https://nestq.org" target="_blank" rel="noopener">Try NestQ live</a>
+    <a class="btn s" href="https://github.com/ZOZOBAR/XC-475-Final-FrontEnd-Design" target="_blank" rel="noopener">See the front-end code</a>
+  </div>
+  <dl class="meta rv" style="--d:.7s">
+    <div><dt>My role</dt><dd>Siyu Yang · Design lead: research, brand, design system, front end</dd></div>
+    <div><dt>Team</dt><dd>Vedant Kejariwal · Dhruv Arora · Siyu Yang</dd></div>
+    <div><dt>Timeline</dt><dd>September to December 2026</dd></div>
+    <div><dt>Tools</dt><dd>Figma, FigJam, React and TypeScript, MapLibre, Cloudflare</dd></div>
+  </dl>
+  <div class="browser rv" style="--d:.2s; margin-top:64px">
+    <div class="bar"><i></i><i></i><i></i><span>nestq.org</span></div>
+    <img src="img/v4-home.webp" alt="The NestQ home page at night: an illustrated Boston skyline with the NestQ bird on a rooftop, the headline Know the neighborhood before you sign the lease, and two buttons." width="1440" height="900">
+  </div>
+</header>
+
+<section id="overview" class="wrap">
+  <div class="row" style="margin-top:0; align-items:start">
+    <div class="rv">
+      <div class="num">01 · Overview</div>
+      <h2>Area first. Apartment second.</h2>
+    </div>
+    <div class="rv" style="--d:.1s">
+      <p>NestQ is a website built by three students for BU Spark! XC475, a semester-long product course. It answers the questions a newcomer has before a lease: which area fits me, is this listing real, and is this building looked after.</p>
+      <p>It joins public data from the City of Boston, HUD, the Census, MAPC, the MBTA and OpenStreetMap on one key, the City parcel id. Each home shows its matched building, how its rent compares with HUD fair rent, walking times, and the building's City records. Each neighborhood shows live trains, weather and bikes.</p>
+      <p>I led design: the research synthesis, the brand and logo, the design system in Figma, most of the front end, and the Demo Day posters and slides.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. Problem ============ -->
+<section id="problem" class="wrap">
+  <div class="num rv">02 · Problem</div>
+  <h2 class="rv narrow">Renting in Boston from far away is guesswork.</h2>
+  <p class="rv narrow" style="color:var(--muted)">Students arriving for a degree sign a twelve-month lease, often without seeing the street, the commute or the building. Listing sites are built to sell units. They don't explain the place around them.</p>
+  <div class="grid3">
+    <div class="card q rv"><img src="img/emoji/world_map_3d.png" alt=""><h3>Which area fits me?</h3><p>Sites show units, not streets. The commute, the noise and the daily life are left out.</p></div>
+    <div class="card q rv" style="--d:.1s"><img src="img/emoji/house_3d.png" alt=""><h3>Is the listing real?</h3><p>Photos hide the condition, and the ad may already be gone.</p></div>
+    <div class="card q rv" style="--d:.2s"><img src="img/emoji/office_building_3d.png" alt=""><h3>Is the building looked after?</h3><p>The City publishes the records, but they are hard to find and harder to read.</p></div>
+  </div>
+  <div class="card constraints rv">
+    <h3>Constraints we designed within</h3>
+    <ul>
+      <li>One semester and a team of three.</li>
+      <li>Public data only. The listings are one month of MAPC rental ads (September 2026), not live availability.</li>
+      <li>No invented data. A missing value is shown as missing, with a status, never filled with a guess.</li>
+      <li>Free hosting tiers, so pages had to stay light and fail gracefully.</li>
+      <li>A complaint is not a repair status, and an owner of record is not the landlord. The design had to say so.</li>
+      <li>The audience is often new to the country, so plain words beat jargon.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 3. Research and insights ============ -->
+<section id="research" class="wrap">
+  <div class="num rv">03 · Research and insights</div>
+  <h2 class="rv narrow">We listened first, and our audience got smaller each time.</h2>
+  <div class="row" style="align-items:start">
+    <div class="rv">
+      <p><b>Discovery interviews, September 19 to 28.</b> We spoke with a housing advisor, a rental agent and student renters. We expected to hear that finding a listing was hard. Instead, everyone described the same moment after the search:</p>
+      <p class="quote">“Finding a listing isn’t the hard part. Understanding it is.”</p>
+      <p class="quote-src">Our synthesis of the discovery interviews, used on the Demo Day poster</p>
+    </div>
+    <div class="card rv" style="--d:.1s; padding:28px">
+      <h3>Who it’s for, narrowing each time</h3>
+      <div class="narrow-bars" role="list">
+        <div class="nb" role="listitem"><span style="--w:100%; --d:0s"><em>Investors and house flippers</em></span></div>
+        <div class="nb" role="listitem"><span style="--w:88%; --d:.2s"><em>Home buyers, through AI agents</em></span></div>
+        <div class="nb" role="listitem"><span style="--w:76%; --d:.4s"><em>Newcomers renting in Boston</em></span></div>
+        <div class="nb last" role="listitem"><span style="--w:100%; --d:.6s"><em>Students choosing an area before an apartment</em></span></div>
+      </div>
+      <p class="cap">Each pivot narrowed who we design for. The last one stuck.</p>
+    </div>
+  </div>
+
+  <!-- Syntax: three persona cards, one primary persona, then the alternatives map.
+       Logic: from the team's Persona Brainstorm and Alternative Map boards (FigJam). Connection: images in img/persona-*. -->
+  <h3 class="rv" style="margin-top:72px">Personas: three people, one shared job</h3>
+  <p class="rv narrow" style="color:var(--muted)">I ran a persona brainstorm on the interview notes. Three sketches came out of it, and they all needed the same thing: to understand a few realistic homes well enough to decide.</p>
+  <div class="personas">
+    <div class="card persona rv" style="--c:#dbe8f7"><div class="ph"><img src="img/persona-alex.webp" alt="Illustrated portrait of Alex Chen, wearing glasses and headphones." loading="lazy" width="435" height="440"></div><div class="body">
+      <div class="who">Alex Chen</div><div class="tag">Newcomer to Boston</div>
+      <dl><dt>Needs</dt><dd>Understand realistic rental options before committing.</dd><dt>Pain</dt><dd>Important rental information is scattered across sources.</dd><dt>Wants</dt><dd>A realistic shortlist with clear, traceable information.</dd></dl></div></div>
+    <div class="card persona rv" style="--c:#f6d9d2; --d:.1s"><div class="ph"><img src="img/persona-ryan.webp" alt="Illustrated portrait of Ryan Miller in a varsity jacket with a backpack." loading="lazy" width="435" height="440"></div><div class="body">
+      <div class="who">Ryan Miller</div><div class="tag">First-time Boston renter</div>
+      <dl><dt>Needs</dt><dd>Compare a few feasible homes on what matters to the decision.</dd><dt>Pain</dt><dd>Listings don’t answer key property or neighborhood questions.</dd><dt>Wants</dt><dd>An understandable comparison of trade-offs.</dd></dl></div></div>
+    <div class="card persona rv" style="--c:#e6dcf3; --d:.2s"><div class="ph"><img src="img/persona-maya.webp" alt="Illustrated portrait of Maya Patel holding a key and a moving box." loading="lazy" width="395" height="440"></div><div class="body">
+      <div class="who">Maya Patel</div><div class="tag">Student renter, checking before signing</div>
+      <dl><dt>Needs</dt><dd>Know what matters, what is known and what still needs checking.</dd><dt>Pain</dt><dd>Boston prices, areas and the rental process are unfamiliar.</dd><dt>Wants</dt><dd>See what is known and unknown, and know the next step.</dd></dl></div></div>
+  </div>
+  <div class="card primary rv">
+    <div>
+      <h4>Primary persona · Newcomer student renter</h4>
+      <p class="job">“Compare realistic rentals that fit my budget and daily life, with fewer unknowns before signing.”</p>
+      <p style="color:var(--muted); font-size:15.5px; margin-top:14px">A student new to Boston who knows their budget and timing, but not the neighborhoods, the rental process, or what to check before signing.</p>
+    </div>
+    <div>
+      <h4>Pains</h4><ul><li>Unfamiliar Boston rental context</li><li>Information spread across many sources</li><li>Hard-to-read property and area trade-offs</li><li>Unanswered questions before signing</li></ul>
+      <h4>Gains</h4><ul><li>A realistic, decision-ready shortlist</li><li>Traceable information, with unknowns visible</li><li>A clear next action</li></ul>
+    </div>
+  </div>
+  <figure class="rv" style="margin-top:20px">
+    <div class="shot" data-lb><img src="img/persona-board.webp" alt="The team's persona brainstorm board in FigJam: sticky notes for name, need, pains, background, gains, personality and tech use for three personas." loading="lazy" width="1400" height="1499" style="aspect-ratio:1400/620; object-fit:cover; object-position:top"></div>
+    <figcaption><b>Persona brainstorm board.</b> Each column of sticky notes is one persona. Portraits and names are illustrative; the needs and pains come from our interviews. Click to see the full board.</figcaption>
+  </figure>
+
+  <h3 class="rv" style="margin-top:72px">Competitive analysis: what people use today</h3>
+  <p class="rv narrow" style="color:var(--muted)">We mapped every alternative a newcomer already “hires” for this job, including doing nothing, and judged each against the same job.</p>
+  <div class="alts">
+    <div class="card alt rv"><span class="type">Direct</span><h4>Listing platforms (Zillow, Apartments.com)</h4><p><b>Good at:</b> fast discovery, photos, price and availability in one place.</p><p><b>Falls short:</b> little property or neighborhood context for a newcomer.</p></div>
+    <div class="card alt rv" style="--d:.08s"><span class="type">Assisted</span><h4>Rental agents and brokers</h4><p><b>Good at:</b> local knowledge, access to homes, help with applications.</p><p><b>Falls short:</b> depth varies; renters still need independent comparison.</p></div>
+    <div class="card alt rv" style="--d:.16s"><span class="type">DIY</span><h4>Google Maps and neighborhood research</h4><p><b>Good at:</b> commute, transit and nearby places in a familiar map.</p><p><b>Falls short:</b> findings have to be connected to each home by hand.</p></div>
+    <div class="card alt rv"><span class="type">DIY</span><h4>Public records and city sources</h4><p><b>Good at:</b> traceable information beyond the listing.</p><p><b>Falls short:</b> fragmented, hard to read, hard to link to one property.</p></div>
+    <div class="card alt rv" style="--d:.08s"><span class="type">DIY</span><h4>Many tabs and a spreadsheet</h4><p><b>Good at:</b> flexible, built around your own priorities.</p><p><b>Falls short:</b> slow; information stays scattered.</p></div>
+    <div class="card alt rv" style="--d:.16s"><span class="type">Non-consumption</span><h4>Decide from the listing, or wait</h4><p><b>Good at:</b> no extra effort.</p><p><b>Falls short:</b> key questions stay open, and the home may be gone.</p></div>
+  </div>
+  <div class="gap">
+    <div class="card rv"><h3 style="font-size:18px">The gap</h3><p style="margin:0; color:var(--muted)">Existing options help people find listings or check single facts, but the context for a decision stays scattered across sources.</p></div>
+    <div class="card rv" style="--d:.1s"><h3 style="font-size:18px">Our bet</h3><p style="margin:0; color:var(--muted)">Show property, neighborhood, commute and public-record context together, in the same structure for every home, and newcomers decide with fewer open questions.</p></div>
+  </div>
+  <figure class="rv" style="margin-top:20px">
+    <div class="shot" data-lb><img src="img/alternatives-map.webp" alt="The team's Alternative Map board: the job, six alternatives with what each does well and where it falls short, priorities and synthesis." loading="lazy" width="1400" height="2055" style="aspect-ratio:1400/560; object-fit:cover; object-position:top"></div>
+    <figcaption><b>Alternative map.</b> Jobs-to-be-done framing with functional, social and emotional jobs. Click to see the full board, including the AI self-review.</figcaption>
+  </figure>
+
+  <h3 class="rv" style="margin-top:64px">Usability rounds: what we heard, and what we changed</h3>
+  <p class="rv narrow" style="color:var(--muted)">We tested builds with renters who had not seen them before, wrote each session up, and turned each finding into a design change.</p>
+  <div class="rounds">
+    <div class="card round rv">
+      <div class="when">Late October<small>Student renters</small></div>
+      <div><h4>What we heard</h4><p>Commute times to BU felt valuable. Landlord records were an unexpected plus, but one renter wanted them when deciding, not while searching.</p></div>
+      <div class="chg"><h4>What we changed</h4><p>Building records moved onto each home’s own page. Explore stays focused on finding homes.</p></div>
+    </div>
+    <div class="card round rv">
+      <div class="when">November 1<small>A renter in Boston</small></div>
+      <div><h4>What we heard</h4><p>“I wasn’t sure where to click or how to get started.” The home page felt overdesigned and, in their words, AI-generated.</p></div>
+      <div class="chg"><h4>What we changed</h4><p>A full visual reset: one page, one job, one green button. Three type sizes. The soft 3D style went.</p></div>
+    </div>
+    <div class="card round rv">
+      <div class="when">November 19<small>An international graduate student</small></div>
+      <div><h4>What we heard</h4><p>“Are the listings not real listings yet?” The map had too many icons. Even so, they rated trust 5 of 5 and would recommend it 10 of 10.</p></div>
+      <div class="chg"><h4>What we changed</h4><p>Real, dated listings across the city, with a status on every number. Map extras folded behind one button.</p></div>
+    </div>
+  </div>
+  <p class="note rv">Quotes are from our written session reports. One session was unmoderated, so task times were not recorded, and we did not estimate them. Participants are not named.</p>
+</section>
+
+<!-- ============ 4. Process and design development ============ -->
+<section id="process" class="wrap">
+  <div class="num rv">04 · Process and design development</div>
+  <h2 class="rv narrow">We didn’t start as NestQ.</h2>
+  <p class="rv narrow" style="color:var(--muted)">The project changed its name four times. Each name was a different answer to who we were helping, and each one taught us what to keep.</p>
+  <ol class="tl" aria-label="Project timeline">
+    <li style="--i:0"><div class="d">September</div><div class="n x">ABUJA</div><p>Tools for investors, then for AI brokers. Research wasn’t their pain.</p></li>
+    <li style="--i:1"><div class="d">October 13</div><div class="n x">RAIA</div><p>An AI rental advisor. Mentors said: make it student-first.</p></li>
+    <li style="--i:2"><div class="d">October 19</div><div class="n x">CIVUE</div><p>A calmer look, but it sounded like every housing app.</p></li>
+    <li style="--i:3"><div class="d">November 9</div><div class="n">NestQ</div><p>Neighborhood first, and no single score.</p></li>
+    <li style="--i:4"><div class="d">December 11</div><div class="n" style="color:var(--green)">NestQ, shipped</div><p>Area first, apartment second. Real data, live.</p></li>
+  </ol>
+  <figure class="rv" style="margin-top:44px">
+    <div class="shot" data-lb><img src="img/pivot-timeline.webp" alt="Five small screenshots showing how the interface looked under each project name, from a dark technical map to the warm NestQ design." loading="lazy" width="1120" height="375"></div>
+    <figcaption><b>The same timeline, as it appeared on our Demo Day poster.</b> Each thumbnail is the interface from that phase.</figcaption>
+  </figure>
+
+  <div class="row flip">
+    <div class="rv">
+      <span class="phase">Phase 0 · Mood board, October 5</span>
+      <h3>Three directions before any screen</h3>
+      <p>I made three visual directions from our research: <b>editorial and architectural</b>, <b>soft and human</b>, and <b>precise and data-led</b>. Each had its own palette, type, map style and evidence card, with a note on what we liked, why it works and the trade-off.</p>
+      <p>The team chose the precise direction for the first build. The soft and human direction came back later, and it is closest to NestQ today.</p>
+    </div>
+    <figure class="rv" style="--d:.1s">
+      <div class="shot" data-lb><img src="img/mood-board.webp" alt="Mood board with three visual directions, A editorial and architectural, B soft and human, C precise and data-led, beside brand elements: palettes, type, icons, imagery and voice." loading="lazy" width="1400" height="2273" style="aspect-ratio:1400/1100; object-fit:cover; object-position:top"></div>
+      <figcaption><b>Mood board and brand elements.</b> Original concept compositions, not competitor screenshots. Click to see the whole board.</figcaption>
+    </figure>
+  </div>
+
+  <div class="row">
+    <div class="rv">
+      <span class="phase">Phase 1 · October</span>
+      <h3>Precise and technical</h3>
+      <p>The first interface was evidence-first: a dark map, condensed capitals, and a neon lime that meant “look here.” It was clear, but it read like a trading terminal. That is not how you feel when you are looking for a home.</p>
+    </div>
+    <figure class="rv" style="--d:.1s">
+      <div class="shot" data-lb><img src="img/riai-explore.webp" alt="An early dark interface with a Boston street map, lime highlights and a property panel set in condensed capitals." loading="lazy" width="1440" height="960"></div>
+      <figcaption><b>Early explore screen.</b> Strong grid and clear evidence, but cold and intimidating.</figcaption>
+    </figure>
+  </div>
+
+  <figure class="rv" style="margin-top:40px">
+    <div class="shot" data-lb><img src="img/color-evolution.webp" alt="A Figma board titled Color evolution: from a soft and human palette, through feedback asking for more distinct and less busy, to a signal lime accent." loading="lazy" width="1300" height="520"></div>
+    <figcaption><b>Colour evolution.</b> Feedback asked for “more distinct, less busy,” which pushed the palette toward lime. We later reversed this, and kept the lesson that colour must never be the only way to show meaning.</figcaption>
+  </figure>
+
+  <div class="rv" style="margin-top:72px">
+    <span class="phase">The turn · design reflection</span>
+    <h3>From technical clarity to human confidence</h3>
+    <p class="narrow" style="color:var(--muted)">Before moving on, I wrote down what to keep, what to rethink and how to evolve. This board set the direction for everything after it.</p>
+  </div>
+  <div class="kre">
+    <div class="card rv" style="--c:var(--green)"><h3>Keep</h3><ul><li>Strong grid and clear hierarchy</li><li>The evidence system</li><li>Map integration</li><li>Information depth</li></ul></div>
+    <div class="card rv" style="--c:#e85a4f; --d:.1s"><h3>Rethink</h3><ul><li>Rigid type and too many capitals</li><li>Neon lime everywhere</li><li>A technical, intimidating tone</li><li>Little sense of home</li></ul></div>
+    <div class="card rv" style="--c:var(--orange); --d:.2s"><h3>Evolve</h3><ul><li>Human typography</li><li>Warmer colour relationships</li><li>Softer structure, editorial layout</li><li>Boston neighborhood identity</li></ul></div>
+  </div>
+
+  <div class="row flip">
+    <div class="rv">
+      <span class="phase">Phase 2 · Lo-fi</span>
+      <h3>Wireframes, then colour tests</h3>
+      <p>We rebuilt the neighborhood page in grey boxes first: market, commute, transit, a map, and an honest “Evidence / sources / limitations” panel. Then I tested the same layout in several warm palettes before choosing one.</p>
+    </div>
+    <figure class="rv" style="--d:.1s">
+      <div class="shot" data-lb><img src="img/lofi-wireframes.webp" alt="Two grey wireframes of an Allston neighborhood page with placeholders for rent, commute, a map and evidence." loading="lazy" width="995" height="500"></div>
+      <div class="shot" data-lb style="margin-top:16px"><img src="img/lofi-color-tests.webp" alt="Six copies of the same small layout, each in a different warm colour scheme." loading="lazy" width="1200" height="270"></div>
+      <figcaption><b>Lo-fi testing layout.</b> Structure first, then the same frame in six colour schemes.</figcaption>
+    </figure>
+  </div>
+
+  <div class="row">
+    <div class="rv">
+      <span class="phase">Phase 3 · MVP2, November</span>
+      <h3>Warm, calm, tactile</h3>
+      <p>The second version used soft neumorphism: raised cards, buttons that press in, a warm canvas and brand brown. I drew every button in three states, so the developers built feedback, not flat rectangles.</p>
+      <p>It felt warm. But in testing it also felt heavy, and one renter called it overdesigned. That led to the reset in Phase 4.</p>
+    </div>
+    <figure class="rv" style="--d:.1s">
+      <div class="shot" data-lb><img src="img/mvp2-dashboard.webp" alt="The MVP2 Allston dashboard with raised soft cards on a warm canvas and an orange navigation bar." loading="lazy" width="1426" height="1100"></div>
+      <figcaption><b>MVP2 dashboard, Material V2.1.</b> Approved in Figma, then built.</figcaption>
+    </figure>
+  </div>
+  <figure class="rv" style="margin-top:32px">
+    <div class="shot" data-lb><img src="img/button-states.webp" alt="A grid of buttons in four colours, each shown in default, hover and pressed states." loading="lazy" width="1600" height="996"></div>
+    <figcaption><b>Button interaction states.</b> Four colours by three states: raised at rest, higher on hover, pressed in while held.</figcaption>
+  </figure>
+
+  <div class="row flip">
+    <div class="rv">
+      <span class="phase">Phase 4 · v3, November 29</span>
+      <h3>One page, one job</h3>
+      <p>I reset the visual language with a short rule sheet: three type sizes only, one green button per page, answers first and details folded, and no unfinished features on screen. The soft shadows were retired outside the map.</p>
+      <p>On December 5 a brand refresh brought every page into the same system, and Fluent 3D emoji replaced the text symbols.</p>
+    </div>
+    <figure class="rv" style="--d:.1s">
+      <div class="shot" data-lb><img src="img/v3-rules.webp" alt="A Figma frame titled NestQ v3 design rules, listing type sizes and eleven layout and behaviour rules." loading="lazy" width="1100" height="1058"></div>
+      <figcaption><b>v3 design rules.</b> The rules the whole team built against.</figcaption>
+    </figure>
+  </div>
+
+  <div class="row">
+    <div class="rv">
+      <span class="phase">Brand</span>
+      <h3>A nest, a Q and a small bird</h3>
+      <p>The logo went through several rounds: a twig Q, a woven Q holding an egg, the bird as the Q’s tail. The final candidate is a small blue bird perched on a hand-drawn nest that forms the Q, so it still reads at app-icon size.</p>
+    </div>
+    <figure class="rv" style="--d:.1s">
+      <div class="shot" data-lb><img src="img/logo-directions.webp" alt="Three logo directions for nestq, each shown large, as an outline and at small sizes in the navigation bar." loading="lazy" width="1400" height="1269"></div>
+    </figure>
+  </div>
+  <figure class="rv" style="margin-top:32px">
+    <div class="shot" data-lb><img src="img/logo-final.webp" alt="The final nestq logo: a brown nest shaped like a Q with a small blue bird on top, shown at app icon and navigation sizes." loading="lazy" width="1800" height="531"></div>
+    <figcaption><b>Final candidate.</b> A bird perched on the Q, tested from app icon down to the navigation pill.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 5. Design decisions and iterations ============ -->
+<section id="decisions" class="wrap">
+  <div class="num rv">05 · Design decisions and iterations</div>
+  <h2 class="rv narrow">Six decisions that shaped NestQ.</h2>
+  <p class="rv narrow" style="color:var(--muted)">Drag the slider to compare where we started with where we ended.</p>
+
+  <!-- Syntax: a range input over two stacked images; --x moves the clip and the handle.
+       Logic: keyboard and touch both work because the input does the work. -->
+  <div class="ba rv" style="--x:50%">
+    <img src="img/riai-explore.webp" alt="Before: the early dark explore screen." width="1440" height="960">
+    <img class="after" src="img/v4-explore.webp" alt="After: the final warm explore screen with listing cards and a map." width="1440" height="900">
+    <div class="handle"></div>
+    <span class="tag l">October</span><span class="tag r">December</span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare the October and December explore screens">
+  </div>
+
+  <div class="card dec rv">
+    <div>
+      <div class="k">Decision 1 · Information architecture</div>
+      <h3>Pick the area before the apartment</h3>
+      <p>The main path is: tell NestQ what you want, see homes on the map, then check the building. Each of five areas gets the same guide: live trains, weather, bikes, rent and what is nearby.</p>
+      <div class="why"><b>Why:</b> the discovery interviews showed that people struggle to understand a place, not to find a listing.</div>
+      <ol class="key"><li>Five areas, one template: switch tabs, same layout.</li><li>Map extras sit behind one “Map tools” button.</li><li>The next step is homes in this area.</li></ol>
+    </div>
+    <figure><div class="shot" data-lb><div class="pin-wrap"><img src="img/v4-neighborhood.webp" alt="The Fenway neighborhood guide: area tabs and a 3D map of Fenway with T stops and labelled parts of the neighborhood." loading="lazy" width="1440" height="1180"><span class="pin" style="left:28%;top:25%" aria-hidden="true">1</span><span class="pin" style="left:16%;top:40%" aria-hidden="true">2</span><span class="pin" style="left:23%;top:97%" aria-hidden="true">3</span></div></div></figure>
+  </div>
+
+  <div class="card dec flip rv">
+    <div>
+      <div class="k">Decision 2 · Trust</div>
+      <h3>No single score</h3>
+      <p>Each home gets category scores from 1 to 10 against similar homes: price, building upkeep, walk to BU, daily life, quiet. There is no overall score. Estimates and area-level numbers carry a label.</p>
+      <div class="why"><b>Why:</b> one number hides trade-offs. A student who walks everywhere and one on a budget should be able to weigh things differently.</div>
+      <ol class="key"><li>A score from 1 to 10 against similar homes, never one total.</li><li>“Estimate” and “Area-level” tags say how solid a number is.</li><li>A plain note: higher is better, and there is no overall score.</li></ol>
+    </div>
+    <figure><div class="shot" data-lb><div class="pin-wrap"><img src="img/v4-listing-scores.webp" alt="The How it compares card on a listing: category scores from 1 to 10 for price, upkeep, walk to BU, daily life, quiet and safety, with no overall score." loading="lazy" width="1440" height="640"><span class="pin" style="left:46%;top:22%" aria-hidden="true">1</span><span class="pin" style="left:59%;top:45%" aria-hidden="true">2</span><span class="pin" style="left:12%;top:77%" aria-hidden="true">3</span></div></div></figure>
+  </div>
+
+  <div class="card dec rv">
+    <div>
+      <div class="k">Decision 3 · Honesty</div>
+      <h3>Say what we don’t know</h3>
+      <p>Bathrooms, heating and current availability are not in the data, so the page says “bath not listed” and gives a To verify checklist for the tour. Five status words are used everywhere:</p>
+      <div class="status"><span>Records found</span><span>No records found</span><span>Data unavailable</span><span>Not verified</span><span>Coming later</span></div>
+      <div class="why"><b>Why:</b> in testing, a renter asked whether the listings were real. Being clear about gaps earns more trust than looking complete.</div>
+      <ol class="key"><li>“Bath not listed”: a gap is shown, never guessed.</li><li>The matched building is named; the unit is not known.</li><li>How the home fits what you asked for, in plain bullets.</li></ol>
+    </div>
+    <figure><div class="shot" data-lb><div class="pin-wrap"><img src="img/v4-listing.webp" alt="The top of a listing page: photo, rent within budget, bath not listed, the matched building, and how this home fits what you asked for." loading="lazy" width="1440" height="900"><span class="pin" style="left:68%;top:44%" aria-hidden="true">1</span><span class="pin" style="left:72%;top:63%" aria-hidden="true">2</span><span class="pin" style="left:22%;top:85%" aria-hidden="true">3</span></div></div></figure>
+  </div>
+
+  <div class="card dec flip rv">
+    <div>
+      <div class="k">Decision 4 · Onboarding</div>
+      <h3>Every question is one tap</h3>
+      <p>The survey asks four questions. Tap a card and it moves on, with no Next button. Move-in date left the flow and lives in the filters. A fifth step lets you add your own words, and NestQ shows what it understood before using it.</p>
+      <div class="why"><b>Why:</b> a renter didn’t know where to start. A short, obvious first step fixes that better than a busy home page.</div>
+      <ol class="key"><li>Progress is always visible: question 1 of 5.</li><li>One tap on a card moves on; no Next button.</li><li>“Not sure yet” is a real answer, not a dead end.</li></ol>
+    </div>
+    <figure><div class="shot" data-lb><div class="pin-wrap"><img src="img/v4-survey-design.webp" alt="Survey question one of five on the live site: Where would you like to live? with cards for Allston, Brighton, Fenway, Back Bay, Mission Hill and Not sure yet." loading="lazy" width="1440" height="900"><span class="pin" style="left:30%;top:24%" aria-hidden="true">1</span><span class="pin" style="left:50%;top:48%" aria-hidden="true">2</span><span class="pin" style="left:69%;top:76%" aria-hidden="true">3</span></div></div></figure>
+  </div>
+
+  <div class="card dec rv">
+    <div>
+      <div class="k">Decision 5 · Timing</div>
+      <h3>Records where you decide</h3>
+      <p>City building records and open or closed code violations sit on each home’s page, below walking times to everyday places. Each record carries the caveat that it does not say whether anything was repaired.</p>
+      <div class="why"><b>Why:</b> a renter asked for landlord information at the decision step, so Explore could stay focused on searching.</div>
+      <ol class="key"><li>The caveat comes first: a record does not say whether anything was repaired.</li><li>“No records found” is a status, not a clean bill of health.</li><li>An owner of record may not be the landlord.</li></ol>
+    </div>
+    <figure><div class="shot" data-lb><div class="pin-wrap"><img src="img/v4-listing-records.webp" alt="The Building records card on a listing: the matched building, housing violations and complaints, building-code violations and the owner of record, with the name hidden here." loading="lazy" width="1260" height="445"><span class="pin" style="left:50%;top:20%" aria-hidden="true">1</span><span class="pin" style="left:13%;top:50%" aria-hidden="true">2</span><span class="pin" style="left:63%;top:47%" aria-hidden="true">3</span></div></div></figure>
+  </div>
+
+  <div class="card dec flip rv">
+    <div>
+      <div class="k">Decision 6 · Focus</div>
+      <h3>Quiet the map</h3>
+      <p>The map shows homes and T stops by default. Live layers and tools fold behind one “Map tools” button. The live 3D map stays on the Neighborhoods page, and Explore keeps a simpler map next to the list.</p>
+      <div class="why"><b>Why:</b> “Too much icon and information on the map.” The map was the most valued feature, so it had to be the easiest to read.</div>
+      <ol class="key"><li>One “Map tools” button holds the live layers and the tour.</li><li>On slower devices the map steps down to a simpler view, and says so.</li><li>Legend and the walk to BU stay one tap away.</li></ol>
+    </div>
+    <figure><div class="shot" data-lb><div class="pin-wrap"><img src="img/v4-map.webp" alt="The live 3D map of Fenway with a Map tools button, T stops, place markers and buildings drawn at real heights." loading="lazy" width="1200" height="545"><span class="pin" style="left:8%;top:7%" aria-hidden="true">1</span><span class="pin" style="left:47%;top:13%" aria-hidden="true">2</span><span class="pin" style="left:13%;top:92%" aria-hidden="true">3</span></div></div></figure>
+  </div>
+
+  <div class="card funnel rv">
+    <h3>We only show what we can verify</h3>
+    <p style="color:var(--muted); margin:0">A listing is shown only when the ad’s parcel id, its map point and its ZIP code agree on one City parcel.</p>
+    <div class="fbar f1"><div class="t">Boston rental ads in the September 2026 snapshot</div><div class="b" style="--w:100%" data-count="2492">2,492</div></div>
+    <div class="fbar f2"><div class="t">Matched to a real building, with a plausible rent and no duplicate</div><div class="b" style="--w:49%; --d:.25s" data-count="1220">1,220</div></div>
+    <div class="fbar"><div class="t">In the five areas on the site: Brighton, Allston, Fenway, Back Bay, Mission Hill</div><div class="b" style="--w:26%; --d:.5s" data-count="640">640</div></div>
+    <div class="stats">
+      <div><b data-count="79812">79,812</b><span>Boston buildings you can look up by address</span></div>
+      <div><b data-count="14319">14,319</b><span>building-code violation rows, joined to 8,714 buildings</span></div>
+      <div><b>0</b><span>overall scores. We show the facts; you decide.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. Final solution ============ -->
+<section id="solution" class="wrap">
+  <div class="num rv">06 · Final solution</div>
+  <h2 class="rv narrow">NestQ today</h2>
+  <p class="rv narrow" style="color:var(--muted)">Live at nestq.org since December 7, on our own API and database. Here is the path a new student takes.</p>
+  <div class="tour">
+    <figure class="rv"><div class="shot" data-lb><img src="img/v4-survey-words.webp" alt="Here is what NestQ understood: four items from the visitor’s own words, each with a Remove link." loading="lazy" width="1440" height="900"></div>
+      <figcaption><b>1 · Tell NestQ what you want.</b> Four quick taps, then your own words. NestQ shows what it understood before using it.</figcaption></figure>
+    <figure class="rv" style="--d:.1s"><div class="shot" data-lb><img src="img/v4-persona.webp" alt="The What NestQ thinks you want panel over Explore, listing each preference with You said, and a box to add more words." loading="lazy" width="1440" height="900"></div>
+      <figcaption><b>2 · See what NestQ thinks you want.</b> Each item says where it came from: you said it, or NestQ guessed it. Remove anything.</figcaption></figure>
+    <figure class="rv wide"><div class="browser"><div class="bar"><i></i><i></i><i></i><span>nestq.org · Explore</span></div><img src="img/v4-explore.webp" alt="Explore page with listing cards on the left and matching pins on a map on the right." loading="lazy" width="1440" height="900" style="cursor:zoom-in" data-lb-img></div>
+      <figcaption><b>3 · Explore.</b> Filter by area, rent and bedrooms. Each card names the matched building and compares the rent with HUD fair rent. Pins match the cards.</figcaption></figure>
+    <figure class="rv"><div class="shot" data-lb><img src="img/v4-listing.webp" alt="A listing page for a one-bedroom in Fenway: photo, rent, matched building and how it fits what you want." loading="lazy" width="1440" height="900"></div>
+      <figcaption><b>4 · Open a home.</b> Rent, the matched building, category scores, walking times and City records.</figcaption></figure>
+    <figure class="rv" style="--d:.1s"><div class="shot" data-lb><img src="img/v4-compare.webp" alt="Two listings side by side with the same evidence rows." loading="lazy" width="1440" height="900"></div>
+      <figcaption><b>5 · Compare.</b> Two homes side by side. Only rent and bedrooms can be marked better; the rest is context.</figcaption></figure>
+    <figure class="rv"><div class="shot" data-lb><img src="img/v4-right-now.webp" alt="Fenway right now: live trains at Kenmore, weather, rent across 116 listings and Bluebikes nearby." loading="lazy" width="1440" height="1300" style="aspect-ratio:1440/900; object-fit:cover; object-position:top"></div>
+      <figcaption><b>6 · Feel the neighborhood.</b> Live trains, weather and bikes, plus the rent spread. When a feed is down, the card says so.</figcaption></figure>
+    <figure class="rv" style="--d:.1s"><div class="shot" data-lb><img src="img/v4-ask.webp" alt="The Ask NestQ panel open beside the Fenway guide, with suggested questions and a question box." loading="lazy" width="1440" height="900"></div>
+      <figcaption><b>7 · Ask NestQ.</b> A chat that answers from NestQ’s records, checks each answer before showing it, and says when it doesn’t know.</figcaption></figure>
+    <figure class="rv wide">
+      <div class="phones">
+        <div class="phone"><img src="img/v4-home-390.webp" alt="The NestQ home page on a phone, with the night skyline and the bird." loading="lazy" width="390" height="844" data-lb-img></div>
+        <div class="phone"><img src="img/v4-explore-390.webp" alt="Explore on a phone, in one column." loading="lazy" width="390" height="844" data-lb-img></div>
+        <div class="phone"><img src="img/v4-neighborhood-390.webp" alt="The Fenway guide on a phone." loading="lazy" width="390" height="844" data-lb-img></div>
+      </div>
+      <figcaption style="text-align:center"><b>On a phone,</b> every page stacks into one column. Layouts were checked on phone and laptop widths.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 7. Outcomes and reflections ============ -->
+<section id="reflection" class="wrap">
+  <div class="num rv">07 · Outcomes and reflections</div>
+  <h2 class="rv narrow">Demo Day, and what we take with us</h2>
+  <p class="rv narrow" style="color:var(--muted)">On December 11 we presented NestQ at BU Spark! Demo Day: a talk, two posters I designed, and the live site on a laptop for visitors to try.</p>
+  <div class="grid2">
+    <figure class="rv"><div class="shot" data-lb><img src="img/poster-a.webp" alt="Demo Day poster A: Know the neighborhood before you sign the lease, with the product on a laptop and phone and the project timeline." loading="lazy" width="1920" height="1080"></div>
+      <figcaption><b>Poster A · Why NestQ.</b> The problem, the product and how we got here.</figcaption></figure>
+    <figure class="rv" style="--d:.1s"><div class="shot" data-lb><img src="img/poster-b.webp" alt="Demo Day poster B: Area first, apartment second, with three steps, the data funnel and live cards." loading="lazy" width="1920" height="1080"></div>
+      <figcaption><b>Poster B · How it works.</b> Three steps, the data behind it and the live cards.</figcaption></figure>
+  </div>
+
+  <div class="ref">
+    <div class="card rv"><h3><img src="img/emoji/check_mark_button_3d.png" alt="">What worked</h3><ul>
+      <li>Honesty as a design feature. Renters trusted a site that admitted its gaps.</li>
+      <li>Figma as the source of truth. Every screen was approved there before it was built.</li>
+      <li>Plain words. “Bath not listed” beats an empty field.</li>
+    </ul></div>
+    <div class="card rv" style="--d:.1s"><h3><img src="img/emoji/light_bulb_3d.png" alt="">What didn’t</h3><ul>
+      <li>Four names cost us weeks. We should have tested the audience before the visuals.</li>
+      <li>Our test sample was small, and one session was unmoderated, so we have no task times.</li>
+      <li>Coverage is uneven. Back Bay has no area records or 3D buildings yet, and train and bus times are not routed.</li>
+    </ul></div>
+    <div class="card rv" style="--d:.2s"><h3><img src="img/emoji/graduation_cap_3d.png" alt="">What I learned</h3><ul>
+      <li>Removing things is design work. The best changes cut clutter.</li>
+      <li>A design system is a contract. Written rules let three people build one product.</li>
+      <li>Warm is not the same as decorated. Calm came from fewer things, not softer shadows.</li>
+    </ul></div>
+  </div>
+
+  <div class="card rv" style="padding:clamp(28px,4vw,40px); margin-top:24px">
+    <h3>How we worked together</h3>
+    <p style="color:var(--muted); margin:0">Weekly sprints. I designed in Figma, then wrote each task as a short brief. Every brief became one branch and one draft pull request; Ved merged and released. Every dataset carries a manifest with its source, licence and date. We merged 65 pull requests over the semester, and used AI coding agents as collaborators under those written briefs.</p>
+  </div>
+
+  <div class="next rv">
+    <div>
+      <h3>What’s next</h3>
+      <ol>
+        <li>Real building names and street photos for every listing.</li>
+        <li>Routed train and bus times, not just walking and biking.</li>
+        <li>Back Bay area records and 3D buildings.</li>
+        <li>Optional sign-in and a “delete my data” button.</li>
+      </ol>
+    </div>
+    <div>
+      <p style="margin:0 0 18px; color:rgba(255,255,255,.9)">Moving to Boston, or know someone who is? Try it and tell us what you would change.</p>
+      <a class="btn s" href="https://nestq.org" target="_blank" rel="noopener"><img src="img/emoji/nest_with_eggs_3d.png" alt="">Open nestq.org</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. Credits and team roles ============ -->
+<section id="team" class="wrap">
+  <div class="num rv">08 · Credits and team roles</div>
+  <h2 class="rv">The team</h2>
+  <div class="team">
+    <div class="card rv"><div class="who">Siyu Yang</div><div class="role">Design lead · Graphic Design ’27</div><ul>
+      <li>Usability interviews and synthesis</li><li>Brand, logo and design system</li><li>All Figma screens and interaction states</li><li>Front end, posters and Demo Day slides</li><li>This case study</li></ul></div>
+    <div class="card rv" style="--d:.1s"><div class="who">Vedant Kejariwal</div><div class="role">Lead developer · Computer Science ’27</div><ul>
+      <li>Backend, API and database</li><li>Integration</li><li>Merges, releases and the live site</li></ul></div>
+    <div class="card rv" style="--d:.2s"><div class="who">Dhruv Arora</div><div class="role">Data and research · Data Science ’27</div><ul>
+      <li>Data</li><li>Product research</li></ul></div>
+  </div>
+  <p class="credits rv">Built for BU Spark! XC475, Fall 2026. Thank you to our instructors, mentors and TAs, and to everyone who tested NestQ. Data: City of Boston (Analyze Boston), HUD USER, U.S. Census Bureau, MAPC, MBTA / MassDOT, Bluebikes, National Weather Service, Open-Meteo, MassGIS and © OpenStreetMap contributors. Icons: Microsoft Fluent Emoji (MIT). Screens in this case study come from the team’s Figma file and the product repository; listing photos on the site are street photos, not photos of the units.</p>
+</section>
+
+</main>
+
+<footer>
+  <img src="img/nestq-mark.svg" alt="">
+  NestQ · Where is your nest? · <a href="https://nestq.org">nestq.org</a>
+</footer>
+
+<dialog class="lb" aria-label="Enlarged image"><button type="button" aria-label="Close">×</button><img alt=""><p></p></dialog>
+
+<script>
+/**
+ * @summary Scroll motion, progress bar, current-section nav, count-up numbers, before/after slider, lightbox.
+ * Syntax: IntersectionObserver calls back when elements enter the viewport; requestAnimationFrame paces the counters.
+ * Logic: add .in once (no replay), so motion helps reading instead of distracting. Respects reduced motion.
+ * Connection: .rv, .narrow-bars, .tl, .funnel classes in the markup above; .top-nav links; .ba slider; dialog.lb.
+ */
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Reveal: elements fade up the first time they are seen.
+  const targets = document.querySelectorAll('.rv, .tl');
+  if (reduce || !('IntersectionObserver' in window)) targets.forEach(el => el.classList.add('in'));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.classList.contains('funnel')) countUp(e.target); }
+    }), { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });
+    targets.forEach(el => io.observe(el));
+  }
+
+  // Count-up: numbers roll from 0 to their value once, in about 1.2 s.
+  function countUp(root) {
+    root.querySelectorAll('[data-count]').forEach(el => {
+      const end = +el.dataset.count, t0 = performance.now(), dur = 1200;
+      const step = now => { const p = Math.min(1, (now - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
+        el.textContent = v.toLocaleString('en-US'); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // Progress bar and current section in the nav.
+  const bar = document.querySelector('.progress');
+  const links = [...document.querySelectorAll('.top-nav .nav-links a')];
+  const line = document.querySelector('.nav-underline');
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const onScroll = () => {
+    const h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    bar.style.transform = `scaleX(${max > 0 ? h.scrollTop / max : 0})`;
+    let cur = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.35) cur = i; });
+    links.forEach((a, i) => a.setAttribute('aria-current', i === cur ? 'true' : 'false'));
+    // Underline: slides to the centre of the current link, as in the product nav.
+    if (cur >= 0) { const a = links[cur]; line.style.transform = `translateX(${a.offsetLeft + a.offsetWidth / 2}px)`; line.style.opacity = 1; }
+    else line.style.opacity = 0;
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  // Hide on scroll: same rule as the product nav. y is clamped so the rubber-band bounce
+  // at the page end does not count as scrolling up; within 120px of the top it always shows.
+  const nav = document.querySelector('.top-nav'); let anchor = scrollY;
+  const onHide = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const y = Math.min(Math.max(scrollY, 0), Math.max(max, 0));
+    if (nav.classList.contains('open')) return;
+    if (y <= 120) { nav.classList.remove('hid'); anchor = y; }
+    else if (y - anchor > 8) { nav.classList.add('hid'); anchor = y; }
+    else if (anchor - y > 8) { nav.classList.remove('hid'); anchor = y; }
+  };
+  addEventListener('scroll', onHide, { passive: true });
+
+  // Phone menu: the button opens the links inside the island; choosing a link closes it.
+  const menu = nav.querySelector('.nav-menu');
+  const setMenu = o => { nav.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); menu.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); menu.textContent = o ? '✕' : '☰'; };
+  menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  links.forEach(a => a.addEventListener('click', () => setMenu(false)));
+
+
+  // Before/after slider: the range value moves the clip edge.
+  document.querySelectorAll('.ba').forEach(ba => {
+    const r = ba.querySelector('input');
+    r.addEventListener('input', () => ba.style.setProperty('--x', r.value + '%'));
+  });
+
+  // Lightbox: click any screenshot to see it large; Esc or the button closes it.
+  const dlg = document.querySelector('dialog.lb'), big = dlg.querySelector('img'), cap = dlg.querySelector('p');
+  const open = img => { big.src = img.currentSrc || img.src; big.alt = img.alt; cap.textContent = img.alt; dlg.showModal(); };
+  document.querySelectorAll('[data-lb] img, img[data-lb-img]').forEach(img => {
+    img.tabIndex = 0; img.setAttribute('role', 'button');
+    img.addEventListener('click', () => open(img));
+    img.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(img); } });
+  });
+  dlg.querySelector('button').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+})();
+</script>
+</body>
+</html>
