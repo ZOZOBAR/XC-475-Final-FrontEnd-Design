@@ -3,10 +3,11 @@
 [![CI (main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VedantKejariwal/xc475Codebase/actions/workflows/ci.yml?query=branch%3Amain)
 [![Live demo](https://img.shields.io/badge/live%20demo-nestq.org-6E5546)](https://nestq.org)
 [![Node 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)](.nvmrc)
+[![Case study](https://img.shields.io/badge/case%20study-read-1F6B45)](https://xc475-nestq-case-study.vercel.app)
 
 NestQ helps students who are new to Boston choose a **neighborhood first and a home second**. Before anyone signs a lease, it shows dated public evidence for each rental ad and each area: the rent against a federal benchmark, the building the ad was matched to, City records for that building, and walking times. It says plainly when something is unknown. NestQ never invents a missing number.
 
-**[Open the live site](https://nestq.org)** · working branch [`demo-day`](https://github.com/VedantKejariwal/xc475Codebase/tree/demo-day) · BU Spark! XC475, Fall 2026
+**[Open the live site](https://nestq.org)** · **[Read the design case study](https://xc475-nestq-case-study.vercel.app)** · [front-end showcase](https://xc-475-final-front-end-design.vercel.app) · working branch [`demo-day`](https://github.com/VedantKejariwal/xc475Codebase/tree/demo-day) · BU Spark! XC475, Fall 2026
 
 ![A NestQ listing page: rent against HUD fair rent, category scores, the matched building's City records and places within a 15-minute walk](docs/images/readme/v4-listing-1440.png)
 
@@ -199,6 +200,7 @@ backend/             Pure API (api.mjs), local server, persona and summary rules
 backend/data/        Reviewed data snapshot and manifest.json
 backend/d1/          D1 migrations
 public/              Per-area evidence, building index, walk places, summaries (served as files)
+public/case-study/   The design case study: one static page, served at /case-study/
 scripts/             Data import/refresh, D1 loader, Pages publish and checks, capture-readme.mjs
 tests/               Playwright journeys, v4 demo path, survey, persona panel, security, visual smoke + axe
 docs/                Backend, data review, UI contract, design system, review lists, releases
@@ -246,6 +248,6 @@ Details, naming rules and merge policy: [CONTRIBUTING.md](CONTRIBUTING.md). Agen
 | Siyu Yang | Design, frontend, design system |
 | Dhruv Arora | Data, product research |
 
-Built for **BU Spark! XC475, Fall 2026**. Design docs: [docs/design/](docs/design/). Frontend data contract: [docs/frontend-ui-contract.md](docs/frontend-ui-contract.md).
+Built for **BU Spark! XC475, Fall 2026**. Design case study: [xc475-nestq-case-study.vercel.app](https://xc475-nestq-case-study.vercel.app) (also at [/case-study/](https://xc-475-final-front-end-design.vercel.app/case-study/) on the front-end showcase). Design docs: [docs/design/](docs/design/). Frontend data contract: [docs/frontend-ui-contract.md](docs/frontend-ui-contract.md).
 
 **Data and map credits:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org/); MassGIS (Bureau of Geographic Information); MBTA / MassDOT ("Data provided by MassDOT/MBTA"); National Weather Service; Open-Meteo (CC BY 4.0); Bluebikes; City of Boston (Analyze Boston, Planning Department GIS, Boston Police Department); MAPC; HUD USER; U.S. Census Bureau and Census Reporter. **Fonts:** DM Sans, IBM Plex Sans and IBM Plex Mono, each under the Open Font License (`public/fonts/LICENSE-*.txt`). Demo photos are street photos, not listing photos; they are credited in `src/data/photos.json`.
